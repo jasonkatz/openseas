@@ -73,6 +73,7 @@ puzzle declares its phases as a tree, in the order they run. Each has:
 | Field | Holds |
 |---|---|
 | id | A neutral word |
+| label | Its name in a tuning panel, a few words. Absent, a panel shows the id |
 | description | One plain sentence on what it is |
 | acts | How its seats act |
 | moves | The moves it takes |
@@ -1320,6 +1321,34 @@ a draft, as it edits a skin.
 > `cream` fills `text`, `amber` fills `yours`, and its eight piece colours run from `sand` to `slate`.
 > Its type is Atkinson Hyperlegible, its sound frame is G major pentatonic from G2 to G5 with no cue over
 > 400ms and no cutoff over 2.4kHz, and it brings a starting cue for each moment a host plays.
+
+## The project
+
+A **project** is where a puzzle is written: one folder, `puzzles/<id>/`, holding everything the puzzle
+is. Its files are the puzzle document (`puzzle.json`), its rules (`parts.ts`), its skin (`skin.json`),
+its words (`words.json`), its kept witness rounds (`witness.json`, once there are any) and a design
+file in prose. Nothing about a project lives anywhere else, and a host finds every project by
+reading the folders, so adding one is adding a folder.
+
+Every number a project has is in its document from the first day: a control in the studio writes a
+data file, and never lays a number over one. The rules file is the only code, and the parts it composes
+read their numbers from the document, so a part never takes one.
+
+A project is valid as soon as its files parse and its rules answer ([Valid](#the-rules)), and the
+studio plays it from then on. It is ready when it has everything a player is owed. One test reads every
+folder and holds each project to valid, and holds a ready one to ready.
+
+A new project starts as a copy: of the **stock starter**, a small project kept beside the code that
+plays from the first minute, or of any project already in the folder. A copy shares nothing with what
+it was copied from.
+
+A **working copy** is one person's edits to one project: a branch named for them and the project,
+made with the first change, holding one commit for each edit as it settles. Save pushes the branch and
+opens a draft pull request, or describes the one already open; Discard drops the branch. The folder
+itself changes only when that pull request is merged.
+
+> Swap is the first project, `puzzles/swap/`: three stock parts in its rules file and every number in
+> its document, playing exactly as the seven-line Swap does.
 
 ## The documents
 

@@ -50,7 +50,7 @@ describe("stored studio data from before ADR 0062", () => {
 
   it("reads who the caller is from a service that still says it keeps takes and picks", () => {
     const me = StudioMeSchema.parse({ login: "octo", signIn: true, dev: false, save: true, chat: true, takes: true, picks: true, words: true });
-    expect(me).toEqual({ login: "octo", signIn: true, dev: false, save: true, chat: true, words: true, look: false });
+    expect(me).toEqual({ login: "octo", signIn: true, dev: false, save: true, chat: true, words: true, look: false, workspace: false });
   });
 });
 

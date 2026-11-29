@@ -1,0 +1,244 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test, type Page } from "@playwright/test";
+import { SERVICE } from "./standin.js";
+
+/**
+ * The puzzle workspace (ADR 0102): the home list found by reading the folders, a project's page with the
+ * one board drawn from events, panels built from the document, a working copy written as you edit, Save to
+ * a pull request, New as a copy, and the read-only Rules and Ready modes. The stand-in below answers for
+ * the studio's service; packages/studio-server/test/workspace.test.ts holds the real one to the same calls.
+ */
+
+const SWAP = join(fileURLToPath(import.meta.url), "../../../../puzzles/swap");
+const swapFiles = (): Record<string, string> => Object.fromEntries(readdirSync(SWAP).map((n) => [n, readFileSync(join(SWAP, n), "utf8")]));
+
+interface Copy {
+  project: string;
+  branch: string;
+  files: Record<string, string>;
+  from: string | null;
+  pull: { number: number; url: string } | null;
+  unsaved: number;
+}
+interface Standin {
+  copies: Map<string, Copy>;
+  writes: Array<{ project: string; file: string; summary?: string }>;
+}
+
+/** A stand-in service that keeps working copies the way the real one does: a copy a project, a commit an edit. */
+async function workspaceService(page: Page, o: { login: string | null; workspace?: boolean }): Promise<Standin> {
+  const s: Standin = { copies: new Map(), writes: [] };
+  await page.route(`${SERVICE}/**`, async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const cors = { "Access-Control-Allow-Origin": req.headers().origin ?? "*", "Access-Control-Allow-Credentials": "true" };
+    const json = (status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { ...cors, "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS" } });
+    const path = url.pathname;
+    if (path === "/auth/me") return json(200, { login: o.login, signIn: true, dev: false, save: true, chat: false, words: true, look: true, workspace: o.workspace ?? true });
+    if (path === "/workspace" && req.method() === "GET") return json(200, { copies: [...s.copies.values()] });
+    if (path === "/workspace" && req.method() === "POST") {
+      const { project, from } = req.postDataJSON() as { project: string; from?: string };
+      if (from === undefined) {
+        const copy = s.copies.get(project) ?? { project, branch: `workspace/octo/${project}`, files: swapFiles(), from: null, pull: null, unsaved: 0 };
+        s.copies.set(project, copy);
+        return json(201, copy);
+      }
+      if (project === "swap" || s.copies.has(project)) return json(409, { error: "conflict" });
+      const files = swapFiles();
+      files["puzzle.json"] = `${JSON.stringify({ ...JSON.parse(files["puzzle.json"]!), id: project }, null, 2)}\n`;
+      const copy = { project, branch: `workspace/octo/${project}`, files, from, pull: null, unsaved: 1 };
+      s.copies.set(project, copy);
+      return json(201, copy);
+    }
+    const file = /^\/workspace\/([^/]+)\/files\/([^/]+)$/.exec(path);
+    if (file && req.method() === "PUT") {
+      const copy = s.copies.get(file[1]!);
+      if (!copy) return json(404, { error: "not_found" });
+      const { text, summary } = req.postDataJSON() as { text: string; summary?: string };
+      s.writes.push({ project: file[1]!, file: file[2]!, ...(summary ? { summary } : {}) });
+      copy.files = { ...copy.files, [file[2]!]: text };
+      copy.unsaved += 1;
+      return json(200, copy);
+    }
+    const save = /^\/workspace\/([^/]+)\/save$/.exec(path);
+    if (save) {
+      const copy = s.copies.get(save[1]!);
+      if (!copy) return json(404, { error: "not_found" });
+      copy.pull ??= { number: 321, url: "https://github.com/octo/openseas/pull/321" };
+      copy.unsaved = 0;
+      return json(200, { pull: copy.pull });
+    }
+    const one = /^\/workspace\/([^/]+)$/.exec(path);
+    if (one && req.method() === "DELETE") {
+      s.copies.delete(one[1]!);
+      return json(200, { ok: true });
+    }
+    return json(404, { error: "not_found" });
+  });
+  return s;
+}
+
+interface Shown {
+  board: string;
+  view: string;
+  score: number;
+  busy: boolean;
+}
+const shown = (page: Page): Promise<Shown> =>
+  page.evaluate(() => {
+    const hud = document.querySelector<HTMLElement>('[data-testid="ws-board"]')!;
+    const canvas = document.querySelector<HTMLElement>('[data-testid="ws-canvas"]')!;
+    return { board: hud.dataset.board!, view: canvas.dataset.view!, score: Number(hud.dataset.score), busy: canvas.dataset.busy === "1" };
+  });
+
+/** Once the board has played out, what the events drew is what the round holds. */
+async function settled(page: Page): Promise<Shown> {
+  let last!: Shown;
+  await expect(async () => {
+    last = await shown(page);
+    expect(last.busy).toBe(false);
+    expect(last.view).toBe(last.board);
+  }).toPass({ timeout: 15_000 });
+  return last;
+}
+
+const rows = (board: string): number[][] => board.split("/").map((row) => [...row].map(Number));
+
+/** A swap that lines up three, found on the board as the page shows it. */
+function scoringSwap(board: string): { a: [number, number]; b: [number, number] } {
+  const g = rows(board);
+  const lines = (h: number[][]): boolean => {
+    for (let y = 0; y < h.length; y++)
+      for (let x = 0; x < h[0]!.length; x++) {
+        const k = h[y]![x]!;
+        if (x + 2 < h[0]!.length && h[y]![x + 1] === k && h[y]![x + 2] === k) return true;
+        if (y + 2 < h.length && h[y + 1]![x] === k && h[y + 2]![x] === k) return true;
+      }
+    return false;
+  };
+  for (let y = 0; y < g.length; y++)
+    for (let x = 0; x < g[0]!.length; x++)
+      for (const [dx, dy] of [
+        [1, 0],
+        [0, 1],
+      ] as const) {
+        const [bx, by] = [x + dx, y + dy];
+        if (by >= g.length || bx >= g[0]!.length || g[y]![x] === g[by]![bx]) continue;
+        const h = g.map((row) => [...row]);
+        [h[y]![x], h[by]![bx]] = [h[by]![bx]!, h[y]![x]!];
+        if (lines(h)) return { a: [x, y], b: [bx, by] };
+      }
+  throw new Error("the board has no scoring swap");
+}
+
+async function centre(page: Page, board: string, [x, y]: [number, number]): Promise<{ x: number; y: number }> {
+  const box = (await page.getByTestId("ws-canvas").boundingBox())!;
+  const g = rows(board);
+  return { x: box.x + ((x + 0.5) * box.width) / g[0]!.length, y: box.y + ((y + 0.5) * box.height) / g.length };
+}
+
+test.describe("the puzzle workspace", () => {
+  test("lists Swap, found by reading the folders, and plays it on the one board by pointer", async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId("tile-workspace").click();
+    await expect(page.getByTestId("ws-card-swap")).toHaveAttribute("data-state", "valid");
+    await page.getByTestId("ws-card-swap").getByRole("link").click();
+    await expect(page).toHaveURL(/\/projects\/swap$/);
+    const before = await settled(page);
+    const { a, b } = scoringSwap(before.view);
+    const from = await centre(page, before.view, a);
+    const to = await centre(page, before.view, b);
+    // A tap on one and a tap on the other, which a phone and a desktop both make.
+    await page.mouse.click(from.x, from.y);
+    await page.mouse.click(to.x, to.y);
+    const after = await settled(page);
+    expect(after.score).toBeGreaterThan(0);
+    expect(after.view).not.toBe(before.view);
+  });
+
+  test.describe("on a desktop", () => {
+    test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
+
+    test("builds Setup from the document, holds a value to its bounds, and keeps an edit in the browser without a service", async ({ page }) => {
+      await page.goto("/projects/swap");
+      await settled(page);
+      await page.getByTestId("ws-tab-setup").click();
+      await expect(page.getByTestId("setting-moves")).toContainText("Moves in a round");
+      await expect(page.getByTestId("setting-moves")).toContainText("moves in a round");
+      await page.getByTestId("input-moves").fill("7");
+      await expect(page.getByTestId("ws-board")).toContainText("7 moves left");
+      await expect(page.getByTestId("ws-edit")).toHaveClass(/is-here/);
+      await page.getByTestId("input-kinds").fill("12");
+      await expect(page.getByTestId("wrong-kinds")).toContainText("from 2 to 8");
+      await expect(page.getByTestId("ws-save")).toBeDisabled();
+      await page.getByTestId("ws-discard").click();
+      await page.getByTestId("ws-discard").click();
+      await expect(page.getByTestId("ws-board")).toContainText("20 moves left");
+    });
+
+    test("writes each edit to a working copy, saves it to a pull request, and opens on it again", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap");
+      await settled(page);
+      await expect(page.getByTestId("ws-edit")).toHaveText("As merged");
+      await page.getByTestId("ws-tab-setup").click();
+      await page.getByTestId("input-moves").fill("12");
+      await expect(page.getByTestId("ws-edit")).toHaveClass(/is-saved/);
+      expect(s.writes).toEqual([{ project: "swap", file: "puzzle.json", summary: "moves: 20 -> 12" }]);
+      expect(JSON.parse(s.copies.get("swap")!.files["puzzle.json"]!).settings.find((x: { id: string }) => x.id === "moves").default).toBe(12);
+
+      await page.getByTestId("ws-tab-text").click();
+      await page.getByTestId("input-text-name").fill("Swap, tuned");
+      await expect(page.getByTestId("ws-edit")).toHaveClass(/is-saved/);
+      await expect(page.locator(".ws-name")).toHaveText("Swap, tuned");
+
+      await page.getByTestId("ws-save").click();
+      await expect(page.getByTestId("ws-pull")).toHaveAttribute("href", "https://github.com/octo/openseas/pull/321");
+
+      await page.reload();
+      await expect(page.locator(".ws-name")).toHaveText("Swap, tuned");
+      await expect(page.getByTestId("ws-board")).toContainText("12 moves left");
+      await expect(page.getByTestId("ws-pull")).toBeVisible();
+      await page.goto("/projects");
+      await expect(page.getByTestId("ws-copy-swap")).toBeVisible();
+    });
+
+    test("starts a new project as a copy under a free id, and opens it", async ({ page }) => {
+      await workspaceService(page, { login: "octo" });
+      await page.goto("/projects");
+      await page.getByTestId("ws-duplicate-swap").click();
+      await page.getByTestId("ws-new-id").fill("swap");
+      await expect(page.getByTestId("ws-new-create")).toBeDisabled();
+      await page.getByTestId("ws-new-id").fill("my-swap");
+      await page.getByTestId("ws-new-create").click();
+      await expect(page).toHaveURL(/\/projects\/my-swap$/);
+      await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "valid");
+      await settled(page);
+      await page.goto("/projects");
+      await expect(page.getByTestId("ws-card-my-swap")).toHaveAttribute("data-copy", "1");
+    });
+
+    test("shows the rules read-only, and what the project lacks to be ready, and records a witness round", async ({ page }) => {
+      await page.goto("/projects/swap");
+      await settled(page);
+      await page.getByTestId("ws-tab-rules").click();
+      await expect(page.getByTestId("rules-parts")).toContainText("swap");
+      await expect(page.getByTestId("rules-hooks")).toContainText("onCascade");
+      await expect(page.getByTestId("rules-source")).toContainText("rules(document, [swap(), lines(), refill()])");
+      await page.getByTestId("ws-tab-ready").click();
+      await expect(page.getByTestId("ready-state")).toContainText("Valid");
+      await expect(page.getByTestId("ready-lacks")).toContainText("it keeps no witness rounds");
+      await page.getByTestId("record-witness").click();
+      await expect(page.getByTestId("witness-count")).toContainText("1");
+      await expect(page.getByTestId("ready-lacks")).not.toContainText("it keeps no witness rounds");
+    });
+
+    test("says a project that is in no folder is not there", async ({ page }) => {
+      await page.goto("/projects/nothing-here");
+      await expect(page.getByTestId("ws-unknown")).toBeVisible();
+    });
+  });
+});

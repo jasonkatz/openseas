@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { ChatAllowSchema, ChatIdSchema, ChatRevertSchema, CreateDraftSchema, RenameChatSchema, CreateTesterLinkSchema, SendChatSchema, DraftIdSchema, PuzzleIdSchema, SaveDraftSchema, SaveRequestSchema, TakeHashSchema, TesterLinkIdSchema, type ChatEvent, type ChatSent, type ChatState, type ChatStatus, type StudioErrorCode, type StudioMe } from "@openseas/protocol";
+import { ChatAllowSchema, ChatIdSchema, ChatRevertSchema, CreateDraftSchema, RenameChatSchema, CreateTesterLinkSchema, SendChatSchema, DraftIdSchema, PuzzleIdSchema, SaveDraftSchema, SaveRequestSchema, TakeHashSchema, TesterLinkIdSchema, ControlFileSchema, OpenWorkingCopySchema, PROJECT_FILE_MAX, WriteProjectFileSchema, type ChatEvent, type ChatSent, type ChatState, type ChatStatus, type StudioErrorCode, type StudioMe } from "@openseas/protocol";
 import type { Chat, ChatSignal } from "./chat/chat.js";
 import { chatRow, chatRows, deleteChat, renameChat, toSummary, type ChatRow } from "./chat/chats.js";
 import type { Db } from "./db/index.js";
@@ -12,6 +12,7 @@ import type { Logger } from "./log.js";
 import type { Saver } from "./save/saver.js";
 import { cookie, readCookie, seal, unseal } from "./session.js";
 import type { Takes } from "./takes/takes.js";
+import { WorkspaceRefused, type Workspace } from "./workspace/workspace.js";
 
 export interface HttpDeps {
   env: Env;
@@ -24,6 +25,8 @@ export interface HttpDeps {
   chat: Chat | null;
   /** Null when the service has no bucket: no take kept from before is served. */
   takes: Takes | null;
+  /** Null when the service cannot Save: no working copy of a project is kept (ADR 0102). Left out by a test that has none. */
+  workspace?: Workspace | null;
   log: Logger;
 }
 
@@ -86,12 +89,18 @@ async function readJson(req: IncomingMessage, limit = 32 * 1024): Promise<unknow
  *   POST   /chats/:id/revert  undo one of its turns' edits with a new commit (owner)
  *   POST   /chats/:id/allow   answer a refused write: allow the path for its draft, or not (owner)
  *   GET    /takes/:hash       a kept take's bytes, for anyone who has its hash, from any origin (ADR 0051, ADR 0064)
+ *   GET    /workspace                       the owner's working copies of projects (ADR 0102)
+ *   POST   /workspace                       open a working copy of a project, or start a new project as a copy (owner)
+ *   PUT    /workspace/:project/files/:file  one control's edit: a file's new text, committed at once (owner)
+ *   POST   /workspace/:project/save         push it and open its draft pull request, or bring the open one up to date (owner)
+ *   DELETE /workspace/:project              discard it: its pull request closed, its branch deleted (owner)
  *
  * An owner is a signed-in GitHub login on the allowlist. Whatever changes something must also
  * come from one of the studio site's own origins: the cookie alone is not enough.
  */
 export function createHttpHandler(deps: HttpDeps) {
   const { env, db, github, saver, chat, takes, log } = deps;
+  const workspace = deps.workspace ?? null;
   const secure = env.NODE_ENV === "production";
   const cookieFor = (name: string, value: string, maxAgeSeconds: number): string => cookie(name, value, { maxAgeSeconds, secure, crossSite: env.CROSS_SITE_COOKIES });
   const callbackUrl = `${env.STUDIO_PUBLIC_URL.replace(/\/$/, "")}/auth/callback`;
@@ -116,6 +125,44 @@ export function createHttpHandler(deps: HttpDeps) {
     redirect(res, to);
   };
 
+  /** The workspace's routes (ADR 0102): the caller is an owner already. Whatever changes something must come from the studio site. */
+  async function workspaceRoute(req: IncomingMessage, res: ServerResponse, login: string, project: string | undefined, act: string | undefined, file: string | undefined): Promise<void> {
+    if (!workspace) return fail(res, 503, "unavailable");
+    const origin = req.headers.origin;
+    if (req.method !== "GET" && (origin === undefined || !env.STUDIO_ORIGINS.includes(origin))) return fail(res, 403, "forbidden");
+    let input: unknown;
+    if (req.method === "POST" || req.method === "PUT") {
+      try {
+        input = await readJson(req, PROJECT_FILE_MAX + 4096);
+      } catch {
+        return fail(res, 400, "bad_request");
+      }
+    }
+    try {
+      if (project === undefined && req.method === "GET") return json(res, 200, { copies: await workspace.list(login) });
+      if (project === undefined && req.method === "POST") {
+        const open = OpenWorkingCopySchema.safeParse(input);
+        if (!open.success) return fail(res, 400, "bad_request");
+        return json(res, 201, await workspace.open(login, open.data.project, open.data.from));
+      }
+      if (project !== undefined && act === "files" && file !== undefined && req.method === "PUT") {
+        const name = ControlFileSchema.safeParse(file);
+        const edit = WriteProjectFileSchema.safeParse(input);
+        if (!name.success || !edit.success) return fail(res, 400, "bad_request");
+        return json(res, 200, await workspace.write(login, project, name.data, edit.data.text, edit.data.summary));
+      }
+      if (project !== undefined && act === "save" && req.method === "POST") return json(res, 200, { pull: await workspace.save(login, project) });
+      if (project !== undefined && act === undefined && req.method === "DELETE") {
+        await workspace.discard(login, project);
+        return json(res, 200, { ok: true });
+      }
+      return fail(res, 404, "not_found");
+    } catch (e) {
+      if (e instanceof WorkspaceRefused) return fail(res, e.code === "not_found" ? 404 : e.code === "bad_request" ? 400 : 409, e.code === "nothing" ? "conflict" : e.code);
+      throw e;
+    }
+  }
+
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const url = new URL(req.url ?? "/", "http://localhost");
     const path = url.pathname.replace(/\/+$/, "") || "/";
@@ -129,6 +176,7 @@ export function createHttpHandler(deps: HttpDeps) {
     const draftId = draftPath?.[1];
     const draftAct = draftPath?.[2];
     const takeHash = /^\/takes\/([^/]+)$/.exec(path)?.[1];
+    const workspacePath = /^\/workspace(?:\/([^/]+)(?:\/(save|files)(?:\/([^/]+))?)?)?$/.exec(path);
 
     // The studio site may send its cookie. Anyone else may read a link or a take, and nothing more.
     res.setHeader("Vary", "Origin");
@@ -151,7 +199,7 @@ export function createHttpHandler(deps: HttpDeps) {
       if (path === "/health" && req.method === "GET") return json(res, 200, { ok: true, commit: env.COMMIT_SHA });
 
       if (path === "/auth/me" && req.method === "GET") {
-        const me: StudioMe = { login: owner(req), signIn: github !== null, dev: env.STUDIO_DEV_LOGIN !== null, save: saver !== null, chat: chat !== null, words: true, look: true };
+        const me: StudioMe = { login: owner(req), signIn: github !== null, dev: env.STUDIO_DEV_LOGIN !== null, save: saver !== null, chat: chat !== null, words: true, look: true, workspace: workspace !== null };
         return json(res, 200, me);
       }
       if (path === "/auth/github" && req.method === "GET") {
@@ -211,9 +259,10 @@ export function createHttpHandler(deps: HttpDeps) {
       const isLinks = path === "/links" || linkId !== undefined;
       const isDrafts = path === "/drafts" || draftId !== undefined;
       const isChats = path === "/chats" || chatId !== undefined;
-      if (!isLinks && !isDrafts && !isChats) return fail(res, 404, "not_found");
+      if (!isLinks && !isDrafts && !isChats && !workspacePath) return fail(res, 404, "not_found");
       const login = owner(req);
       if (!login) return fail(res, 401, "unauthorized");
+      if (workspacePath) return await workspaceRoute(req, res, login, workspacePath[1], workspacePath[2], workspacePath[3]);
       /** The request's body as JSON, or undefined when it is not JSON or is too large. */
       const body = async (): Promise<unknown> => {
         try {

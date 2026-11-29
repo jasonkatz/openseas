@@ -178,6 +178,7 @@ const round = page({
 
 const settingFields: readonly Field[] = [
   req("id", id, "The setting's id. Other parts of the puzzle name the setting by it, and the rules read its value by it."),
+  opt("label", sentence, "Its name in a tuning panel, in a few words, such as `Moves in a round`. The workspace builds its panels from the settings alone, so the label is written here, beside the value.", { absent: "A tuning panel shows the setting's id." }),
   req(
     "type",
     en(

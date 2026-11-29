@@ -1,0 +1,4 @@
+// Puzzle projects (ADR 0102). A project is one puzzle in one folder, puzzles/<id>/. What is here reads no disk:
+// `./node` does that for the tests and the commands, and the studio bundles the folders at build time.
+export * from "./project.js";
+export * from "./panels.js";

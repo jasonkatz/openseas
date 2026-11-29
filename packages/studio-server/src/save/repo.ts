@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { Logger } from "../log.js";
 
@@ -59,6 +59,14 @@ export interface Repo {
   own(id: string, uid: number, gid: number): Promise<void>;
   /** Remove the draft's worktree and branch, and the branch on the remote when asked. */
   remove(id: string, branch: string, remote: boolean): Promise<void>;
+  /** The clone's own branches whose names start with a prefix. */
+  branches(prefix: string): Promise<string[]>;
+  /** Every file under a folder as the base branch has it, as text, by its path within the folder. Null when the base branch has no such folder. */
+  baseFolder(dir: string): Promise<Record<string, string> | null>;
+  /** The names of the files in one folder of a worktree; empty when it has none. */
+  list(id: string, dir: string): Promise<string[]>;
+  /** How many commits a worktree's branch has that the remote's copy of it does not, as of its last push; every commit since the base when it was never pushed. */
+  unpushed(id: string, branch: string): Promise<number>;
 }
 
 export class GitError extends Error {
@@ -263,6 +271,36 @@ export function createRepo(o: RepoOptions): Repo {
       // The files, not the clone: `.git` here is a pointer to the service's clone, which stays the service's.
       await new Promise<void>((resolve, reject) => execFile("chown", ["-R", `${uid}:${gid}`, tree(id)], (err) => (err ? reject(err) : resolve())));
     },
+
+    branches: (prefix) =>
+      serial(async () => {
+        if (!existsSync(join(root, ".git"))) return [];
+        const out = (await git(root, ["for-each-ref", "--format=%(refname:short)", `refs/heads/${prefix}`])).out;
+        return out.split("\n").filter(Boolean);
+      }),
+
+    baseFolder: (dir) =>
+      serial(async () => {
+        const prefix = `${dir.replace(/\/+$/, "")}/`;
+        const names = (await git(root, ["ls-tree", "-r", "-z", "--name-only", remoteBase, "--", prefix])).out.split("\0").filter(Boolean);
+        if (names.length === 0) return null;
+        const files: Record<string, string> = {};
+        for (const name of names) files[name.slice(prefix.length)] = (await git(root, ["show", `${remoteBase}:${name}`])).out;
+        return files;
+      }),
+
+    list: async (id, dir) => {
+      const path = join(tree(id), dir);
+      if (!existsSync(path)) return [];
+      return (await readdir(path, { withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name).sort();
+    },
+
+    unpushed: (id, branch) =>
+      serial(async () => {
+        // A push updates the clone's copy of the remote's branch, so this counts the commits since the last push.
+        const pushed = await has(tree(id), `refs/remotes/origin/${branch}`);
+        return Number((await git(tree(id), ["rev-list", "--count", `${pushed ? `refs/remotes/origin/${branch}` : remoteBase}..HEAD`])).out.trim());
+      }),
 
     remove: (id, branch, remote) =>
       serial(async () => {

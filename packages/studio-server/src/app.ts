@@ -17,6 +17,7 @@ import { createRepo, type Repo } from "./save/repo.js";
 import { createSaver, type Saver } from "./save/saver.js";
 import { createBucketStore, type TakeStore } from "./takes/store.js";
 import { createTakes, type Takes } from "./takes/takes.js";
+import { createWorkspace, type Workspace } from "./workspace/workspace.js";
 
 export interface App {
   db: Db;
@@ -26,6 +27,8 @@ export interface App {
   chat: Chat | null;
   /** Null when this service has no bucket: it then serves no take kept from before. */
   takes: Takes | null;
+  /** Null when this service cannot Save: it then keeps no working copy of a project (ADR 0102). */
+  workspace: Workspace | null;
   listen(port: number): Promise<number>;
   close(): Promise<void>;
 }
@@ -35,7 +38,7 @@ export interface App {
  * opens pull requests (ADR 0046). Short of any of them the service still keeps drafts and links.
  * A test hands in its own forge and a repository on its own disk.
  */
-function createSaverFor(env: Env, db: Db, log: Logger, forge: Forge | null | undefined): { saver: Saver; repo: Repo } | null {
+function createSaverFor(env: Env, db: Db, log: Logger, forge: Forge | null | undefined): { saver: Saver; repo: Repo; forge: Forge } | null {
   if (!env.STUDIO_REPO_DIR || !env.STUDIO_REPO) return null;
   let app: Forge | null = forge ?? null;
   if (forge === undefined && env.GITHUB_APP_ID && env.GITHUB_APP_PRIVATE_KEY) {
@@ -55,7 +58,7 @@ function createSaverFor(env: Env, db: Db, log: Logger, forge: Forge | null | und
   }
   const url = env.STUDIO_REPO_URL ?? `https://github.com/${env.STUDIO_REPO}.git`;
   const repo = createRepo({ dir: env.STUDIO_REPO_DIR, url, base: env.STUDIO_BASE_BRANCH, author: { name: env.STUDIO_GIT_NAME, email: env.STUDIO_GIT_EMAIL }, token: () => (url.startsWith("https:") ? app.token() : Promise.resolve(null)), log });
-  return { repo, saver: createSaver({ db, repo, forge: app, log, base: env.STUDIO_BASE_BRANCH, studioOrigin: env.STUDIO_ORIGINS[0] ?? env.STUDIO_PUBLIC_URL }) };
+  return { repo, forge: app, saver: createSaver({ db, repo, forge: app, log, base: env.STUDIO_BASE_BRANCH, studioOrigin: env.STUDIO_ORIGINS[0] ?? env.STUDIO_PUBLIC_URL }) };
 }
 
 /**
@@ -108,16 +111,19 @@ export async function createApp(env: Env, log: Logger, github?: GitHub | null, f
   const saving = createSaverFor(env, db, log, forge);
   const saver = saving?.saver ?? null;
   await saver?.start();
+  // The workspace's working copies share Save's clone and its GitHub App (ADR 0102).
+  const workspace = saving ? createWorkspace({ repo: saving.repo, forge: saving.forge, base: env.STUDIO_BASE_BRANCH, studioOrigin: env.STUDIO_ORIGINS[0] ?? env.STUDIO_PUBLIC_URL, log }) : null;
   const chatting = saving ? await createChatFor(env, db, log, saving.repo, runner) : null;
   const chat = chatting?.chat ?? null;
   await chat?.start();
-  const handler = createHttpHandler({ env, db, github: gh, saver, chat, takes, log });
+  const handler = createHttpHandler({ env, db, github: gh, saver, chat, takes, workspace, log });
   const server: Server = createServer((req, res) => void handler(req, res));
   return {
     db,
     saver,
     chat,
     takes,
+    workspace,
     listen: (port) =>
       new Promise((resolve) => {
         server.listen(port, () => resolve((server.address() as AddressInfo).port));
