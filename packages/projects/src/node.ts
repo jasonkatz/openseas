@@ -35,5 +35,5 @@ export const strayFiles = (files: Readonly<Record<string, string>>): string[] =>
 export async function loadProject(id: string, root = PROJECTS_DIR): Promise<Project> {
   const dir = folderOf(id, root);
   const module = (await import(pathToFileURL(join(dir, "parts.ts")).href)) as { default?: Composed };
-  return openProject(id, filesOf(dir), module.default?.parts ?? null);
+  return openProject(id, filesOf(dir), module.default ?? null);
 }

@@ -118,7 +118,7 @@ export function rules<const P extends readonly Part<any>[]>(read: object, parts:
     const extra = names.find((n) => !document.layers.some((l) => l.id === n));
     if (extra) throw new Error(`${id}: the part ${extra} is no layer of the document`);
   }
-  return { document, rules: mergeHooks(parts, opts.pointsFor, layered), parts } as unknown as Composed<P[number] extends Part<infer M, any> ? M : never>;
+  return { document, rules: mergeHooks(parts, opts.pointsFor, layered), parts, ...(opts.pointsFor ? { pointsFor: opts.pointsFor } : {}) } as unknown as Composed<P[number] extends Part<infer M, any> ? M : never>;
 }
 
 /** What promoting a puzzle writes: its document, and the few lines its own file shrinks to. Or what it still lacks. */

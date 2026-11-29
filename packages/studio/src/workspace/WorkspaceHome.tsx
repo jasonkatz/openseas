@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GRID_CELL, paintGrid, t } from "@openseas/boards";
-import { STARTER, nameOf, openProject, type Built, type Project } from "@openseas/projects";
+import { STARTER, nameOf, openProject, type Built, type Composition, type Project } from "@openseas/projects";
 import { ProjectIdSchema, type WorkingCopy } from "@openseas/protocol";
-import { read, start, type Part } from "@openseas/puzzle";
+import { read, start } from "@openseas/puzzle";
 import { Link, useRoute } from "../router.jsx";
 import { useMe } from "../service/me.js";
 import { signInUrl } from "../service/client.js";
 import { BUNDLED, STARTER_FILES, partsFor } from "./bundle.js";
 
 /** The parts and the reason, as openProject takes them. */
-const opened = (b: Built): [readonly Part<any>[] | null, string | undefined] => ("parts" in b ? [b.parts, undefined] : [null, b.problem]);
+const opened = (b: Built): [Composition | null, string | undefined] => ("parts" in b ? [b, undefined] : [null, b.problem]);
 import { keepCopy, useCanCopy, useCopies } from "./copies.js";
 import { openCopy } from "./service.js";
 

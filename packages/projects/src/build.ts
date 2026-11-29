@@ -1,6 +1,7 @@
 import { transform } from "sucrase";
 import * as puzzle from "@openseas/puzzle";
 import type { Part } from "@openseas/puzzle";
+import type { Composition } from "./project.js";
 
 /**
  * Building a parts file where it is edited (ADR 0105). A parts file is the one file of a project that is
@@ -48,7 +49,7 @@ export function partsProblems(source: string): string[] {
   return found;
 }
 
-export type Built = { readonly parts: readonly Part<any>[] } | { readonly problem: string };
+export type Built = Composition | { readonly problem: string };
 
 /**
  * Build a parts file from its text, against the document beside it. It must export, as its default, what
@@ -76,7 +77,7 @@ export function buildParts(source: string, document: unknown): Built {
   } catch (e) {
     return { problem: `the parts file stops: ${(e as Error).message}` };
   }
-  const made = module.exports.default as { parts?: unknown } | undefined;
+  const made = module.exports.default as { parts?: unknown; pointsFor?: unknown } | undefined;
   if (!made || !Array.isArray(made.parts)) return { problem: "the parts file must export, as its default, what rules() returns" };
-  return { parts: made.parts as Part<any>[] };
+  return { parts: made.parts as Part<any>[], ...(typeof made.pointsFor === "function" ? { pointsFor: made.pointsFor as NonNullable<Composition["pointsFor"]> } : {}) };
 }

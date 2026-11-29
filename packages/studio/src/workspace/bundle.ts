@@ -61,8 +61,8 @@ export async function partsFor(source: string | undefined, documentText: string 
   if (source === undefined) return { problem: "it has no parts.ts" };
   const load = built.get(source);
   if (load) {
-    const parts = (await load()).default?.parts;
-    return parts ? { parts } : { problem: "the parts file must export, as its default, what rules() returns" };
+    const made = (await load()).default;
+    return made?.parts ? made : { problem: "the parts file must export, as its default, what rules() returns" };
   }
   let document: unknown;
   try {

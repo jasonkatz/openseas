@@ -9,7 +9,7 @@ describe("building a parts file where it is edited", () => {
   it("builds Swap's own parts file into the parts it composes, which open the same project", () => {
     const built = buildParts(swap.files["parts.ts"]!, doc);
     expect("parts" in built && built.parts.map((p) => p.name)).toEqual(swap.composed!.parts.map((p) => p.name));
-    const opened = openProject("swap", swap.files, "parts" in built ? built.parts : null);
+    const opened = openProject("swap", swap.files, "parts" in built ? built : null);
     expect(opened.state).toBe(swap.state);
   });
 

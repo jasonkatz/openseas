@@ -82,7 +82,7 @@ export function useProject(id: string): ProjectHandle {
   }, [source, doc]);
 
   const project = useMemo(
-    () => (files && parts && parts.source === source && parts.doc === doc ? openProject(id, files, "parts" in parts.built ? parts.built.parts : null, "problem" in parts.built ? parts.built.problem : undefined) : null),
+    () => (files && parts && parts.source === source && parts.doc === doc ? openProject(id, files, "parts" in parts.built ? parts.built : null, "problem" in parts.built ? parts.built.problem : undefined) : null),
     [id, files, parts, source, doc],
   );
   const found: boolean | "loading" = base ? true : copies.state === "loading" ? "loading" : false;
