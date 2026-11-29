@@ -57,6 +57,25 @@ export async function openLab(page: Page, puzzle: string, opts: LabOptions): Pro
 }
 
 /**
+ * Open a project's page in the studio's workspace (ADR 0102, ADR 0106) on a pinned seed, and wait for the one
+ * board to draw its deal. Its canvas is `ws-canvas` and its board string `ws-board`: pass "ws" to `settled`.
+ */
+export async function openProject(page: Page, project: string, seed: string): Promise<void> {
+  await page.addInitScript(() => {
+    try {
+      window.localStorage.setItem("openseas.muted", "1");
+    } catch {
+      /* private mode */
+    }
+  });
+  await page.goto(`/projects/${project}?seed=${encodeURIComponent(seed)}`);
+  await expect(canvasOf(page, "ws")).toBeVisible();
+  await showPointer(page);
+  await settled(page, "ws");
+  await page.waitForTimeout(600);
+}
+
+/**
  * The round's clock, as the studio hands it to a script (`window.openseasRoundClock`, studio's
  * bench/useBench): there is no control for it on screen. Called in the page, so the pointer stays
  * where the hand left it.

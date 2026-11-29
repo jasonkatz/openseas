@@ -45,14 +45,14 @@ describeDb("studio service", () => {
   };
   /** Sign in through the stand-in GitHub, as the browser would: off, back with a code, and a session cookie. */
   async function signIn(): Promise<{ session: string; landed: string }> {
-    const off = await fetch(`${base}/auth/github?return=${encodeURIComponent(`${STUDIO}/cooling`)}`, { redirect: "manual" });
+    const off = await fetch(`${base}/auth/github?return=${encodeURIComponent(`${STUDIO}/navigation`)}`, { redirect: "manual" });
     expect(off.status).toBe(302);
     const state = new URL(off.headers.get("location")!).searchParams.get("state")!;
     const back = await fetch(`${base}/auth/callback?code=good&state=${state}`, { redirect: "manual", headers: { cookie: cookieOf(off, "studio_oauth") } });
     expect(back.status).toBe(302);
     return { session: cookieOf(back, "studio_session"), landed: back.headers.get("location")! };
   }
-  const draft: CreateTesterLink = { puzzle: "cooling", name: "Hotter start", draft: { seed: null, overrides: { initialHeatRow: 6, "specialChancePerMille.charge": 40 }, roundSeconds: 90, paceSeconds: null, thresholds: null } };
+  const draft: CreateTesterLink = { puzzle: "navigation", name: "Hotter start", draft: { seed: null, overrides: { initialHeatRow: 6, "specialChancePerMille.charge": 40 }, roundSeconds: 90, paceSeconds: null, thresholds: null } };
   const post = (session: string, body: unknown, origin = STUDIO): Promise<Response> => fetch(`${base}/links`, { method: "POST", headers: { "Content-Type": "application/json", origin, cookie: session }, body: JSON.stringify(body) });
 
   it("says which commit is live", async () => {
@@ -63,7 +63,7 @@ describeDb("studio service", () => {
   it("signs an allowlisted GitHub login in and sends it back to the studio page it left", async () => {
     githubLogin = "Octo";
     const { session, landed } = await signIn();
-    expect(landed).toBe(`${STUDIO}/cooling`);
+    expect(landed).toBe(`${STUDIO}/navigation`);
     expect(session).toMatch(/^studio_session=.+/);
     const me = await fetch(`${base}/auth/me`, { headers: { cookie: session } });
     expect(await me.json()).toEqual({ login: "Octo", signIn: true, dev: false, save: false, chat: false, words: true, look: true, workspace: false });
@@ -96,7 +96,7 @@ describeDb("studio service", () => {
     const made = await post(session, draft);
     expect(made.status).toBe(201);
     const link = TesterLinkSchema.parse(await made.json());
-    expect(link).toMatchObject({ puzzle: "cooling", name: "Hotter start", author: "Octo", withdrawn: false, draft: draft.draft });
+    expect(link).toMatchObject({ puzzle: "navigation", name: "Hotter start", author: "Octo", withdrawn: false, draft: draft.draft });
 
     // Anyone, from any origin, with no cookie.
     const read = await fetch(`${base}/links/${link.id}`, { headers: { origin: ELSEWHERE } });
@@ -121,16 +121,16 @@ describeDb("studio service", () => {
     expect((await app.db.select().from(schema.testerLink).where(eq(schema.testerLink.id, picked.id)))[0]!.draft).toEqual(old);
     expect((await fetch(`${base}/links/${picked.id}`, { method: "DELETE", headers: { cookie: session, origin: STUDIO } })).status).toBe(200);
 
-    const listed = await fetch(`${base}/links?puzzle=cooling`, { headers: { cookie: session, origin: STUDIO } });
+    const listed = await fetch(`${base}/links?puzzle=navigation`, { headers: { cookie: session, origin: STUDIO } });
     expect(((await listed.json()) as { links: TesterLink[] }).links.map((l) => l.id)).toContain(link.id);
-    expect(((await (await fetch(`${base}/links?puzzle=engines`, { headers: { cookie: session } })).json()) as { links: TesterLink[] }).links).toEqual([]);
+    expect(((await (await fetch(`${base}/links?puzzle=plating`, { headers: { cookie: session } })).json()) as { links: TesterLink[] }).links).toEqual([]);
 
     const gone = await fetch(`${base}/links/${link.id}`, { method: "DELETE", headers: { cookie: session, origin: STUDIO } });
     expect(await gone.json()).toMatchObject({ id: link.id, withdrawn: true });
     const after = await fetch(`${base}/links/${link.id}`);
     expect(after.status).toBe(410);
     expect(await after.json()).toEqual({ error: "withdrawn" });
-    const relisted = await fetch(`${base}/links?puzzle=cooling`, { headers: { cookie: session } });
+    const relisted = await fetch(`${base}/links?puzzle=navigation`, { headers: { cookie: session } });
     expect(((await relisted.json()) as { links: TesterLink[] }).links.map((l) => l.id)).not.toContain(link.id);
     // Withdrawing twice changes nothing.
     expect((await fetch(`${base}/links/${link.id}`, { method: "DELETE", headers: { cookie: session, origin: STUDIO } })).status).toBe(200);
@@ -142,7 +142,7 @@ describeDb("studio service", () => {
     expect((await post("", draft)).status).toBe(401);
     expect((await post("studio_session=forged.forged", draft)).status).toBe(401);
     expect((await post(session, draft, ELSEWHERE)).status).toBe(403);
-    expect((await fetch(`${base}/links?puzzle=cooling`)).status).toBe(401);
+    expect((await fetch(`${base}/links?puzzle=navigation`)).status).toBe(401);
     const link = TesterLinkSchema.parse(await (await post(session, draft)).json());
     expect((await fetch(`${base}/links/${link.id}`, { method: "DELETE" })).status).toBe(401);
     expect((await fetch(`${base}/links/${link.id}`, { method: "DELETE", headers: { cookie: session, origin: ELSEWHERE } })).status).toBe(403);
@@ -159,10 +159,10 @@ describeDb("studio service", () => {
     expect((await post(session, { ...draft, puzzle: "chess" })).status).toBe(400);
     expect((await post(session, { ...draft, name: "  " })).status).toBe(400);
     expect((await post(session, { ...draft, draft: { ...draft.draft, thresholds: [] } })).status).toBe(400);
-    expect((await post(session, { puzzle: "cooling", name: "x" })).status).toBe(400);
+    expect((await post(session, { puzzle: "navigation", name: "x" })).status).toBe(400);
     expect((await fetch(`${base}/links`, { method: "POST", headers: { origin: STUDIO, cookie: session }, body: "{not json" })).status).toBe(400);
     expect((await fetch(`${base}/links/abcdefghij`)).status).toBe(404);
-    expect((await fetch(`${base}/links/cooling`)).status).toBe(404);
+    expect((await fetch(`${base}/links/navigation`)).status).toBe(404);
     expect((await fetch(`${base}/nothing`)).status).toBe(404);
   });
 

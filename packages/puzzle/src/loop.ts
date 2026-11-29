@@ -454,8 +454,12 @@ const stuck = (g: Game, s: State): boolean => !g.puzzle.rules.listMoves!(viewOf(
  * Reports a board as one event: whatever is no longer there leaves, and whatever is new arrives. A piece
  * that stands where it stood is left alone.
  */
-function lay(g: Game, s: State, out: Event[], id: string, pieces: (cell: Cell) => Piece | NewPiece | null, from: string): void {
+function lay(g: Game, s: State, out: Event[], id: string, pieces: (cell: Cell) => Piece | NewPiece | null, from: string, ground?: readonly (Ground | null)[]): void {
   const before = boardOf(s);
+  // Terrain the deal laid on its copy, reported on the same event, so a board drawn from events alone holds it too.
+  const groundKey = (g: Ground | null | undefined): string => (g ? `${g.terrain}:${g.state ?? ""}` : "");
+  const relaid = ground ? before.places().filter((p) => groundKey(ground[p.y * s.width + p.x]) !== groundKey(s.ground[p.y * s.width + p.x])) : [];
+  const was = relaid.map((p) => s.ground[p.y * s.width + p.x] ?? null);
   const stays = (p: Cell): boolean => {
     const was = before.at(p), is = pieces(p);
     return Boolean(was && is && "id" in is && is.id === was.id);
@@ -467,6 +471,12 @@ function lay(g: Game, s: State, out: Event[], id: string, pieces: (cell: Cell) =
       const piece = pieces(p);
       if (piece) e.arrive(p, { piece: piece.piece, ...(piece.kind === undefined ? {} : { kind: piece.kind }), ...(piece.state === undefined ? {} : { state: piece.state }) }, from);
     }
+    relaid.forEach((p, i) => {
+      // The change lands on the round's own ground, so start each cell from what it was.
+      s.ground[p.y * s.width + p.x] = was[i]!;
+      const to = ground![p.y * s.width + p.x];
+      e.change(p, to ? { terrain: to.terrain, ...(to.state === undefined ? {} : { state: to.state }) } : { terrain: "plain" });
+    });
   });
 }
 
@@ -497,9 +507,10 @@ function deal(g: Game, s: State, out: Event[], check: CheckDecl | undefined, aga
     if (check && !fallback) cascade(g, trial, unseen, ctx);
     s.streams = trial.streams; // a failed try still used its luck, so the next try differs
     if (check && check.needs !== "settled" && !fallback && stuck(g, trial)) continue;
-    if (!again) Object.assign(s, { rules: began, ground: trial.ground, bags: trial.bags, values: trial.values });
+    if (!again) Object.assign(s, { rules: began, bags: trial.bags, values: trial.values });
     const id = again ? check!.during! : first;
-    if (id) lay(g, s, out, id, boardOf(trial).at, again ? "in place" : "above");
+    if (id) lay(g, s, out, id, boardOf(trial).at, again ? "in place" : "above", again ? undefined : trial.ground);
+    else if (!again) s.ground = trial.ground;
     return;
   }
   throw new Error(`check ${check!.id}: no deal passed in ${tries} tries, and the rules have no onFallback`);

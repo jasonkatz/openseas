@@ -156,6 +156,27 @@ const pieces = page({
   examples: [cut("pieces", ["kind_2", "prize", "timed"]), { title: "A piece with named states", value: { pieces: { rod: { cold: { tint: "slate", layers: [{ kind: "rect", x: 9, y: 2, w: 6, h: 20, r: 3 }] }, hot: { tint: "rust", layers: [{ kind: "rect", x: 8, y: 2, w: 8, h: 20, r: 4 }] } } } } }],
 });
 
+// ---------------------------------------------------------------- terrain
+
+const terrain = page({
+  key: "terrain",
+  title: "terrain",
+  lede: "A look for every terrain the puzzle declares: a tint washed over its cells, and an edge where it meets other ground.",
+  about: [
+    "Terrain is what a cell is, as opposed to the piece on it. The board washes each terrain's cells lightly in its tint, under the pieces, and draws its edge as a line on every side where the cell meets different ground. The board's own rim gets no line.",
+    "The edge is what tells a terrain from plain ground without colour, so it is required. Plain ground has no look.",
+  ],
+  ideas: { title: "The skin", path: "/domain/skins-and-themes#the-skin" },
+  need: { when: "the puzzle declares terrain" },
+  type: map(
+    "<terrain>",
+    "The id of one of the terrain the puzzle's [`terrain`](/reference/puzzle#terrain) declares.",
+    obj([req("tint", colourName, "The colour its cells are washed in, one of the theme's."), req("edge", colourName, "The colour of the line where it meets other ground, one of the theme's.")], "look"),
+  ),
+  rules: ["There is a look for every terrain the puzzle declares.", "Every look has an `edge`: a terrain is told from plain ground without colour.", "Every colour is one of the theme's."],
+  examples: [{ title: "Cooling's heat line in the space theme", value: { terrain: { hot: { tint: "danger", edge: "danger" } } } }],
+});
+
 // ---------------------------------------------------------------- cues
 
 const param = str("a parameter's name");
@@ -397,7 +418,7 @@ export const SKIN: RootObject = {
   root: "skin",
   file: "<id>.skin.json",
   title: "Skin",
-  lede: "Everything that dresses one puzzle in one theme: a drawing for every piece, the sounds, the motion and the words.",
+  lede: "Everything that dresses one puzzle in one theme: a drawing for every piece, a look for every terrain, the sounds, the motion and the words.",
   about: [
     "The skin object is one JSON file, `<id>.skin.json`. A puzzle has one skin for each theme it is dressed in, and its default skin is its skin in the default theme.",
     "A skin never sets a number and never changes a round: not even how many kinds a board deals. It has no version of its own. It must be ready against its puzzle's current version.",
@@ -410,7 +431,7 @@ export const SKIN: RootObject = {
         req("theme", ref("theme"), "The id of its one theme. Every colour the skin names is one of that theme's, and every cue stays inside that theme's sound frame."),
       ],
     },
-    { title: "Looks", fields: [pieces] },
+    { title: "Looks", fields: [pieces, terrain] },
     { title: "Sound", fields: [cues] },
     { title: "Motion", fields: [motion, events] },
     { title: "Words", fields: [texts] },
@@ -419,6 +440,7 @@ export const SKIN: RootObject = {
     intro: "A host checks this whenever the puzzle's version rises.",
     items: [
       "A drawing for every piece, every named state and every kind a family's setting allows.",
+      "A look with an edge for every terrain the puzzle declares.",
       "A cue for every cue an event names, and a `beat` cue.",
       "A motion for every board change.",
       "An entry in `events` for every event, and for the host's three.",

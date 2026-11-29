@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { PUZZLE_IDS } from "@openseas/engine";
+import { ENGINE_PUZZLE_IDS } from "@openseas/engine";
 
 // `boards` reaches for the browser as it loads. These tests want its content and nothing else.
 vi.mock("@openseas/boards", async () => ({ content: (await import("@openseas/content")).loadContent() }));
@@ -10,7 +10,7 @@ const { TUNING_GROUPS } = await import("../src/tuning/groups/index.js");
 const { leaves } = await import("../src/scenario/overrides.js");
 
 describe("the tuning panel's controls (DESIGN.md 3.14)", () => {
-  for (const id of PUZZLE_IDS) {
+  for (const id of ENGINE_PUZZLE_IDS) {
     const puzzle = STUDIO_PUZZLES[id];
     const groups = configControls(puzzle, TUNING_GROUPS[id]);
     const controls = groups.flatMap((g) => g.controls);
@@ -59,10 +59,10 @@ describe("the tuning panel's controls (DESIGN.md 3.14)", () => {
   });
 
   it("picks a stepper for a small whole number, a slider for a range, a curve for a list", () => {
-    const kinds = Object.fromEntries(configControls(STUDIO_PUZZLES.cooling, TUNING_GROUPS.cooling).flatMap((g) => g.controls.map((c) => [c.key, c.kind])));
-    expect(kinds["config.pieceKinds"]).toBe("stepper");
-    expect(kinds["config.heatDropPerPoints"]).toBe("slider");
-    expect(kinds["config.cascadeMultipliers"]).toBe("curve");
-    expect(kinds["config.shipHeat"]).toBe("toggle");
+    const kinds = Object.fromEntries(configControls(STUDIO_PUZZLES.racks, TUNING_GROUPS.racks).flatMap((g) => g.controls.map((c) => [c.key, c.kind])));
+    expect(kinds["config.kinds"]).toBe("stepper");
+    expect(kinds["config.shipPoints"]).toBe("slider");
+    expect(kinds["config.chainPercent"]).toBe("curve");
+    expect(kinds["config.markRoom"]).toBe("toggle");
   });
 });

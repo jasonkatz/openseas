@@ -80,9 +80,15 @@ export function drawingKey(piece: string, kind?: number, state?: number | string
 const outline = (d: ProjectSkin["pieces"][string]): string =>
   JSON.stringify(d.layers.map((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== "name" && k !== "tint" && k !== "fill").sort(([a], [b]) => a.localeCompare(b)))));
 
-/** What a skin lacks for a document: a drawing a piece needs, or two drawings with one silhouette. */
+/** What a skin lacks for a document: a drawing a piece needs, two drawings with one silhouette, or a look for a terrain. */
 export function skinLacks(doc: Document, skin: ProjectSkin): string[] {
   const lacks: string[] = [];
+  // A terrain's wash is colour; its edge is the line that tells it from plain ground without colour (ADR 0107).
+  for (const t of doc.terrain) {
+    const look = skin.terrain?.[t.id];
+    if (!look) lacks.push(`its skin has no look for the terrain ${t.id}`);
+    else if (!look.edge) lacks.push(`its terrain ${t.id} has no edge: a terrain must be told from plain ground without colour`);
+  }
   const keys = drawingsNeeded(doc);
   for (const k of keys) if (!skin.pieces[k]) lacks.push(`its skin has no drawing for ${k}`);
   const seen = new Map<string, string>();

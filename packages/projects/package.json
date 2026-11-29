@@ -23,8 +23,10 @@
     "witness": "tsx scripts/project.mjs witness"
   },
   "dependencies": {
+    "@openseas/engine": "workspace:*",
     "@openseas/protocol": "workspace:*",
     "@openseas/puzzle": "workspace:*",
+    "@openseas/puzzles": "workspace:*",
     "sucrase": "3.35.0"
   },
   "devDependencies": {

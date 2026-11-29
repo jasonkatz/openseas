@@ -764,10 +764,11 @@ export class ShipService {
 
   /** The ship's heat as rows of the Cooling board, never below its floor: the board's heat is the ship's (DESIGN.md 3.3). */
   heatRows(room: ShipRoom): number {
-    return heatRowsFor(room.state.heat, this.content.puzzles.cooling.config);
+    const { height, heatLeastRow } = this.content.puzzles.cooling.config;
+    return heatRowsFor(room.state.heat, { height: height as number, heatLeastRow: heatLeastRow as number });
   }
 
-  /** After a turn, tell the pirate at the heat sinks how deep the heat is now; their board logs it as a heat event. */
+  /** After a turn, tell the pirate at the heat sinks how deep the heat is now; their board logs it as the signal `level`. */
   private pushHeat(room: ShipRoom): void {
     const ss = room.stations.get("cooling");
     if (!ss) return;

@@ -1,8 +1,7 @@
-import type { PuzzleId } from "@openseas/engine";
+import type { EnginePuzzleId } from "@openseas/engine";
 import { PiecesFileSchema, type Drawing, type PiecesFile } from "@openseas/protocol";
 import type { Paint } from "../kit/pictogram.js";
 import { paintDrawing } from "../kit/drawing.js";
-import cooling from "../../data/pieces/cooling.json" with { type: "json" };
 import engines from "../../data/pieces/engines.json" with { type: "json" };
 import plating from "../../data/pieces/plating.json" with { type: "json" };
 import gunnery from "../../data/pieces/gunnery.json" with { type: "json" };
@@ -32,11 +31,12 @@ import pouring from "../../data/pieces/pouring.json" with { type: "json" };
  * `pieces.ts` paints from here, composing a drawing with what only code can say (a plate's
  * footprint, a rod's numeral). The studio's draft may lay its own drawings over these.
  */
-const FILES: Record<PuzzleId, unknown> = { cooling, engines, plating, gunnery, navigation, battle, swordfight, salvage, overload, deflectors, reactor, scanner, tug, racks, cutting, tractor, refining, freefall, showdown, forging, assembly, pact, pouring };
+const FILES: Record<EnginePuzzleId, unknown> = { engines, plating, gunnery, navigation, battle, swordfight, salvage, overload, deflectors, reactor, scanner, tug, racks, cutting, tractor, refining, freefall, showdown, forging, assembly, pact, pouring };
 
-export const SHIPPED_PIECES: Readonly<Record<PuzzleId, PiecesFile>> = Object.fromEntries(Object.entries(FILES).map(([id, file]) => [id, PiecesFileSchema.parse(file)])) as Record<PuzzleId, PiecesFile>;
+/** A puzzle dealt from a project folder draws from its skin instead (ADR 0106). */
+export const SHIPPED_PIECES: Readonly<Record<EnginePuzzleId, PiecesFile>> = Object.fromEntries(Object.entries(FILES).map(([id, file]) => [id, PiecesFileSchema.parse(file)])) as Record<EnginePuzzleId, PiecesFile>;
 
-let over: Readonly<Partial<Record<PuzzleId, PiecesFile>>> = {};
+let over: Readonly<Partial<Record<EnginePuzzleId, PiecesFile>>> = {};
 let revision = 0;
 const listeners = new Set<() => void>();
 
@@ -45,7 +45,7 @@ const listeners = new Set<() => void>();
  * an empty set puts them back. Presentation only, as a draft's words are; the game never sets one.
  * A drawing the puzzle has no piece of that name for is ignored.
  */
-export function overridePieces(puzzle: PuzzleId, next: Readonly<Record<string, Drawing>>): void {
+export function overridePieces(puzzle: EnginePuzzleId, next: Readonly<Record<string, Drawing>>): void {
   const known = Object.fromEntries(Object.entries(next).filter(([name]) => name in SHIPPED_PIECES[puzzle]));
   if (JSON.stringify(known) === JSON.stringify(over[puzzle] ?? {})) return;
   over = { ...over, [puzzle]: known };
@@ -61,7 +61,7 @@ export function subscribePieces(listener: () => void): () => void {
 }
 
 /** A piece's drawing as this page draws it: the draft's where it redraws it, else the shipped. */
-export function drawingOf(puzzle: PuzzleId, name: string): Drawing {
+export function drawingOf(puzzle: EnginePuzzleId, name: string): Drawing {
   const d = over[puzzle]?.[name] ?? SHIPPED_PIECES[puzzle][name];
   if (!d) throw new Error(`${puzzle} has no piece called ${name} in data/pieces/${puzzle}.json`);
   return d;
@@ -69,6 +69,6 @@ export function drawingOf(puzzle: PuzzleId, name: string): Drawing {
 
 /** A piece as a `Paint`: its drawing is looked up when it is painted, so a redrawn piece is baked as it now is. */
 export const piecePaint =
-  (puzzle: PuzzleId, name: string): Paint =>
+  (puzzle: EnginePuzzleId, name: string): Paint =>
   (ctx) =>
     paintDrawing(ctx, drawingOf(puzzle, name));

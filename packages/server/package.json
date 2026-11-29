@@ -18,6 +18,7 @@
   "dependencies": {
     "@openseas/content": "workspace:*",
     "@openseas/engine": "workspace:*",
+    "@openseas/projects": "workspace:*",
     "@openseas/protocol": "workspace:*",
     "@sentry/node": "^10.0.0",
     "better-auth": "^1.4.0",
@@ -29,6 +30,7 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@openseas/puzzle": "workspace:*",
     "@types/node": "^22.18.0",
     "@types/ws": "^8.18.0",
     "drizzle-kit": "^0.31.0",

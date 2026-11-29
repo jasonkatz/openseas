@@ -1,4 +1,4 @@
-import type { PuzzleId } from "@openseas/engine";
+import type { EnginePuzzleId } from "@openseas/engine";
 import type { Overrides } from "./overrides.js";
 import { SALVAGE_PRESETS } from "./prototypes/salvage.js";
 import { OVERLOAD_PRESETS } from "./prototypes/overload.js";
@@ -29,17 +29,7 @@ export interface Preset {
  * schema on top of the content config; test/presets.test.ts checks that. Gunnery's per-deck
  * presets are built from content at runtime (deckPresets) since the deck list is content.
  */
-export const PRESETS: Readonly<Record<PuzzleId, readonly Preset[]>> = {
-  cooling: [
-    { id: "specials_galore", overrides: { "specialChancePerMille.charge": 60, "specialChancePerMille.magnet": 40, "specialChancePerMille.slag": 50 } },
-    { id: "no_specials", overrides: { "specialChancePerMille.charge": 0, "specialChancePerMille.magnet": 0, "specialChancePerMille.slag": 0 } },
-    // The board plays on a lone ship's heat (ADR 0029): high heat raises the heat's floor.
-    { id: "high_heat", overrides: { minHeatRow: 9, initialHeatRow: 9 } },
-    // The board's own practice heat instead: it rises with every swap and drains with points.
-    { id: "fast_heat", overrides: { shipHeat: false, heatRisePerMoves: 2 } },
-    { id: "three_kinds", overrides: { pieceKinds: 3 } },
-    { id: "ten_moves", overrides: { maxMoves: 10 }, roundSeconds: 60 },
-  ],
+export const PRESETS: Readonly<Record<EnginePuzzleId, readonly Preset[]>> = {
   engines: [
     { id: "one_injector", overrides: { injectorsAtOnce: 1 } },
     { id: "no_injectors", overrides: { injectorsAtOnce: 0 } },

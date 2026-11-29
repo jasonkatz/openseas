@@ -1,7 +1,6 @@
 export * from "./prng.js";
 export { Hasher } from "./hash.js";
 export { InvalidMoveError } from "./errors.js";
-export * from "./cooling/index.js";
 export * from "./engines/index.js";
 export * from "./plating/index.js";
 export * from "./gunnery/index.js";

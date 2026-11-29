@@ -1,23 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
-import { hint, play, read, start, type AnyMove, type Cell, type Composed, type Document, type Event, type MoveDecl, type Read, type Round } from "@openseas/puzzle";
-import type { Gesture } from "@openseas/boards";
+import { hint, play, read, start, type AnyMove, type Cell, type Composed, type Event, type Read, type Round } from "@openseas/puzzle";
+import { boardMove, moveOfCells } from "@openseas/projects";
 
-/**
- * The move the board makes from cells: the document's first move whose fields are all places, one or two
- * of them. A move of another shape has no gesture on the board yet (ADR 0102: the board grows for every
- * project), and the board then takes no move.
- */
-export function boardMove(doc: Document): { move: MoveDecl; gesture: Gesture; fields: string[] } | null {
-  for (const move of doc.moves) {
-    const fields = Object.keys(move.fields);
-    if (fields.length === 0 || fields.length > 2 || fields.some((f) => move.fields[f] !== "place")) continue;
-    return { move, gesture: fields.length === 2 ? "two" : "one", fields };
-  }
-  return null;
-}
-
-/** The cells of a move the board would make, for a hint to point at. */
-export const cellsOf = (move: AnyMove | null, fields: readonly string[]): Cell[] => (move ? fields.map((f) => move[f]).filter((c): c is Cell => typeof c === "object" && c !== null && "x" in c) : []);
+export { boardMove, cellsOf } from "@openseas/projects";
 
 export interface Playing {
   readonly round: Round<AnyMove> | null;
@@ -52,19 +37,18 @@ export function useRound(composed: Composed | null, seed: string, stage: string,
   const current = state.base === first.round && state.key === key ? state : { key, base: first.round, round: first.round, events: first.round?.last.events ?? [], refused: null };
   if (current !== state) setState(current);
 
-  const fields = composed ? (boardMove(composed.document)?.fields ?? []) : [];
   const moveName = composed ? boardMove(composed.document)?.move.id : undefined;
   const move = useCallback(
     (cells: readonly Cell[]) => {
       const round = current.round;
-      if (!round || !moveName) return;
-      const m = Object.fromEntries([["move", moveName], ...fields.map((f, i) => [f, cells[i]])]) as AnyMove;
+      const m = composed ? moveOfCells(composed.document, cells) : null;
+      if (!round || !m) return;
       const next = play(round, m);
       if (next.last.refused) return setState({ ...current, refused: next.last.refused });
       setState({ ...current, round: next, events: [...current.events, ...next.last.events], refused: null });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [current, moveName, fields.join()],
+    [current, moveName, composed],
   );
   const giveHint = useCallback(() => (current.round ? hint(current.round) : null), [current.round]);
   return { round: current.round, key, events: current.events, now: current.round ? read(current.round) : null, refused: current.refused, problem: first.problem, move, hint: giveHint };

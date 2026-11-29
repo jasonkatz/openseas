@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PUZZLE_IDS, PUZZLES } from "@openseas/engine";
+import { ENGINE_PUZZLE_IDS, PUZZLES } from "@openseas/engine";
 import { PUZZLE_CONFIG_SCHEMAS } from "@openseas/protocol";
 import { loadContent } from "@openseas/content";
 import { EMPTY_SCENARIO, formatScenario, parseScenario, playLink } from "../src/scenario/codec.js";
@@ -43,7 +43,7 @@ describe("scenario codec", () => {
       seed: "keg-3",
       roundSeconds: 60,
       overrides: { "specialChancePerMille.charge": 100, bag: [2, 2, 2, 0], decks: [["##B##", "#...C", "#...#", "#...#", "#####"]] },
-      words: { texts: { "cooling.multi_2": "Twofer!", "cooling.how_to": "Swap two, clear three & more = win?" }, category: "crafting" as const },
+      words: { texts: { "engines.wipe_label": "Twofer!", "engines.how_to": "Swap two, clear three & more = win?" }, category: "crafting" as const },
       speed: 0.5,
       paused: true,
       hints: false,
@@ -63,8 +63,8 @@ describe("scenario codec", () => {
   });
 
   it("drops a rewritten string or a category that is not one, and keeps the rest (ADR 0057)", () => {
-    const s = parseScenario(`?text.cooling.go=Go!&text.nokey=x&text.cooling.title=&text.Bad.Key=x&category=parlour&text.cooling.heat=${"x".repeat(700)}`);
-    expect(s.words).toEqual({ texts: { "cooling.go": "Go!" }, category: null });
+    const s = parseScenario(`?text.engines.go=Go!&text.nokey=x&text.engines.title=&text.Bad.Key=x&category=parlour&text.engines.heat=${"x".repeat(700)}`);
+    expect(s.words).toEqual({ texts: { "engines.go": "Go!" }, category: null });
   });
 
   it("reads an empty or junk query as the plain scenario", () => {
@@ -78,14 +78,14 @@ describe("scenario codec", () => {
   });
 
   it("makes the link that plays a draft alone, without the clock's script switches", () => {
-    const link = playLink("https://studio.openseas.online", "cooling", { ...EMPTY_SCENARIO, seed: "a b", paused: true, speed: 0.5, autostart: true });
-    expect(link).toBe("https://studio.openseas.online/play/cooling?seed=a+b");
+    const link = playLink("https://studio.openseas.online", "engines", { ...EMPTY_SCENARIO, seed: "a b", paused: true, speed: 0.5, autostart: true });
+    expect(link).toBe("https://studio.openseas.online/play/engines?seed=a+b");
     expect(formatScenario(EMPTY_SCENARIO)).toBe("");
   });
 });
 
 describe("lab validation", () => {
-  for (const id of PUZZLE_IDS) {
+  for (const id of ENGINE_PUZZLE_IDS) {
     // The two checks the validator runs, without the boards the studio's puzzle table drags in.
     const puzzle = { configSchema: PUZZLE_CONFIG_SCHEMAS[id], def: PUZZLES[id] } as unknown as StudioPuzzle<unknown, unknown, unknown>;
     it(`${id}: the content config itself passes, whatever order its keys come in`, () => {
@@ -101,7 +101,7 @@ describe("lab validation", () => {
 });
 
 describe("presets", () => {
-  for (const id of PUZZLE_IDS) {
+  for (const id of ENGINE_PUZZLE_IDS) {
     const base = content.puzzles[id].config as Record<string, unknown>;
     const presets = id === "gunnery" ? [...deckPresets(content.puzzles.gunnery.config.decks), ...PRESETS.gunnery] : PRESETS[id];
     it(`${id}: every preset passes the engine's validator, the wire schema, and creates a game`, () => {
@@ -125,7 +125,7 @@ describe("presets", () => {
 });
 
 describe("stages (ADR 0066)", () => {
-  for (const id of PUZZLE_IDS) {
+  for (const id of ENGINE_PUZZLE_IDS) {
     const file = content.puzzles[id];
     const stages = "stages" in file ? file.stages : [];
     if (stages.length === 0) continue;

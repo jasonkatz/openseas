@@ -18,9 +18,6 @@ import {
   seedFromString,
   shipConfigFor,
   shipSupply,
-  soloHeatStart,
-  soloHeatTurn,
-  soloHeatTurnsDue,
   splitTokens,
   validateBattleConfig,
   type BattleConfig,
@@ -132,7 +129,7 @@ describe("the AI captain", () => {
 });
 
 describe("the heat as a Cooling board reads it", () => {
-  const board = { height: 12, minHeatRow: 3 };
+  const board = { height: 12, heatLeastRow: 3 };
 
   it("never reads a heat shallower than the board's floor, nor deeper than the board", () => {
     expect(heatRowsFor(0, board)).toBe(3);
@@ -147,32 +144,5 @@ describe("the heat as a Cooling board reads it", () => {
         return rlo >= 3 && rhi <= 12 && rlo <= rhi;
       }),
     );
-  });
-
-  it("a lone Cooling ship takes heat as the ship's turn does", () => {
-    const rules = DEFAULT_SHIP_RULES;
-    const par = 20;
-    let solo = soloHeatStart(board);
-    expect(solo).toEqual({ heat: 0, lastScore: 0, row: 3 });
-    // Nothing earned: the heat takes the class's intake every turn, as an unstaffed vent would.
-    for (let t = 1; t <= 4; t++) {
-      solo = soloHeatTurn(rules, par, solo, 0, board);
-      expect(solo.heat).toBe(heatAfterTurn(rules, (t - 1) * rules.heatIntakePerTurn, 0, 0));
-    }
-    // A turn at par vents more than the intake, and the heat drains back to the floor.
-    const wet = solo.heat;
-    solo = soloHeatTurn(rules, par, solo, par, board);
-    expect(solo.heat).toBe(heatAfterTurn(rules, wet, 0, 100));
-    expect(solo.lastScore).toBe(par);
-    for (let i = 0; i < 6; i++) solo = soloHeatTurn(rules, par, solo, solo.lastScore + par, board);
-    expect(solo.heat).toBe(0);
-    expect(solo.row).toBe(3);
-  });
-
-  it("counts a lone ship's turns from the round's start", () => {
-    expect(soloHeatTurnsDue({ turnSeconds: 10 }, 0)).toBe(0);
-    expect(soloHeatTurnsDue({ turnSeconds: 10 }, 9_999)).toBe(0);
-    expect(soloHeatTurnsDue({ turnSeconds: 10 }, 10_000)).toBe(1);
-    expect(soloHeatTurnsDue({ turnSeconds: 10 }, 150_000)).toBe(15);
   });
 });

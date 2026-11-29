@@ -5,7 +5,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
 import { eq } from "drizzle-orm";
-import { PUZZLES, PUZZLE_IDS, createCoolingGame, hashCoolingState, reduceCooling, swapIllegalReason, type CoolingMove, type CoolingState } from "@openseas/engine";
+import { PUZZLES, PUZZLE_IDS, isProjectPuzzleId } from "@openseas/engine";
+import { read, type Round } from "@openseas/puzzle";
+import { COOLING, firstLegal } from "./cooling.js";
+import type { ProjectEntry } from "@openseas/projects";
 import { parseServerMessage, type MeResponse, type ServerMessage } from "@openseas/protocol";
 import { createApp, type App } from "../src/app.js";
 import { mergeGuestIntoAccount } from "../src/auth.js";
@@ -144,26 +147,26 @@ describeDb("server integration", () => {
     expect(started.type).toBe("puzzle.started");
     if (started.type !== "puzzle.started" || started.puzzle !== "cooling") return;
 
-    let state: CoolingState = createCoolingGame(started.seed, started.config);
-    const moves: CoolingMove[] = [];
+    let state: Round = COOLING.create(started.seed, started.config);
+    const moves: ProjectEntry[] = [];
     for (let i = 0; i < 25; i++) {
       const move = firstLegal(state);
-      state = reduceCooling(state, move);
+      state = COOLING.reduce(state, move);
       moves.push(move);
-      ws.send(JSON.stringify({ type: "puzzle.move", sessionId: started.sessionId, seq: i, move, hash: hashCoolingState(state) }));
+      ws.send(JSON.stringify({ type: "puzzle.move", sessionId: started.sessionId, seq: i, move, hash: COOLING.hash(state) }));
     }
     ws.send(
       JSON.stringify({
         type: "puzzle.finish",
         sessionId: started.sessionId,
-        hash: hashCoolingState(state),
+        hash: COOLING.hash(state),
         metrics: { inputToRenderP50: 12, inputToRenderP95: 30, samples: 25 },
       }),
     );
     const result = await next();
-    expect(result.type).toBe("puzzle.result");
+    expect(result.type, JSON.stringify(result)).toBe("puzzle.result");
     if (result.type !== "puzzle.result") return;
-    expect(result.score).toBe(state.score);
+    expect(result.score).toBe(read(state).score);
     expect(result.moves).toBe(25);
     expect(result.verified).toBe(true);
     // A studio round moves no standing (ADR 0028) but rates its own performance.
@@ -176,18 +179,18 @@ describeDb("server integration", () => {
     ws.send(JSON.stringify({ type: "puzzle.start", puzzle: "cooling" }));
     const started2 = await next();
     if (started2.type !== "puzzle.started" || started2.puzzle !== "cooling") throw new Error("expected start");
-    const s2 = createCoolingGame(started2.seed, started2.config);
+    const s2 = COOLING.create(started2.seed, started2.config);
     ws.send(JSON.stringify({ type: "puzzle.move", sessionId: started2.sessionId, seq: 0, move: firstLegal(s2), hash: "00000000" }));
     const rejected = await next();
     expect(rejected).toMatchObject({ type: "puzzle.rejected", reason: "divergence", atSeq: 0 });
 
     const rows = await app.db.select().from(schema.puzzleRound).where(eq(schema.puzzleRound.id, started.sessionId));
-    expect(rows[0]).toMatchObject({ score: state.score, moves: 25, rejectedReason: null, rated: false, performance: result.performance.rating });
+    expect(rows[0]).toMatchObject({ score: read(state).score, moves: 25, rejectedReason: null, rated: false, performance: result.performance.rating });
     expect((rows[0]!.moveLog as unknown[]).length).toBe(25);
 
     // Every other registered puzzle plays a short honest round over the same wire, each with its own performance.
-    for (const id of PUZZLE_IDS.filter((p) => p !== "cooling")) {
-      // Stay under the connection's message rate limit across five puzzles.
+    for (const id of PUZZLE_IDS.filter((p) => !isProjectPuzzleId(p))) {
+      // Stay under the connection's message rate limit across the puzzles.
       await new Promise((resolve) => setTimeout(resolve, 250));
       ws.send(JSON.stringify({ type: "puzzle.start", puzzle: id }));
       const st = await next();
@@ -244,12 +247,3 @@ describeDb("server integration", () => {
     expect(await balance(app.db, pirate.id)).toBe(100);
   });
 });
-
-function firstLegal(state: CoolingState): CoolingMove {
-  for (let r = 0; r < state.config.height; r++) {
-    for (let c = 0; c < state.config.width - 1; c++) {
-      if (swapIllegalReason(state, c, r) === null) return { type: "swap", col: c, row: r };
-    }
-  }
-  throw new Error("no legal move");
-}

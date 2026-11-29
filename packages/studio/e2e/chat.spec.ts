@@ -18,13 +18,13 @@ test.describe("chat", () => {
 
   test("a message carries the model picked, what the build refuses and the rounds played, and the reply is read as markdown", async ({ page }) => {
     const s = await service(page, { login: "octo", save: true, chat: true, drafts: [draft({ save: NO_SAVE })] });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await expect(chat(page)).toBeVisible();
     await expect(page.getByTestId("chat-spend")).toContainText("$20.00");
 
     // A round is played to its end, so the message has one to speak of.
     await page.getByTestId("play-start").click();
-    await expect(page.getByTestId("cooling-canvas")).toBeVisible();
+    await expect(page.getByTestId("engines-canvas")).toBeVisible();
     await page.evaluate(() => {
       window.openseasRoundClock!.pause();
       window.openseasRoundClock!.step(10 * 60 * 1000);
@@ -45,8 +45,8 @@ test.describe("chat", () => {
     expect(rounds[0]!.seconds).toBeGreaterThan(100);
 
     // The agent answers: a step, a number moved through its tool, its words, and the turn's end.
-    s.say("step", { tool: "mcp__studio__set_numbers", summary: '{"set":{"config.pieceKinds":4}}', detail: "Set.", failed: false });
-    s.drafts[0]!.numbers = numbers({ overrides: { pieceKinds: 4 } });
+    s.say("step", { tool: "mcp__studio__set_numbers", summary: '{"set":{"config.width":9}}', detail: "Set.", failed: false });
+    s.drafts[0]!.numbers = numbers({ overrides: { width: 9 } });
     s.drafts[0]!.revision += 1;
     s.say("reply", { text: "Four kinds now.\n\n- **Fewer** kinds\n- `pieceKinds` is 4\n\n<b>Not</b> markup: shown as written.\n\n![a picture](https://example.com/tracker.png)" });
     s.chat.spentUsd = 0.42;
@@ -55,7 +55,7 @@ test.describe("chat", () => {
     s.chat.running = false;
 
     // The control moved, with no click on it, and nothing was saved back over the agent's number.
-    await expect(page.getByTestId("input-config.pieceKinds")).toHaveValue("4");
+    await expect(page.getByTestId("input-config.width")).toHaveValue("9");
     await expect(page.getByTestId("draft-store")).toHaveAttribute("data-revision", "4");
     // The agent's words are markdown: a list, a code span. HTML in them is shown as written, never run, and a picture is its address, never fetched.
     const reply = page.getByTestId("chat-reply");
@@ -80,7 +80,7 @@ test.describe("chat", () => {
 
   test("a message sent while a turn runs steers it, and Stop stops it", async ({ page }) => {
     const s = await service(page, { login: "octo", save: true, chat: true, drafts: [draft({ save: NO_SAVE })] });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await write(page, "Rewrite the design file.");
     await expect(page.getByTestId("chat-working")).toBeVisible();
     await expect(page.getByTestId("chat-send")).toHaveText("Steer");
@@ -101,11 +101,11 @@ test.describe("chat", () => {
     const s = await service(page, { login: "octo", save: true, chat: true, drafts: [draft({ save: NO_SAVE })] });
     s.chat.turn = 1;
     s.say("user", { text: "Tidy up.", model: "sonnet", steer: false });
-    s.say("step", { tool: "Edit", summary: "docs/puzzles/cooling.md", detail: "+ a line", failed: false });
+    s.say("step", { tool: "Edit", summary: "docs/puzzles/engines.md", detail: "+ a line", failed: false });
     const ask = s.say("ask", { path: "docs/DESIGN.md", state: "pending" });
     s.say("reply", { text: "I edited the design file. That is a file change: Save, then look at the pull request's preview." });
     s.say("turn", { status: "done", commit: "abc123", costUsd: 0.1, reverted: false });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await expect(page.getByTestId("chat-ask")).toContainText("docs/DESIGN.md");
     await page.getByTestId("chat-step").locator("summary").click();
     await expect(page.getByTestId("chat-step").locator("pre")).toHaveText("+ a line");
@@ -123,9 +123,9 @@ test.describe("chat", () => {
 
   test("the reply is shown as it is written, and a turn that failed says why", async ({ page }) => {
     const s = await service(page, { login: "octo", save: true, chat: true, drafts: [draft({ save: NO_SAVE })] });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await write(page, "What does slag do?");
-    s.say("step", { tool: "Read", summary: "docs/puzzles/cooling.md", detail: null, failed: false });
+    s.say("step", { tool: "Read", summary: "docs/puzzles/engines.md", detail: null, failed: false });
     await expect(page.getByTestId("chat-step")).toHaveAttribute("data-state", "running");
     // Half a reply, mid-emphasis: the words so far, with no stray marks.
     s.chat.live = "Slag blocks a **col";
@@ -154,7 +154,7 @@ test.describe("chat", () => {
 
   test("with the live connection down the page says so, and still shows the chat", async ({ page }) => {
     const s = await service(page, { login: "octo", save: true, chat: true, drafts: [draft({ save: NO_SAVE })] });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await write(page, "Tidy up.");
     await expect(page.getByTestId("chat-working")).toBeVisible();
     await expect(page.getByTestId("chat-down")).toHaveCount(0);
@@ -179,7 +179,7 @@ test.describe("chat", () => {
 
   test("the first message opens a draft for the chat to belong to", async ({ page }) => {
     const s = await service(page, { login: "octo", save: true, chat: true });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await expect(page.getByTestId("draft-store")).toHaveAttribute("data-draft", "");
     await write(page, "What does slag do?");
     await expect(page.getByTestId("chat-user")).toContainText("What does slag do?");
@@ -200,7 +200,7 @@ test.describe("chat", () => {
     s.say("turn", { status: "done", commit: null, costUsd: 0.3, reverted: false }, old);
 
     // Arriving, the page opens the draft's chat last spoken in.
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await expect(page.getByTestId("chat-title")).toHaveText("Slag");
     await expect(page.getByTestId("chat-reply")).toHaveText("Rare.");
     await expect(page.getByTestId("chat-carried")).toHaveCount(0);
@@ -274,7 +274,7 @@ test.describe("chat", () => {
     const idle = s.addChat({ id: "idlechat01", title: "Idle", updatedAt: "2026-11-01T12:00:00.000Z" });
     s.say("reply", { text: "Earlier words." }, idle);
 
-    await page.goto("/cooling");
+    await page.goto("/engines");
     // The running chat is the one opened.
     await expect(page.getByTestId("chat-title")).toHaveText("Running");
     await expect(page.getByTestId("chat-working")).toBeVisible();
@@ -293,33 +293,33 @@ test.describe("chat", () => {
   test("at the cap no turn starts, and the page says why", async ({ page }) => {
     const s = await service(page, { login: "octo", save: true, chat: true, drafts: [draft({ save: NO_SAVE })] });
     s.cap = { spentUsd: 20, capUsd: 20 };
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await expect(page.getByTestId("chat-capped")).toBeVisible();
     await page.getByTestId("chat-input").fill("One more?");
     await expect(page.getByTestId("chat-send")).toBeDisabled();
     // The rest of the page is as it was.
-    await (await shown(page, "input-config.pieceKinds")).fill("4");
+    await (await shown(page, "input-config.width")).fill("9");
     await expect(page.getByTestId("draft-store")).toHaveAttribute("data-revision", "4");
   });
 
   test("there is no chat signed out, on a service without one, or with the service down", async ({ page }) => {
     await service(page, { login: "octo", save: true, drafts: [draft({ save: NO_SAVE })] });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await expect(page.getByTestId("draft-store")).toHaveAttribute("data-status", "saved");
     await expect(chat(page)).toHaveCount(0);
 
     await page.unroute("http://localhost:8090/**");
     await service(page, { login: null, chat: true });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await expect(await shown(page, "sign-in-github")).toBeVisible();
     await expect(chat(page)).toHaveCount(0);
 
     await page.unroute("http://localhost:8090/**");
     await page.route("http://localhost:8090/**", (route) => route.abort());
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await expect(await shown(page, "links-unreachable")).toBeVisible();
     await expect(chat(page)).toHaveCount(0);
     await page.getByTestId("play-start").click();
-    await expect(page.getByTestId("cooling-canvas")).toBeVisible();
+    await expect(page.getByTestId("engines-canvas")).toBeVisible();
   });
 });

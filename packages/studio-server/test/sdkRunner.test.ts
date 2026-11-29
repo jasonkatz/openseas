@@ -90,7 +90,7 @@ describe.skipIf(!hasExecutable)("the real agent, on a scripted model", () => {
     mkdirSync(join(cwd, ".claude/skills/puzzles"), { recursive: true });
     writeFileSync(join(cwd, "CLAUDE.md"), "# openseas\n\nThe project's own instructions, from the worktree.\n");
     writeFileSync(join(cwd, ".claude/skills/puzzles/SKILL.md"), "---\nname: puzzles\ndescription: The rules every openseas puzzle is held to.\n---\n\nThe bar.\n");
-    writeFileSync(join(cwd, "docs/puzzles/cooling.md"), "# Cooling\n");
+    writeFileSync(join(cwd, "docs/puzzles/engines.md"), "# Engines\n");
     writeFileSync(join(cwd, "docs/DESIGN.md"), "# Design\n");
     execFileSync("git", ["init", "--quiet", "-b", "main"], { cwd });
     // Where the test may become another user, it does: the worktree and a home are that user's, and nothing else is.
@@ -145,7 +145,7 @@ describe.skipIf(!hasExecutable)("the real agent, on a scripted model", () => {
         { type: "text", text: "I'll make the change." },
         { type: "tool_use", name: "Write", input: { file_path: join(cwd, "docs/DESIGN.md"), content: "# Design\n\nNot mine to write.\n" } },
       ],
-      [{ type: "tool_use", name: "Write", input: { file_path: join(cwd, "docs/puzzles/cooling.md"), content: "# Cooling\n\nWritten by the agent.\n" } }],
+      [{ type: "tool_use", name: "Write", input: { file_path: join(cwd, "docs/puzzles/engines.md"), content: "# Engines\n\nWritten by the agent.\n" } }],
       [{ type: "tool_use", name: "mcp__studio__set_numbers", input: { set: { "config.pieceKinds": 5 } } }],
       [{ type: "tool_use", name: "Bash", input: { command: "env | sort > env.txt; id -u > uid.txt; echo done" } }],
       [{ type: "text", text: "Done. This was a file edit: Save and look at the pull request's preview." }],
@@ -164,7 +164,7 @@ describe.skipIf(!hasExecutable)("the real agent, on a scripted model", () => {
     const runner = createSdkRunner({ identity, scripts: { openai: true, elevenlabs: true }, log: createLogger("silent", false) });
     const turn = runner.start({
       cwd,
-      puzzle: "cooling",
+      puzzle: "engines",
       prompt: "Make slag rarer.",
       model: "claude-sonnet-5-5",
       session: null,
@@ -173,7 +173,7 @@ describe.skipIf(!hasExecutable)("the real agent, on a scripted model", () => {
       host: {
         mayWrite: (path) => {
           const rel = repoPath(cwd, path);
-          const ok = rel !== null && mayWrite("cooling", rel, []);
+          const ok = rel !== null && mayWrite("engines", rel, []);
           if (!ok) refused.push(rel ?? path);
           return ok;
         },
@@ -196,8 +196,8 @@ describe.skipIf(!hasExecutable)("the real agent, on a scripted model", () => {
     // The write outside the puzzle's files never happened, and the agent was told why; the one inside did.
     expect(readFileSync(join(cwd, "docs/DESIGN.md"), "utf8")).toBe("# Design\n");
     expect(refused).toEqual(["docs/DESIGN.md"]);
-    expect(api.mainTurns[1]!.results.join("\n")).toContain("not one of the cooling puzzle's own files");
-    expect(readFileSync(join(cwd, "docs/puzzles/cooling.md"), "utf8")).toBe("# Cooling\n\nWritten by the agent.\n");
+    expect(api.mainTurns[1]!.results.join("\n")).toContain("not one of the engines puzzle's own files");
+    expect(readFileSync(join(cwd, "docs/puzzles/engines.md"), "utf8")).toBe("# Engines\n\nWritten by the agent.\n");
     // The numbers moved through the service, not through a file.
     expect(set).toEqual([{ "config.pieceKinds": 5 }]);
 
@@ -245,7 +245,7 @@ describe.skipIf(!hasExecutable)("the real agent, on a scripted model", () => {
     const gate = proxy.admit({ open: () => true, spend: () => undefined });
     const turn = createSdkRunner({ identity, scripts: { openai: false, elevenlabs: false }, log: createLogger("silent", false) }).start({
       cwd,
-      puzzle: "cooling",
+      puzzle: "engines",
       prompt: "Rewrite the design file.",
       model: "claude-sonnet-5-5",
       session: null,
@@ -272,7 +272,7 @@ describe.skipIf(!hasExecutable)("the real agent, on a scripted model", () => {
     const gate = proxy.admit({ open: () => true, spend: () => undefined });
     const turn = createSdkRunner({ identity, scripts: { openai: false, elevenlabs: false }, log: createLogger("silent", false) }).start({
       cwd,
-      puzzle: "cooling",
+      puzzle: "engines",
       prompt: "Soften the clear cue.",
       model: "claude-sonnet-5-5",
       session: "ccf606c8-14e7-41db-b159-f3d46f2a1a17",
@@ -309,7 +309,7 @@ describe.skipIf(!hasExecutable)("the real agent, on a scripted model", () => {
     const at = Date.now();
     const turn = createSdkRunner({ identity, scripts: { openai: false, elevenlabs: false }, log: createLogger("silent", false), idleMs: 3000 }).start({
       cwd,
-      puzzle: "cooling",
+      puzzle: "engines",
       prompt: "Hello?",
       model: "claude-sonnet-5-5",
       session: null,
@@ -331,7 +331,7 @@ describe.skipIf(!hasExecutable)("the real agent, on a scripted model", () => {
     const gate = proxy.admit({ open: () => true, spend: () => undefined });
     const turn = createSdkRunner({ identity, scripts: { openai: false, elevenlabs: false }, log: createLogger("silent", false), idleMs: 5000 }).start({
       cwd,
-      puzzle: "cooling",
+      puzzle: "engines",
       prompt: "Run the slow thing.",
       model: "claude-sonnet-5-5",
       session: null,
@@ -352,7 +352,7 @@ describe.skipIf(!hasExecutable)("the real agent, on a scripted model", () => {
     const gate = proxy.admit({ open: () => true, spend: () => undefined });
     const turn = createSdkRunner({ identity, scripts: { openai: false, elevenlabs: false }, log: createLogger("silent", false) }).start({
       cwd,
-      puzzle: "cooling",
+      puzzle: "engines",
       prompt: "Wait a while.",
       model: "claude-sonnet-5-5",
       session: null,

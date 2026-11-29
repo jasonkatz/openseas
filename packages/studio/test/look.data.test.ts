@@ -4,7 +4,7 @@ import { SHIPPED_PIECES } from "@openseas/boards/pieces";
 import { STOCK_KINDS, STOCK_PIECES, stockPiece } from "@openseas/boards/stock";
 import { PALETTE } from "@openseas/boards/look";
 import { cueProblems, drawingProblems } from "@openseas/boards/rules";
-import { PUZZLE_IDS } from "@openseas/engine";
+import { ENGINE_PUZZLE_IDS } from "@openseas/engine";
 import { CueDataSchema, DrawingSchema, type CueData, type Drawing } from "@openseas/protocol";
 import { noteName } from "../src/assets/cues.js";
 import { dragged, fresh, handles, moved, snap, turn } from "../src/assets/sprite.js";
@@ -71,7 +71,7 @@ describe("a cue's rules", () => {
 
 describe("the shipped pieces (boards/data/pieces)", () => {
   it("every puzzle has a file of drawings, each a drawing the editor can hold", () => {
-    for (const id of PUZZLE_IDS) {
+    for (const id of ENGINE_PUZZLE_IDS) {
       const file = SHIPPED_PIECES[id];
       expect(Object.keys(file).length, id).toBeGreaterThan(0);
       for (const [name, d] of Object.entries(file)) {

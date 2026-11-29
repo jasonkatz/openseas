@@ -5,10 +5,11 @@ import { expectViewMatchesState, shown } from "./helpers.js";
  * A puzzle's studio page (DESIGN.md 3.14, ADR 0042): the board with the tuning panel beside it.
  * The studio is a desktop tool, so all but the last test run on the desktop profile only.
  */
-const PUZZLES = ["cooling", "engines", "plating", "gunnery", "navigation", "battle", "swordfight", "salvage", "overload", "deflectors", "reactor", "scanner", "tug", "racks", "cutting", "tractor", "refining", "freefall", "showdown", "forging", "assembly", "pact", "pouring"];
+const PUZZLES = ["engines", "plating", "gunnery", "navigation", "battle", "swordfight", "salvage", "overload", "deflectors", "reactor", "scanner", "tug", "racks", "cutting", "tractor", "refining", "freefall", "showdown", "forging", "assembly", "pact", "pouring"];
 
 const desktopOnly = (): void => test.skip(test.info().project.name !== "desktop", "the studio is a desktop tool");
-const board = (page: Page): Promise<string | null> => page.getByTestId("cooling-board").getAttribute("data-board");
+/** What the seed dealt: Engines' core starts empty, so its injectors and pairs. */
+const board = (page: Page): Promise<string | null> => page.getByTestId("engines-board").getAttribute("data-deal");
 const control = (page: Page, key: string) => page.getByTestId(`control-${key}`);
 
 for (const puzzle of PUZZLES) {
@@ -42,21 +43,21 @@ for (const puzzle of PUZZLES) {
 
 test("a changed number deals the same seed again, carries a dot that puts it back, and can be held against the shipped ones", async ({ page }) => {
   desktopOnly();
-  await page.goto("/cooling?seed=studio-1");
+  await page.goto("/engines?seed=studio-1");
   await page.getByTestId("play-start").click();
-  await expectViewMatchesState(page, "cooling");
+  await expectViewMatchesState(page, "engines");
   const shipped = await board(page);
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
+  await page.keyboard.down(" ");
   await expect(page.getByTestId("hud-moves")).toContainText("1");
+  await page.keyboard.up(" ");
 
   // One more kind of piece: the round is dealt again on the same seed, and the address bar holds the draft.
   await (await shown(page, "more-config.pieceKinds")).click();
-  await expect(page).toHaveURL(/c\.pieceKinds=8/);
+  await expect(page).toHaveURL(/c\.pieceKinds=4/);
   await expect(control(page, "config.pieceKinds")).toHaveAttribute("data-changed", "1");
   await expect(page.getByTestId("changed-count")).toContainText("1");
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
-  await expectViewMatchesState(page, "cooling");
+  await expectViewMatchesState(page, "engines");
   const tuned = await board(page);
   expect(tuned).not.toBe(shipped);
 
@@ -79,9 +80,9 @@ test("a changed number deals the same seed again, carries a dot that puts it bac
 
 test("a number the server would refuse says why on its own control, and nothing is dealt on it", async ({ page }) => {
   desktopOnly();
-  await page.goto("/cooling?seed=studio-2");
-  await (await shown(page, "input-config.streakMaxPercent")).fill("20");
-  await expect(page.getByTestId("refusal-config.streakMaxPercent")).toBeVisible();
+  await page.goto("/engines?seed=studio-2");
+  await (await shown(page, "input-config.width")).fill("2");
+  await expect(page.getByTestId("refusal-config.width")).toBeVisible();
   await expect(page.getByTestId("changed-count")).toContainText("refuse");
   await expect(page.getByTestId("play-start")).toBeDisabled();
   await expect(page.getByTestId("copy-play-link")).toBeDisabled();
@@ -89,22 +90,22 @@ test("a number the server would refuse says why on its own control, and nothing 
   await expect(page.getByTestId("refusal-config.pieceKinds")).toHaveCount(0);
 
   await (await shown(page, "reset-all")).click();
-  await expect(page.getByTestId("refusal-config.streakMaxPercent")).toHaveCount(0);
+  await expect(page.getByTestId("refusal-config.width")).toHaveCount(0);
   await expect(page.getByTestId("play-start")).toBeEnabled();
-  await expect(page).not.toHaveURL(/streakMaxPercent/);
+  await expect(page).not.toHaveURL(/width/);
 });
 
 test("the round is left alone when dealing again is pinned off", async ({ page }) => {
   desktopOnly();
-  await page.goto("/cooling?seed=studio-3");
+  await page.goto("/engines?seed=studio-3");
   await (await shown(page, "restart-on-change")).uncheck();
   await page.getByTestId("play-start").click();
-  await expectViewMatchesState(page, "cooling");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
+  await expectViewMatchesState(page, "engines");
+  await page.keyboard.down(" ");
   await expect(page.getByTestId("hud-moves")).toContainText("1");
+  await page.keyboard.up(" ");
   await (await shown(page, "more-config.pieceKinds")).click();
-  await expect(page).toHaveURL(/c\.pieceKinds=8/);
+  await expect(page).toHaveURL(/c\.pieceKinds=4/);
   await page.waitForTimeout(900);
   await expect(page.getByTestId("hud-moves")).toContainText("1");
   // The next deal is on the draft.
@@ -114,20 +115,20 @@ test("the round is left alone when dealing again is pinned off", async ({ page }
 
 test("a seed can be pinned, replayed and dealt afresh", async ({ page }) => {
   desktopOnly();
-  await page.goto("/cooling");
+  await page.goto("/engines");
   await page.getByTestId("play-start").click();
-  await expectViewMatchesState(page, "cooling");
+  await expectViewMatchesState(page, "engines");
   const first = await board(page);
   await expect(page).not.toHaveURL(/seed=/);
 
   await (await shown(page, "seed-pin")).click();
   await expect(page).toHaveURL(/seed=local-/);
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
+  await page.keyboard.down(" ");
   await expect(page.getByTestId("hud-moves")).toContainText("1");
+  await page.keyboard.up(" ");
   await (await shown(page, "transport-restart")).click();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
-  await expectViewMatchesState(page, "cooling");
+  await expectViewMatchesState(page, "engines");
   expect(await board(page)).toBe(first);
 
   const pinned = page.url();
@@ -143,14 +144,14 @@ test("a seed can be pinned, replayed and dealt afresh", async ({ page }) => {
 test("a starting point, a curve and a threshold all land in the draft, and the play link carries it", async ({ page, context }) => {
   desktopOnly();
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/cooling?seed=studio-4");
-  await (await shown(page, "start-from")).selectOption("three_kinds");
-  await expect(page).toHaveURL(/c\.pieceKinds=3/);
-  await expect(page.getByTestId("input-config.pieceKinds")).toHaveValue("3");
+  await page.goto("/engines?seed=studio-4");
+  await (await shown(page, "start-from")).selectOption("two_kinds");
+  await expect(page).toHaveURL(/c\.pieceKinds=2/);
+  await expect(page.getByTestId("input-config.pieceKinds")).toHaveValue("2");
 
-  await (await shown(page, "longer-config.cascadeMultipliers")).click();
-  await (await shown(page, "input-config.cascadeMultipliers.3")).fill("5");
-  await expect(page).toHaveURL(new RegExp(`c\\.cascadeMultipliers=${encodeURIComponent("[1,2,3,5]")}`));
+  await (await shown(page, "longer-config.chainMultipliers")).click();
+  await (await shown(page, "input-config.chainMultipliers.4")).fill("12");
+  await expect(page).toHaveURL(new RegExp(`c\\.chainMultipliers=${encodeURIComponent("[1,3,6,10,12]")}`));
 
   await (await shown(page, "input-thresholds.0")).fill("95");
   await expect(page).toHaveURL(/thresholds=/);
@@ -159,8 +160,8 @@ test("a starting point, a curve and a threshold all land in the draft, and the p
 
   await (await shown(page, "copy-play-link")).click();
   const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(link).toContain("/play/cooling?");
-  expect(link).toContain("c.pieceKinds=3");
+  expect(link).toContain("/play/engines?");
+  expect(link).toContain("c.pieceKinds=2");
 
   // The link plays the draft alone, and lists what it changes.
   await page.goto(link);
@@ -171,17 +172,17 @@ test("a starting point, a curve and a threshold all land in the draft, and the p
 
 test("on a phone a puzzle's page only plays", async ({ page }) => {
   test.skip(test.info().project.name !== "phone", "the phone profile");
-  await page.goto("/cooling");
+  await page.goto("/engines");
   await expect(page.getByTestId("play")).toBeVisible();
   await expect(page.getByTestId("studio")).toHaveCount(0);
   await expect(page.getByTestId("tuning")).toHaveCount(0);
   await page.getByTestId("play-start").click();
-  await expect(page.getByTestId("cooling-canvas")).toBeVisible();
+  await expect(page.getByTestId("engines-canvas")).toBeVisible();
 });
 
 test("the rail turns the panel to a mode, a search finds a number in any of them, and the top bar lists what changed and leads back to it", async ({ page }) => {
   desktopOnly();
-  await page.goto("/cooling?seed=studio-5");
+  await page.goto("/engines?seed=studio-5");
   // The page opens on Play: the round's panel, and no numbers.
   await expect(page.getByTestId("tab-play")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("seed-input")).toBeVisible();
@@ -190,15 +191,15 @@ test("the rail turns the panel to a mode, a search finds a number in any of them
   await page.getByTestId("tab-setup").click();
   await expect(page.getByTestId("seed-input")).toBeHidden();
   await expect(control(page, "config.width")).toBeVisible();
-  await expect(control(page, "config.heatRisePerMoves")).toBeHidden();
+  await expect(control(page, "config.injectorsAtOnce")).toBeHidden();
   await page.getByTestId("tab-tuning").click();
-  await expect(control(page, "config.heatRisePerMoves")).toBeVisible();
+  await expect(control(page, "config.injectorsAtOnce")).toBeVisible();
   await expect(control(page, "config.width")).toBeHidden();
 
   // A search shows the matching numbers whatever mode they are tuned in, and turning the rail ends it.
-  await page.getByTestId("find").fill("streak");
-  await expect(control(page, "config.streakMaxPercent")).toBeVisible();
-  await expect(control(page, "config.heatRisePerMoves")).toBeHidden();
+  await page.getByTestId("find").fill("flameout");
+  await expect(control(page, "config.flameoutPenalty")).toBeVisible();
+  await expect(control(page, "config.injectorsAtOnce")).toBeHidden();
   await page.getByTestId("find").fill("no such number");
   await expect(page.getByTestId("find-none")).toBeVisible();
   await page.getByTestId("tab-setup").click();
@@ -229,10 +230,10 @@ test("the rail turns the panel to a mode, a search finds a number in any of them
 
 test("the Play panel keeps the last rounds finished on the page, and says which numbers each was dealt on", async ({ page }) => {
   desktopOnly();
-  await page.goto("/cooling?seed=studio-6");
+  await page.goto("/engines?seed=studio-6");
   await expect(page.getByTestId("last-round")).toHaveCount(0);
   const finish = async (): Promise<void> => {
-    await expect(page.getByTestId("cooling-canvas")).toBeVisible();
+    await expect(page.getByTestId("engines-canvas")).toBeVisible();
     await page.evaluate(() => {
       window.openseasRoundClock!.pause();
       window.openseasRoundClock!.step(10 * 60 * 1000);
@@ -251,11 +252,11 @@ test("the Play panel keeps the last rounds finished on the page, and says which 
 
 test("the transport bar under the board plays the round from any mode: pause holds it under a veil, a step moves the held clock, and the speed sticks", async ({ page }) => {
   desktopOnly();
-  await page.goto("/cooling?seed=studio-7");
+  await page.goto("/engines?seed=studio-7");
   await page.getByTestId("tab-tuning").click();
   const play = page.getByTestId("transport-play");
   await play.click();
-  await expectViewMatchesState(page, "cooling");
+  await expectViewMatchesState(page, "engines");
   await expect(page.getByTestId("transport-step")).toBeDisabled();
 
   await play.click();
@@ -279,24 +280,26 @@ test("the transport bar under the board plays the round from any mode: pause hol
 
 test("the panels open wide over the middle, in every mode at once, the board moves above the chat and keeps its round, and Play never widens", async ({ page }) => {
   desktopOnly();
-  await page.goto("/cooling?seed=studio-8");
+  await page.goto("/engines?seed=studio-8");
   await expect(page.getByTestId("panel-wide")).toHaveCount(0);
   await page.getByTestId("transport-play").click();
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
+  // The board reads keys once it is drawn.
+  await expectViewMatchesState(page, "engines");
+  await page.keyboard.down(" ");
   await expect(page.getByTestId("hud-moves")).toContainText("1");
+  await page.keyboard.up(" ");
 
   // A mode's panel opens wide by default; shut, the board comes back to the middle.
   await page.getByTestId("tab-tuning").click();
   await expect(page.getByTestId("studio")).toHaveAttribute("data-wide", "1");
   await page.getByTestId("panel-wide").click();
   await expect(page.getByTestId("studio")).toHaveAttribute("data-wide", "0");
-  await expect.poll(async () => (await page.getByTestId("cooling-canvas").boundingBox())!.x).toBeLessThan(800);
-  const before = await page.getByTestId("cooling-canvas").boundingBox();
+  await expect.poll(async () => (await page.getByTestId("engines-canvas").boundingBox())!.x).toBeLessThan(800);
+  const before = await page.getByTestId("engines-canvas").boundingBox();
   await page.getByTestId("panel-wide").click();
   await expect(page.getByTestId("studio")).toHaveAttribute("data-wide", "1");
   // Once it has flown there.
-  await expect.poll(async () => (await page.getByTestId("cooling-canvas").boundingBox())!.x).toBeGreaterThan(before!.x + 200);
+  await expect.poll(async () => (await page.getByTestId("engines-canvas").boundingBox())!.x).toBeGreaterThan(before!.x + 200);
   // The same round, not a new one.
   await expect(page.getByTestId("hud-moves")).toContainText("1");
 
@@ -317,9 +320,9 @@ test("the panels open wide over the middle, in every mode at once, the board mov
 
 test("a finished round keeps the numbers it was dealt on, can be the baseline, and lays its numbers back over the draft when asked", async ({ page }) => {
   desktopOnly();
-  await page.goto("/cooling?seed=studio-9");
+  await page.goto("/engines?seed=studio-9");
   const finish = async (): Promise<void> => {
-    await expect(page.getByTestId("cooling-canvas")).toBeVisible();
+    await expect(page.getByTestId("engines-canvas")).toBeVisible();
     await page.evaluate(() => {
       window.openseasRoundClock!.pause();
       window.openseasRoundClock!.step(10 * 60 * 1000);
@@ -347,7 +350,7 @@ test("a finished round keeps the numbers it was dealt on, can be the baseline, a
   const older = page.getByTestId("last-round").nth(1);
   await older.getByTestId("round-use").click();
   await older.getByTestId("round-use-yes").click();
-  await expect(page).toHaveURL(/c\.pieceKinds=8/);
+  await expect(page).toHaveURL(/c\.pieceKinds=4/);
   await expect(older.getByTestId("round-use")).toBeHidden();
 
   // Kept for the tab's session.

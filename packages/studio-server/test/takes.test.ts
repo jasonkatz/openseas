@@ -129,7 +129,7 @@ describeDb("the takes kept from before", () => {
     git(tmp, "init", "--quiet", "--bare", "-b", "main", origin);
     git(tmp, "clone", "--quiet", origin, seed);
     put(seed, ".gitignore", ".art/\n");
-    put(seed, "packages/content/data/puzzles/cooling.json", "{}\n");
+    put(seed, "packages/content/data/puzzles/racks.json", "{}\n");
     git(seed, "checkout", "--quiet", "-b", "main");
     git(seed, "add", "--all");
     git(seed, "commit", "--quiet", "-m", "content");
@@ -162,7 +162,7 @@ describeDb("the takes kept from before", () => {
   async function kept(kind: "sprite" | "sound", name: string, bytes: Buffer): Promise<string> {
     const hash = sha(bytes);
     store.objects.set(`takes/${hash}`, { bytes, contentType: kind === "sound" ? "audio/mpeg" : "image/webp" });
-    await app.db.insert(schema.take).values({ hash, kind, puzzle: "cooling", name, bytes: bytes.length, prompt: "As it was asked for.", draftId: "gonedraft1", take: 1, author: "octo" });
+    await app.db.insert(schema.take).values({ hash, kind, puzzle: "racks", name, bytes: bytes.length, prompt: "As it was asked for.", draftId: "gonedraft1", take: 1, author: "octo" });
     return hash;
   }
 
@@ -183,21 +183,21 @@ describeDb("the takes kept from before", () => {
   });
 
   it("lists no take to anyone: the route is gone", async () => {
-    expect((await send("GET", "/takes?puzzle=cooling")).status).toBe(404);
-    expect((await fetch(`${base}/takes?puzzle=cooling`)).status).toBe(404);
+    expect((await send("GET", "/takes?puzzle=racks")).status).toBe(404);
+    expect((await fetch(`${base}/takes?puzzle=racks`)).status).toBe(404);
     const me = (await (await send("GET", "/auth/me")).json()) as Record<string, unknown>;
     expect(me).not.toHaveProperty("takes");
     expect(me).not.toHaveProperty("picks");
   });
 
   it("keeps nothing a turn leaves behind: a sound or a picture under `.art/` is no take", async () => {
-    draft = DraftSchema.parse(await (await send("POST", "/drafts", { puzzle: "cooling", numbers: { seed: null, overrides: {}, roundSeconds: null, paceSeconds: null, thresholds: null } })).json());
+    draft = DraftSchema.parse(await (await send("POST", "/drafts", { puzzle: "racks", numbers: { seed: null, overrides: {}, roundSeconds: null, paceSeconds: null, thresholds: null } })).json());
     const rows = (await app.db.select().from(schema.take)).length;
     const objects = store.objects.size;
     const state = await turn((r) => {
       // Where the generation scripts once left their takes (ADR 0040). Nothing reads there now.
-      put(r.cwd, ".art/sounds/cooling/clear/placed-1.mp3", mp3(2));
-      put(r.cwd, ".art/sprites/cooling/cog/frame-1.webp", frame(3));
+      put(r.cwd, ".art/sounds/racks/clear/placed-1.mp3", mp3(2));
+      put(r.cwd, ".art/sprites/racks/cog/frame-1.webp", frame(3));
     });
     expect(state.items.at(-1)).toMatchObject({ kind: "turn", status: "done", commit: null });
     expect((await app.db.select().from(schema.take)).length).toBe(rows);

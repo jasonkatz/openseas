@@ -15,7 +15,7 @@ test.describe("save", () => {
 
   test("Save shares a tester link at once, then shows the draft pull request it wrote", async ({ page }) => {
     const s = await service(page, { login: "octo", save: true, drafts: [draft({ save: NO_SAVE })] });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await expect(saveRows(page)).toHaveAttribute("data-state", "idle");
     await (await shown(page, "save-name")).fill("Five kinds");
     await (await shown(page, "save")).click();
@@ -36,7 +36,7 @@ test.describe("save", () => {
     await expect(page.getByTestId("save-writing")).toHaveCount(0);
 
     // A number changed since is not in the pull request until the next Save, and the page says so.
-    await (await shown(page, "input-config.pieceKinds")).fill("4");
+    await (await shown(page, "input-config.width")).fill("9");
     await expect(saveRows(page)).toHaveAttribute("data-current", "0");
     await (await shown(page, "save")).click();
     await expect(page.getByTestId("save-writing")).toBeVisible();
@@ -45,29 +45,29 @@ test.describe("save", () => {
     await expect(saveRows(page)).toHaveAttribute("data-current", "1");
 
     await page.goto("/");
-    await expect(page.getByTestId("draft-mark-cooling")).toHaveAttribute("data-pull", "1");
+    await expect(page.getByTestId("draft-mark-engines")).toHaveAttribute("data-pull", "1");
   });
 
   test("a Save that fails says why and leaves the draft and its link", async ({ page }) => {
     const s = await service(page, { login: "octo", save: true, drafts: [draft({ save: NO_SAVE })] });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await (await shown(page, "save")).click();
     await expect(page.getByTestId("save-link")).toBeVisible();
     s.finish("draftdraft", { state: "failed", error: "github" });
     await expect(page.getByTestId("save-failed")).toContainText("GitHub");
     await expect(page.getByTestId("save-link")).toBeVisible();
     await expect(page.getByTestId("save")).toBeEnabled();
-    await expect(page.getByTestId("input-config.pieceKinds")).toHaveValue("5");
+    await expect(page.getByTestId("input-config.width")).toHaveValue("10");
   });
 
   test("when main has moved the page says so and merges it only when asked", async ({ page }) => {
     const s = await service(page, { login: "octo", save: true, drafts: [draft({ save: { ...NO_SAVE, pull: PULL, savedRevision: 3, behind: true } })] });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     // The sheet beside Save holds it, and a dot on the sheet's button says so.
     await expect(page.getByTestId("menu-save")).toHaveClass(/has-dot/);
     await expect(await shown(page, "save-behind")).toBeVisible();
     // Tuning on does not ask for it, and does not lose sight of it.
-    await (await shown(page, "input-config.pieceKinds")).fill("4");
+    await (await shown(page, "input-config.width")).fill("9");
     await expect(page.getByTestId("draft-store")).toHaveAttribute("data-revision", "4");
     await expect(await shown(page, "save-behind")).toBeVisible();
     expect(s.writes.map((w) => w.call)).toEqual(["PUT /drafts/draftdraft"]);
@@ -90,18 +90,18 @@ test.describe("save", () => {
 
   test("a draft whose pull request was merged while the page watched is cleared", async ({ page }) => {
     const s = await service(page, { login: "octo", save: true, drafts: [draft({ save: { ...NO_SAVE, pull: PULL, savedRevision: 3 } })] });
-    await page.goto("/cooling");
-    await expect(page.getByTestId("input-config.pieceKinds")).toHaveValue("5");
+    await page.goto("/engines");
+    await expect(page.getByTestId("input-config.width")).toHaveValue("10");
     await (await shown(page, "save")).click();
     await expect(page.getByTestId("save-writing")).toBeVisible();
     s.drafts = [];
     await expect(page.getByTestId("draft-store")).toHaveAttribute("data-draft", "");
-    await expect(page.getByTestId("input-config.pieceKinds")).toHaveValue("7");
+    await expect(page.getByTestId("input-config.width")).toHaveValue("12");
   });
 
   test("discarding a draft with a pull request says it closes it", async ({ page }) => {
     const s = await service(page, { login: "octo", save: true, drafts: [draft({ save: { ...NO_SAVE, pull: PULL, savedRevision: 3 } })] });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await (await shown(page, "draft-discard")).click();
     await expect(page.getByTestId("draft-discard-confirm")).toContainText("close its pull request");
     await (await shown(page, "draft-discard-yes")).click();
@@ -112,7 +112,7 @@ test.describe("save", () => {
   test("a draft the chat's agent edited can be saved though no number differs", async ({ page }) => {
     // Every number as shipped: with no edit there is nothing to save, and the page says so.
     const s = await service(page, { login: "octo", save: true, drafts: [draft({ numbers: numbers(), save: NO_SAVE })] });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await expect(page.getByTestId("changed-count")).not.toContainText("1");
     await expect(page.getByTestId("save")).toBeDisabled();
     await expect(saveRows(page)).toContainText("nothing to save");
@@ -134,35 +134,35 @@ test.describe("save", () => {
     // Every number as shipped and one take picked, as a draft was kept before ADR 0062: Save places no pick now, so there is nothing to save.
     const picks = { sounds: { clear: "a".repeat(64) } };
     await service(page, { login: "octo", save: true, drafts: [draft({ numbers: numbers({ picks }), save: NO_SAVE })] });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await expect(page.getByTestId("save")).toBeDisabled();
     await expect(saveRows(page)).not.toContainText("takes");
 
     // A row whose last Save could not place a pick still reads, says what happened, and Save is offered again (ADR 0064).
     await page.unroute(`${SERVICE}/**`);
-    await service(page, { login: "octo", save: true, drafts: [draft({ numbers: numbers({ overrides: { pieceKinds: 5 }, picks }), save: { ...NO_SAVE, state: "failed", error: "pick", detail: "clear" } })] });
-    await page.goto("/cooling");
+    await service(page, { login: "octo", save: true, drafts: [draft({ numbers: numbers({ overrides: { width: 10 }, picks }), save: { ...NO_SAVE, state: "failed", error: "pick", detail: "clear" } })] });
+    await page.goto("/engines");
     await expect(page.getByTestId("save-failed")).toContainText("could not place a picked take for clear");
     await expect(page.getByTestId("save")).toBeEnabled();
   });
 
   test("a draft with no number changed has nothing to save, and a service that cannot Save offers none", async ({ page }) => {
     await service(page, { login: "octo", save: true, drafts: [draft({ numbers: numbers({ seed: "only-a-seed" }), save: NO_SAVE })] });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await expect(page.getByTestId("save")).toBeDisabled();
-    await (await shown(page, "input-config.pieceKinds")).fill("5");
+    await (await shown(page, "input-config.width")).fill("10");
     await expect(page.getByTestId("draft-store")).toHaveAttribute("data-revision", "4");
     await expect(page.getByTestId("save")).toBeEnabled();
     // A number the build refuses is not saved as a pull request.
-    await (await shown(page, "input-config.streakMaxPercent")).fill("20");
+    await (await shown(page, "input-config.width")).fill("2");
     await expect(page.getByTestId("save")).toBeDisabled();
 
     // A service from before Save: drafts as ever, and no Save.
     await page.unroute("http://localhost:8090/**");
     await service(page, { login: "octo", drafts: [draft()] });
-    await page.goto("/cooling");
+    await page.goto("/engines");
     await expect(page.getByTestId("draft-store")).toHaveAttribute("data-status", "saved");
-    await expect(page.getByTestId("input-config.pieceKinds")).toHaveValue("5");
+    await expect(page.getByTestId("input-config.width")).toHaveValue("10");
     await expect(saveRows(page)).toHaveCount(0);
   });
 });

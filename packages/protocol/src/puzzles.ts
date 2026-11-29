@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { BattleConfigSchema, BattleMoveSchema } from "./battle.js";
-import { CoolingConfigSchema, CoolingMoveSchema } from "./cooling.js";
+import { ProjectEntrySchema, ProjectSettingsSchema } from "./project.js";
 import { PlatingConfigSchema, PlatingMoveSchema } from "./plating.js";
 import type { PuzzleIdWire } from "./common.js";
 import { GunneryConfigSchema, GunneryMoveSchema } from "./gunnery.js";
@@ -29,7 +29,7 @@ import { PouringConfigSchema, PouringMoveSchema } from "./pouring.js";
  * so a Cooling swap sent to an Engines round is rejected as an illegal move, not accepted as junk.
  */
 export const PUZZLE_MOVE_SCHEMAS = {
-  cooling: CoolingMoveSchema,
+  cooling: ProjectEntrySchema,
   engines: EnginesMoveSchema,
   plating: PlatingMoveSchema,
   gunnery: GunneryMoveSchema,
@@ -55,7 +55,7 @@ export const PUZZLE_MOVE_SCHEMAS = {
 } as const satisfies Record<PuzzleIdWire, z.ZodType>;
 
 export const PUZZLE_CONFIG_SCHEMAS = {
-  cooling: CoolingConfigSchema,
+  cooling: ProjectSettingsSchema,
   engines: EnginesConfigSchema,
   plating: PlatingConfigSchema,
   gunnery: GunneryConfigSchema,
@@ -82,7 +82,7 @@ export const PUZZLE_CONFIG_SCHEMAS = {
 
 /** Every puzzle's move shapes, for consumers that want the union type. Not used on the wire (see ws.ts). */
 export const AnyMoveSchema = z.union([
-  CoolingMoveSchema,
+  ProjectEntrySchema,
   EnginesMoveSchema,
   PlatingMoveSchema,
   GunneryMoveSchema,
