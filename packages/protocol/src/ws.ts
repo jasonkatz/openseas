@@ -22,7 +22,6 @@ import { AssemblyConfigSchema } from "./assembly.js";
 import { PactConfigSchema } from "./pact.js";
 import { PouringConfigSchema } from "./pouring.js";
 import { EnginesConfigSchema } from "./engines.js";
-import { GunneryConfigSchema } from "./gunnery.js";
 import { MeleeBoardSchema, SwordfightConfigSchema } from "./swordfight.js";
 import { BoardShipSchema, ChatChannelSchema, ShipEventWireSchema, ShipSnapshotSchema, StationSchema } from "./ship.js";
 import { CrewFlagWireSchema, CrewRankSchema, CrewTagSchema } from "./common.js";
@@ -58,9 +57,9 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
     seq: z.int().min(0).max(100_000),
     /**
      * Any puzzle's move, kept loose on the wire: a union would let the first matching variant strip
-     * fields another puzzle needs (a Gunnery `end` carries a tick). The server narrows it to the
+     * fields another puzzle needs (a Navigation `wait` carries a tick). The server narrows it to the
      * session's own puzzle schema; a move that fails that check is an illegal move. A project's entry
-     * (ADR 0106) has no type: it is a move or a signal, at its time.
+     * (ADR 0106) has no type: it is a move, a signal, or time passing alone (ADR 0109), at its time.
      */
     move: z.union([z.looseObject({ type: z.string().min(1).max(32) }), ProjectEntrySchema]),
     /** Engine state hash after applying the move, for early divergence detection. */
@@ -169,7 +168,7 @@ export const PuzzleStartedSchema = z.discriminatedUnion("puzzle", [
   PuzzleStartedBase.extend({ puzzle: z.literal("cooling"), config: ProjectSettingsSchema }),
   PuzzleStartedBase.extend({ puzzle: z.literal("engines"), config: EnginesConfigSchema }),
   PuzzleStartedBase.extend({ puzzle: z.literal("plating"), config: PlatingConfigSchema }),
-  PuzzleStartedBase.extend({ puzzle: z.literal("gunnery"), config: GunneryConfigSchema }),
+  PuzzleStartedBase.extend({ puzzle: z.literal("gunnery"), config: ProjectSettingsSchema }),
   PuzzleStartedBase.extend({ puzzle: z.literal("navigation"), config: NavigationConfigSchema }),
   PuzzleStartedBase.extend({ puzzle: z.literal("battle"), config: BattleConfigSchema }),
   PuzzleStartedBase.extend({ puzzle: z.literal("swordfight"), config: SwordfightConfigSchema }),

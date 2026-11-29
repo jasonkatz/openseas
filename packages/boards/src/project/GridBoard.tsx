@@ -4,10 +4,11 @@ import { MOTION } from "../look/tokens.js";
 import { CELL, paintGrid, type SkinPieces, type SkinTerrain } from "./paint.js";
 
 /**
- * How the board takes a move: two cells (a drag from one to the other, or a tap on each), or one cell
- * (a tap). It is read from the move the document declares, so the board names no puzzle.
+ * How the board takes a move: two cells (a drag from one to the other, or a tap on each), one cell (a tap),
+ * or both, when a second tap on the cell picked makes the one-cell move (ADR 0109). It is read from the moves
+ * the document declares, so the board names no puzzle.
  */
-export type Gesture = "two" | "one";
+export type Gesture = "two" | "one" | "both";
 
 export interface GridBoardProps {
   readonly width: number;
@@ -24,6 +25,11 @@ export interface GridBoardProps {
   readonly gesture: Gesture | null;
   /** The cells a move was made with. Never called while an event is still playing out. */
   onCells(cells: readonly Cell[]): void;
+  /**
+   * A round that runs on its own clock (a ticking tempo, ADR 0109): the board takes a move while it is still
+   * playing what came before, and when it falls behind it shows the board as it now stands at once.
+   */
+  readonly live?: boolean | undefined;
   /** Cells a hint points at. */
   readonly hinted?: readonly Cell[] | null;
   /** What a screen reader says the board is. */
@@ -65,13 +71,29 @@ export function GridBoard(p: GridBoardProps) {
     setCursor({ x: 0, y: 0 });
   }, [fresh, p.round, p.width, p.height]);
 
-  const busy = fresh || shown.played < p.events.length;
+  const behind = p.events.length - shown.played;
+  // A live board never makes a player wait for what the clock set off; a board told a move waits for its playing out.
+  const busy = fresh || (!p.live && behind > 0);
+  // Far behind, a live board catches up at once rather than playing a backlog.
+  useEffect(() => {
+    if (!p.live || fresh || behind <= 2) return;
+    setShown((s) => {
+      if (s.round !== p.round) return s;
+      let seen = s.seen;
+      let ground = s.ground;
+      for (const e of p.events.slice(s.played, p.events.length - 1)) {
+        seen = seenAfter(seen, e);
+        ground = groundAfter(ground, e);
+      }
+      return { ...s, seen, ground, played: p.events.length - 1, since: performance.now() };
+    });
+  }, [p.live, fresh, behind, p.events, p.round]);
 
   // Play what is new, an event at a time. The board takes no move until it has played out.
   useEffect(() => {
     const el = canvas.current;
     if (!el || fresh) return;
-    const marks = { cursor, picked, hinted: busy ? null : (p.hinted ?? null) };
+    const marks = { cursor, picked, hinted: busy || behind > 0 ? null : (p.hinted ?? null) };
     if (shown.played >= p.events.length) {
       paintGrid(el, shown.seen, p.pieces, null, marks, shown.ground, terrain);
       return;
@@ -84,7 +106,8 @@ export function GridBoard(p: GridBoardProps) {
     const since = started.current.at;
     let frame = 0;
     const tick = (now: number): void => {
-      const length = msOf(event);
+      // A live board's events come every tick, so each plays within one.
+      const length = p.live ? Math.min(msOf(event), 100) : msOf(event);
       const at = still || length === 0 ? 1 : Math.min(1, (now - since) / length);
       paintGrid(el, shown.seen, p.pieces, { event, t: at }, { cursor, picked }, shown.ground, terrain);
       if (at < 1) {
@@ -95,7 +118,7 @@ export function GridBoard(p: GridBoardProps) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [shown, p.events, p.pieces, terrain, p.hinted, cursor, picked, busy, fresh]);
+  }, [shown, p.events, p.pieces, terrain, p.hinted, cursor, picked, busy, behind, fresh, p.live]);
 
   const make = (cells: readonly Cell[]): void => {
     setPicked(null);
@@ -122,6 +145,8 @@ export function GridBoard(p: GridBoardProps) {
     // A drag makes a move from the cell it began on to the one it ended on. A tap picks one, and a second tap makes it.
     if (!same(from, to)) return make([from, to]);
     if (picked && !same(picked, to)) return make([picked, to]);
+    // With a one-cell move as well, a second tap on the cell picked makes that move.
+    if (p.gesture === "both" && same(picked, to)) return make([to]);
     setPicked(same(picked, to) ? null : to);
   };
   const onKey = (e: KeyboardEvent<HTMLCanvasElement>): void => {
@@ -136,7 +161,11 @@ export function GridBoard(p: GridBoardProps) {
     } else if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
       if (p.gesture === "one") return make([cursor]);
+      if (p.gesture === "both" && same(picked, cursor)) return make([cursor]);
       setPicked(same(picked, cursor) ? null : cursor);
+    } else if ((e.key === "Backspace" || e.key === "Delete") && (p.gesture === "both" || p.gesture === "one")) {
+      e.preventDefault();
+      make([cursor]);
     } else if (e.key === "Escape") setPicked(null);
   };
 

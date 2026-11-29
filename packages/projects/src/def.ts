@@ -1,12 +1,20 @@
 import { Hasher, InvalidMoveError, type PuzzleDef, type PuzzleId, type PuzzleSummary } from "@openseas/engine";
-import { play, read, signal, start, type AnyMove, type AnySignal, type Composed, type Round, type Setting } from "@openseas/puzzle";
+import { advance, play, read, signal, start, type AnyMove, type AnySignal, type Composed, type Round, type Setting } from "@openseas/puzzle";
 import { settingProblem } from "./project.js";
 
 /**
- * One entry of a project's round as a host logs it (ADR 0106): a move the player made, or a signal the host
- * sent in, each at its time in milliseconds from the round's start. The server replays exactly these.
+ * One entry of a project's round as a host logs it (ADR 0106): a move the player made, a signal the host sent
+ * in, or, on a ticking tempo, time passing alone, so the server's round has run as far as the board's (ADR
+ * 0109). Each is at its time in milliseconds from the round's start. The server replays exactly these.
  */
-export type ProjectEntry = { readonly move: AnyMove; readonly at: number } | { readonly signal: AnySignal; readonly at: number };
+export type ProjectEntry = { readonly move: AnyMove; readonly at: number } | { readonly signal: AnySignal; readonly at: number } | { readonly at: number };
+
+/** Plays one entry on a round: the one way every host and the server do it. */
+export function playEntry(round: Round, entry: ProjectEntry): Round {
+  if ("signal" in entry) return signal(round, entry.signal, { at: entry.at });
+  if ("move" in entry) return play(round as Round<AnyMove>, entry.move, { at: entry.at });
+  return advance(round, { at: entry.at });
+}
 
 /** A project's settings for one round: a value for every setting its document declares. */
 export type ProjectSettings = Readonly<Record<string, Setting>>;
@@ -46,7 +54,7 @@ export function projectDef(id: PuzzleId, p: Composed): PuzzleDef<Round, ProjectE
       // Whatever the loop will not take, a time run backwards or a signal the document does not declare, is a
       // move the host refuses: never an error that escapes it.
       try {
-        next = "signal" in entry ? signal(round, entry.signal, { at: entry.at }) : play(round as Round<AnyMove>, entry.move, { at: entry.at });
+        next = playEntry(round, entry);
       } catch (e) {
         throw new InvalidMoveError(e instanceof Error ? e.message : String(e), entry);
       }

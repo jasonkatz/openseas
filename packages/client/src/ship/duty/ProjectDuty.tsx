@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ProjectPuzzleId, PuzzleDef } from "@openseas/engine";
-import { GAME_PROJECTS, GAME_PUZZLES, boardMove, moveOfCells, type ProjectEntry, type ProjectSettings } from "@openseas/projects";
+import { GAME_PROJECTS, GAME_PUZZLES, boardMove, moveOfCells, shownAfter, type ProjectEntry, type ProjectSettings, type Shown } from "@openseas/projects";
 import type { PuzzleStarted, ServerMessage } from "@openseas/protocol";
-import { play, read, signal, start, type Cell, type Event, type Round } from "@openseas/puzzle";
+import { read, type Cell, type Round } from "@openseas/puzzle";
 import { GridBoard, content, sfx, t } from "@openseas/boards";
 import { useDuty } from "./useDuty.js";
 import type { DutyProps } from "./DutyBoards.jsx";
@@ -10,21 +10,10 @@ import type { DutyProps } from "./DutyBoards.jsx";
 /** The ship's heat comes in as the signal `level`: once with the deal, then whenever a turn changes it. */
 const level = (row: number, at: number): ProjectEntry => ({ signal: { signal: "level", value: row }, at });
 
-/**
- * Every event a round has made, in order, for the one board to play. Kept as the round grows an entry at a
- * time; a round that changed any other way (a new deal, a board handed back) is played again from its log.
- */
-function eventsOf(round: Round, seen: { seed: string; log: number; events: Event[] }): Event[] {
-  if (seen.seed === round.seed && round.log.length === seen.log + 1) return [...seen.events, ...round.last.events];
-  if (seen.seed === round.seed && round.log.length === seen.log) return seen.events;
-  let r = start(round.puzzle, { seed: round.seed, settings: round.settings, stage: round.stage }) as Round;
-  const events = [...r.last.events];
-  for (const e of round.log as readonly ProjectEntry[]) {
-    r = "signal" in e ? signal(r, e.signal, { at: e.at }) : play(r, e.move, { at: e.at });
-    events.push(...r.last.events);
-  }
-  return events;
-}
+/** On a ticking tempo, time passing is logged at least this often, so the ship reads the round as it stands. */
+const LOG_EVERY_MS = 4000;
+/** And once more this close to the deadline, so the server scores the round as the board last showed it. */
+const LAST_LOG_MS = 600;
 
 /**
  * A station whose puzzle the game deals from a project folder (ADR 0106): the one board the workspace plays it
@@ -38,6 +27,8 @@ export function ProjectDuty({ id, active, children }: DutyProps & { id: ProjectP
   const file = content.puzzles[id];
   const made = useMemo(() => boardMove(doc), [doc]);
   const elapsed = useRef<() => number>(() => 0);
+  const tempo = doc.round.tempo;
+  const tickMs = tempo.kind === "ticking" ? tempo.tickMs : 0;
   const api = useDuty<Round, ProjectEntry, ProjectSettings>({
     puzzle: id,
     def,
@@ -48,15 +39,42 @@ export function ProjectDuty({ id, active, children }: DutyProps & { id: ProjectP
     shipMove: (m: ServerMessage, sessionId: string) => (m.type === "duty.heat" && m.sessionId === sessionId ? level(m.row, elapsed.current()) : null),
   });
   const { state: round } = api;
-  // An entry's time is the round's own: milliseconds from the deal, never before the last entry's.
+  const shown = useRef<Shown | null>(null);
+  // An entry's time is the round's own: milliseconds from the deal, never before the last entry's, nor before
+  // what the board has shown. A ticking round runs a tick behind the clock, so no claim gets ahead of the server's.
   elapsed.current = () => {
     const r = api.current();
     if (!r) return round.state.time;
-    return Math.max(r.state.state.time, Math.floor(r.opts.clock.now() - r.opts.startedAt));
+    return Math.max(r.state.state.time, shown.current?.round.state.time ?? 0, Math.floor(r.opts.clock.now() - r.opts.startedAt) - tickMs);
   };
-  const seen = useRef<{ seed: string; log: number; events: Event[] }>({ seed: "", log: -1, events: [] });
-  if (seen.current.seed !== round.seed || seen.current.log !== round.log.length) seen.current = { seed: round.seed, log: round.log.length, events: eventsOf(round, seen.current) };
-  const now = read(round);
+  const showing = shownAfter(shown.current, round);
+  shown.current = showing;
+  // A ticking round runs on with the clock: the board is shown it a tick at a time, and time passing is logged now and then.
+  const [, setTicked] = useState(0);
+  const lastLog = useRef({ seed: "", at: 0, final: false });
+  useEffect(() => {
+    if (tickMs === 0 || api.phase !== "playing") return;
+    const step = (): void => {
+      const r = api.current();
+      if (!r || r.isFinished || !shown.current) return;
+      const at = elapsed.current();
+      if (lastLog.current.seed !== r.state.seed) lastLog.current = { seed: r.state.seed, at: 0, final: false };
+      const left = r.opts.deadlineAt - r.opts.clock.now();
+      if ((left < LAST_LOG_MS && !lastLog.current.final) || at - Math.max(lastLog.current.at, r.state.state.time) >= LOG_EVERY_MS) {
+        lastLog.current = { ...lastLog.current, at, final: lastLog.current.final || left < LAST_LOG_MS };
+        api.apply({ at }, false);
+        return;
+      }
+      const before = shown.current.round.state.points;
+      shown.current = shownAfter(shown.current, r.state, at);
+      // What the clock set off is heard as a move's clear is: a turret loading, a broadside.
+      if (shown.current.round.state.points > before) sfx.clear(1, 1);
+      setTicked((n) => n + 1);
+    };
+    const id = window.setInterval(step, tickMs);
+    return () => window.clearInterval(id);
+  }, [api, tickMs]);
+  const now = read(shown.current?.round ?? showing.round);
   const onCells = useCallback(
     (cells: readonly Cell[]) => {
       const move = moveOfCells(doc, cells);
@@ -78,7 +96,8 @@ export function ProjectDuty({ id, active, children }: DutyProps & { id: ProjectP
         width={now.board[0]?.length ?? 0}
         height={now.board.length}
         round={`${id}/${round.seed}`}
-        events={seen.current.events}
+        events={(shown.current ?? showing).events}
+        live={tickMs > 0}
         pieces={project.skin.pieces}
         terrain={project.skin.terrain}
         gesture={interactive && api.phase === "playing" && !now.ended ? (made?.gesture ?? null) : null}

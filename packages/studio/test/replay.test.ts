@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GUNNERY_DEF, type GunneryMove, type PuzzleDef } from "@openseas/engine";
+import type { PuzzleDef } from "@openseas/engine";
 import { loadContent } from "@openseas/content";
 import { GAME_PUZZLES, type ProjectEntry, type ProjectSettings } from "@openseas/projects";
 import { listMoves, read, type Round } from "@openseas/puzzle";
@@ -10,6 +10,8 @@ const content = loadContent();
 const COOLING_DEF = GAME_PUZZLES.cooling as unknown as PuzzleDef<Round, ProjectEntry, ProjectSettings>;
 const cooling = content.puzzles.cooling.config;
 const gunnery = content.puzzles.gunnery.config;
+/** Gunnery, a project on a ticking tempo (ADR 0109): time passing alone is an entry of its own. */
+const GUNNERY_DEF = GAME_PUZZLES.gunnery as unknown as PuzzleDef<Round, ProjectEntry, ProjectSettings>;
 const createCoolingGame = (seed: string, settings: ProjectSettings): Round => COOLING_DEF.create(seed, settings);
 
 /** A handful of Cooling swaps for a seed: the first that scores at each step, or any the board takes. */
@@ -60,14 +62,10 @@ describe("replayRound", () => {
     expect(r.steps.length).toBe(moves.length);
   });
 
-  it("replays a timed engine, waits included", () => {
-    const moves: GunneryMove[] = [
-      { type: "wait", tick: 10 },
-      { type: "arrow", col: 4, row: 2, dir: 0, tick: 12 },
-      { type: "wait", tick: 60 },
-    ];
+  it("replays a ticking round, time passing included", () => {
+    const moves: ProjectEntry[] = [{ at: 2000 }, { move: { move: "arrow", at: { x: 4, y: 2 }, heading: "right" }, at: 2400 }, { at: 12_000 }];
     const r = replayRound(GUNNERY_DEF, "review-4", gunnery, moves);
     expect(r.error).toBeNull();
-    expect(r.final.tick).toBe(60);
+    expect(read(r.final as Round).tick).toBe(60);
   });
 });

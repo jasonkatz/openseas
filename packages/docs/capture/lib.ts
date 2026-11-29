@@ -167,7 +167,7 @@ export async function canvasBox(page: Page, puzzle: string): Promise<Box> {
  * A dot that follows the mouse, drawn in the page so a picture shows where the player points and
  * when they press. Headless Chromium draws no cursor of its own.
  */
-async function showPointer(page: Page): Promise<void> {
+export async function showPointer(page: Page): Promise<void> {
   await page.evaluate(() => {
     if (document.getElementById("capture-pointer")) return;
     const dot = document.createElement("div");

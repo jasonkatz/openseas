@@ -169,6 +169,41 @@ test.describe("the puzzle workspace", () => {
     expect(dealt.view.split("/")).toHaveLength(12);
   });
 
+  test("plays Gunnery on its clock: pieces roll with no move made, an arrow is laid by tap and by key, and lifted again (ADR 0109)", async ({ page }) => {
+    await page.goto("/projects/gunnery");
+    const canvas = page.getByTestId("ws-canvas");
+    const ground = async (): Promise<string[][]> => ((await canvas.getAttribute("data-ground")) ?? "").split("/").map((row) => row.split(" "));
+    await expect.poll(async () => (await ground()).flat().filter((g) => g === "turret").length).toBeGreaterThan(0);
+    // The round runs by itself: the clock counts down and the feeder drops pieces onto the deck.
+    const time = Number(await page.getByTestId("ws-time").textContent());
+    await expect.poll(async () => ((await canvas.getAttribute("data-view")) ?? "").replace(/[0/]/g, "").length, { timeout: 10_000 }).toBeGreaterThan(0);
+    await expect.poll(async () => Number(await page.getByTestId("ws-time").textContent())).toBeLessThan(time);
+    // A plank with a plank to its right, away from the feeder's row.
+    const g = await ground();
+    const y = g.findIndex((row, i) => i > 2 && row.some((c, x) => c === "." && row[x + 1] === "."));
+    const x = g[y]!.findIndex((c, i) => c === "." && g[y]![i + 1] === ".");
+    const box = (await canvas.boundingBox())!;
+    const at = (cx: number, cy: number) => ({ x: box.x + ((cx + 0.5) * box.width) / g[0]!.length, y: box.y + ((cy + 0.5) * box.height) / g.length });
+    const cellOf = async (cx: number, cy: number): Promise<string> => (await ground())[cy]![cx]!;
+    // A tap on the plank and one on its neighbour points an arrow that way, and two taps on it lift it.
+    await page.mouse.click(at(x, y).x, at(x, y).y);
+    await page.mouse.click(at(x + 1, y).x, at(x + 1, y).y);
+    await expect.poll(() => cellOf(x, y)).toBe("arrow");
+    await page.mouse.click(at(x, y).x, at(x, y).y);
+    await page.mouse.click(at(x, y).x, at(x, y).y);
+    await expect.poll(() => cellOf(x, y)).toBe(".");
+    // By key: the cursor stands where the last tap was. Off the plank and back, Space to pick it, an arrow to point
+    // that way, and Backspace to lift it.
+    await canvas.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => cellOf(x, y)).toBe("arrow");
+    await page.keyboard.press("Backspace");
+    await expect.poll(() => cellOf(x, y)).toBe(".");
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 

@@ -30,7 +30,11 @@ export type WritableFile = z.infer<typeof WritableFileSchema>;
  * How a terrain looks (ADR 0107): a flat wash of one of the theme's colours over each of its cells, and a hairline
  * in a colour where it meets a cell of other terrain. The board decides how strong the wash is.
  */
-export const TerrainLookSchema = z.object({ tint: z.string().max(24), edge: z.string().max(24).optional() });
+/**
+ * A terrain's look (ADR 0107, ADR 0109): a wash of its tint, and what tells it from other ground without colour,
+ * an edge where it meets other ground or a drawing on the cell, under any piece.
+ */
+export const TerrainLookSchema = z.object({ tint: z.string().max(24), edge: z.string().max(24).optional(), drawing: DrawingSchema.optional() });
 export type TerrainLook = z.infer<typeof TerrainLookSchema>;
 
 export const ProjectSkinSchema = z.object({

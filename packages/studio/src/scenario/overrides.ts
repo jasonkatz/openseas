@@ -1,7 +1,7 @@
 /**
  * Config overrides as dotted paths, e.g. `{ "specialChancePerMille.charge": 60, "maxMoves": 10 }`.
  * A lab scenario is the content config plus a handful of these, which is what a share link and a
- * preset carry. Arrays (Gunnery's `decks` and `bag`) are leaves: replaced whole, never indexed.
+ * preset carry. Arrays (Space Battle's `boards`) are leaves: replaced whole, never indexed.
  */
 export type Overrides = Readonly<Record<string, unknown>>;
 

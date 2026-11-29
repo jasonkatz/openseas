@@ -42,16 +42,16 @@ test("the home list shows every puzzle alike and pictures each board from this b
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/legacy");
   const tiles = page.getByTestId("puzzle-list").locator("li");
-  await expect(tiles).toHaveCount(22);
+  await expect(tiles).toHaveCount(21);
   // A row stands on its glyph until its picture is taken, then shows the board itself.
-  await expect(page.getByTestId("puzzle-list").locator("img")).toHaveCount(22, { timeout: 60_000 });
+  await expect(page.getByTestId("puzzle-list").locator("img")).toHaveCount(21, { timeout: 60_000 });
   const picture = page.getByTestId("thumb-salvage");
   await expect(picture).toHaveAttribute("src", /^data:image\/webp/);
   expect(await picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(100);
   // The frame is gone once the last picture is in, and the pictures are kept for the tab.
   await expect(page.locator("iframe")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByTestId("puzzle-list").locator("img")).toHaveCount(22, { timeout: 2000 });
+  await expect(page.getByTestId("puzzle-list").locator("img")).toHaveCount(21, { timeout: 2000 });
 
   await page.getByTestId("tile-play-salvage").click();
   await expect(page).toHaveURL(/\/play\/salvage$/);
@@ -145,38 +145,6 @@ for (const [path, on] of [["/play/plating", ""], ["/play/rungs/plating", ", on t
   if (!box) throw new Error("no canvas box");
   await page.mouse.click(box.x + ox! + (col! + w! / 2) * cell!, box.y + oy! + (row! + h! / 2) * cell!);
   await expect(page.getByTestId("hud-moves")).toContainText("2");
-});
-
-for (const [path, on] of [["/play/gunnery", ""], ["/play/rungs/gunnery", ", on the new engine"]] as const) test(`Gunnery plays alone on /play: a round lays arrows by key and by tap, and lifts one by tapping again${on}`, async ({ page }) => {
-  await page.goto(path);
-  await page.getByTestId("play-start").click();
-  const canvas = page.getByTestId("gunnery-canvas");
-  await expect(canvas).toBeVisible();
-  await expect(page.getByTestId("hud-moves")).toContainText("0");
-
-  // Keyboard: lay an arrow pointing right at the cursor.
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("d");
-  await expect(page.getByTestId("hud-moves")).toContainText("1");
-
-  // Pointer: tap a deck cell near the top-left of the deck.
-  const box = await canvas.boundingBox();
-  if (!box) throw new Error("no canvas box");
-  // The renderer says where its grid sits on the canvas.
-  const [gx, gy, cell] = ((await canvas.getAttribute("data-geom")) ?? "").split(",").map(Number) as [number, number, number];
-  const ox = box.x + gx;
-  const oy = box.y + gy;
-  await page.mouse.click(ox + cell * 1.5, oy + cell * 1.5);
-  await expect(page.getByTestId("hud-moves")).toContainText("2");
-  // The view string ends with the arrows on deck as col.row.dir.
-  const board = page.getByTestId("gunnery-board");
-  await expect(board).toHaveAttribute("data-board", /\|(.*,)?1\.1\.\d(,.*)?$/);
-  // The same tap again lifts that arrow.
-  await page.mouse.click(ox + cell * 1.5, oy + cell * 1.5);
-  await expect(page.getByTestId("hud-moves")).toContainText("3");
-  await expect(board).not.toHaveAttribute("data-board", /\|(.*,)?1\.1\.\d(,.*)?$/);
-  // The deck the canvas shows is the deck the engine holds.
-  await expectViewMatchesState(page, "gunnery");
 });
 
 for (const [path, on] of [["/play/navigation", ""], ["/play/rungs/navigation", ", on the new engine"]] as const) test(`Navigation plays alone on /play: a round turns a ring by key and brings stars down by key and by tap${on}`, async ({ page }) => {

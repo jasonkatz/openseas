@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_BATTLE_CONFIG,
   DEFAULT_PLATING_CONFIG,
-  DEFAULT_GUNNERY_CONFIG,
   DEFAULT_NAVIGATION_CONFIG,
   DEFAULT_ENGINES_CONFIG,
   DEFAULT_SWORDFIGHT_CONFIG,
@@ -10,9 +9,10 @@ import {
   PUZZLE_IDS,
   PUZZLES,
   isProjectPuzzleId,
+  type PuzzleDef,
 } from "@openseas/engine";
-import { GAME_PUZZLES, type ProjectSettings } from "@openseas/projects";
-import { read } from "@openseas/puzzle";
+import { GAME_PUZZLES, type ProjectEntry, type ProjectSettings } from "@openseas/projects";
+import { read, type Round } from "@openseas/puzzle";
 import { COOLING, firstLegal, heatEntry } from "./cooling.js";
 import { MAX_RESYNCS, PuzzleSessionManager, type SessionManagerOptions } from "../src/puzzles/sessions.js";
 
@@ -25,7 +25,7 @@ function manager(now: { t: number }, overrides: Partial<SessionManagerOptions> &
       cooling: { roundMs: 60_000, config: { ...COOLING.defaultConfig, ...cooling } },
       engines: { roundMs: 60_000, config: DEFAULT_ENGINES_CONFIG },
       plating: { roundMs: 60_000, config: DEFAULT_PLATING_CONFIG },
-      gunnery: { roundMs: 60_000, config: DEFAULT_GUNNERY_CONFIG },
+      gunnery: { roundMs: 60_000, config: GAME_PUZZLES.gunnery.defaultConfig },
       navigation: { roundMs: 60_000, config: DEFAULT_NAVIGATION_CONFIG },
       battle: { roundMs: 60_000, config: DEFAULT_BATTLE_CONFIG },
       swordfight: { roundMs: 60_000, config: DEFAULT_SWORDFIGHT_CONFIG },
@@ -128,14 +128,29 @@ describe("PuzzleSessionManager", () => {
   it("rejects a timed move that claims a tick ahead of the wall clock", () => {
     const now = { t: 0 };
     const m = manager(now);
-    const s = m.start("p1", "gunnery");
-    const def = PUZZLES.gunnery;
-    // 10 ticks of 220ms claimed 1s in: fine. 100 ticks (22s) claimed 1s in: a lie.
+    const s = m.start("p1", "navigation");
+    const def = PUZZLES.navigation;
+    // A few ticks claimed 1s in: fine. 100 ticks claimed 1s in: a lie.
     now.t = 1000;
     const okMove = { type: "wait", tick: 4 };
     expect(m.move(s, 0, okMove, def.hash(def.reduce(s.state, okMove)))).toEqual({ ok: true, seq: 0 });
     const lie = { type: "wait", tick: 100 };
     expect(m.move(s, 1, lie, def.hash(def.reduce(s.state, lie)))).toMatchObject({ ok: false, reason: "illegal_move" });
+  });
+
+  it("takes time passing alone on a ticking project, scores the ticks it ran, and refuses a time ahead of the wall clock (ADR 0109)", () => {
+    const now = { t: 0 };
+    const m = manager(now);
+    const s = m.start("p1", "gunnery");
+    const def = GAME_PUZZLES.gunnery as unknown as PuzzleDef<Round, ProjectEntry, ProjectSettings>;
+    let client = def.create(s.seed, s.config as ProjectSettings);
+    now.t = 20_000;
+    const later = { at: 19_800 };
+    client = def.reduce(client, later);
+    expect(m.move(s, 0, later, def.hash(client))).toEqual({ ok: true, seq: 0 });
+    expect(read(s.state as Round).tick).toBe(99);
+    const lie = { at: 40_000 };
+    expect(m.move(s, 1, lie, def.hash(def.reduce(client, lie)))).toMatchObject({ ok: false, reason: "illegal_move" });
   });
 
   it("hands a ship's board back after a missing move, drops the old board's moves, and gives up after a few", () => {

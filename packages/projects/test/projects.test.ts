@@ -104,7 +104,7 @@ describe.each(ids)("the project %s", (id) => {
     for (const w of p.witnesses) expect(witnessProblem(composed(id), w)).toBeNull();
   });
 
-  it("has a silhouette of its own for every kind of piece, and a look with an edge for every terrain", () => {
+  it("has a silhouette of its own for every kind of piece, and a look for every terrain that reads without colour", () => {
     const p = projects.get(id)!;
     expect(skinLacks(p.document!, p.skin).filter((l) => l.includes("silhouette") || l.includes("terrain"))).toEqual([]);
   });
@@ -115,7 +115,21 @@ describe("a skin's terrain (ADR 0107)", () => {
   const skin = { theme: "space", pieces: {} };
   it("needs a look for every terrain, with an edge that reads without colour", () => {
     expect(skinLacks(doc, skin)).toContain("its skin has no look for the terrain hot");
-    expect(skinLacks(doc, { ...skin, terrain: { hot: { tint: "danger" } } })).toContain("its terrain hot has no edge: a terrain must be told from plain ground without colour");
+    expect(skinLacks(doc, { ...skin, terrain: { hot: { tint: "danger" } } })).toContain("its terrain hot has no edge and no drawing: a terrain must be told from plain ground without colour");
     expect(skinLacks(doc, { ...skin, terrain: { hot: { tint: "danger", edge: "danger" } } }).filter((l) => l.includes("terrain"))).toEqual([]);
+  });
+
+  const mark = (x: number) => ({ layers: [{ kind: "disc" as const, x, y: 12, r: 3 }] });
+  it("takes a drawing in place of an edge (ADR 0109)", () => {
+    expect(skinLacks(doc, { ...skin, terrain: { hot: { tint: "danger", drawing: mark(12) } } }).filter((l) => l.includes("terrain"))).toEqual([]);
+  });
+
+  it("needs a drawing of its own for every state of a terrain with states", () => {
+    const flips = { ...doc, terrain: [{ id: "mirror", states: ["rising", "falling"] }] };
+    expect(skinLacks(flips, { ...skin, terrain: { "mirror-rising": { tint: "sky", drawing: mark(8) } } })).toContain("its skin has no drawing for the terrain mirror when it is falling");
+    expect(skinLacks(flips, { ...skin, terrain: { "mirror-rising": { tint: "sky", drawing: mark(8) }, "mirror-falling": { tint: "rose", drawing: mark(8) } } })).toContain(
+      "its terrain mirror looks the same rising and falling: each state must be told from every other without colour",
+    );
+    expect(skinLacks(flips, { ...skin, terrain: { "mirror-rising": { tint: "sky", drawing: mark(8) }, "mirror-falling": { tint: "sky", drawing: mark(16) } } }).filter((l) => l.includes("terrain"))).toEqual([]);
   });
 });

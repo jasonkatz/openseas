@@ -3,11 +3,13 @@
 // holds the folder the game now deals to the example: the same rounds from the same seeds, signals and all, so
 // the example the guides teach from stays the puzzle that is played.
 import { describe, expect, it } from "vitest";
-import { hint, listMoves, play, read, signal, start, type AnyMove, type Composed, type Round } from "@openseas/puzzle";
+import { advance, DIRECTIONS, hint, listMoves, nextInt, play, read, seedFromString, signal, start, type AnyMove, type Composed, type Round } from "@openseas/puzzle";
 import example from "@openseas/puzzle/examples/cooling";
+import gunneryExample from "@openseas/puzzle/examples/gunnery";
 import { loadProject } from "../src/node.js";
 
 const folder = (await loadProject("cooling")).composed!;
+const gunnery = (await loadProject("gunnery")).composed!;
 
 /** The settings the example plays: the folder's own, so only the rules are compared. */
 const settingsOf = (p: Composed) => Object.fromEntries(p.document.settings.map((s) => [s.id, s.default]));
@@ -37,4 +39,37 @@ describe("Cooling in its folder, beside the puzzle it moved from", () => {
       }
     });
   }
+});
+
+// Gunnery's example was held tick for tick to the engine the game shipped, on every deck it shipped with, until
+// the game dealt Gunnery from its folder (ADR 0109). The folder is held to the example the same way.
+describe("Gunnery in its folder, beside the puzzle it moved from", () => {
+  it("is valid", () => expect(gunnery).not.toBeNull());
+
+  it("plays the same rounds from the same seeds, tick for tick", () => {
+    const settings = settingsOf(gunnery);
+    const planks = (r: Round<AnyMove>) => read(r).ground.flatMap((row, y) => row.map((g, x) => ({ g, x, y }))).filter(({ g }) => g === null || g.terrain === "arrow");
+    for (let seed = 1; seed <= 8; seed++) {
+      let a: Round<AnyMove> = start(gunnery, { seed, settings });
+      let b: Round<AnyMove> = start(gunneryExample as Composed, { seed, settings });
+      let picks = seedFromString(`moved-${seed}`);
+      const pick = (n: number): number => {
+        const r = nextInt(picks, n);
+        picks = r.state;
+        return r.value;
+      };
+      for (let at = 0; at < 150_000; ) {
+        at += 200 * (1 + pick(6));
+        a = advance(a, { at });
+        b = advance(b, { at });
+        const open = planks(a);
+        const cell = open[pick(open.length)]!;
+        const move: AnyMove = pick(4) === 0 ? { move: "remove", at: { x: cell.x, y: cell.y } } : { move: "arrow", at: { x: cell.x, y: cell.y }, heading: DIRECTIONS[pick(4)]! };
+        a = play(a, move, { at });
+        b = play(b, move, { at });
+        // The folder judges its rounds, which the example never did: everything else is the same.
+        expect({ ...read(a), tier: null }, `seed ${seed}, ${at} ms`).toEqual(read(b));
+      }
+    }
+  });
 });

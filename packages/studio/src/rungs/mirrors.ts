@@ -1,12 +1,11 @@
 // The puzzles the studio plays on the new engine, each on the page and board its hand-written engine has
 // (ADR 0097). An entry is the shipped one with one thing changed: who plays the round.
-import type { EnginesConfig, EnginesMove, EnginesState, NavigationConfig, NavigationMove, NavigationState, PlatingConfig, PlatingMove, PlatingState, GunneryConfig, GunneryMove, GunneryState, SalvageConfig, SalvageMove, SalvageState, ForgingConfig, ForgingMove, ForgingState, AssemblyConfig, AssemblyMove, AssemblyState, RacksConfig, RacksMove, RacksState, CuttingConfig, CuttingMove, CuttingState, ScannerConfig, ScannerMove, ScannerState, TugConfig, TugMove, TugState, ReactorConfig, ReactorMove, ReactorState, TractorConfig, TractorMove, TractorState, FreefallConfig, FreefallMove, FreefallState, PouringConfig, PouringMove, PouringState, OverloadConfig, OverloadMove, OverloadState, RefiningConfig, RefiningMove, RefiningState, DeflectorsConfig, DeflectorsMove, DeflectorsState } from "@openseas/engine";
+import type { EnginesConfig, EnginesMove, EnginesState, NavigationConfig, NavigationMove, NavigationState, PlatingConfig, PlatingMove, PlatingState, SalvageConfig, SalvageMove, SalvageState, ForgingConfig, ForgingMove, ForgingState, AssemblyConfig, AssemblyMove, AssemblyState, RacksConfig, RacksMove, RacksState, CuttingConfig, CuttingMove, CuttingState, ScannerConfig, ScannerMove, ScannerState, TugConfig, TugMove, TugState, ReactorConfig, ReactorMove, ReactorState, TractorConfig, TractorMove, TractorState, FreefallConfig, FreefallMove, FreefallState, PouringConfig, PouringMove, PouringState, OverloadConfig, OverloadMove, OverloadState, RefiningConfig, RefiningMove, RefiningState, DeflectorsConfig, DeflectorsMove, DeflectorsState } from "@openseas/engine";
 import { SALVAGE } from "../prototypes/salvage.js";
-import { ENGINES, GUNNERY, NAVIGATION, PLATING, type StudioPuzzle } from "../puzzles.js";
+import { ENGINES, NAVIGATION, PLATING, type StudioPuzzle } from "../puzzles.js";
 import { ENGINES_MIRROR } from "./mirror/engines.js";
 import { NAVIGATION_MIRROR } from "./mirror/navigation.js";
 import { PLATING_MIRROR } from "./mirror/plating.js";
-import { GUNNERY_MIRROR } from "./mirror/gunnery.js";
 import { SALVAGE_MIRROR } from "./mirror/salvage.js";
 import { FORGING } from "../prototypes/forging.js";
 import { FORGING_MIRROR } from "./mirror/forging.js";
@@ -38,7 +37,6 @@ import { DEFLECTORS_MIRROR } from "./mirror/deflectors.js";
 /** The heat a ship injects is not built on the new engine, so the board keeps its own, as a round off a ship does. */
 /** Salvage's page with Paths behind it. */
 export const PATHS_RUNG: StudioPuzzle<SalvageState, SalvageMove, SalvageConfig> = { ...SALVAGE, def: SALVAGE_MIRROR };
-export const GUNNERY_RUNG: StudioPuzzle<GunneryState, GunneryMove, GunneryConfig> = { ...GUNNERY, def: GUNNERY_MIRROR };
 export const ENGINES_RUNG: StudioPuzzle<EnginesState, EnginesMove, EnginesConfig> = { ...ENGINES, def: ENGINES_MIRROR };
 export const PLATING_RUNG: StudioPuzzle<PlatingState, PlatingMove, PlatingConfig> = { ...PLATING, def: PLATING_MIRROR };
 export const NAVIGATION_RUNG: StudioPuzzle<NavigationState, NavigationMove, NavigationConfig> = { ...NAVIGATION, def: NAVIGATION_MIRROR };

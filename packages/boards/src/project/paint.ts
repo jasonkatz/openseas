@@ -20,11 +20,17 @@ export function wornBy(pieces: SkinPieces, p: Pick<Piece, "piece" | "kind" | "st
   return stockPiece(p.kind ?? 1);
 }
 
+/** A terrain's look: its wash, and the edge or the drawing that tells it from other ground without colour. */
+export interface TerrainLook {
+  readonly tint: string;
+  readonly edge?: string | undefined;
+  readonly drawing?: Drawing | undefined;
+}
 /** The looks a skin gives its terrain, by `<terrain>-<state>` or the terrain's id. */
-export type SkinTerrain = Readonly<Record<string, { readonly tint: string; readonly edge?: string | undefined }>>;
+export type SkinTerrain = Readonly<Record<string, TerrainLook>>;
 
 /** The look a cell's terrain wears: its state's where the skin has one, else its own. */
-const lookOf = (terrain: SkinTerrain, g: Ground): { readonly tint: string; readonly edge?: string | undefined } | null =>
+const lookOf = (terrain: SkinTerrain, g: Ground): TerrainLook | null =>
   (g.state === undefined ? undefined : terrain[`${g.terrain}-${g.state}`]) ?? terrain[g.terrain] ?? null;
 /** The key two cells compare by: the same terrain in the same state is one ground, and no edge runs between them. */
 const groundKey = (g: Ground | null | undefined): string => (g ? `${g.terrain}:${g.state ?? ""}` : "");
@@ -100,6 +106,18 @@ export function paintGrid(canvas: HTMLCanvasElement, board: Seen, pieces: SkinPi
       }),
     );
     ctx.restore();
+    // A terrain's drawing fills its cell, under any piece (ADR 0109): an arrow, a turret's load, a crate.
+    ground.forEach((row, y) =>
+      row.forEach((g, x) => {
+        const look = g && lookOf(terrain, g);
+        if (!look?.drawing) return;
+        ctx.save();
+        ctx.translate(x * CELL, y * CELL);
+        ctx.fillStyle = ctx.strokeStyle = css((look.drawing.tint ?? look.tint) as Token);
+        paintDrawing(ctx, look.drawing);
+        ctx.restore();
+      }),
+    );
   }
 
   const draw = (p: Pick<Piece, "piece" | "kind" | "state">, x: number, y: number, size = 1, alpha = 1): void => {

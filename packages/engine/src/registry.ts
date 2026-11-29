@@ -57,17 +57,6 @@ import {
   type SwordfightMove,
   type SwordfightState,
 } from "./swordfight/index.js";
-import {
-  DEFAULT_GUNNERY_CONFIG,
-  createGunneryGame,
-  hashGunneryState,
-  reduceGunnery,
-  summarizeGunnery,
-  validateGunneryConfig,
-  type GunneryConfig,
-  type GunneryMove,
-  type GunneryState,
-} from "./gunnery/index.js";
 
 import type { PuzzleDef } from "./def.js";
 import { SALVAGE_DEF } from "./salvage/index.js";
@@ -105,7 +94,7 @@ export type PuzzleId = (typeof PUZZLE_IDS)[number];
  * The puzzles the game deals from a project folder (ADR 0106): written on the puzzle engine, their rules in
  * `puzzles/<id>/`, their engine built by `@openseas/projects`. This package holds none of their code.
  */
-export const PROJECT_PUZZLE_IDS = ["cooling"] as const;
+export const PROJECT_PUZZLE_IDS = ["cooling", "gunnery"] as const;
 export type ProjectPuzzleId = (typeof PROJECT_PUZZLE_IDS)[number];
 /** The puzzles whose engine is written by hand in this package. */
 export type EnginePuzzleId = Exclude<PuzzleId, ProjectPuzzleId>;
@@ -151,18 +140,6 @@ export const NAVIGATION_DEF: PuzzleDef<NavigationState, NavigationMove, Navigati
   moveTimeMs: (m, c) => m.tick * c.tickMs,
 };
 
-export const GUNNERY_DEF: PuzzleDef<GunneryState, GunneryMove, GunneryConfig> = {
-  id: "gunnery",
-  defaultConfig: DEFAULT_GUNNERY_CONFIG,
-  validateConfig: validateGunneryConfig,
-  create: createGunneryGame,
-  reduce: reduceGunnery,
-  hash: hashGunneryState,
-  summarize: summarizeGunnery,
-  isFinished: (s) => s.finished,
-  maxMoves: (c) => c.maxMoves,
-  moveTimeMs: (m, c) => m.tick * c.tickMs,
-};
 export const BATTLE_DEF: PuzzleDef<BattleState, BattleMove, BattleConfig> = {
   id: "battle",
   defaultConfig: DEFAULT_BATTLE_CONFIG,
@@ -195,7 +172,6 @@ export type AnyPuzzleDef = PuzzleDef<unknown, unknown, unknown>;
 export const PUZZLES: Readonly<Record<EnginePuzzleId, AnyPuzzleDef>> = {
   engines: ENGINES_DEF as unknown as AnyPuzzleDef,
   plating: PLATING_DEF as unknown as AnyPuzzleDef,
-  gunnery: GUNNERY_DEF as unknown as AnyPuzzleDef,
   navigation: NAVIGATION_DEF as unknown as AnyPuzzleDef,
   battle: BATTLE_DEF as unknown as AnyPuzzleDef,
   swordfight: SWORDFIGHT_DEF as unknown as AnyPuzzleDef,

@@ -3,7 +3,6 @@ export * from "./project.js";
 export * from "./plating.js";
 export * from "./common.js";
 export * from "./crew.js";
-export * from "./gunnery.js";
 export * from "./http.js";
 export * from "./navigation.js";
 export * from "./pirate.js";

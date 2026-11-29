@@ -4,7 +4,6 @@ import type { Paint } from "../kit/pictogram.js";
 import { paintDrawing } from "../kit/drawing.js";
 import engines from "../../data/pieces/engines.json" with { type: "json" };
 import plating from "../../data/pieces/plating.json" with { type: "json" };
-import gunnery from "../../data/pieces/gunnery.json" with { type: "json" };
 import navigation from "../../data/pieces/navigation.json" with { type: "json" };
 import battle from "../../data/pieces/battle.json" with { type: "json" };
 import swordfight from "../../data/pieces/swordfight.json" with { type: "json" };
@@ -31,7 +30,7 @@ import pouring from "../../data/pieces/pouring.json" with { type: "json" };
  * `pieces.ts` paints from here, composing a drawing with what only code can say (a plate's
  * footprint, a rod's numeral). The studio's draft may lay its own drawings over these.
  */
-const FILES: Record<EnginePuzzleId, unknown> = { engines, plating, gunnery, navigation, battle, swordfight, salvage, overload, deflectors, reactor, scanner, tug, racks, cutting, tractor, refining, freefall, showdown, forging, assembly, pact, pouring };
+const FILES: Record<EnginePuzzleId, unknown> = { engines, plating, navigation, battle, swordfight, salvage, overload, deflectors, reactor, scanner, tug, racks, cutting, tractor, refining, freefall, showdown, forging, assembly, pact, pouring };
 
 /** A puzzle dealt from a project folder draws from its skin instead (ADR 0106). */
 export const SHIPPED_PIECES: Readonly<Record<EnginePuzzleId, PiecesFile>> = Object.fromEntries(Object.entries(FILES).map(([id, file]) => [id, PiecesFileSchema.parse(file)])) as Record<EnginePuzzleId, PiecesFile>;
