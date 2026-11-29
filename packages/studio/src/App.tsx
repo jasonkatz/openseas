@@ -45,6 +45,7 @@ const SwapRung = lazy(() => import("./rungs/SwapRung.jsx").then((m) => ({ defaul
 const WorkspaceHome = lazy(() => import("./workspace/index.js").then((m) => ({ default: m.WorkspaceHome })));
 const ProjectPage = lazy(() => import("./workspace/index.js").then((m) => ({ default: m.ProjectPage })));
 const PROJECTS = "/projects";
+const LEGACY = "/legacy";
 
 /** The voyage bench is its own chunk: the puzzle pages never load the ship simulator or its charts. */
 const VoyageBench = lazy(() => import("./pages/VoyageBench.jsx").then((m) => ({ default: m.VoyageBench })));
@@ -109,7 +110,8 @@ function Puzzle({ id, mode, link }: { id: EnginePuzzleId; mode: FrameMode; link?
 }
 
 /**
- * One lane per puzzle, the same puzzle alone under `/play/`, and the voyage bench. The draft a
+ * The workspace's list of projects at home and a page a project under `/projects/` (ADR 0102, ADR 0108);
+ * then the older pages: the list at `/legacy`, one lane per puzzle, the same puzzle alone under `/play/`, and the voyage bench. The draft a
  * page opens on rides in the query string (scenario/codec.ts). The studio is a desktop tool: on a
  * phone a puzzle's lane only plays (ADR 0042 decision 1).
  */
@@ -147,13 +149,7 @@ function Lanes() {
         <SwapRung />
       </Suspense>
     );
-  if (path === PROJECTS || path === `${PROJECTS}/`)
-    return (
-      <Suspense fallback={<p className="page muted">{t("app.loading")}</p>}>
-        <WorkspaceHome />
-      </Suspense>
-    );
-  if (path.startsWith(`${PROJECTS}/`)) {
+  if (path.startsWith(`${PROJECTS}/`) && path.length > PROJECTS.length + 1) {
     const id = path.slice(PROJECTS.length + 1).replace(/\/$/, "");
     return (
       <Suspense fallback={<p className="page muted">{t("app.loading")}</p>}>
@@ -167,7 +163,14 @@ function Lanes() {
         <VoyageBench />
       </Suspense>
     );
-  return <Home />;
+  // The older list of puzzles, each on a page of its own (ADR 0108).
+  if (path === LEGACY || path === `${LEGACY}/`) return <Home />;
+  // The studio's home is the workspace's: the list of projects. `/projects` is the same page.
+  return (
+    <Suspense fallback={<p className="page muted">{t("app.loading")}</p>}>
+      <WorkspaceHome />
+    </Suspense>
+  );
 }
 
 function Notice({ testId, title, body }: { testId: string; title: string; body: string }) {

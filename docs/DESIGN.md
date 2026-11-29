@@ -576,13 +576,15 @@ lab rounds, an inspector and log review around each practice page; M9 is turning
 that section 3.14 describes, and the bench's tools are gone. What stands today:
 
 - **The workspace of projects** (ADR 0102 to ADR 0104) is where the studio is going: every puzzle a
-  project, a folder `puzzles/<id>/` holding it whole, listed at `/projects` by reading the folders.
-  Each opens on the same generic board with its panels built from its document, edits land in a
+  project, a folder `puzzles/<id>/` holding it whole, listed on the studio's home by reading the
+  folders (ADR 0108). Each opens at `/projects/<id>` on the same generic board, on a page laid out and
+  drawn as the older page for a puzzle is, with its panels built from its document. Edits land in a
   working copy (a branch, one commit an edit), Save opens a pull request, and New copies the stock
   starter or any project. Code edits the parts file, typed against the engine and built in the page
-  (ADR 0105). Swap is the first project; the pages below stay until each puzzle moves. Cooling is the
-  first the game deals from its folder (ADR 0106): the server replays its rounds with the document,
-  the ship's duty board draws it on the same generic board, and its old page here is gone.
+  (ADR 0105). Swap is the first project; the pages below stay until each puzzle moves, listed at
+  `/legacy`. Cooling is the first the game deals from its folder (ADR 0106): the server replays its
+  rounds with the document, the ship's duty board draws it on the same generic board, and its old page
+  here is gone.
 - **One page a puzzle**, the game's seven and the prototypes alike, around the same board the game
   draws: the board in the middle with its HUD, start card and result card, and the tuning panel
   beside it (3.14). On a phone the page is the puzzle alone.
@@ -729,7 +731,8 @@ exist. The draft lives in the address bar. The bench is gone: the inspector, rou
 review, the clock's controls, the seed finder, and recorded and unrated rounds. The studio asks
 nothing of the game's server.
 
-The home page is a compact list of every puzzle, one row each, the prototypes marked as such and
+The studio's home is the workspace's list of projects (ADR 0108), and this list is a link away from
+it, at `/legacy`: a compact list of every puzzle that has a page of its own, one row each, the prototypes marked as such and
 otherwise treated like the rest. A row's small picture is the puzzle's real board as this build draws it: the page opens each
 puzzle's `/play` page in turn in one hidden frame, which draws the board alone and hands back a
 picture, so a thumbnail needs no code a puzzle and cannot fall behind the board. A row opens the

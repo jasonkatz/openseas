@@ -21,10 +21,15 @@ async function finger(page: Page): Promise<{ down(x: number, y: number): Promise
  * puzzle's studio page (the tuning panel, the seed, compare) in studio.spec.ts. The voyage bench
  * (ADR 0027) is smoked at the end.
  */
-test("home page renders, says which build it is, and links to Engines' page", async ({ page }) => {
+test("home page renders, says which build it is, and links to the legacy list and Engines' page", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "openseas studio" })).toBeVisible();
   await expect(page.getByTestId("status-build")).toContainText("studio");
+  // The home is the workspace's list of projects (ADR 0108); the older list of puzzles is a link away.
+  await expect(page.getByTestId("ws-projects")).toBeVisible();
+  await page.getByTestId("tile-legacy").click();
+  await expect(page).toHaveURL(/\/legacy$/);
+  await expect(page.getByRole("heading", { name: "Legacy puzzles" })).toBeVisible();
   await page.getByTestId("tile-engines").click();
   await expect(page).toHaveURL(/\/engines$/);
   await expect(page.getByTestId("play-start")).toBeVisible();
@@ -35,7 +40,7 @@ test("the home list shows every puzzle alike and pictures each board from this b
   test.slow();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/legacy");
   const tiles = page.getByTestId("puzzle-list").locator("li");
   await expect(tiles).toHaveCount(22);
   // A row stands on its glyph until its picture is taken, then shows the board itself.

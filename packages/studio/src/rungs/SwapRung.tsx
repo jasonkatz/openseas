@@ -194,7 +194,7 @@ export function SwapRung() {
   return (
     <main className="page rung" data-testid="rung-swap">
       <p className="muted">
-        <Link to="/">{t("rungs.back")}</Link>
+        <Link to="/legacy">{t("rungs.back")}</Link>
       </p>
       <h1>{t("rungs.swap.name")}</h1>
       <p className="muted">{t("rungs.swap.how_to")}</p>

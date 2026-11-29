@@ -50,7 +50,7 @@ test.describe("drafts in the service", () => {
     await expect(store(page)).toHaveAttribute("data-draft", "newdraft22");
     expect(s.writes).toEqual([{ call: "POST /drafts", body: { puzzle: "engines", numbers: sent({ overrides: { width: 10 } }) } }]);
 
-    await page.goto("/");
+    await page.goto("/legacy");
     await expect(page.getByTestId("draft-mark-engines")).toBeVisible();
     await expect(page.getByTestId("draft-mark-plating")).toHaveCount(0);
 
@@ -71,7 +71,7 @@ test.describe("drafts in the service", () => {
     await expect(store(page)).toHaveAttribute("data-draft", "");
     await expect(page.getByTestId("changed-count")).not.toContainText("1");
     expect(s.drafts).toEqual([]);
-    await page.goto("/");
+    await page.goto("/legacy");
     await expect(page.getByTestId("puzzle-list")).toBeVisible();
     await expect(page.getByTestId("draft-mark-engines")).toHaveCount(0);
   });
@@ -153,7 +153,7 @@ test.describe("drafts in the service", () => {
     await expect(store(page)).toHaveCount(0);
     await page.getByTestId("play-start").click();
     await expect(page.getByTestId("engines-canvas")).toBeVisible();
-    await page.goto("/");
+    await page.goto("/legacy");
     await expect(page.getByTestId("tile-engines")).toBeVisible();
   });
 
