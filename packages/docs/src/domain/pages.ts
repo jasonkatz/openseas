@@ -119,6 +119,12 @@ export const DOMAIN_GROUPS: readonly DomainGroup[] = [
         lede: "A skin dresses one puzzle with drawings, sounds, words and motion. A theme is the look a whole set of skins share.",
         sections: ["The skin", "Themes"],
       },
+      {
+        slug: "project",
+        title: "The project",
+        lede: "A project is the folder a puzzle is written in. A host finds every one by reading the folders, and a person edits one in a working copy that Save turns into a pull request.",
+        sections: ["The project"],
+      },
     ],
   },
   {

@@ -23,6 +23,9 @@ importers:
       '@openseas/protocol':
         specifier: workspace:*
         version: link:../protocol
+      '@openseas/puzzle':
+        specifier: workspace:*
+        version: link:../puzzle
       better-auth:
         specifier: ^1.4.0
         version: 1.7.7(@opentelemetry/api@1.9.1)(drizzle-kit@0.31.11)(drizzle-orm@0.44.7(@opentelemetry/api@1.9.1)(kysely@0.29.6)(postgres@3.4.9))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@3.2.7(@types/debug@4.1.13)(@types/node@22.20.5)(tsx@4.23.15))
@@ -313,6 +316,9 @@ importers:
       '@openseas/engine':
         specifier: workspace:*
         version: link:../engine
+      '@openseas/projects':
+        specifier: workspace:*
+        version: link:../projects
       '@openseas/protocol':
         specifier: workspace:*
         version: link:../protocol

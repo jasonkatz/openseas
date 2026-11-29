@@ -617,6 +617,21 @@ The step that lets the game deal a ready puzzle. It writes the puzzle document o
 then on only that document holds the puzzle's numbers.
 _Avoid_: release, publish, ship
 
+**Project**:
+Where a puzzle is written: one folder holding its document, rules, skin, words, witness rounds and
+design file. A host finds every project by reading the folders.
+_Avoid_: puzzle package, built-in, game (for something written in the studio)
+
+**Stock starter**:
+The small project every new one is copied from unless it is copied from another, playing from the
+first minute.
+_Avoid_: template, blank, scaffold
+
+**Working copy**:
+One person's edits to one project, kept as a branch with a commit for each edit, until Save opens a
+pull request or Discard drops it.
+_Avoid_: draft (a draft is a row of numbers laid over a shipped puzzle), fork, sandbox
+
 ## Outside the puzzle
 
 **Host**:

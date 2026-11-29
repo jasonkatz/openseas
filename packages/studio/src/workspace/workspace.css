@@ -1,0 +1,325 @@
+/* The puzzle workspace (ADR 0101): the studio's look (look.css), its variables and nothing typed here. */
+body:has(.ws-home),
+body:has(.ws-page),
+body:has(.ws-phone) {
+  background: var(--st-canvas);
+}
+
+.ws-home {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+.ws-home h1 {
+  font-family: var(--st-display);
+  font-size: 28px;
+  margin: 4px 0 6px;
+}
+.ws-home-head {
+  margin-bottom: 20px;
+}
+.ws-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+.ws-card {
+  background: var(--st-surface);
+  border-radius: var(--st-r-panel);
+  box-shadow: var(--st-float);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ws-card-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--st-fg);
+  text-decoration: none;
+}
+.ws-card-name {
+  font-family: var(--st-display);
+  font-size: 16px;
+}
+.ws-card-id,
+.ws-control-id {
+  color: var(--st-faint);
+  font-size: 11px;
+}
+.ws-thumb {
+  width: 100%;
+  border-radius: var(--st-r);
+  background: var(--st-raised);
+}
+.ws-card-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ws-chip {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--st-well);
+  color: var(--st-muted);
+}
+.ws-chip.is-ready {
+  background: var(--st-accent-soft);
+  color: var(--st-accent-text);
+}
+.ws-chip.is-valid {
+  background: var(--st-well);
+  color: var(--st-fg);
+}
+.ws-chip.is-invalid {
+  background: var(--st-mark-soft);
+  color: var(--st-danger);
+}
+.ws-chip.is-copy {
+  background: var(--st-mark-soft);
+  color: var(--st-mark-text);
+}
+.ws-new {
+  margin: 14px 0;
+  padding: 14px;
+  max-width: 420px;
+  background: var(--st-surface);
+  border-radius: var(--st-r-panel);
+  box-shadow: var(--st-float);
+}
+
+/* A project's page: a bar across the top, the rail, the mode's panel, and the board in the middle. */
+.ws-page {
+  height: 100vh;
+  display: grid;
+  gap: 10px;
+  padding: 10px 16px;
+  grid-template-columns: 112px minmax(280px, 340px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "top top top"
+    "rail panel stage";
+  background: var(--st-canvas);
+}
+.ws-top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.ws-crumb {
+  color: var(--st-muted);
+  text-decoration: none;
+}
+.ws-crumb-sep {
+  color: var(--st-faint);
+}
+.ws-name {
+  font-family: var(--st-display);
+  font-size: 18px;
+  margin: 0;
+}
+.ws-grow {
+  flex: 1;
+}
+.ws-edit {
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.ws-edit.is-saved {
+  color: var(--st-ok-text);
+}
+.ws-edit.is-failed {
+  color: var(--st-danger);
+}
+.ws-edit.is-here {
+  color: var(--st-mark-text);
+}
+.ws-pull {
+  color: var(--st-accent-text);
+}
+.ws-rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ws-rail-btn {
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: var(--st-r-btn);
+  border: 0;
+  background: transparent;
+  color: var(--st-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.ws-rail-btn[aria-selected="true"] {
+  background: var(--st-raised);
+  color: var(--st-fg);
+}
+.ws-rail-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ws-panel {
+  grid-area: panel;
+  overflow: auto;
+  background: var(--st-surface);
+  border-radius: var(--st-r-panel);
+  box-shadow: var(--st-float);
+  padding: 14px;
+}
+.ws-panel-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.ws-panel-head p {
+  margin: 2px 0 12px;
+  color: var(--st-muted);
+}
+.ws-stage {
+  grid-area: stage;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow: auto;
+}
+.ws-stage-inner {
+  width: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ws-hud {
+  display: flex;
+  gap: 16px;
+  color: var(--st-fg);
+  font-family: var(--st-display);
+}
+.ws-tier {
+  color: var(--st-mark-text);
+}
+.ws-says-line {
+  min-height: 1.4em;
+  color: var(--st-muted);
+  margin: 0;
+}
+.ws-phone {
+  padding: 16px;
+  color: var(--st-fg);
+}
+
+/* Controls, built from the document. */
+.ws-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ws-control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ws-control.ws-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.ws-control-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ws-control-label {
+  color: var(--st-fg);
+  font-weight: 600;
+}
+.ws-control-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ws-controls input:not([type="checkbox"]),
+.ws-controls select,
+.ws-controls textarea,
+.ws-new input,
+.ws-new select {
+  background: var(--st-well);
+  color: var(--st-fg);
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-r);
+  padding: 5px 8px;
+  font: inherit;
+}
+.ws-controls input[inputmode="numeric"] {
+  width: 90px;
+}
+.ws-controls textarea {
+  resize: vertical;
+}
+.ws-unit,
+.ws-bounds {
+  color: var(--st-faint);
+  font-size: 11px;
+}
+.ws-says,
+.ws-note {
+  color: var(--st-muted);
+  margin: 0;
+}
+.ws-wrong {
+  color: var(--st-danger);
+  margin: 0;
+}
+.ws-empty {
+  color: var(--st-muted);
+}
+.ws-sub {
+  margin: 8px 0 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--st-faint);
+}
+.ws-code {
+  font-family: var(--st-mono);
+  font-size: 11.5px;
+  background: var(--st-well);
+  border-radius: var(--st-r);
+  padding: 10px;
+  overflow: auto;
+  white-space: pre;
+  margin: 0;
+}
+.ws-parts,
+.ws-lacks {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--st-fg);
+}
+.ws-lacks li {
+  margin-bottom: 4px;
+}
+.ws-state {
+  font-weight: 600;
+  margin: 0;
+}
+.ws-state.is-ready {
+  color: var(--st-ok-text);
+}
+.ws-state.is-invalid {
+  color: var(--st-danger);
+}
+.ws-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}

@@ -17,6 +17,7 @@
     "@openseas/boards": "workspace:*",
     "@openseas/content": "workspace:*",
     "@openseas/engine": "workspace:*",
+    "@openseas/projects": "workspace:*",
     "@openseas/protocol": "workspace:*",
     "@openseas/puzzle": "workspace:*",
     "react": "^19.1.0",

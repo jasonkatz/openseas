@@ -42,6 +42,11 @@ import { fetchLink, looksLikeLinkId, type LinkLookup } from "./service/client.js
 /** A puzzle on the new engine (ADR 0092) is its own chunk too: no puzzle's page loads that engine. */
 const SwapRung = lazy(() => import("./rungs/SwapRung.jsx").then((m) => ({ default: m.SwapRung })));
 
+/** The puzzle workspace (ADR 0101) is its own chunk: its home list of projects, and each project's page. */
+const WorkspaceHome = lazy(() => import("./workspace/index.js").then((m) => ({ default: m.WorkspaceHome })));
+const ProjectPage = lazy(() => import("./workspace/index.js").then((m) => ({ default: m.ProjectPage })));
+const PROJECTS = "/projects";
+
 /** The voyage bench is its own chunk: the puzzle pages never load the ship simulator or its charts. */
 const VoyageBench = lazy(() => import("./pages/VoyageBench.jsx").then((m) => ({ default: m.VoyageBench })));
 
@@ -145,6 +150,20 @@ function Lanes() {
         <SwapRung />
       </Suspense>
     );
+  if (path === PROJECTS || path === `${PROJECTS}/`)
+    return (
+      <Suspense fallback={<p className="page muted">{t("app.loading")}</p>}>
+        <WorkspaceHome />
+      </Suspense>
+    );
+  if (path.startsWith(`${PROJECTS}/`)) {
+    const id = path.slice(PROJECTS.length + 1).replace(/\/$/, "");
+    return (
+      <Suspense fallback={<p className="page muted">{t("app.loading")}</p>}>
+        <ProjectPage key={id} id={id} />
+      </Suspense>
+    );
+  }
   if (path === "/voyage")
     return (
       <Suspense fallback={<p className="page muted">{t("app.loading")}</p>}>

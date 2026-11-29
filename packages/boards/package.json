@@ -49,6 +49,7 @@
     "@openseas/content": "workspace:*",
     "@openseas/engine": "workspace:*",
     "@openseas/protocol": "workspace:*",
+    "@openseas/puzzle": "workspace:*",
     "better-auth": "^1.4.0",
     "pixi.js": "^8.6.0"
   },
