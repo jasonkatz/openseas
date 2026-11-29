@@ -99,7 +99,7 @@ describeDb("chat", () => {
       pulls.push({ title: o.title, body: o.body });
       return { number: 7 + pulls.length, url: `https://github.test/pull/${7 + pulls.length}` };
     },
-    pullState: async () => "open",
+    pullState: async () => "open", findPull: async () => null,
     describePull: async (_n, title, body) => void pulls.push({ title, body }),
     closePull: async () => undefined,
   };
@@ -698,7 +698,7 @@ describeDb("chat", () => {
 describeDb("a service with no model key or no cap", () => {
   it("keeps Save and says it has no chat", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "studio-nochat-"));
-    const forge: Forge = { token: async () => "x", openPull: async () => ({ number: 1, url: "https://github.test/pull/1" }), pullState: async () => "open", describePull: async () => undefined, closePull: async () => undefined };
+    const forge: Forge = { token: async () => "x", openPull: async () => ({ number: 1, url: "https://github.test/pull/1" }), pullState: async () => "open", findPull: async () => null, describePull: async () => undefined, closePull: async () => undefined };
     const env = loadEnv({ NODE_ENV: "test", DATABASE_URL: url!, STUDIO_SECRET: "test-secret-test-secret", STUDIO_ORIGINS: STUDIO, STUDIO_DEV_LOGIN: "Octo", STUDIO_REPO_DIR: tmp, STUDIO_REPO: "octo/openseas", STUDIO_REPO_URL: join(tmp, "nowhere.git"), ANTHROPIC_API_KEY: REAL_KEY, LOG_LEVEL: "silent" });
     const app = await createApp(env, createLogger("silent", false), null, forge);
     try {

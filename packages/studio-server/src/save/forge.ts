@@ -14,6 +14,8 @@ export interface Forge {
   /** Open a draft pull request, or find the open one the branch already has. */
   openPull(o: { head: string; base: string; title: string; body: string }): Promise<{ number: number; url: string }>;
   pullState(number: number): Promise<PullState>;
+  /** The open pull request a branch has, or null. */
+  findPull(head: string): Promise<{ number: number; url: string } | null>;
   /** Give an open pull request the title and body of what its branch now holds. */
   describePull(number: number, title: string, body: string): Promise<void>;
   closePull(number: number): Promise<void>;
@@ -105,6 +107,11 @@ export function createGitHubApp(o: { appId: string; privateKey: string; repo: st
       const found = Array.isArray(open) ? open[0] : undefined;
       if (found && typeof found.number === "number" && typeof found.html_url === "string") return { number: found.number, url: found.html_url };
       throw new ForgeError("pull request", made.status, JSON.stringify(made.json));
+    },
+    async findPull(head) {
+      const open = (await call("pull requests", await forge.token(), "GET", `/repos/${owner}/${name}/pulls?state=open&head=${encodeURIComponent(`${owner}:${head}`)}`)).json as Array<{ number?: unknown; html_url?: unknown }>;
+      const found = Array.isArray(open) ? open[0] : undefined;
+      return found && typeof found.number === "number" && typeof found.html_url === "string" ? { number: found.number, url: found.html_url } : null;
     },
     async pullState(number) {
       const pull = (await call("pull request", await forge.token(), "GET", `/repos/${owner}/${name}/pulls/${number}`)).json as { state?: unknown; merged?: unknown };

@@ -122,7 +122,7 @@ describeDb("the takes kept from before", () => {
       return { done, steer: () => undefined, stop: () => undefined };
     },
   };
-  const forge: Forge = { token: async () => "unused", openPull: async () => ({ number: 1, url: "https://github.test/pull/1" }), pullState: async () => "open", describePull: async () => undefined, closePull: async () => undefined };
+  const forge: Forge = { token: async () => "unused", openPull: async () => ({ number: 1, url: "https://github.test/pull/1" }), pullState: async () => "open", findPull: async () => null, describePull: async () => undefined, closePull: async () => undefined };
 
   beforeAll(async () => {
     const seed = join(tmp, "seed");

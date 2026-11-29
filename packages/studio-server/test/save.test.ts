@@ -66,6 +66,7 @@ describeDb("save", () => {
       return { number, url: `https://github.test/pull/${number}` };
     },
     pullState: async (n) => gh.state.get(n) ?? "open",
+    findPull: async () => null,
     describePull: async (number, title, body) => void gh.described.push({ number, title, body }),
     closePull: async (n) => void gh.closed.push(n),
   };
