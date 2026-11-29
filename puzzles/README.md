@@ -1,6 +1,6 @@
 # Puzzle projects
 
-Every folder here is one puzzle, and the folder is the whole puzzle (ADR 0101). Its name is the
+Every folder here is one puzzle, and the folder is the whole puzzle (ADR 0102). Its name is the
 project's id and its address in the workspace, `studio.openseas.online/projects/<id>`. Adding,
 copying, renaming or deleting a puzzle changes nothing outside its folder.
 

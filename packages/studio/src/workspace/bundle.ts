@@ -2,7 +2,7 @@ import type { Composed, Part } from "@openseas/puzzle";
 import { STARTER } from "@openseas/projects";
 
 /**
- * Every merged project, found by reading the folders at build time (ADR 0101): each folder in `puzzles/`,
+ * Every merged project, found by reading the folders at build time (ADR 0102): each folder in `puzzles/`,
  * every file as text, and its parts loaded on demand. The stock starter too, which New may copy. So the
  * home list, playing and reading all work with the studio's service down. Nothing here names a puzzle.
  */
@@ -55,7 +55,7 @@ for (const [path, load] of Object.entries(modules)) {
 /**
  * The parts a parts file exports, loaded from the build. A working copy's parts file is matched to a built
  * one by its text: a copy whose parts file is unchanged plays on the parts it was copied with. One that
- * differs from every built file has no parts here until the service builds it (ADR 0101, an open point).
+ * differs from every built file has no parts here until the service builds it (ADR 0102, an open point).
  */
 export async function partsFor(source: string | undefined): Promise<readonly Part<any>[] | null> {
   const load = source === undefined ? undefined : built.get(source);

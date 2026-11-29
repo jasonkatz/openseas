@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DrawingSchema } from "./look.js";
 
-// The puzzle workspace (ADR 0101): a project is one puzzle in one folder, `puzzles/<id>/`, and a person's
+// The puzzle workspace (ADR 0102): a project is one puzzle in one folder, `puzzles/<id>/`, and a person's
 // work on it is a working copy, a branch of the repository that is theirs for that project.
 
 /** A project's id: its folder's name and its address. */

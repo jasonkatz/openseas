@@ -97,7 +97,7 @@ function PlayPanel({ project, seed, stage, setSeed, setStage }: { project: Proje
 const STATE_KEY: Record<EditState, string> = { merged: "workspace.edit.merged", saving: "workspace.edit.saving", saved: "workspace.edit.saved", here: "workspace.edit.here", failed: "workspace.edit.failed" };
 
 /**
- * A project's page (ADR 0101): the board in the middle in every mode, a rail of modes, and the panel the
+ * A project's page (ADR 0102): the board in the middle in every mode, a rail of modes, and the panel the
  * mode has, built from the project's own files. On a phone it is the board alone.
  */
 export function ProjectPage({ id }: { id: string }) {

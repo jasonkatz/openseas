@@ -108,7 +108,7 @@ function NewProject({ sources, from, onClose }: { sources: readonly { id: string
 }
 
 /**
- * The workspace's home (ADR 0101): every project, found by reading the folders, each with its name, its
+ * The workspace's home (ADR 0102): every project, found by reading the folders, each with its name, its
  * state, whether you have a working copy, and a picture of its board. Nothing here names a puzzle.
  */
 export function WorkspaceHome() {

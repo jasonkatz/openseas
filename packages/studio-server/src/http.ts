@@ -25,7 +25,7 @@ export interface HttpDeps {
   chat: Chat | null;
   /** Null when the service has no bucket: no take kept from before is served. */
   takes: Takes | null;
-  /** Null when the service cannot Save: no working copy of a project is kept (ADR 0101). Left out by a test that has none. */
+  /** Null when the service cannot Save: no working copy of a project is kept (ADR 0102). Left out by a test that has none. */
   workspace?: Workspace | null;
   log: Logger;
 }
@@ -89,7 +89,7 @@ async function readJson(req: IncomingMessage, limit = 32 * 1024): Promise<unknow
  *   POST   /chats/:id/revert  undo one of its turns' edits with a new commit (owner)
  *   POST   /chats/:id/allow   answer a refused write: allow the path for its draft, or not (owner)
  *   GET    /takes/:hash       a kept take's bytes, for anyone who has its hash, from any origin (ADR 0051, ADR 0064)
- *   GET    /workspace                       the owner's working copies of projects (ADR 0101)
+ *   GET    /workspace                       the owner's working copies of projects (ADR 0102)
  *   POST   /workspace                       open a working copy of a project, or start a new project as a copy (owner)
  *   PUT    /workspace/:project/files/:file  one control's edit: a file's new text, committed at once (owner)
  *   POST   /workspace/:project/save         push it and open its draft pull request, or bring the open one up to date (owner)
@@ -125,7 +125,7 @@ export function createHttpHandler(deps: HttpDeps) {
     redirect(res, to);
   };
 
-  /** The workspace's routes (ADR 0101): the caller is an owner already. Whatever changes something must come from the studio site. */
+  /** The workspace's routes (ADR 0102): the caller is an owner already. Whatever changes something must come from the studio site. */
   async function workspaceRoute(req: IncomingMessage, res: ServerResponse, login: string, project: string | undefined, act: string | undefined, file: string | undefined): Promise<void> {
     if (!workspace) return fail(res, 503, "unavailable");
     const origin = req.headers.origin;

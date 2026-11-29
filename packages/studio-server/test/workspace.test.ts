@@ -1,5 +1,5 @@
 /**
- * The workspace's working copies (ADR 0101), against a real `git` and two stand-ins: a bare repository on
+ * The workspace's working copies (ADR 0102), against a real `git` and two stand-ins: a bare repository on
  * this disk for the remote, and a forge that records what GitHub would have been asked. No database: a
  * working copy is a branch and nothing else.
  */

@@ -1,8 +1,8 @@
-# 0102. A project's numbers are in its document from the first day, and each setting describes itself
+# 0103. A project's numbers are in its document from the first day, and each setting describes itself
 
 Status: Accepted. Supersedes ADR 0092 decision 4 ("code first, then the document") for projects. A
 puzzle may still be written in a few lines of `puzzle()` in a test, a lesson or the docs site. For the
-puzzles that are not projects yet, ADR 0092 and ADR 0096 hold until each moves. Builds on ADR 0101.
+puzzles that are not projects yet, ADR 0092 and ADR 0096 hold until each moves. Builds on ADR 0102.
 
 ## Context
 

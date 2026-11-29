@@ -4,7 +4,7 @@ import { useMe } from "../service/me.js";
 import { listCopies } from "./service.js";
 
 /**
- * The signed-in person's working copies, one answer for the whole site (ADR 0101): the home list marks
+ * The signed-in person's working copies, one answer for the whole site (ADR 0102): the home list marks
  * the projects they have one of, and a project's page opens on its copy. Off when the service keeps none.
  */
 export type Copies = { state: "off" } | { state: "loading" } | { state: "ready"; copies: ReadonlyMap<string, WorkingCopy> };

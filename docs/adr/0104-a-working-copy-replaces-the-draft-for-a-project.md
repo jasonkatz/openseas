@@ -1,14 +1,14 @@
-# 0103. A working copy replaces the draft for a project: a branch from the first change, written as you edit
+# 0104. A working copy replaces the draft for a project: a branch from the first change, written as you edit
 
 Status: Accepted. Supersedes, for projects, ADR 0045's draft as a row of overridden numbers and ADR
 0046's Save that writes those numbers into a content file. The old pages keep their drafts, links and
-Save until each puzzle moves (ADR 0101). Builds on ADR 0101 and ADR 0102.
+Save until each puzzle moves (ADR 0102). Builds on ADR 0102 and ADR 0103.
 
 ## Context
 
 A studio draft is a row in the service's database: numbers laid over a puzzle's shipped ones, written
 into its content file only when Save runs, on a branch made then. That overlay exists because the studio
-could not write the puzzle's source. Under ADR 0102 every control writes a data file of the project, so
+could not write the puzzle's source. Under ADR 0103 every control writes a data file of the project, so
 the overlay has nothing left to do.
 
 ## Decision

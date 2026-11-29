@@ -3,7 +3,7 @@ import type { Logger } from "../log.js";
 import type { Forge } from "../save/forge.js";
 import type { Repo } from "../save/repo.js";
 
-/** Where every project's folder is, and where the stock starter's is, in the repository (ADR 0101). */
+/** Where every project's folder is, and where the stock starter's is, in the repository (ADR 0102). */
 export const PROJECTS_DIR = "puzzles";
 export const STARTER_DIR = "packages/projects/starter";
 
@@ -15,7 +15,7 @@ export class WorkspaceRefused extends Error {
 }
 
 /**
- * The puzzle workspace's side of the service (ADR 0101). A person's work on a project is a working copy: a
+ * The puzzle workspace's side of the service (ADR 0102). A person's work on a project is a working copy: a
  * branch that is theirs for that project, `workspace/<login>/<project>`, made at their first change. Every
  * edit a control makes is written to it as one commit, at once. Save pushes the branch and opens its draft
  * pull request, or brings the open one up to date. The workspace never marks one ready and never merges.

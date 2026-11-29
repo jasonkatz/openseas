@@ -1,7 +1,7 @@
 # Swap
 
 The first project, and the smallest puzzle the engine runs: three stock parts and a default for
-everything else. It is the proof of the workspace (ADR 0101), not a puzzle the game deals.
+everything else. It is the proof of the workspace (ADR 0102), not a puzzle the game deals.
 
 ## Role
 

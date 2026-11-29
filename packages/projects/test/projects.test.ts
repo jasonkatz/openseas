@@ -1,4 +1,4 @@
-// The one test (ADR 0101): every folder in puzzles/, and the stock starter, held to the same things. No
+// The one test (ADR 0102): every folder in puzzles/, and the stock starter, held to the same things. No
 // project has a test of its own, and nothing here names one. A puzzle that seems to need a test of its own
 // is showing that the engine or the domain is missing something.
 import fc from "fast-check";

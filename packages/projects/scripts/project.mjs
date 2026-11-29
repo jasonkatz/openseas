@@ -1,4 +1,4 @@
-// The commands that take a project by its id (ADR 0101): what it lacks to be ready, and its witness rounds
+// The commands that take a project by its id (ADR 0102): what it lacks to be ready, and its witness rounds
 // recorded. Everything that decides anything is in @openseas/puzzle and src/project.ts: this file only reads
 // and writes.
 //

@@ -42,7 +42,7 @@ import { fetchLink, looksLikeLinkId, type LinkLookup } from "./service/client.js
 /** A puzzle on the new engine (ADR 0092) is its own chunk too: no puzzle's page loads that engine. */
 const SwapRung = lazy(() => import("./rungs/SwapRung.jsx").then((m) => ({ default: m.SwapRung })));
 
-/** The puzzle workspace (ADR 0101) is its own chunk: its home list of projects, and each project's page. */
+/** The puzzle workspace (ADR 0102) is its own chunk: its home list of projects, and each project's page. */
 const WorkspaceHome = lazy(() => import("./workspace/index.js").then((m) => ({ default: m.WorkspaceHome })));
 const ProjectPage = lazy(() => import("./workspace/index.js").then((m) => ({ default: m.ProjectPage })));
 const PROJECTS = "/projects";

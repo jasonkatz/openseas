@@ -575,7 +575,7 @@ over the chart only.
 lab rounds, an inspector and log review around each practice page; M9 is turning it into the studio
 that section 3.14 describes, and the bench's tools are gone. What stands today:
 
-- **The workspace of projects** (ADR 0101 to ADR 0103) is where the studio is going: every puzzle a
+- **The workspace of projects** (ADR 0102 to ADR 0104) is where the studio is going: every puzzle a
   project, a folder `puzzles/<id>/` holding it whole, listed at `/projects` by reading the folders.
   Each opens on the same generic board with its panels built from its document, edits land in a
   working copy (a branch, one commit an edit), Save opens a pull request, and New copies the stock
@@ -678,10 +678,11 @@ What holds for all eight:
 
 ### 3.13 The docs site and its puzzle guides
 
-A separate site (ADR 0038, ADR 0091, `packages/docs`) in three areas. **Domain** is the puzzle domain
-guide a page at a time, with its glossary. **API** is the puzzle, skin and theme documents key by key
-and the rules SDK. **Puzzle guides** is one guide per puzzle, the game's seven and the eight
-prototypes alike: where a player learns a puzzle properly, while the start card in the game stays a
+A separate site (ADR 0038, ADR 0091, ADR 0101, `packages/docs`) in four areas. **Domain** is the puzzle
+domain guide a page at a time, with its glossary. **Guides** are the how-tos for writing a puzzle:
+getting started, the climb a rung at a time, writing rules and a whole example. **Reference** is only
+what drives the engine: the puzzle, skin and theme documents key by key, and the rules SDK.
+**Puzzles** is one guide per puzzle, the game's seven and the prototypes alike: where a player learns a puzzle properly, while the start card in the game stays a
 few lines. The site stands on its own and names no file of this repository. The rest of this section
 is about the guides.
 

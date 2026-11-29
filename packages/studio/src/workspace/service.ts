@@ -1,7 +1,7 @@
 import { WorkingCopyListSchema, WorkingCopySchema, PullRefSchema, type ControlFile, type OpenWorkingCopy, type PullRef, type WorkingCopy } from "@openseas/protocol";
 import { SERVICE_URL } from "../service/client.js";
 
-// The workspace's calls to the studio's service (ADR 0101). Each answers null, or a code, when the service
+// The workspace's calls to the studio's service (ADR 0102). Each answers null, or a code, when the service
 // cannot be reached or refuses: the workspace still plays and reads every merged project without it.
 
 async function owned(path: string, init?: RequestInit): Promise<Response> {

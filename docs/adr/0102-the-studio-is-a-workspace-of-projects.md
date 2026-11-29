@@ -1,9 +1,9 @@
-# 0101. The studio is a workspace of projects: a puzzle is one folder, and the studio names none
+# 0102. The studio is a workspace of projects: a puzzle is one folder, and the studio names none
 
 Status: Accepted. The first slice is built: the workspace with Swap as its only project. It begins the
 end of ADR 0036's prototypes as a kind, ADR 0042's page per puzzle, ADR 0097 and ADR 0100's mirrors, and
 the hand-built board per puzzle, each of which ends puzzle by puzzle in the change that moves that
-puzzle, with its own superseding record there. ADR 0102 and ADR 0103 land with this one.
+puzzle, with its own superseding record there. ADR 0103 and ADR 0104 land with this one.
 
 ## Context
 
@@ -50,7 +50,7 @@ keeps its decisions.
    reading work with the service down. Editing and Save need the service.
 7. **A project's page keeps the board in the middle in every mode.** The modes are Play, Setup, Tuning,
    Scoring, Text, Rules and Ready. Setup, Tuning and Scoring are built from the document alone (ADR
-   0102). Text edits the words. Rules shows the parts, which part answers each hook, and the parts file,
+   0103). Text edits the words. Rules shows the parts, which part answers each hook, and the parts file,
    read-only. Ready shows what the project lacks and records witness rounds. Sprites, Sounds and the chat's
    agent join the page when they are made generic; the old pages keep them until then. On a phone the page
    is the board alone.
@@ -86,4 +86,4 @@ keeps its decisions.
 - `boards` gains the one board, and depends on `@openseas/puzzle` for its events.
 - Swap now exists twice: as the project, and as the seven lines in `packages/puzzle/examples` that teach
   the engine and the docs site. The page at `/rungs/swap` stays until the old stack goes.
-- The service keeps working copies (ADR 0103) beside drafts, in the same clone.
+- The service keeps working copies (ADR 0104) beside drafts, in the same clone.

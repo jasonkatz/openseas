@@ -1,4 +1,4 @@
-// The panels a document describes (ADR 0101). Each setting carries its label, its line of description, its
+// The panels a document describes (ADR 0102). Each setting carries its label, its line of description, its
 // bounds and its group, so the workspace builds Setup, Tuning and Scoring from the document alone, and an
 // edit is a new document. Nothing here names a puzzle.
 import { TIERS, type Amount, type Document, type Evaluation, type PayoutDecl, type Setting, type SettingDecl, type StreakDecl, type Tier } from "@openseas/puzzle";

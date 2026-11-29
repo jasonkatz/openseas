@@ -27,7 +27,7 @@ export interface App {
   chat: Chat | null;
   /** Null when this service has no bucket: it then serves no take kept from before. */
   takes: Takes | null;
-  /** Null when this service cannot Save: it then keeps no working copy of a project (ADR 0101). */
+  /** Null when this service cannot Save: it then keeps no working copy of a project (ADR 0102). */
   workspace: Workspace | null;
   listen(port: number): Promise<number>;
   close(): Promise<void>;
@@ -111,7 +111,7 @@ export async function createApp(env: Env, log: Logger, github?: GitHub | null, f
   const saving = createSaverFor(env, db, log, forge);
   const saver = saving?.saver ?? null;
   await saver?.start();
-  // The workspace's working copies share Save's clone and its GitHub App (ADR 0101).
+  // The workspace's working copies share Save's clone and its GitHub App (ADR 0102).
   const workspace = saving ? createWorkspace({ repo: saving.repo, forge: saving.forge, base: env.STUDIO_BASE_BRANCH, studioOrigin: env.STUDIO_ORIGINS[0] ?? env.STUDIO_PUBLIC_URL, log }) : null;
   const chatting = saving ? await createChatFor(env, db, log, saving.repo, runner) : null;
   const chat = chatting?.chat ?? null;

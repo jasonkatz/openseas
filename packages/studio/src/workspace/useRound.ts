@@ -4,7 +4,7 @@ import type { Gesture } from "@openseas/boards";
 
 /**
  * The move the board makes from cells: the document's first move whose fields are all places, one or two
- * of them. A move of another shape has no gesture on the board yet (ADR 0101: the board grows for every
+ * of them. A move of another shape has no gesture on the board yet (ADR 0102: the board grows for every
  * project), and the board then takes no move.
  */
 export function boardMove(doc: Document): { move: MoveDecl; gesture: Gesture; fields: string[] } | null {
@@ -32,7 +32,7 @@ export interface Playing {
 }
 
 /**
- * A round of a project on the workspace's board. It counts for nothing (ADR 0101): it is played here, by
+ * A round of a project on the workspace's board. It counts for nothing (ADR 0102): it is played here, by
  * the same engine every host runs, from a seed and a stage, and starts again whenever the document changes.
  */
 export function useRound(composed: Composed | null, seed: string, stage: string, generation: string): Playing {

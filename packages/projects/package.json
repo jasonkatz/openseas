@@ -2,7 +2,7 @@
   "name": "@openseas/projects",
   "version": "0.1.0",
   "private": true,
-  "description": "Puzzle projects (ADR 0101): what a project folder is made of, how one is opened and judged valid or ready, the panels its document describes, the stock starter every new project may copy, the one test over every folder in puzzles/, and the ready and witness commands by id.",
+  "description": "Puzzle projects (ADR 0102): what a project folder is made of, how one is opened and judged valid or ready, the panels its document describes, the stock starter every new project may copy, the one test over every folder in puzzles/, and the ready and witness commands by id.",
   "type": "module",
   "exports": {
     ".": {

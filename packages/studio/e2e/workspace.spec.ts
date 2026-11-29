@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { SERVICE } from "./standin.js";
 
 /**
- * The puzzle workspace (ADR 0101): the home list found by reading the folders, a project's page with the
+ * The puzzle workspace (ADR 0102): the home list found by reading the folders, a project's page with the
  * one board drawn from events, panels built from the document, a working copy written as you edit, Save to
  * a pull request, New as a copy, and the read-only Rules and Ready modes. The stand-in below answers for
  * the studio's service; packages/studio-server/test/workspace.test.ts holds the real one to the same calls.

@@ -349,7 +349,7 @@ export const StudioMeSchema = z.object({
   words: z.boolean().default(false),
   /** Whether this service keeps a draft's look, its pieces and cues (ADR 0065). Defaulted likewise. */
   look: z.boolean().default(false),
-  /** Whether this service keeps working copies of projects and saves them to pull requests (ADR 0101). Defaulted likewise. */
+  /** Whether this service keeps working copies of projects and saves them to pull requests (ADR 0102). Defaulted likewise. */
   workspace: z.boolean().default(false),
 });
 export type StudioMe = z.infer<typeof StudioMeSchema>;

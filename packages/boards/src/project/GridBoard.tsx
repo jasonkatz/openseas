@@ -36,7 +36,7 @@ const msOf = (e: Event): number => (e.changes.length === 0 ? 0 : (e.changes.some
 export const seenText = (board: Seen): string => board.map((row) => row.map((p) => (p ? String(p.kind ?? p.state ?? p.piece) : "0")).join("")).join("/");
 
 /**
- * The one board (ADR 0101), as far as it draws today: a grid of cells with pieces arriving, leaving,
+ * The one board (ADR 0102), as far as it draws today: a grid of cells with pieces arriving, leaving,
  * travelling and changing. It never reads a round's state. It starts empty and applies each event's
  * changes, a step at a time, so what it shows is what the round holds. Layout comes from the document,
  * look from the skin. A board that must draw more grows here, for every project.

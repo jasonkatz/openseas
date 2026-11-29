@@ -1,4 +1,4 @@
-/* The puzzle workspace (ADR 0101): the studio's look (look.css), its variables and nothing typed here. */
+/* The puzzle workspace (ADR 0102): the studio's look (look.css), its variables and nothing typed here. */
 body:has(.ws-home),
 body:has(.ws-page),
 body:has(.ws-phone) {

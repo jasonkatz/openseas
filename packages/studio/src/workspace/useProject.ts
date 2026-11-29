@@ -51,7 +51,7 @@ export interface ProjectHandle {
 }
 
 /**
- * One project, open (ADR 0101). It opens on the person's working copy when they have one, else on what is
+ * One project, open (ADR 0102). It opens on the person's working copy when they have one, else on what is
  * merged. An edit shows at once and is written to the working copy as it is made, after a moment's settle:
  * the first makes the working copy. Without a service that keeps one, edits are kept in this browser.
  */

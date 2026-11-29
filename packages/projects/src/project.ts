@@ -1,4 +1,4 @@
-// A project, opened (ADR 0101): its folder's files read, its document composed with its parts, and judged
+// A project, opened (ADR 0102): its folder's files read, its document composed with its parts, and judged
 // valid or ready. Nothing here reads a disk or a network: a host hands in the files and the parts.
 import { ProjectSkinSchema, ProjectWordsSchema, type ProjectSkin, type ProjectWords } from "@openseas/protocol";
 import { read, ready, rules, start, type Composed, type Document, type Part, type Setting, type SettingDecl, type Witness } from "@openseas/puzzle";

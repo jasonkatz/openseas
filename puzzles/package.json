@@ -2,7 +2,7 @@
   "name": "@openseas/puzzles",
   "version": "0.1.0",
   "private": true,
-  "description": "Every puzzle project, one folder each (ADR 0101): its document, its parts, its skin, its words, its witness rounds and its design file. Nothing outside a project's folder names it.",
+  "description": "Every puzzle project, one folder each (ADR 0102): its document, its parts, its skin, its words, its witness rounds and its design file. Nothing outside a project's folder names it.",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
