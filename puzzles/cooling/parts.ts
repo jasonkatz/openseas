@@ -3,7 +3,7 @@
 //
 // Aboard a ship the heat is the ship's: the host wires it in as the signal `level`, and the board stops moving the
 // line itself.
-import { around, groupsOf, lines, part, refill, rules, swap, type Cell, type Ctx, type SwapMove } from "@openseas/puzzle";
+import { around, groupsOf, lines, part, refill, rules, swap, type Cell, type Changes, type Ctx, type SwapMove } from "@openseas/puzzle";
 import document from "./puzzle.json" with { type: "json" };
 
 /**
@@ -60,22 +60,44 @@ const specials = part({
  *
  * Aboard a ship the line is the ship's heat. It comes in as the signal `level`, a number of rows, and a move
  * no longer moves it. The board answers a new level with the move after it, as a move answers its own points.
+ *
+ * The rows under the line are the terrain `hot`, laid on the event that moves the line, so a board drawn from
+ * events alone shows where the heat stands (ADR 0107).
  */
+/** The rows under the line for a heat, on a board of that height. */
+const rowsOf = (heat: number, row: number, height: number): number => Math.max(0, Math.min(height, Math.floor(heat / row)));
+
+/** Lays the rows between two heats: hot where the line rose over them, plain where it fell below them. */
+function lay(e: Changes, width: number, height: number, from: number, to: number): void {
+  const [low, high, terrain] = to > from ? [from, to, "hot"] : [to, from, "plain"];
+  for (let r = low; r < high; r++) for (let x = 0; x < width; x++) e.change({ x, y: height - 1 - r }, { terrain });
+}
+
 const heat = part<never, { heat: number; waiting?: boolean }>({
   name: "heat",
   rule: "the heat rises with every move and falls with the points banked, and slag lifted above it comes off",
   pieces: [{ id: "slag" }],
+  terrain: [{ id: "hot" }],
   events: [
     { id: "lift", description: "slag above the heat came off", fields: { at: "place", together: "number", points: "points" }, changes: ["leave"], step: true },
-    { id: "level", description: "the ship's heat came in", fields: { rows: "number" } },
+    { id: "level", description: "the ship's heat came in", fields: { rows: "number" }, changes: ["change"] },
+    { id: "heat", description: "the heat line moved", fields: { rows: "number" }, changes: ["change"] },
   ],
   hooks: {
-    onStart: (ctx) => ({ heat: (ctx.settings.heatStartRow as number) * (ctx.settings.heatRiseMoves as number) * (ctx.settings.heatFallPoints as number) }),
+    onStart(ctx) {
+      const s = ctx.settings as Record<string, number>;
+      const rows = Math.min(ctx.board.height, s.heatStartRow!);
+      ctx.emit("heat", { rows }, (e) => lay(e, ctx.board.width, ctx.board.height, 0, rows));
+      return { heat: s.heatStartRow! * s.heatRiseMoves! * s.heatFallPoints! };
+    },
     onSignal: {
       level(ctx, signal: { value: number }) {
         if (!ctx.settings.shipHeat) return;
-        ctx.emit("level", { rows: signal.value });
-        return { heat: signal.value * (ctx.settings.heatRiseMoves as number) * (ctx.settings.heatFallPoints as number), waiting: true };
+        const row = (ctx.settings.heatRiseMoves as number) * (ctx.settings.heatFallPoints as number);
+        const was = rowsOf(ctx.state.heat, row, ctx.board.height);
+        const now = Math.min(ctx.board.height, signal.value);
+        ctx.emit("level", { rows: signal.value }, (e) => lay(e, ctx.board.width, ctx.board.height, was, now));
+        return { heat: signal.value * row, waiting: true };
       },
     },
     onMoveEnd(ctx) {
@@ -88,7 +110,11 @@ const heat = part<never, { heat: number; waiting?: boolean }>({
       const lifted = ctx.board.places().filter((p) => p.y < line && ctx.board.at(p)?.piece === "slag");
       for (const at of lifted) ctx.emit("lift", { at, together: lifted.length }, (e) => e.leave(at));
       // Slag coming off sets the cascade going, and this is asked again. The heat moves only once nothing more comes off.
-      return lifted.length > 0 ? undefined : { heat: next };
+      if (lifted.length > 0) return undefined;
+      const was = rowsOf(ctx.state.heat, row, ctx.board.height);
+      const now = rowsOf(next, row, ctx.board.height);
+      if (now !== was) ctx.emit("heat", { rows: now }, (e) => lay(e, ctx.board.width, ctx.board.height, was, now));
+      return { heat: next };
     },
   },
 });

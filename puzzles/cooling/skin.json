@@ -334,5 +334,11 @@
         }
       ]
     }
+  },
+  "terrain": {
+    "hot": {
+      "tint": "danger",
+      "edge": "danger"
+    }
   }
 }

@@ -80,7 +80,7 @@ for (const p of PROSE_PAGES) {
 // The reference is listed here for the same reason: the three objects, and how many objects each holds.
 const OBJECTS = [
   { root: "puzzle", sections: 28 },
-  { root: "skin", sections: 5 },
+  { root: "skin", sections: 6 },
   { root: "theme", sections: 6 },
 ];
 

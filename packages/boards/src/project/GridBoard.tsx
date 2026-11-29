@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { seenAfter, seenEmpty, type Cell, type Event, type Seen } from "@openseas/puzzle";
+import { groundAfter, seenAfter, seenEmpty, type Cell, type Event, type Seen, type SeenGround } from "@openseas/puzzle";
 import { MOTION } from "../look/tokens.js";
-import { CELL, paintGrid, type SkinPieces } from "./paint.js";
+import { CELL, paintGrid, type SkinPieces, type SkinTerrain } from "./paint.js";
 
 /**
  * How the board takes a move: two cells (a drag from one to the other, or a tap on each), or one cell
@@ -18,6 +18,8 @@ export interface GridBoardProps {
   readonly round: string;
   /** The skin's drawings. */
   readonly pieces: SkinPieces;
+  /** The skin's looks for its terrain (ADR 0107). */
+  readonly terrain?: SkinTerrain | undefined;
   /** How a move is made, or null when the board takes none. */
   readonly gesture: Gesture | null;
   /** The cells a move was made with. Never called while an event is still playing out. */
@@ -34,16 +36,21 @@ const same = (a: Cell | null, b: Cell): boolean => a !== null && a.x === b.x && 
 const msOf = (e: Event): number => (e.changes.length === 0 ? 0 : (e.changes.some((c) => c.change === "leave") ? MOTION.clear : MOTION.move) + 40);
 /** What a screen holds, as a line of text: each piece's kind or state, row by row. The smoke reads it. */
 export const seenText = (board: Seen): string => board.map((row) => row.map((p) => (p ? String(p.kind ?? p.state ?? p.piece) : "0")).join("")).join("/");
+/** What a screen holds of the cells themselves, as a line of text: each terrain's id, `.` for plain, a cell to a column. */
+export const groundText = (ground: SeenGround): string => ground.map((row) => row.map((g) => (g ? g.terrain : ".")).join(" ")).join("/");
+const groundEmpty = (width: number, height: number): SeenGround => Array.from({ length: height }, () => Array.from({ length: width }, () => null));
+const NO_TERRAIN: SkinTerrain = {};
 
 /**
  * The one board (ADR 0102), as far as it draws today: a grid of cells with pieces arriving, leaving,
- * travelling and changing. It never reads a round's state. It starts empty and applies each event's
+ * travelling and changing, on cells whose terrain the skin washes and edges (ADR 0107). It never reads a round's state. It starts empty and applies each event's
  * changes, a step at a time, so what it shows is what the round holds. Layout comes from the document,
  * look from the skin. A board that must draw more grows here, for every project.
  */
 export function GridBoard(p: GridBoardProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [shown, setShown] = useState<{ round: string; seen: Seen; played: number; since: number }>(() => ({ round: p.round, seen: seenEmpty(p.width, p.height), played: 0, since: 0 }));
+  const [shown, setShown] = useState<{ round: string; seen: Seen; ground: SeenGround; played: number; since: number }>(() => ({ round: p.round, seen: seenEmpty(p.width, p.height), ground: groundEmpty(p.width, p.height), played: 0, since: 0 }));
+  const terrain = p.terrain ?? NO_TERRAIN;
   const [cursor, setCursor] = useState<Cell>({ x: 0, y: 0 });
   const [picked, setPicked] = useState<Cell | null>(null);
   const drag = useRef<Cell | null>(null);
@@ -53,7 +60,7 @@ export function GridBoard(p: GridBoardProps) {
   const fresh = shown.round !== p.round || shown.seen.length !== p.height || shown.seen[0]?.length !== p.width;
   useEffect(() => {
     if (!fresh) return;
-    setShown({ round: p.round, seen: seenEmpty(p.width, p.height), played: 0, since: performance.now() });
+    setShown({ round: p.round, seen: seenEmpty(p.width, p.height), ground: groundEmpty(p.width, p.height), played: 0, since: performance.now() });
     setPicked(null);
     setCursor({ x: 0, y: 0 });
   }, [fresh, p.round, p.width, p.height]);
@@ -66,7 +73,7 @@ export function GridBoard(p: GridBoardProps) {
     if (!el || fresh) return;
     const marks = { cursor, picked, hinted: busy ? null : (p.hinted ?? null) };
     if (shown.played >= p.events.length) {
-      paintGrid(el, shown.seen, p.pieces, null, marks);
+      paintGrid(el, shown.seen, p.pieces, null, marks, shown.ground, terrain);
       return;
     }
     const event = p.events[shown.played]!;
@@ -79,16 +86,16 @@ export function GridBoard(p: GridBoardProps) {
     const tick = (now: number): void => {
       const length = msOf(event);
       const at = still || length === 0 ? 1 : Math.min(1, (now - since) / length);
-      paintGrid(el, shown.seen, p.pieces, { event, t: at }, { cursor, picked });
+      paintGrid(el, shown.seen, p.pieces, { event, t: at }, { cursor, picked }, shown.ground, terrain);
       if (at < 1) {
         frame = requestAnimationFrame(tick);
         return;
       }
-      setShown((s) => (s.round === shown.round && s.played === shown.played ? { ...s, seen: seenAfter(s.seen, event), played: s.played + 1, since: performance.now() } : s));
+      setShown((s) => (s.round === shown.round && s.played === shown.played ? { ...s, seen: seenAfter(s.seen, event), ground: groundAfter(s.ground, event), played: s.played + 1, since: performance.now() } : s));
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [shown, p.events, p.pieces, p.hinted, cursor, picked, busy, fresh]);
+  }, [shown, p.events, p.pieces, terrain, p.hinted, cursor, picked, busy, fresh]);
 
   const make = (cells: readonly Cell[]): void => {
     setPicked(null);
@@ -139,6 +146,7 @@ export function GridBoard(p: GridBoardProps) {
       className="grid-board"
       data-testid={p.testId ?? "grid-board"}
       data-view={seenText(shown.seen)}
+      data-ground={groundText(shown.ground)}
       data-busy={busy ? "1" : "0"}
       width={p.width * CELL * 3}
       height={p.height * CELL * 3}

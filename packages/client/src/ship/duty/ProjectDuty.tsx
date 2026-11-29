@@ -80,6 +80,7 @@ export function ProjectDuty({ id, active, children }: DutyProps & { id: ProjectP
         round={`${id}/${round.seed}`}
         events={seen.current.events}
         pieces={project.skin.pieces}
+        terrain={project.skin.terrain}
         gesture={interactive && api.phase === "playing" && !now.ended ? (made?.gesture ?? null) : null}
         onCells={onCells}
         label={project.words.how_to ?? t(`${id}.title`)}

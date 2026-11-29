@@ -524,7 +524,7 @@ A puzzle either deals its terrain, as it deals pieces, or draws it by hand as **
 maps has a setting holding a list of them, and the seed picks one for each round. A map is a row for
 each row of the board, with a terrain for each cell. One that does not fit the board, or names terrain
 the puzzle does not have, is refused before a round starts. The rules lay the map out on an event, so a
-board drawn from events alone holds it.
+board drawn from events alone holds it. The skin gives each terrain its look ([The skin](#the-skin)).
 
 > Deflectors deals its mirrors, and Tug its blocks. Gunnery's decks and Space Battle's fields are maps.
 
@@ -651,7 +651,8 @@ would happen by itself has happened unseen, and no move is asked for. It is for 
 that sets nothing off is still a move, as a swap that lines up the next one is in Cooling.
 
 A try that fails still uses its luck, so the next try deals differently. The player is shown one event:
-the board as the try that passed left it. So a puzzle with a check answers `listMoves`: it is the only
+the board as the try that passed left it, with any terrain it laid, so that event declares the change
+when the deal lays terrain. So a puzzle with a check answers `listMoves`: it is the only
 way to ask whether a move is left without knowing the mechanic.
 
 When every try fails, the rules are asked for the fallback, in `onFallback`. What it deals is taken
@@ -1251,6 +1252,9 @@ board deals.
   drawing for every kind its setting allows.
 - **Cues.** The skin holds its own copy of every **cue** it plays, each a short synthesized sound in the
   scale of its theme's sound frame. A new skin starts from a copy of its theme's cues.
+- **Terrain.** Every terrain the puzzle declares has a **look**: a tint, washed lightly over its
+  cells, and an **edge**, a line drawn where it meets other ground. The edge is what tells it from plain
+  ground without colour, so a look without one is refused. Plain ground has no look.
 - **Events.** For each event, the skin names the cues it plays, which may be none, its marks, where its
   points rise from, and its callout's rank. It also voices the host's start, countdown and end.
 - **Motion.** How each board change plays, the stagger, the beat's pulse on the puzzle's moment, and
@@ -1432,6 +1436,7 @@ A board's sizes, a zone's capacity and a gauge's most are each a number, or the 
   "theme": "the theme's id",
   "pieces": { "<piece id, or family_kind>": "a drawing, or one per named state, or a drawing with a count layer" },
   "cues": { "<name>": "a whole cue" },
+  "terrain": { "<terrain id>": { "tint": "one of the theme's colours", "edge": "one of the theme's colours" } },
   "motion": {
     "changes": { "<arrive | leave | travel | change>": { "ms": "", "ease": "linear | in | out | in-out", "as": "leave only: shrink | fade" } },
     "stagger": "ms between the places of one event",
@@ -1491,7 +1496,7 @@ never judged, and the game cannot deal it.
   brings a stand-in of its own. It names its absent stand-in, and says how its sides are placed.
 - The puzzle keeps witness rounds, each still giving the read recorded for it, and a history line for
   its current version.
-- The skin has a drawing for every piece, state and kind, a cue for every cue an event names, a text
+- The skin has a drawing for every piece, state and kind, a look with an edge for every terrain, a cue for every cue an event names, a text
   for every key with its placeholders kept, a beat cue, and a motion for every board change.
 
 A theme is ready when every fixed colour is filled, it has at least eight piece colours, every skin's

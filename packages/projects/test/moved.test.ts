@@ -30,8 +30,9 @@ describe("Cooling in its folder, beside the puzzle it moved from", () => {
           if (!move) break;
           a = play(a, move);
           b = play(b, move);
-          // The folder judges its rounds, which the example never did: everything else is the same.
-          expect({ ...read(a), tier: null }, `seed ${seed}, move ${m + 1}`).toEqual(read(b));
+          // The folder judges its rounds, and lays the heat as terrain for the board to draw (ADR 0107), which the
+          // example never did: everything else is the same.
+          expect({ ...read(a), tier: null, ground: null }, `seed ${seed}, move ${m + 1}`).toEqual({ ...read(b), ground: null });
         }
       }
     });

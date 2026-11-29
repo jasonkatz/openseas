@@ -19,12 +19,12 @@ function Thumb({ project }: { project: Project }) {
   useEffect(() => {
     if (!canvas.current || !project.composed || project.document?.board.shape !== "grid") return;
     try {
-      const board = read(start(project.composed, { seed: "thumb" })).board;
+      const { board, ground } = read(start(project.composed, { seed: "thumb" }));
       const el = canvas.current;
       el.width = (board[0]?.length ?? 1) * GRID_CELL * 2;
       el.height = board.length * GRID_CELL * 2;
       el.style.aspectRatio = `${board[0]?.length ?? 1} / ${board.length}`;
-      paintGrid(el, board, project.skin.pieces, null);
+      paintGrid(el, board, project.skin.pieces, null, {}, ground, project.skin.terrain);
     } catch {
       /* a project that cannot deal shows no picture */
     }

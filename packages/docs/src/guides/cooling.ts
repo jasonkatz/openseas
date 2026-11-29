@@ -28,12 +28,12 @@ export const cooling: Guide = {
   hero: {
     kind: "still",
     name: "board",
-    alt: "The Cooling board: six columns and twelve rows of cogs, valve wheels, bolts, fuses, crystals, coils and chips, with the cursor on the top left piece.",
+    alt: "The Cooling board: six columns and twelve rows of cogs, valve wheels, bolts, fuses, crystals, coils and chips, the bottom rows washed red under the heat line, with the cursor on the top left piece.",
     caption: "The heat sinks: seven kinds of spare part, each its own shape.",
   },
   theme: {
     setting:
-      "The ship's heat sinks are clogged with spare parts. You are the pirate at the vent lever, shaking parts loose so the heat has somewhere to go. The bottom rows sit under the **heat line**: the ship's own heat, never fewer than three rows.",
+      "The ship's heat sinks are clogged with spare parts. You are the pirate at the vent lever, shaking parts loose so the heat has somewhere to go. The bottom rows sit under the **heat line**, washed red: the ship's own heat, never fewer than three rows.",
     purpose:
       "A ship that runs hot flies slow. Every turn, the points you made here vent the ship's heat, so the engines' work turns into real speed. Nobody else aboard can do that job.",
   },
@@ -48,7 +48,7 @@ export const cooling: Guide = {
     "Three or more of a kind in a line, across or down, clear.",
     "The pieces **below** a gap rise to fill it, and new pieces come in at the bottom. A rise can line up new runs: that is a **cascade**.",
     "A swap that clears nothing is allowed. It is how you set up a bigger one.",
-    `The bottom rows are under the **heat line**, the ship's heat: at least ${heatLeast} rows, more when the ship runs hot. The board does not mark the line yet.`,
+    `The bottom rows are under the **heat line**, the ship's heat: at least ${heatLeast} rows, more when the ship runs hot. Those rows are washed red, with a line along their top.`,
     `The round is ${p.roundSeconds} seconds on the clock. There is no move limit and no undo.`,
   ],
   rulesMedia: {
@@ -162,7 +162,7 @@ export const cooling: Guide = {
         },
         {
           title: "Read the ship's heat",
-          body: "A ship that is already hot has a higher line: more rows under it, but slag reaches the line sooner. Count the rows from the bottom, since the board does not draw the line yet.",
+          body: "A ship that is already hot has a higher line: more rows under it, but slag reaches the line sooner. Watch the line: it moves as the ship's heat does.",
         },
       ],
       drill: `Play rounds where no slag piece is allowed to leave alone. You are there when a round passes ${p.thresholds[2]!.score} points.`,

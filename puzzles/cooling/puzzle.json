@@ -34,7 +34,11 @@
     "touch": 4,
     "rim": false
   },
-  "terrain": [],
+  "terrain": [
+    {
+      "id": "hot"
+    }
+  ],
   "zones": [],
   "settings": [
     {
@@ -302,6 +306,9 @@
           "magnet",
           "slag"
         ],
+        "terrain": [
+          "hot"
+        ],
         "events": [
           "swap",
           "burst",
@@ -311,7 +318,8 @@
           "fill",
           "rise",
           "lift",
-          "level"
+          "level",
+          "heat"
         ],
         "settings": [
           "width",
@@ -470,7 +478,8 @@
       "description": "a fresh board was dealt",
       "fields": {},
       "changes": [
-        "arrive"
+        "arrive",
+        "change"
       ]
     },
     {
@@ -500,7 +509,20 @@
       "description": "the ship's heat came in",
       "fields": {
         "rows": "number"
-      }
+      },
+      "changes": [
+        "change"
+      ]
+    },
+    {
+      "id": "heat",
+      "description": "the heat line moved",
+      "fields": {
+        "rows": "number"
+      },
+      "changes": [
+        "change"
+      ]
     }
   ],
   "payouts": [

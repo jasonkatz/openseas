@@ -63,8 +63,10 @@ The one board draws it (ADR 0102, ADR 0106): each move plays back from the event
 reports, swap then every cascade step clearing and rising in turn. A drag from one piece to its
 neighbour swaps them, or a tap on each; on a keyboard the arrows move the cursor, Space or Enter
 picks a piece, and an arrow then swaps it that way. What the player is doing is drawn in cream (the
-cursor, a picked piece). The board does not yet draw the heat line, slow the swaps under it, preview
-a swap, call out a double or pulse the beat; those were the old board's, and come back as the one
+cursor, a picked piece). The rows under the heat line are the terrain `hot`, laid on the event that moves
+the line, and the board washes them in the danger colour with a line along their top edge, so the
+line reads without colour (ADR 0107). The board does not yet slow the swaps under it, preview a
+swap, call out a double or pulse the beat; those were the old board's, and come back as the one
 board grows. Aboard ship the board plays its cues for a swap and for a clear.
 
 ## Rules in code

@@ -26,9 +26,18 @@ export type WritableFile = z.infer<typeof WritableFileSchema>;
  * once for each kind, keyed `<piece>-<kind>`; a piece with named states once for each, `<piece>-<state>`;
  * any other piece once, by its id.
  */
+/**
+ * How a terrain looks (ADR 0107): a flat wash of one of the theme's colours over each of its cells, and a hairline
+ * in a colour where it meets a cell of other terrain. The board decides how strong the wash is.
+ */
+export const TerrainLookSchema = z.object({ tint: z.string().max(24), edge: z.string().max(24).optional() });
+export type TerrainLook = z.infer<typeof TerrainLookSchema>;
+
 export const ProjectSkinSchema = z.object({
   theme: z.string().regex(/^[a-z][a-z0-9-]*$/).max(32),
   pieces: z.record(z.string().regex(/^[a-z][a-zA-Z0-9-]*$/).max(48), DrawingSchema),
+  /** Each terrain's look, by the terrain's id, or by `<terrain>-<state>` for a state of its own. */
+  terrain: z.record(z.string().regex(/^[a-z][a-zA-Z0-9-]*$/).max(48), TerrainLookSchema).optional(),
 });
 export type ProjectSkin = z.infer<typeof ProjectSkinSchema>;
 

@@ -51,6 +51,7 @@ function Stage({ project, seed, stage, onNew }: { project: Project; seed: string
         round={`${project.id}/${round.key}`}
         events={round.events}
         pieces={project.skin.pieces}
+        terrain={project.skin.terrain}
         gesture={now.ended ? null : (move?.gesture ?? null)}
         hinted={hinted && hinted.key === `${round.key}/${round.events.length}` ? hinted.cells : null}
         onCells={(cells) => {
