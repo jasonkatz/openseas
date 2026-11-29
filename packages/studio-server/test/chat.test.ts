@@ -28,8 +28,8 @@ const describeDb = url ? describe : describe.skip;
 
 const STUDIO = "http://localhost:5174";
 const REAL_KEY = "sk-ant-the-real-key";
-const FILE = "packages/content/data/puzzles/cooling.json";
-const shipped = readFileSync(join(fileURLToPath(import.meta.url), "../../../content/data/puzzles/cooling.json"), "utf8");
+const FILE = "packages/content/data/puzzles/plating.json";
+const shipped = readFileSync(join(fileURLToPath(import.meta.url), "../../../content/data/puzzles/plating.json"), "utf8");
 
 /** What a scripted turn can do. */
 interface Act {
@@ -108,7 +108,7 @@ describeDb("chat", () => {
     const seed = join(tmp, "seed");
     git(tmp, "init", "--quiet", "--bare", "-b", "main", origin);
     git(tmp, "clone", "--quiet", origin, seed);
-    for (const [path, text] of [[FILE, shipped], ["packages/content/data/puzzles/engines.json", readFileSync(join(fileURLToPath(import.meta.url), "../../../content/data/puzzles/engines.json"), "utf8")], ["docs/puzzles/cooling.md", "# Cooling\n"], ["docs/DESIGN.md", "# Design\n"], ["packages/engine/src/cooling/reduce.ts", "export const rule = 1;\n"]] as const) {
+    for (const [path, text] of [[FILE, shipped], ["packages/content/data/puzzles/engines.json", readFileSync(join(fileURLToPath(import.meta.url), "../../../content/data/puzzles/engines.json"), "utf8")], ["packages/content/data/puzzles/scanner.json", readFileSync(join(fileURLToPath(import.meta.url), "../../../content/data/puzzles/scanner.json"), "utf8")], ["docs/puzzles/plating.md", "# Plating\n"], ["docs/DESIGN.md", "# Design\n"], ["packages/engine/src/plating/reduce.ts", "export const rule = 1;\n"]] as const) {
       mkdirSync(dirname(join(seed, path)), { recursive: true });
       writeFileSync(join(seed, path), text);
     }
@@ -161,7 +161,7 @@ describeDb("chat", () => {
 
   const numbers = (over: Partial<DraftNumbers> = {}): DraftNumbers => ({ seed: null, overrides: {}, roundSeconds: null, paceSeconds: null, thresholds: null, words: { texts: {}, category: null }, look: { pieces: {}, cues: {} }, ...over });
   const send = (method: string, path: string, body?: unknown): Promise<Response> => fetch(`${base}${path}`, { method, headers: { origin: STUDIO, cookie: session }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
-  const open = async (n: DraftNumbers): Promise<Draft> => DraftSchema.parse(await (await send("POST", "/drafts", { puzzle: "cooling", numbers: n })).json());
+  const open = async (n: DraftNumbers): Promise<Draft> => DraftSchema.parse(await (await send("POST", "/drafts", { puzzle: "plating", numbers: n })).json());
   /** The chat each draft's tests talk in (ADR 0060): the first message to a draft starts one, and the ones after go to it. */
   const chats = new Map<string, string>();
   const chatOf = (d: Draft): string => {
@@ -224,9 +224,9 @@ describeDb("chat", () => {
       "Make slag rarer and say why in the design file.",
       async (a) => {
         a.r.host.emit({ kind: "reply", text: "I'll change the design file." });
-        a.r.host.emit({ kind: "step", id: "t1", tool: "Edit", summary: "docs/puzzles/cooling.md" });
-        expect(a.r.host.mayWrite(join(a.r.cwd, "docs/puzzles/cooling.md"))).toBe(true);
-        a.write("docs/puzzles/cooling.md", "# Cooling\n\nSlag is rarer now.\n");
+        a.r.host.emit({ kind: "step", id: "t1", tool: "Edit", summary: "docs/puzzles/plating.md" });
+        expect(a.r.host.mayWrite(join(a.r.cwd, "docs/puzzles/plating.md"))).toBe(true);
+        a.write("docs/puzzles/plating.md", "# Plating\n\nSlag is rarer now.\n");
         a.r.host.emit({ kind: "stepDone", id: "t1", detail: "+Slag is rarer now.", failed: false });
         expect(await a.model()).toBe(200);
         a.r.host.emit({ kind: "reply", text: "Done. This is a file edit: Save and look at the pull request's preview." });
@@ -235,12 +235,12 @@ describeDb("chat", () => {
     );
     expect(kinds(s)).toEqual(["user", "reply", "step", "reply", "turn"]);
     expect(s.items[0]).toMatchObject({ kind: "user", text: "Make slag rarer and say why in the design file.", model: "haiku", steer: false, turn: 1 });
-    expect(s.items[2]).toMatchObject({ kind: "step", tool: "Edit", summary: "docs/puzzles/cooling.md", detail: "+Slag is rarer now.", failed: false });
+    expect(s.items[2]).toMatchObject({ kind: "step", tool: "Edit", summary: "docs/puzzles/plating.md", detail: "+Slag is rarer now.", failed: false });
     expect(s.chat.running).toBe(false);
 
     // What the agent was given: the worktree, the model picked, and the page's knowledge under the owner's words.
     const r = agent.requests.at(-1)!;
-    expect(r).toMatchObject({ cwd: tree(draft), puzzle: "cooling", model: "claude-haiku-5-5", session: null });
+    expect(r).toMatchObject({ cwd: tree(draft), puzzle: "plating", model: "claude-haiku-5-5", session: null });
     expect(r.prompt).toContain("Make slag rarer");
     expect(r.prompt).toContain('"config":{"pieceKinds":5}');
     expect(r.prompt).toContain("Pinned seed: keg-3");
@@ -251,8 +251,8 @@ describeDb("chat", () => {
     const ended = last(s, "turn");
     expect(ended).toMatchObject({ status: "done", reverted: false });
     expect(ended.commit).toBe(git(tree(draft), "rev-parse", "HEAD"));
-    expect(log(draft)).toEqual(["Chat turn 1 on cooling", "content"]);
-    expect(git(tree(draft), "rev-parse", "--abbrev-ref", "HEAD")).toBe(`studio/cooling-${draft.id}`);
+    expect(log(draft)).toEqual(["Chat turn 1 on plating", "content"]);
+    expect(git(tree(draft), "rev-parse", "--abbrev-ref", "HEAD")).toBe(`studio/plating-${draft.id}`);
     expect(git(tree(draft), "status", "--porcelain")).toBe("");
 
     // The model was paid for with the real key, which the agent never held, and the turn's cost is the draft's and the meter's.
@@ -267,7 +267,7 @@ describeDb("chat", () => {
   it("resumes the session on the next turn, and reads only what is new", async () => {
     const before = await state(draft);
     const s = await turn(draft, "And thanks.", async (a) => a.r.host.emit({ kind: "reply", text: "Any time." }));
-    expect(agent.requests.at(-1)!.session).toBe("session-of-cooling");
+    expect(agent.requests.at(-1)!.session).toBe("session-of-plating");
     const fresh = await state(draft, before.items.at(-1)!.id);
     expect(kinds(fresh)).toEqual(["user", "reply", "turn"]);
     // A turn that edits nothing commits nothing.
@@ -280,9 +280,9 @@ describeDb("chat", () => {
       expect(await a.r.host.numbers()).toMatchObject({ overrides: { pieceKinds: 5 } });
       expect(await a.r.host.setNumbers({ "config.pieceKinds": 6, roundSeconds: 120 }, [])).toContain("Set.");
       expect(await a.r.host.setNumbers({ seed: "nope" }, [])).toContain("Not set");
-      expect(await a.r.host.setNumbers({ "config.heatRisePerMoves": 4 }, ["roundSeconds"])).toContain('"heatRisePerMoves":4');
+      expect(await a.r.host.setNumbers({ "config.growAfterMoves": 4 }, ["roundSeconds"])).toContain('"growAfterMoves":4');
     });
-    expect(s.draft!.numbers).toEqual(numbers({ seed: "keg-3", overrides: { pieceKinds: 6, heatRisePerMoves: 4 } }));
+    expect(s.draft!.numbers).toEqual(numbers({ seed: "keg-3", overrides: { pieceKinds: 6, growAfterMoves: 4 } }));
     expect(s.draft!.revision).toBe(draft.revision + 2);
     expect(readFileSync(join(tree(draft), FILE), "utf8")).toBe(shipped);
     expect(last(s, "turn").commit).toBeNull();
@@ -296,12 +296,12 @@ describeDb("chat", () => {
       expect(a.r.host.mayWrite("/etc/passwd")).toBe(false);
       expect(a.r.host.mayWrite("../../repo/.git/config")).toBe(false);
       // Not asked, as a shell command is not: written anyway, in and out of scope, tracked and new.
-      a.write("packages/engine/src/cooling/reduce.ts", "export const rule = 2;\n");
+      a.write("packages/engine/src/plating/reduce.ts", "export const rule = 2;\n");
       a.write("docs/DESIGN.md", "# Design\n\nRewritten by a command.\n");
       a.write("packages/engine/src/engines/sneak.ts", "export {};\n");
     });
     // The puzzle's own file is committed; the two others are as they were, and each is a question.
-    expect(readFileSync(join(tree(draft), "packages/engine/src/cooling/reduce.ts"), "utf8")).toContain("rule = 2");
+    expect(readFileSync(join(tree(draft), "packages/engine/src/plating/reduce.ts"), "utf8")).toContain("rule = 2");
     expect(readFileSync(join(tree(draft), "docs/DESIGN.md"), "utf8")).toBe("# Design\n");
     expect(existsSync(join(tree(draft), "packages/engine/src/engines/sneak.ts"))).toBe(false);
     expect(git(tree(draft), "show", "--stat", "--format=", "HEAD")).toContain("reduce.ts");
@@ -327,7 +327,7 @@ describeDb("chat", () => {
       expect(a.r.prompt).toContain("docs/DESIGN.md");
       expect(a.r.host.mayWrite("docs/DESIGN.md")).toBe(true);
       expect(a.r.host.mayWrite("docs/GLOSSARY.md")).toBe(false);
-      a.write("docs/DESIGN.md", "# Design\n\nA row for cooling.\n");
+      a.write("docs/DESIGN.md", "# Design\n\nA row for plating.\n");
     });
     expect(git(tree(draft), "show", "--stat", "--format=", "HEAD")).toContain("docs/DESIGN.md");
     expect(s.items.filter((i) => i.kind === "ask").map((i) => (i.kind === "ask" ? i.state : ""))).toEqual(expect.arrayContaining(["allowed", "refused"]));
@@ -336,7 +336,7 @@ describeDb("chat", () => {
   it("steers the running turn with a message sent meanwhile, and stops it where it stands", async () => {
     let heard = "";
     agent.script = async (a) => {
-      a.write("docs/puzzles/cooling.md", "# Cooling\n\nHalf a thought.\n");
+      a.write("docs/puzzles/plating.md", "# Plating\n\nHalf a thought.\n");
       const n = await a.next();
       heard = "steer" in n ? n.steer : "";
       await a.next();
@@ -366,13 +366,13 @@ describeDb("chat", () => {
   });
 
   it("reverts one turn's edits with a new commit, once", async () => {
-    expect(readFileSync(join(tree(draft), "docs/puzzles/cooling.md"), "utf8")).toContain("Half a thought");
+    expect(readFileSync(join(tree(draft), "docs/puzzles/plating.md"), "utf8")).toContain("Half a thought");
     const head = git(tree(draft), "rev-parse", "HEAD");
     expect((await send("POST", `/chats/${chatOf(draft)}/revert`, { turn: 6 })).status).toBe(200);
-    expect(readFileSync(join(tree(draft), "docs/puzzles/cooling.md"), "utf8")).toBe("# Cooling\n\nSlag is rarer now.\n");
+    expect(readFileSync(join(tree(draft), "docs/puzzles/plating.md"), "utf8")).toBe("# Plating\n\nSlag is rarer now.\n");
     // A new commit over the old ones: nothing is rewritten.
     expect(git(tree(draft), "rev-parse", "HEAD~1")).toBe(head);
-    expect(log(draft)[0]).toBe("Revert chat turn 6 on cooling");
+    expect(log(draft)[0]).toBe("Revert chat turn 6 on plating");
     expect(last(await state(draft), "turn")).toMatchObject({ turn: 6, reverted: true });
     expect((await send("POST", `/chats/${chatOf(draft)}/revert`, { turn: 6 })).status).toBe(409);
     // A turn that edited nothing has nothing to revert.
@@ -384,24 +384,24 @@ describeDb("chat", () => {
     const started = await send("POST", `/drafts/${draft.id}/save`, { revision: draft.revision, name: "After the chat" });
     expect(started.status).toBe(202);
     await app.saver!.idle();
-    const branch = `studio/cooling-${draft.id}`;
+    const branch = `studio/plating-${draft.id}`;
     const pushed = git(origin, "log", "--format=%s", branch).split("\n");
-    expect(pushed).toEqual(expect.arrayContaining(["Tune cooling from the studio", "Revert chat turn 6 on cooling", "Chat turn 1 on cooling"]));
-    expect(git(origin, "show", `${branch}:docs/puzzles/cooling.md`)).toContain("Slag is rarer now.");
+    expect(pushed).toEqual(expect.arrayContaining(["Tune plating from the studio", "Revert chat turn 6 on plating", "Chat turn 1 on plating"]));
+    expect(git(origin, "show", `${branch}:docs/puzzles/plating.md`)).toContain("Slag is rarer now.");
     expect(git(origin, "show", `${branch}:${FILE}`)).toContain('"pieceKinds": 6');
     // The pull request says what it holds: the numbers, and the files the agent edited.
     const pull = pulls.at(-1)!;
-    expect(pull.title).toBe("Change cooling from the studio");
-    expect(pull.body).toContain("| `config.pieceKinds` | `7` | `6` |");
+    expect(pull.title).toBe("Change plating from the studio");
+    expect(pull.body).toContain("| `config.pieceKinds` | `4` | `6` |");
     expect(pull.body).toContain("Files edited by the studio's agent");
-    expect(pull.body).toContain("- `docs/puzzles/cooling.md`");
-    expect(pull.body).toContain("- `packages/engine/src/cooling/reduce.ts`");
+    expect(pull.body).toContain("- `docs/puzzles/plating.md`");
+    expect(pull.body).toContain("- `packages/engine/src/plating/reduce.ts`");
     expect(pull.body).not.toContain(`- \`${FILE}\``);
     expect(pull.body).toContain("for a developer to finish");
   });
 
   it("saves a draft the agent edited though no number differs", async () => {
-    const plain = DraftSchema.parse(await (await send("POST", "/drafts", { puzzle: "engines", numbers: numbers() })).json());
+    const plain = DraftSchema.parse(await (await send("POST", "/drafts", { puzzle: "scanner", numbers: numbers() })).json());
     expect(plain.save.edits).toBe(false);
     // A turn that only talks leaves nothing to save.
     const talked = await turn(plain, "What does this puzzle pay most for?", async (a) => a.r.host.emit({ kind: "reply", text: "The compound move." }));
@@ -412,7 +412,7 @@ describeDb("chat", () => {
     expect((await state(plain)).draft!.save).toMatchObject({ state: "failed", error: "nothing", pull: null });
 
     // A turn that edits a file does, with every number as shipped.
-    const edited = await turn(plain, "Note the rule in the design file.", async (a) => a.write("docs/puzzles/engines.md", "# Engines\n\nA rule, noted.\n"));
+    const edited = await turn(plain, "Note the rule in the design file.", async (a) => a.write("docs/puzzles/scanner.md", "# Scanner\n\nA rule, noted.\n"));
     expect(edited.draft!.save.edits).toBe(true);
     expect(edited.draft!.numbers).toEqual(numbers());
     expect((await send("POST", `/drafts/${plain.id}/save`, { revision: plain.revision, name: "Just the edit" })).status).toBe(202);
@@ -420,13 +420,13 @@ describeDb("chat", () => {
     const saved = (await state(plain)).draft!.save;
     expect(saved).toMatchObject({ state: "idle", error: null });
     expect(saved.pull).not.toBeNull();
-    const branch = `studio/engines-${plain.id}`;
-    expect(git(origin, "log", "--format=%s", branch).split("\n")).toEqual(["Chat turn 2 on engines", "content"]);
-    expect(git(origin, "show", `${branch}:docs/puzzles/engines.md`)).toContain("A rule, noted.");
+    const branch = `studio/scanner-${plain.id}`;
+    expect(git(origin, "log", "--format=%s", branch).split("\n")).toEqual(["Chat turn 2 on scanner", "content"]);
+    expect(git(origin, "show", `${branch}:docs/puzzles/scanner.md`)).toContain("A rule, noted.");
     const pull = pulls.at(-1)!;
-    expect(pull.title).toBe("Change engines from the studio");
+    expect(pull.title).toBe("Change scanner from the studio");
     expect(pull.body).toContain("No number differs from the base branch.");
-    expect(pull.body).toContain("- `docs/puzzles/engines.md`");
+    expect(pull.body).toContain("- `docs/puzzles/scanner.md`");
     await send("DELETE", `/drafts/${plain.id}`);
   });
 
@@ -446,7 +446,7 @@ describeDb("chat", () => {
       a.r.host.emit({ kind: "reply", text: "Slag is rare." });
       a.r.host.emit({ kind: "step", id: "s1", tool: "Bash", summary: "pnpm test" });
       a.r.host.emit({ kind: "stepDone", id: "s1", detail: "passed", failed: false });
-      a.write("docs/puzzles/cooling.md", "# Cooling\n\nSlag is rare.\n");
+      a.write("docs/puzzles/plating.md", "# Plating\n\nSlag is rare.\n");
       expect(await a.r.host.setNumbers({ "config.pieceKinds": 6 }, [])).toContain("Set.");
     };
     expect((await say(draft, "How rare is slag?")).status).toBe(202);
@@ -523,7 +523,7 @@ describeDb("chat", () => {
     const head = git(tree(draft), "rev-parse", "HEAD");
     // A message to no chat starts a new one, with a session of its own and a name from its first words.
     agent.script = async (a) => {
-      a.write("docs/puzzles/cooling.md", "# Cooling\n\nFrom the second chat.\n");
+      a.write("docs/puzzles/plating.md", "# Plating\n\nFrom the second chat.\n");
       while (!("stopped" in (await a.next())));
     };
     const made = await send("POST", `/drafts/${draft.id}/chat`, { chat: null, text: "  Start over:\nwhat is   the  coolant for?  ", model: "sonnet", rounds: [], refusals: [] });
@@ -555,7 +555,7 @@ describeDb("chat", () => {
     w.close();
 
     // The list has both, the one last spoken in first, and the owner can name one.
-    const listed = ChatListSchema.parse(await (await send("GET", "/chats?puzzle=cooling")).json()).chats;
+    const listed = ChatListSchema.parse(await (await send("GET", "/chats?puzzle=plating")).json()).chats;
     expect(listed.map((c) => c.id).slice(0, 2)).toEqual([second, first]);
     const renamed = await send("PATCH", `/chats/${first}`, { title: "  Slag  " });
     expect(renamed.status).toBe(200);
@@ -573,7 +573,7 @@ describeDb("chat", () => {
     expect(git(tree(draft), "rev-parse", "HEAD")).toBe(commit);
     // The first chat carries on where it was, in its own session.
     await turn(draft, "Back to slag.", async (a) => a.r.host.emit({ kind: "reply", text: "Yes." }));
-    expect(agent.requests.at(-1)!.session).toBe("session-of-cooling");
+    expect(agent.requests.at(-1)!.session).toBe("session-of-plating");
     expect(chatOf(draft)).toBe(first);
   });
 
@@ -582,7 +582,7 @@ describeDb("chat", () => {
     const statuses: number[] = [];
     let wroteAfter = false;
     const s = await turn(draft, "Think hard.", async (a) => {
-      a.write("docs/puzzles/cooling.md", "# Cooling\n\nBefore the cap.\n");
+      a.write("docs/puzzles/plating.md", "# Plating\n\nBefore the cap.\n");
       // A token that is not this turn's opens nothing.
       expect(await a.model("studio-turn-forged")).toBe(401);
       for (let i = 0; i < 6 && !a.stopped(); i++) statuses.push(await a.model());
@@ -617,7 +617,7 @@ describeDb("chat", () => {
 
   it("is the owner's alone, from the studio's pages", async () => {
     expect((await fetch(`${base}/chats/${chatOf(draft)}`)).status).toBe(401);
-    expect((await fetch(`${base}/chats?puzzle=cooling`)).status).toBe(401);
+    expect((await fetch(`${base}/chats?puzzle=plating`)).status).toBe(401);
     expect((await fetch(`${base}/drafts/${draft.id}/chat`, { method: "POST", headers: { cookie: session }, body: "{}" })).status).toBe(403);
     expect((await fetch(`${base}/chats/${chatOf(draft)}`, { method: "PATCH", headers: { cookie: session }, body: JSON.stringify({ title: "x" }) })).status).toBe(403);
     expect((await send("POST", `/drafts/${draft.id}/chat`, { text: "", model: "sonnet", rounds: [], refusals: [] })).status).toBe(400);
@@ -642,7 +642,7 @@ describeDb("chat", () => {
     expect(kept.items.every((i) => i.kind !== "turn" || i.commit === null)).toBe(true);
     expect(kept.items.every((i) => i.kind !== "ask" || i.state !== "pending")).toBe(true);
     expect((await send("POST", `/chats/${id}/revert`, { turn: 1 })).status).toBe(409);
-    const listed = ChatListSchema.parse(await (await send("GET", "/chats?puzzle=cooling")).json()).chats;
+    const listed = ChatListSchema.parse(await (await send("GET", "/chats?puzzle=plating")).json()).chats;
     expect(listed.find((c) => c.id === id)).toMatchObject({ draft: null, title: "Slag" });
 
     // A message from the puzzle's next draft carries it on: the agent starts afresh, told what was said.
@@ -661,7 +661,7 @@ describeDb("chat", () => {
     expect(last(s, "turn")).toMatchObject({ status: "done", turn: 1 });
     // Its next turn resumes the new session, and is told nothing again.
     await turn(next, "Thanks.", async (a) => a.r.host.emit({ kind: "reply", text: "Welcome." }));
-    expect(agent.requests.at(-1)!.session).toBe("session-of-cooling");
+    expect(agent.requests.at(-1)!.session).toBe("session-of-plating");
     expect(agent.requests.at(-1)!.prompt).not.toContain("earlier draft");
 
     // A chat on another draft of the owner's is not this draft's to carry.
@@ -676,7 +676,7 @@ describeDb("chat", () => {
     await app.db.delete(schema.meter);
     const d = await open(numbers());
     agent.script = async (a) => {
-      a.write("docs/puzzles/cooling.md", "# Cooling\n\nCut off by a redeploy.\n");
+      a.write("docs/puzzles/plating.md", "# Plating\n\nCut off by a redeploy.\n");
       while (!("stopped" in (await a.next())));
     };
     expect((await say(d, "Rewrite the design file.")).status).toBe(202);
@@ -708,9 +708,9 @@ describeDb("a service with no model key or no cap", () => {
       const session = dev.headers.getSetCookie().find((c) => c.startsWith("studio_session="))!.split(";")[0]!;
       expect(await (await fetch(`${base}/auth/me`)).json()).toMatchObject({ save: true, chat: false });
       await app.db.delete(schema.draft);
-      const made = await fetch(`${base}/drafts`, { method: "POST", headers: { origin: STUDIO, cookie: session }, body: JSON.stringify({ puzzle: "cooling", numbers: { seed: null, overrides: {}, roundSeconds: null, paceSeconds: null, thresholds: null } }) });
+      const made = await fetch(`${base}/drafts`, { method: "POST", headers: { origin: STUDIO, cookie: session }, body: JSON.stringify({ puzzle: "plating", numbers: { seed: null, overrides: {}, roundSeconds: null, paceSeconds: null, thresholds: null } }) });
       const draft = DraftSchema.parse(await made.json());
-      expect((await fetch(`${base}/chats?puzzle=cooling`, { headers: { cookie: session } })).status).toBe(503);
+      expect((await fetch(`${base}/chats?puzzle=plating`, { headers: { cookie: session } })).status).toBe(503);
       expect((await fetch(`${base}/drafts/${draft.id}/chat`, { method: "POST", headers: { origin: STUDIO, cookie: session }, body: JSON.stringify({ text: "hi", model: "sonnet", rounds: [], refusals: [] }) })).status).toBe(503);
       await fetch(`${base}/drafts/${draft.id}`, { method: "DELETE", headers: { origin: STUDIO, cookie: session } });
     } finally {

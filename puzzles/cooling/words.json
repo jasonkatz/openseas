@@ -1,0 +1,22 @@
+{
+  "name": "Cooling",
+  "how_to": "Swap two pieces side by side in a row to line up three or more of a kind. Lift slag above the heat line and it comes off. Keep the heat down: it rises with every move and falls with the points you bank.",
+  "stage.full": "Cooling",
+  "stage.full_intro": "Clear lines, lift the slag, and keep the heat down.",
+  "piece.kind_1": "Cog",
+  "piece.kind_2": "Valve",
+  "piece.kind_3": "Bolt",
+  "piece.kind_4": "Fuse",
+  "piece.kind_5": "Crystal",
+  "piece.kind_6": "Coil",
+  "piece.kind_7": "Chip",
+  "piece.charge": "Spark Charge",
+  "piece.magnet": "Magnet",
+  "piece.slag": "Slag",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the board.",
+  "reason.side_by_side": "Pick two pieces side by side.",
+  "reason.no_piece": "There is no piece there.",
+  "reason.along_row": "Swap two pieces side by side in a row."
+}

@@ -9,7 +9,6 @@
  */
 
 import type { BattleConfig, RaiderSpec } from "../battle/types.js";
-import { heatAfterTurn } from "./reduce.js";
 import { STATIONS, UNITS_PER_SECOND, type LegPlan, type ShipConfig, type ShipRules, type ShipState, type Station } from "./types.js";
 
 /** What a ship class in content carries that the engine reads. */
@@ -189,52 +188,18 @@ export function splitPlunder(total: number, crew: ReadonlyArray<{ pirateId: stri
   return out;
 }
 
-/** What a Cooling board's config carries that the ship's heat is read against. */
+/** What a Cooling project's settings carry that the ship's heat is read against. */
 export interface HeatBoardFields {
   readonly height: number;
-  readonly minHeatRow: number;
+  readonly heatLeastRow: number;
 }
 
 /**
  * The ship's heat as rows of a Cooling board (DESIGN.md 3.3): permille of a full heat read as
- * rows of the board, never below the board's `minHeatRow`. A heat never runs dry, so even a sound,
+ * rows of the board, never below the board's `heatLeastRow`. A heat never runs dry, so even a sound,
  * vented ship keeps the board's bottom rows overheated, and any slag pieces under the line stay put
- * until they are lifted.
+ * until they are lifted. The host sends it to the board as the signal `level`.
  */
 export function heatRowsFor(heat: number, board: HeatBoardFields): number {
-  return Math.max(board.minHeatRow, Math.min(board.height, Math.round((heat * board.height) / 1000)));
-}
-
-/**
- * A ship for a Cooling board played on its own, in the studio (ADR 0029). The hull is sound and
- * nobody else is aboard. Each turn the heat takes the class's intake and drains by this board's own
- * output, exactly as the ship reducer's turn would. The server runs it for a recorded round and
- * pushes the depth as a ship pushes its heat to a duty board; the studio runs it on the round's
- * own clock for unrated and lab rounds.
- */
-export interface SoloHeat {
-  /** Permille of a full heat, as the ship carries it. */
-  readonly heat: number;
-  /** The board's score at the last turn, so the next turn takes only what was earned since. */
-  readonly lastScore: number;
-  /** The depth the board shows, in rows. */
-  readonly row: number;
-}
-
-/** A dry, sound ship at the deal. */
-export function soloHeatStart(board: HeatBoardFields): SoloHeat {
-  return { heat: 0, lastScore: 0, row: heatRowsFor(0, board) };
-}
-
-/** One ship's turn for a lone Cooling board whose score is now `score`. A turn that earned nothing (or less) vents nothing. */
-export function soloHeatTurn(rules: ShipRules, par: number, solo: SoloHeat, score: number, board: HeatBoardFields): SoloHeat {
-  const points = Math.max(0, score - solo.lastScore);
-  const output = Math.min(rules.outputCapPercent.cooling, Math.floor((points * 100) / Math.max(1, par)));
-  const heat = heatAfterTurn(rules, solo.heat, 0, output);
-  return { heat, lastScore: score, row: heatRowsFor(heat, board) };
-}
-
-/** How many of the lone ship's turns are due `elapsedMs` into the round. */
-export function soloHeatTurnsDue(rules: Pick<ShipRules, "turnSeconds">, elapsedMs: number): number {
-  return Math.max(0, Math.floor(elapsedMs / (rules.turnSeconds * 1000)));
+  return Math.max(board.heatLeastRow, Math.min(board.height, Math.round((heat * board.height) / 1000)));
 }

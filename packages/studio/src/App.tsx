@@ -1,11 +1,10 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from "react";
-import type { PuzzleId } from "@openseas/engine";
+import { isProjectPuzzleId, type EnginePuzzleId } from "@openseas/engine";
 import type { TesterLink } from "@openseas/protocol";
 import { t } from "@openseas/boards";
 import { Home } from "./home/Home.jsx";
 import { THUMB_PARAM } from "./home/thumbs.js";
 import { BattlePractice } from "./pages/BattlePractice.jsx";
-import { CoolingPractice } from "./pages/CoolingPractice.jsx";
 import { PlatingPractice } from "./pages/PlatingPractice.jsx";
 import { GunneryPractice } from "./pages/GunneryPractice.jsx";
 import { NavigationPractice } from "./pages/NavigationPractice.jsx";
@@ -35,7 +34,7 @@ import { advanceGunneryMirror } from "./rungs/mirror/gunnery.js";
 import { advanceNavigationMirror } from "./rungs/mirror/navigation.js";
 import { advanceOverloadMirror } from "./rungs/mirror/overload.js";
 import { advanceRefiningMirror } from "./rungs/mirror/refining.js";
-import { ASSEMBLY_RUNG, COOLING_RUNG, CUTTING_RUNG, DEFLECTORS_RUNG, ENGINES_RUNG, FORGING_RUNG, FREEFALL_RUNG, GUNNERY_RUNG, NAVIGATION_RUNG, OVERLOAD_RUNG, PATHS_RUNG, PLATING_RUNG, POURING_RUNG, RACKS_RUNG, REACTOR_RUNG, REFINING_RUNG, SCANNER_RUNG, TRACTOR_RUNG, TUG_RUNG } from "./rungs/mirrors.js";
+import { ASSEMBLY_RUNG, CUTTING_RUNG, DEFLECTORS_RUNG, ENGINES_RUNG, FORGING_RUNG, FREEFALL_RUNG, GUNNERY_RUNG, NAVIGATION_RUNG, OVERLOAD_RUNG, PATHS_RUNG, PLATING_RUNG, POURING_RUNG, RACKS_RUNG, REACTOR_RUNG, REFINING_RUNG, SCANNER_RUNG, TRACTOR_RUNG, TUG_RUNG } from "./rungs/mirrors.js";
 import { Router, useRoute } from "./router.jsx";
 import { fetchLink, looksLikeLinkId, type LinkLookup } from "./service/client.js";
 
@@ -50,8 +49,7 @@ const PROJECTS = "/projects";
 /** The voyage bench is its own chunk: the puzzle pages never load the ship simulator or its charts. */
 const VoyageBench = lazy(() => import("./pages/VoyageBench.jsx").then((m) => ({ default: m.VoyageBench })));
 
-const PAGES: Readonly<Record<PuzzleId, ComponentType>> = {
-  cooling: CoolingPractice,
+const PAGES: Readonly<Record<EnginePuzzleId, ComponentType>> = {
   engines: EnginesPractice,
   plating: PlatingPractice,
   gunnery: GunneryPractice,
@@ -77,7 +75,6 @@ const PAGES: Readonly<Record<PuzzleId, ComponentType>> = {
 };
 
 const RUNGS: Record<string, { puzzle: StudioPuzzle<unknown, unknown, unknown>; page: ReactNode }> = {
-  "/rungs/cooling": { puzzle: COOLING_RUNG as unknown as StudioPuzzle<unknown, unknown, unknown>, page: <CoolingPractice entry={COOLING_RUNG} /> },
   "/rungs/paths": { puzzle: PATHS_RUNG as unknown as StudioPuzzle<unknown, unknown, unknown>, page: <SalvagePractice entry={PATHS_RUNG} /> },
   "/rungs/gunnery": { puzzle: GUNNERY_RUNG as unknown as StudioPuzzle<unknown, unknown, unknown>, page: <GunneryPractice entry={GUNNERY_RUNG} advance={advanceGunneryMirror} /> },
   "/rungs/engines": { puzzle: ENGINES_RUNG as unknown as StudioPuzzle<unknown, unknown, unknown>, page: <EnginesPractice entry={ENGINES_RUNG} /> },
@@ -98,11 +95,11 @@ const RUNGS: Record<string, { puzzle: StudioPuzzle<unknown, unknown, unknown>; p
   "/rungs/deflectors": { puzzle: DEFLECTORS_RUNG as unknown as StudioPuzzle<unknown, unknown, unknown>, page: <DeflectorsPractice entry={DEFLECTORS_RUNG} advance={advanceDeflectorsMirror} /> },
 };
 
-const isPuzzle = (id: string): id is PuzzleId => Object.hasOwn(PAGES, id);
+const isPuzzle = (id: string): id is EnginePuzzleId => Object.hasOwn(PAGES, id);
 const PLAY = "/play/";
 
 /** A puzzle's page inside its frame. The key makes a new frame, and so a new reading of the address bar, for every path. */
-function Puzzle({ id, mode, link }: { id: PuzzleId; mode: FrameMode; link?: TesterLink }) {
+function Puzzle({ id, mode, link }: { id: EnginePuzzleId; mode: FrameMode; link?: TesterLink }) {
   const Page = PAGES[id];
   return (
     <RoundFrame key={`${mode}/${link?.id ?? id}`} mode={mode} puzzle={STUDIO_PUZZLES[id]} link={link ?? null}>
@@ -197,7 +194,9 @@ function LinkPlay({ id }: { id: string }) {
     };
   }, [id]);
   if (!found) return <p className="page muted">{t("app.loading")}</p>;
-  if (found.ok) return <Puzzle id={found.link.puzzle} mode="play" link={found.link} />;
+  // A link to a puzzle now dealt from a project folder (ADR 0106) has no page to open.
+  if (found.ok && !isProjectPuzzleId(found.link.puzzle)) return <Puzzle id={found.link.puzzle} mode="play" link={found.link} />;
+  if (found.ok) return <Notice testId="play-unknown" title={t("play.unknown_title")} body={t("play.unknown")} />;
   if (found.reason === "withdrawn") return <Notice testId="play-withdrawn" title={t("play.withdrawn_title")} body={t("play.withdrawn")} />;
   if (found.reason === "not_found") return <Notice testId="play-unknown" title={t("play.unknown_title")} body={t("play.unknown")} />;
   return <Notice testId="play-unreachable" title={t("play.unreachable_title")} body={t("play.unreachable")} />;

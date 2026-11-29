@@ -120,16 +120,6 @@ export const FlagColorSchema = z.enum(FLAG_COLORS);
 export type FlagColor = z.infer<typeof FlagColorSchema>;
 
 /**
- * One ordinary Cooling piece kind, index = kind: the pictogram it is drawn as and the palette
- * colour it wears. Every kind has a shape of its own, so kinds are told apart without color (rule 6).
- */
-export const CoolingPieceStyleSchema = z.object({
-  nameKey: MessageKey,
-  shape: z.enum(["cog", "valve", "bolt", "fuse", "crystal", "coil", "chip"]),
-  color: PieceColorSchema,
-});
-
-/**
  * One Plating metal, index = kind: the palette colour its plates wear and the one detail cut out of
  * every cell of them. A plate's outline is its footprint, fixed by the rules, so the cut-out is what
  * tells metals apart without color (rule 6, docs/BRAND.md section 3). It lies along the brushing.
@@ -237,39 +227,23 @@ export function thresholdProblems(thresholds: PuzzleNumbers["thresholds"], parSc
   return problems;
 }
 
-export const CoolingContentSchema = DutyPuzzleBaseSchema.extend({
-  config: z.object({
-    width: z.int().min(3),
-    height: z.int().min(3),
-    pieceKinds: z.int().min(3).max(12),
-    specialChancePerMille: z.object({ charge: z.int().min(0), magnet: z.int().min(0), slag: z.int().min(0) }),
-    initialHeatRow: z.int().min(0),
-    minHeatRow: z.int().min(0),
-    heatRisePerMoves: z.int().min(1),
-    heatDropPerPoints: z.int().min(1),
-    /** True: the board plays a ship's heat, aboard or a lone ship's in the studio (ADR 0029). False keeps the board's own heat. */
-    shipHeat: z.boolean().default(false),
-    /** A bound that keeps the move log a sane size; the clock ends a round. */
-    maxMoves: z.int().min(1),
-    /** What each cascade step multiplies by; steps past the end take the last entry (the cap). */
-    cascadeMultipliers: z.array(z.int().min(1)).min(1),
-    /** Percent each scoring move in a row adds to a move's points, up to `streakMaxPercent`. */
-    streakStepPercent: z.int().min(0),
-    streakMaxPercent: z.int().min(100),
-    /** Non-scoring swaps in a row the streak survives. */
-    streakGrace: z.int().min(0),
-  }),
-  /**
-   * How long a swap below the heat line takes to settle, in ms. The board takes no other swap
-   * until it lands, so working overheated costs time. Client timing only; scores are unaffected.
-   */
-  overheatSwapMs: z.int().min(0).max(5000),
-  pieces: z.array(CoolingPieceStyleSchema).min(3),
-  specials: z.object({
-    charge: z.object({ nameKey: MessageKey, color: PieceColorSchema }),
-    magnet: z.object({ nameKey: MessageKey, color: PieceColorSchema }),
-    slag: z.object({ nameKey: MessageKey, color: PieceColorSchema }),
-  }),
+/**
+ * What the game says about a puzzle it deals from a project folder (ADR 0106), beyond what the folder holds:
+ * its label and the par a station is paid against aboard. Its length, its pace, its thresholds and its
+ * settings are read from the project's own document when content loads, so they are tuned in one place.
+ */
+export const ProjectPuzzleFileSchema = z.object({
+  category: PuzzleCategorySchema,
+  parScore: z.int().min(1),
+});
+
+/** A project setting's value, as its document declares one. */
+export const ProjectSettingValueSchema = z.union([z.number(), z.boolean(), z.array(z.number())]);
+
+/** A dealt project as content holds it once loaded: the file's numbers, and the rest read from its document. */
+export const ProjectPuzzleContentSchema = DutyPuzzleBaseSchema.extend({
+  /** Every setting its document declares, at its default. */
+  config: z.record(z.string(), ProjectSettingValueSchema),
 });
 
 /**
@@ -635,11 +609,10 @@ export type RaiderTier = z.infer<typeof RaiderTierSchema>;
 export type ShipClass = z.infer<typeof ShipClassSchema>;
 export type ShipGrant = z.infer<typeof ShipGrantSchema>;
 export type RatingTier = z.infer<typeof RatingTierSchema>;
-export type CoolingPieceStyle = z.infer<typeof CoolingPieceStyleSchema>;
 export type GunneryPieceStyle = z.infer<typeof GunneryPieceStyleSchema>;
 export type PlatingPieceStyle = z.infer<typeof PlatingPieceStyleSchema>;
 export type EnginesPieceStyle = z.infer<typeof EnginesPieceStyleSchema>;
-export type CoolingContent = z.infer<typeof CoolingContentSchema>;
+export type ProjectPuzzleContent = z.infer<typeof ProjectPuzzleContentSchema>;
 export type EnginesContent = z.infer<typeof EnginesContentSchema>;
 export type PlatingContent = z.infer<typeof PlatingContentSchema>;
 export type GunneryContent = z.infer<typeof GunneryContentSchema>;

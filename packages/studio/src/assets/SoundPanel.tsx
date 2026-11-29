@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import type { PuzzleId } from "@openseas/engine";
+import type { EnginePuzzleId } from "@openseas/engine";
 import { CUE_PARAMS, LIMITS, NOTES, PROBES, auditionCue, auditionData, cueFrom, cueProblems, shippedCueOf, t, type CueName, type CueParam } from "@openseas/boards";
 import { CueDataSchema, type CueData, type VoiceData, type When } from "@openseas/protocol";
 import { useFrame } from "../frame/RoundFrame.jsx";
@@ -30,7 +30,7 @@ function Play({ label, onPlay, testId }: { label: string; onPlay(): void; testId
   );
 }
 
-export function SoundPanel({ puzzle, focus, onFocus }: { puzzle: PuzzleId; focus: string | null; onFocus(cue: string): void }) {
+export function SoundPanel({ puzzle, focus, onFocus }: { puzzle: EnginePuzzleId; focus: string | null; onFocus(cue: string): void }) {
   const { look } = useFrame();
   const fallbacks = OWN_CUE_FALLBACKS[puzzle] ?? {};
   const cues = cuesOf(puzzle);
@@ -90,7 +90,7 @@ function CueEditor({ name }: { name: CueName }) {
   const H = TOP + 16 * ROW + 6 + AIR + 4;
   const { look, setCue, puzzle } = useFrame();
   // The puzzle's own copy of the cue (ADR 0070): a change here is heard on its board and no other.
-  const own = puzzle.id as PuzzleId;
+  const own = puzzle.id as EnginePuzzleId;
   const shipped = shippedCueOf(own, name);
   const data = look.cues[name] ?? shipped;
   const params: readonly CueParam[] = CUE_PARAMS[name];

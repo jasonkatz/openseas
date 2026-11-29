@@ -85,9 +85,15 @@ importers:
       '@openseas/engine':
         specifier: workspace:*
         version: link:../engine
+      '@openseas/projects':
+        specifier: workspace:*
+        version: link:../projects
       '@openseas/protocol':
         specifier: workspace:*
         version: link:../protocol
+      '@openseas/puzzle':
+        specifier: workspace:*
+        version: link:../puzzle
       '@types/three':
         specifier: 0.187.0
         version: 0.187.0
@@ -125,6 +131,9 @@ importers:
 
   packages/content:
     dependencies:
+      '@openseas/puzzles':
+        specifier: workspace:*
+        version: link:../../puzzles
       zod:
         specifier: ^4.1.0
         version: 4.6.5
@@ -151,6 +160,9 @@ importers:
         specifier: ^19.1.0
         version: 19.3.0(react@19.3.0)
     devDependencies:
+      '@openseas/projects':
+        specifier: workspace:*
+        version: link:../projects
       '@openseas/puzzle':
         specifier: workspace:*
         version: link:../puzzle
@@ -196,12 +208,18 @@ importers:
 
   packages/projects:
     dependencies:
+      '@openseas/engine':
+        specifier: workspace:*
+        version: link:../engine
       '@openseas/protocol':
         specifier: workspace:*
         version: link:../protocol
       '@openseas/puzzle':
         specifier: workspace:*
         version: link:../puzzle
+      '@openseas/puzzles':
+        specifier: workspace:*
+        version: link:../../puzzles
       sucrase:
         specifier: 3.35.0
         version: 3.35.0
@@ -261,6 +279,9 @@ importers:
       '@openseas/engine':
         specifier: workspace:*
         version: link:../engine
+      '@openseas/projects':
+        specifier: workspace:*
+        version: link:../projects
       '@openseas/protocol':
         specifier: workspace:*
         version: link:../protocol
@@ -289,6 +310,9 @@ importers:
         specifier: ^4.1.0
         version: 4.6.5
     devDependencies:
+      '@openseas/puzzle':
+        specifier: workspace:*
+        version: link:../puzzle
       '@types/node':
         specifier: ^22.18.0
         version: 22.20.5

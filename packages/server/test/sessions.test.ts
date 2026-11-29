@@ -1,33 +1,28 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_BATTLE_CONFIG,
-  DEFAULT_COOLING_CONFIG,
   DEFAULT_PLATING_CONFIG,
   DEFAULT_GUNNERY_CONFIG,
   DEFAULT_NAVIGATION_CONFIG,
   DEFAULT_ENGINES_CONFIG,
-  DEFAULT_SHIP_RULES,
   DEFAULT_SWORDFIGHT_CONFIG,
   PROTOTYPE_PUZZLE_IDS,
   PUZZLE_IDS,
   PUZZLES,
-  createCoolingGame,
-  hashCoolingState,
-  reduceCooling,
-  swapIllegalReason,
-  type CoolingConfig,
-  type CoolingMove,
-  type CoolingState,
+  isProjectPuzzleId,
 } from "@openseas/engine";
+import { GAME_PUZZLES, type ProjectSettings } from "@openseas/projects";
+import { read } from "@openseas/puzzle";
+import { COOLING, firstLegal, heatEntry } from "./cooling.js";
 import { MAX_RESYNCS, PuzzleSessionManager, type SessionManagerOptions } from "../src/puzzles/sessions.js";
 
-function manager(now: { t: number }, overrides: Partial<SessionManagerOptions> & { cooling?: Partial<CoolingConfig> } = {}) {
+function manager(now: { t: number }, overrides: Partial<SessionManagerOptions> & { cooling?: ProjectSettings } = {}) {
   let n = 0;
   const { cooling, ...rest } = overrides;
   return new PuzzleSessionManager({
     graceMs: 1000,
     puzzles: {
-      cooling: { roundMs: 60_000, config: { ...DEFAULT_COOLING_CONFIG, ...cooling } },
+      cooling: { roundMs: 60_000, config: { ...COOLING.defaultConfig, ...cooling } },
       engines: { roundMs: 60_000, config: DEFAULT_ENGINES_CONFIG },
       plating: { roundMs: 60_000, config: DEFAULT_PLATING_CONFIG },
       gunnery: { roundMs: 60_000, config: DEFAULT_GUNNERY_CONFIG },
@@ -44,32 +39,23 @@ function manager(now: { t: number }, overrides: Partial<SessionManagerOptions> &
   });
 }
 
-function firstLegal(state: CoolingState): CoolingMove {
-  for (let r = 0; r < state.config.height; r++) {
-    for (let c = 0; c < state.config.width - 1; c++) {
-      if (swapIllegalReason(state, c, r) === null) return { type: "swap", col: c, row: r };
-    }
-  }
-  throw new Error("no legal move");
-}
-
 describe("PuzzleSessionManager", () => {
   it("accepts an honest client's moves and scores the round", () => {
     const now = { t: 1000 };
     const m = manager(now);
     const s = m.start("p1", "cooling");
     // The client mirrors the engine from the seed the server issued.
-    let client = createCoolingGame(s.seed, s.config as CoolingConfig);
+    let client = COOLING.create(s.seed, s.config as ProjectSettings);
     for (let i = 0; i < 10; i++) {
       const move = firstLegal(client);
-      client = reduceCooling(client, move);
-      expect(m.move(s, i, move, hashCoolingState(client))).toEqual({ ok: true, seq: i });
+      client = COOLING.reduce(client, move);
+      expect(m.move(s, i, move, COOLING.hash(client))).toEqual({ ok: true, seq: i });
     }
-    const r = m.finish(s, hashCoolingState(client));
+    const r = m.finish(s, COOLING.hash(client));
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.summary.moves).toBe(10);
-      expect(r.summary.score).toBe(client.score);
+      expect(r.summary.score).toBe(read(client).score);
       expect(r.moves.length).toBe(10);
     }
     expect(m.size).toBe(0);
@@ -79,7 +65,7 @@ describe("PuzzleSessionManager", () => {
     const now = { t: 0 };
     const m = manager(now);
     const s = m.start("p1", "cooling");
-    const client = createCoolingGame(s.seed, s.config as CoolingConfig);
+    const client = COOLING.create(s.seed, s.config as ProjectSettings);
     const move = firstLegal(client);
     const r = m.move(s, 0, move, "00000000");
     expect(r).toEqual({ ok: false, reason: "divergence", atSeq: 0 });
@@ -98,38 +84,38 @@ describe("PuzzleSessionManager", () => {
     const now = { t: 0 };
     const m = manager(now);
     const s = m.start("p1", "cooling");
-    const client = createCoolingGame(s.seed, s.config as CoolingConfig);
+    const client = COOLING.create(s.seed, s.config as ProjectSettings);
     const move = firstLegal(client);
-    expect(m.move(s, 1, move, hashCoolingState(reduceCooling(client, move)))).toMatchObject({ ok: false, reason: "bad_sequence" });
+    expect(m.move(s, 1, move, COOLING.hash(COOLING.reduce(client, move)))).toMatchObject({ ok: false, reason: "bad_sequence" });
   });
 
   it("rejects illegal moves", () => {
     const now = { t: 0 };
     const m = manager(now);
     const s = m.start("p1", "cooling");
-    expect(m.move(s, 0, { type: "swap", col: 5, row: 0 }, "00000000")).toMatchObject({ ok: false, reason: "illegal_move" });
+    expect(m.move(s, 0, { move: "swap", from: { x: 5, y: 0 }, to: { x: 6, y: 0 }, at: 0 }, "00000000")).toMatchObject({ ok: false, reason: "illegal_move" });
   });
 
   it("rejects moves after the deadline plus grace, and lists the session as expired", () => {
     const now = { t: 0 };
     const m = manager(now);
     const s = m.start("p1", "cooling");
-    const client = createCoolingGame(s.seed, s.config as CoolingConfig);
+    const client = COOLING.create(s.seed, s.config as ProjectSettings);
     const move = firstLegal(client);
     now.t = 60_000 + 500; // inside grace
-    expect(m.move(s, 0, move, hashCoolingState(reduceCooling(client, move)))).toEqual({ ok: true, seq: 0 });
+    expect(m.move(s, 0, move, COOLING.hash(COOLING.reduce(client, move)))).toEqual({ ok: true, seq: 0 });
     now.t = 60_000 + 1001;
     expect(m.expired().map((x) => x.id)).toEqual([s.id]);
-    const next = firstLegal(reduceCooling(client, move));
+    const next = firstLegal(COOLING.reduce(client, move));
     expect(m.move(s, 1, next, "00000000")).toMatchObject({ ok: false, reason: "deadline" });
   });
 
-  it("drives every registered engine through an honest round", () => {
-    for (const id of PUZZLE_IDS) {
+  it("drives every hand-written engine through an honest round", () => {
+    for (const id of PUZZLE_IDS.filter((p) => !isProjectPuzzleId(p))) {
       const now = { t: 0 };
       const m = manager(now);
       const s = m.start("p1", id);
-      const def = PUZZLES[id];
+      const def = GAME_PUZZLES[id];
       // A client that only ever sends "end" is honest, if dull: every engine accepts it.
       const client = def.reduce(def.create(s.seed, s.config), { type: "end", tick: 0 });
       expect(m.move(s, 0, { type: "end", tick: 0 }, def.hash(client))).toEqual({ ok: true, seq: 0 });
@@ -236,53 +222,48 @@ describe("PuzzleSessionManager", () => {
     const now = { t: 0 };
     const m = manager(now, { cooling: { maxMoves: 2 } });
     const s = m.start("p1", "cooling");
-    let client = createCoolingGame(s.seed, s.config as CoolingConfig);
+    let client = COOLING.create(s.seed, s.config as ProjectSettings);
     for (let i = 0; i < 2; i++) {
       const move = firstLegal(client);
-      client = reduceCooling(client, move);
-      expect(m.move(s, i, move, hashCoolingState(client))).toEqual({ ok: true, seq: i });
+      client = COOLING.reduce(client, move);
+      expect(m.move(s, i, move, COOLING.hash(client))).toEqual({ ok: true, seq: i });
     }
     // The engine itself marks the game finished, so a third move is illegal; either way it is rejected.
     const r = m.move(s, 2, { type: "end" }, "00000000");
     expect(r.ok).toBe(false);
   });
 
-  it("a studio Cooling round plays a lone ship's heat: it turns on the round's clock and only its depth is a legal heat move", () => {
-    const now = { t: 1000 };
-    // A leaky hull so the heat climbs past the board's floor inside a one-minute round.
-    const m = manager(now, { soloHeat: { rules: { ...DEFAULT_SHIP_RULES, heatIntakePerTurn: 200 }, par: 20 } });
-    const s = m.start("p1", "cooling");
-    expect((s.config as CoolingConfig).shipHeat).toBe(true);
-    // A dry ship reads as the heat's floor, which is where the board starts.
-    expect(s.shipHeatRow).toBe(3);
-    now.t += 9_999;
-    expect(m.turnSoloHeat()).toEqual([]);
-    // One turn: 200 permille still reads as the floor, so there is nothing to tell the client.
-    now.t += 1;
-    expect(m.turnSoloHeat()).toEqual([]);
-    // Two: 400 permille is five rows.
-    now.t += 10_000;
-    expect(m.turnSoloHeat().map((c) => ({ id: c.session.id, row: c.row }))).toEqual([{ id: s.id, row: 5 }]);
-    expect(s.shipHeatRow).toBe(5);
-    expect(m.turnSoloHeat()).toEqual([]);
+  it("a Cooling board keeps its own heat off a ship, and aboard takes only the ship's word for it", () => {
+    const now = { t: 0 };
+    const m = manager(now);
+    const solo = m.start("p1", "cooling");
+    expect((solo.config as ProjectSettings).shipHeat).toBe(false);
+    expect(solo.shipHeatRow).toBeNull();
+    // Off a ship nobody sends a heat, so a client's own is refused.
+    const lone = COOLING.create(solo.seed, solo.config as ProjectSettings);
+    expect(m.move(solo, 0, heatEntry(5, lone), COOLING.hash(COOLING.reduce(lone, heatEntry(5, lone))))).toMatchObject({ ok: false, reason: "illegal_move" });
 
-    let client = createCoolingGame(s.seed, s.config as CoolingConfig);
-    client = reduceCooling(client, { type: "heat", row: 5 });
-    expect(m.move(s, 0, { type: "heat", row: 5 }, hashCoolingState(client))).toEqual({ ok: true, seq: 0 });
-    const lie = reduceCooling(client, { type: "heat", row: 3 });
-    expect(m.move(s, 1, { type: "heat", row: 3 }, hashCoolingState(lie))).toMatchObject({ ok: false, reason: "illegal_move" });
+    const duty = m.start("p2", "cooling", { shipId: "ship", station: "cooling", voyageId: "v", heat: 7 });
+    expect((duty.config as ProjectSettings).shipHeat).toBe(true);
+    expect(duty.shipHeatRow).toBe(7);
+    let client = COOLING.create(duty.seed, duty.config as ProjectSettings);
+    const said = heatEntry(7, client);
+    client = COOLING.reduce(client, said);
+    expect(m.move(duty, 0, said, COOLING.hash(client))).toEqual({ ok: true, seq: 0 });
+    // A depth the ship did not say is refused, and so is any signal the ship does not send.
+    const lie = heatEntry(3, client);
+    expect(m.move(duty, 1, lie, COOLING.hash(COOLING.reduce(client, lie)))).toMatchObject({ ok: false, reason: "illegal_move" });
   });
 
-  it("no lone ship turns after the round's deadline, and a duty board has none", () => {
-    const now = { t: 0 };
-    const m = manager(now, { soloHeat: { rules: { ...DEFAULT_SHIP_RULES, heatIntakePerTurn: 400 }, par: 20 } });
+  it("refuses a Cooling entry whose time runs backwards, rather than failing on it", () => {
+    const now = { t: 10_000 };
+    const m = manager(now);
     const s = m.start("p1", "cooling");
-    now.t = 120_000;
-    m.turnSoloHeat();
-    // A one-minute round has five turns before its deadline, never a sixth.
-    expect(s.soloHeat?.turns).toBe(5);
-    const duty = m.start("p2", "cooling", { shipId: "ship", station: "cooling", voyageId: "v", heat: 7 });
-    expect(duty.soloHeat).toBeNull();
-    expect(duty.shipHeatRow).toBe(7);
+    let client = COOLING.create(s.seed, s.config as ProjectSettings);
+    now.t += 6_000;
+    const first = { ...firstLegal(client), at: 5_000 };
+    client = COOLING.reduce(client, first);
+    expect(m.move(s, 0, first, COOLING.hash(client))).toEqual({ ok: true, seq: 0 });
+    expect(m.move(s, 1, { ...firstLegal(client), at: 1_000 }, "00000000")).toMatchObject({ ok: false, reason: "illegal_move" });
   });
 });

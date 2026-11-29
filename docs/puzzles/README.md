@@ -6,7 +6,7 @@ faithful core in a paragraph and points here.
 
 | Puzzle | Role | Design |
 |---|---|---|
-| Cooling | Duty: vents the ship's heat | [cooling.md](./cooling.md) |
+| Cooling | Duty: vents the ship's heat | [design.md](../../puzzles/cooling/design.md), in its project folder (ADR 0106) |
 | Engines | Duty: generates movement tokens | [engines.md](./engines.md) |
 | Plating | Duty: repairs hull damage | [plating.md](./plating.md) |
 | Gunnery | Duty: loads turrets | [gunnery.md](./gunnery.md) |

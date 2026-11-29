@@ -1,17 +1,5 @@
-import {
-  InvalidMoveError,
-  PUZZLES,
-  soloHeatStart,
-  soloHeatTurn,
-  soloHeatTurnsDue,
-  type AnyPuzzleDef,
-  type HeatBoardFields,
-  type DutyPuzzleId,
-  type PuzzleId,
-  type PuzzleSummary,
-  type ShipRules,
-  type SoloHeat,
-} from "@openseas/engine";
+import { InvalidMoveError, type AnyPuzzleDef, type DutyPuzzleId, type PuzzleId, type PuzzleSummary } from "@openseas/engine";
+import { GAME_PUZZLES } from "@openseas/projects";
 
 export type RejectReason = "divergence" | "illegal_move" | "bad_sequence" | "deadline" | "too_many_moves";
 
@@ -59,8 +47,9 @@ export interface RoundOverride {
   readonly roundMs: number;
 }
 
-function isHeatMove(move: unknown): move is { type: "heat"; row: number } {
-  return typeof move === "object" && move !== null && (move as { type?: unknown }).type === "heat";
+/** A signal a project's host sent into its round (ADR 0106): never the client's own to make. */
+function isSignalEntry(move: unknown): move is { signal: { signal: string; value: unknown } } {
+  return typeof move === "object" && move !== null && "signal" in move;
 }
 
 function isSupplyMove(move: unknown): move is { type: "supply" } & ShipSupply {
@@ -95,12 +84,10 @@ export interface PuzzleSession {
   /** Melee only: scrap announced to this board, oldest first, each to be logged as an incoming move in turn. */
   meleeIncoming: MeleeIncoming[];
   /**
-   * Cooling only: the heat in rows as last told to the client, from the ship aboard or, for a
-   * studio round, the lone ship below. A heat move must say this.
+   * Cooling aboard only: the ship's heat in rows as last told to the client. The board logs it as the
+   * signal `level`, which must say this.
    */
   shipHeatRow: number | null;
-  /** A studio Cooling round's lone ship (ADR 0029): its heat, and how many of its turns have passed. */
-  soloHeat: { heat: SoloHeat; turns: number } | null;
   /** Battle aboard only: the ship's latest deal, not yet logged by the board. A supply move must say this. */
   shipSupply: ShipSupply | null;
   state: unknown;
@@ -142,11 +129,6 @@ export interface SessionManagerOptions {
   now: () => number;
   randomSeed: () => string;
   randomId: () => string;
-  /**
-   * The ship a studio Cooling round plays against (ADR 0029): the class's rules and Cooling's par
-   * for one turn. Without it a studio Cooling board's heat never moves from the deal.
-   */
-  soloHeat?: { rules: ShipRules; par: number };
 }
 
 /**
@@ -158,19 +140,18 @@ export class PuzzleSessionManager {
   private readonly sessions = new Map<string, PuzzleSession>();
 
   constructor(private readonly opts: SessionManagerOptions) {
-    for (const id of Object.keys(opts.puzzles) as PuzzleId[]) PUZZLES[id].validateConfig(opts.puzzles[id].config);
+    for (const id of Object.keys(opts.puzzles) as PuzzleId[]) GAME_PUZZLES[id].validateConfig(opts.puzzles[id].config);
   }
 
   start(pirateId: string, puzzle: PuzzleId, duty: DutyBinding | null = null, battle: BattleBinding | null = null, override: RoundOverride | null = null, melee: MeleeBinding | null = null): PuzzleSession {
     const now = this.opts.now();
     const seed = this.opts.randomSeed();
-    const def = PUZZLES[puzzle];
+    const def = GAME_PUZZLES[puzzle];
     const content = override?.config ?? this.opts.puzzles[puzzle].config;
     const roundMs = override?.roundMs ?? this.opts.puzzles[puzzle].roundMs;
     if (override) def.validateConfig(override.config);
-    // A Cooling board's heat is a ship's heat (DESIGN.md 3.3): the ship's aboard, a lone ship's in the studio.
-    const config = puzzle === "cooling" ? { ...(content as object), shipHeat: true } : content;
-    const solo = puzzle === "cooling" && !duty && !battle && !melee ? soloHeatStart(config as HeatBoardFields) : null;
+    // A Cooling board aboard plays the ship's heat (DESIGN.md 3.3); anywhere else it keeps its own.
+    const config = puzzle === "cooling" && duty ? { ...(content as object), shipHeat: true } : content;
     const session: PuzzleSession = {
       id: this.opts.randomId(),
       pirateId,
@@ -184,8 +165,7 @@ export class PuzzleSessionManager {
       battle,
       melee,
       meleeIncoming: [],
-      shipHeatRow: duty?.heat ?? solo?.row ?? null,
-      soloHeat: solo ? { heat: solo, turns: 0 } : null,
+      shipHeatRow: duty?.heat ?? null,
       shipSupply: null,
       state: def.create(seed, config),
       moves: [],
@@ -202,33 +182,6 @@ export class PuzzleSessionManager {
   }
 
   /** `move` must already be validated against the session's puzzle schema. */
-  /**
-   * Turn every studio Cooling round's lone ship that is due (ADR 0029), each from the points its
-   * board earned since the last turn. Returns the boards whose heat now shows a different depth;
-   * the caller tells their clients, which log the depth as a heat move, as a duty board does.
-   */
-  turnSoloHeat(): Array<{ session: PuzzleSession; row: number }> {
-    const ship = this.opts.soloHeat;
-    if (!ship) return [];
-    const now = this.opts.now();
-    const changed: Array<{ session: PuzzleSession; row: number }> = [];
-    for (const s of this.sessions.values()) {
-      if (s.closed || !s.soloHeat) continue;
-      // The round's own clock ends at its deadline; no turn falls on or after it.
-      const due = soloHeatTurnsDue(ship.rules, Math.min(now, s.deadlineAt - 1) - s.startedAt);
-      if (s.soloHeat.turns >= due) continue;
-      let heat = s.soloHeat.heat;
-      const score = s.def.summarize(s.state).score;
-      for (let t = s.soloHeat.turns; t < due; t++) heat = soloHeatTurn(ship.rules, ship.par, heat, score, s.config as HeatBoardFields);
-      s.soloHeat = { heat, turns: due };
-      if (heat.row !== s.shipHeatRow) {
-        s.shipHeatRow = heat.row;
-        changed.push({ session: s, row: heat.row });
-      }
-    }
-    return changed;
-  }
-
   move(session: PuzzleSession, seq: number, move: unknown, hash: string): MoveOutcome {
     if (session.closed) return { ok: false, reason: "deadline", atSeq: seq };
     if (seq !== session.moves.length) {
@@ -246,8 +199,8 @@ export class PuzzleSessionManager {
     const now = this.opts.now();
     if (now > session.deadlineAt + this.opts.graceMs) return this.reject(session, "deadline", seq);
     if (session.moves.length >= session.def.maxMoves(session.config)) return this.reject(session, "too_many_moves", seq);
-    // A heat event is the ship's word, not the client's: it must repeat what the ship said.
-    if (isHeatMove(move) && move.row !== session.shipHeatRow) return this.reject(session, "illegal_move", seq);
+    // A signal is the ship's word, not the client's: the heat must repeat what the ship said, and nothing else comes in.
+    if (isSignalEntry(move) && (move.signal.signal !== "level" || move.signal.value !== session.shipHeatRow)) return this.reject(session, "illegal_move", seq);
     // So is a battle's supply: the deal the ship announced, logged once.
     if (isSupplyMove(move) && (session.shipSupply === null || !sameSupply(move, session.shipSupply))) return this.reject(session, "illegal_move", seq);
     // And a melee board's incoming scrap: what the server announced, in the order it did.

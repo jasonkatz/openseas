@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { PUZZLE_IDS } from "@openseas/engine";
+import { ENGINE_PUZZLE_IDS } from "@openseas/engine";
 import { loadContent } from "@openseas/content";
 
 // `boards` reaches for the browser as it loads (its server connection). These tests want its
@@ -13,8 +13,8 @@ const { EMPTY_SCENARIO, formatScenario, parseScenario } = await import("../src/s
 const content = loadContent();
 
 describe("the numbers a link carries (ADR 0042)", () => {
-  const puzzle = STUDIO_PUZZLES.cooling;
-  const file = content.puzzles.cooling;
+  const puzzle = STUDIO_PUZZLES.engines;
+  const file = content.puzzles.engines;
 
   it("reads pace and thresholds from a link and writes them back", () => {
     const thresholds = [
@@ -57,7 +57,7 @@ describe("the numbers a link carries (ADR 0042)", () => {
   });
 
   it("plays every puzzle's shipped numbers", () => {
-    for (const id of PUZZLE_IDS) expect(refusals(STUDIO_PUZZLES[id], shippedNumbers(STUDIO_PUZZLES[id])), id).toEqual([]);
+    for (const id of ENGINE_PUZZLE_IDS) expect(refusals(STUDIO_PUZZLES[id], shippedNumbers(STUDIO_PUZZLES[id])), id).toEqual([]);
   });
 });
 

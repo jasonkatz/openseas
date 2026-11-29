@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { PuzzleId } from "@openseas/engine";
+import type { EnginePuzzleId } from "@openseas/engine";
 
 /**
  * The home list's thumbnails (DESIGN.md 3.14): each is a picture of the puzzle's real board, drawn
@@ -40,9 +40,9 @@ function remember(id: string, url: string): void {
 }
 
 /** A picture a puzzle, filled in as each is drawn. Pictures are kept for the tab's life, by build. */
-export function useThumbnails(ids: readonly PuzzleId[]): Partial<Record<PuzzleId, string>> {
-  const [thumbs, setThumbs] = useState<Partial<Record<PuzzleId, string>>>(() => {
-    const have: Partial<Record<PuzzleId, string>> = {};
+export function useThumbnails(ids: readonly EnginePuzzleId[]): Partial<Record<EnginePuzzleId, string>> {
+  const [thumbs, setThumbs] = useState<Partial<Record<EnginePuzzleId, string>>>(() => {
+    const have: Partial<Record<EnginePuzzleId, string>> = {};
     for (const id of ids) {
       const url = remembered(id);
       if (url) have[id] = url;
@@ -61,7 +61,7 @@ export function useThumbnails(ids: readonly PuzzleId[]): Partial<Record<PuzzleId
     frame.height = String(THUMB_FRAME.height);
     document.body.appendChild(frame);
     let timer = 0;
-    let current: PuzzleId | null = null;
+    let current: EnginePuzzleId | null = null;
     const next = (): void => {
       window.clearTimeout(timer);
       current = queue.shift() ?? null;

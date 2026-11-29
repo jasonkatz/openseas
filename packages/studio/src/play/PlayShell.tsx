@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import type { PuzzleId } from "@openseas/engine";
+import type { EnginePuzzleId } from "@openseas/engine";
 import { wordCount } from "@openseas/protocol";
 import { isMuted, messageOverrideRevision, pieceOverrideRevision, setMuted, subscribeMessages, subscribePieces, t, useTierPace } from "@openseas/boards";
 import { useFrame } from "../frame/RoundFrame.jsx";
@@ -38,7 +38,7 @@ export function PlayShell(p: ShellProps) {
   const shown: ShellProps = idle ? { ...p, roundSeconds: numbers.roundSeconds, timeLeft: numbers.roundSeconds } : p;
   // A turn clock is short, so only its last five seconds are urgent.
   const lowTime = playing && (p.turn ? p.turn.left <= 5 : p.timeLeft <= 10);
-  const pace = useTierPace({ puzzle: p.puzzle as PuzzleId, points: p.pacePoints ?? p.score, playing, elapsed: p.roundSeconds - p.timeLeft, project: p.paceProject, numbers });
+  const pace = useTierPace({ puzzle: p.puzzle as EnginePuzzleId, points: p.pacePoints ?? p.score, playing, elapsed: p.roundSeconds - p.timeLeft, project: p.paceProject, numbers });
 
   useEffect(() => {
     if (playing) setSplash((n) => n + 1);

@@ -1,28 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { COOLING_DEF, GUNNERY_DEF, createCoolingGame, previewSwap, type CoolingMove, type GunneryMove } from "@openseas/engine";
+import { GUNNERY_DEF, type GunneryMove, type PuzzleDef } from "@openseas/engine";
 import { loadContent } from "@openseas/content";
+import { GAME_PUZZLES, type ProjectEntry, type ProjectSettings } from "@openseas/projects";
+import { listMoves, read, type Round } from "@openseas/puzzle";
 import { replayAgrees, replayRound } from "../src/studio/replay.js";
 
 const content = loadContent();
+/** Cooling, as the game deals it from its project folder (ADR 0106): any engine replays the same way. */
+const COOLING_DEF = GAME_PUZZLES.cooling as unknown as PuzzleDef<Round, ProjectEntry, ProjectSettings>;
 const cooling = content.puzzles.cooling.config;
 const gunnery = content.puzzles.gunnery.config;
+const createCoolingGame = (seed: string, settings: ProjectSettings): Round => COOLING_DEF.create(seed, settings);
 
-/** A handful of legal Cooling swaps for a seed: the first swap that clears something in each row, or any legal one. */
-function someSwaps(seed: string, n: number): CoolingMove[] {
+/** A handful of Cooling swaps for a seed: the first that scores at each step, or any the board takes. */
+function someSwaps(seed: string, n: number): ProjectEntry[] {
   let s = createCoolingGame(seed, cooling);
-  const moves: CoolingMove[] = [];
-  outer: for (let i = 0; i < n; i++) {
-    for (let row = 0; row < s.config.height; row++) {
-      for (let col = 0; col < s.config.width - 1; col++) {
-        if (previewSwap(s, col, row).cells.length > 0) {
-          const m: CoolingMove = { type: "swap", col, row };
-          moves.push(m);
-          s = COOLING_DEF.reduce(s, m);
-          continue outer;
-        }
-      }
-    }
-    break;
+  const moves: ProjectEntry[] = [];
+  for (let i = 0; i < n; i++) {
+    const legal = listMoves(s).map((move) => ({ move, at: s.state.time + 500 }));
+    const pick = legal.find((m) => read(COOLING_DEF.reduce(s, m)).score > read(s).score) ?? legal[0];
+    if (!pick) break;
+    moves.push(pick);
+    s = COOLING_DEF.reduce(s, pick);
   }
   return moves;
 }
@@ -55,7 +54,7 @@ describe("replayRound", () => {
 
   it("stops at the first move the engine refuses and keeps the states before it", () => {
     const moves = someSwaps("review-3", 3);
-    const bad: CoolingMove[] = [...moves, { type: "swap", col: 99, row: 0 }, ...moves];
+    const bad: ProjectEntry[] = [...moves, { move: { move: "swap", a: { x: 99, y: 0 }, b: { x: 100, y: 0 } }, at: 99_000 }, ...moves];
     const r = replayRound(COOLING_DEF, "review-3", cooling, bad);
     expect(r.error?.atSeq).toBe(moves.length);
     expect(r.steps.length).toBe(moves.length);

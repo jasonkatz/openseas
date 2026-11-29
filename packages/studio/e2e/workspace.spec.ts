@@ -159,6 +159,16 @@ test.describe("the puzzle workspace", () => {
     expect(after.view).not.toBe(before.view);
   });
 
+  test("lists Cooling, the project the game deals, and draws its round on the one board", async ({ page }) => {
+    await page.goto("/projects");
+    await expect(page.getByTestId("ws-card-cooling")).toHaveAttribute("data-state", /valid|ready/);
+    await page.getByTestId("ws-card-cooling").getByRole("link").click();
+    await expect(page).toHaveURL(/\/projects\/cooling$/);
+    const dealt = await settled(page);
+    expect(dealt.score).toBe(0);
+    expect(dealt.view.split("/")).toHaveLength(12);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 

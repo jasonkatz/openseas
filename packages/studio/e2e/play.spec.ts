@@ -15,7 +15,7 @@ test("a play page is the puzzle alone and asks nothing of the game's server", as
     if (url.origin !== origin && !/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) outside.push(r.url());
   });
   page.on("websocket", (ws) => outside.push(ws.url()));
-  await page.goto("/play/cooling");
+  await page.goto("/play/engines");
   await expect(page.getByTestId("play")).toBeVisible();
   // No way back into the studio and no tuning panel.
   await expect(page.getByTestId("studio")).toHaveCount(0);
@@ -24,10 +24,10 @@ test("a play page is the puzzle alone and asks nothing of the game's server", as
   await expect(page.getByTestId("play-tuned")).toHaveCount(0);
 
   await page.getByTestId("play-start").click();
-  await expectViewMatchesState(page, "cooling");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
+  await expectViewMatchesState(page, "engines");
+  await page.keyboard.down(" ");
   await expect(page.getByTestId("hud-moves")).toContainText("1");
+  await page.keyboard.up(" ");
   expect(outside).toEqual([]);
 });
 
@@ -36,7 +36,7 @@ test("a tuned link plays its numbers, lists them beside the shipped ones, and ra
     { score: 0, rating: 2900 },
     { score: 1000000, rating: 3000 },
   ]);
-  await page.goto(`/play/cooling?seed=play-1&seconds=30&c.maxMoves=2&pace=5&thresholds=${encodeURIComponent(thresholds)}`);
+  await page.goto(`/play/engines?seed=play-1&seconds=30&c.maxMoves=2&pace=5&thresholds=${encodeURIComponent(thresholds)}`);
   await expect(page.getByTestId("play-tuned")).toContainText("4");
   await expect(page.getByTestId("hud-time")).toHaveText("0:30");
 
@@ -51,12 +51,15 @@ test("a tuned link plays its numbers, lists them beside the shipped ones, and ra
   await page.getByTestId("toggle-details").click();
 
   await page.getByTestId("play-start").click();
-  await expectViewMatchesState(page, "cooling");
-  const dealt = await page.getByTestId("cooling-board").getAttribute("data-board");
-  for (let i = 0; i < 2; i++) {
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Enter");
-  }
+  await expectViewMatchesState(page, "engines");
+  const dealt = await page.getByTestId("engines-board").getAttribute("data-deal");
+  // Hold space to hurry each pair down until it lands.
+  await page.keyboard.down(" ");
+  await expect(page.getByTestId("hud-moves")).toContainText("1");
+  await page.keyboard.up(" ");
+  await page.keyboard.down(" ");
+  await expect(page.getByTestId("result")).toBeVisible();
+  await page.keyboard.up(" ");
   // The move cap ends the round. The shipped thresholds would call a score this small the lowest
   // tier; the link's own put even nothing near the top.
   await expect(page.getByTestId("result")).toBeVisible();
@@ -66,8 +69,8 @@ test("a tuned link plays its numbers, lists them beside the shipped ones, and ra
 
   // Play again deals the link's seed again; a new seed lets it go, here and in the address bar.
   await page.getByTestId("restart").click();
-  await expectViewMatchesState(page, "cooling");
-  expect(await page.getByTestId("cooling-board").getAttribute("data-board")).toBe(dealt);
+  await expectViewMatchesState(page, "engines");
+  expect(await page.getByTestId("engines-board").getAttribute("data-deal")).toBe(dealt);
   await page.getByTestId("toggle-details").click();
   await page.getByTestId("play-new-seed").click();
   await expect(page.getByTestId("hud-panel")).toBeHidden();
@@ -78,19 +81,19 @@ test("a tuned link plays its numbers, lists them beside the shipped ones, and ra
 });
 
 test("a link the current build would refuse says why and deals nothing", async ({ page }) => {
-  await page.goto("/play/cooling?c.width=1&seconds=5&start=1");
+  await page.goto("/play/engines?c.width=1&seconds=5&start=1");
   const refused = page.getByTestId("play-refused");
   await expect(refused).toBeVisible();
   await expect(refused).toContainText("config.width");
   await expect(refused).toContainText("roundSeconds");
-  await expect(page.getByTestId("cooling-canvas")).toHaveCount(0);
+  await expect(page.getByTestId("engines-canvas")).toHaveCount(0);
   await expect(page.getByTestId("play-start")).toHaveCount(0);
 
   // A field the wire schema does not know is a refusal too: the server would strip it.
-  await page.goto("/play/cooling?c.notAField=1");
+  await page.goto("/play/engines?c.notAField=1");
   await expect(page.getByTestId("play-refused")).toContainText("config");
   // Thresholds a content file could not hold.
-  await page.goto(`/play/cooling?thresholds=${encodeURIComponent(JSON.stringify([{ score: 9, rating: 2 }, { score: 3, rating: 1 }]))}`);
+  await page.goto(`/play/engines?thresholds=${encodeURIComponent(JSON.stringify([{ score: 9, rating: 2 }, { score: 3, rating: 1 }]))}`);
   await expect(page.getByTestId("play-refused")).toContainText("thresholds");
 });
 

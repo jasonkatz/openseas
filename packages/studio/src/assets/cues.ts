@@ -1,4 +1,4 @@
-import type { PuzzleId } from "@openseas/engine";
+import type { EnginePuzzleId } from "@openseas/engine";
 
 /**
  * The cues each puzzle's board plays (DESIGN.md 3.14, ADR 0062 decision 5): what the Sounds list shows. A cue is a
@@ -6,8 +6,7 @@ import type { PuzzleId } from "@openseas/engine";
  * a core board's sounds are played from. test/cues.test.ts reads those sources and holds this
  * list to them, so a cue added to a board without a row here fails.
  */
-export const PUZZLE_CUES: Readonly<Record<PuzzleId, readonly string[]>> = {
-  cooling: ["swap", "swapQuiet", "clear", "multi", "streak", "streakLost", "charge", "magnet", "slag", "vent", "rise", "alarm", "beat"],
+export const PUZZLE_CUES: Readonly<Record<EnginePuzzleId, readonly string[]>> = {
   engines: ["swapQuiet", "clear", "multi", "slag", "streakLost", "alarm", "tick", "beat"],
   plating: ["welder", "plateLift", "clear", "multi", "crack", "streakLost", "bump", "tick", "beat"],
   gunnery: ["swap", "swapQuiet", "clear", "streak", "streakLost", "charge", "vent", "tick", "beat"],
@@ -39,12 +38,12 @@ export const ROUND_CUES: readonly string[] = ["start", "tick", "end"];
  * A puzzle's own cues (`sfx.cue`) are moments of its board with a name of their own and no voice
  * of that name: each names the cues its renderer plays for it, so the list can play them.
  */
-export const OWN_CUE_FALLBACKS: Readonly<Partial<Record<PuzzleId, Readonly<Record<string, readonly string[]>>>>> = {
+export const OWN_CUE_FALLBACKS: Readonly<Partial<Record<EnginePuzzleId, Readonly<Record<string, readonly string[]>>>>> = {
   swordfight: { drop: ["bump"], clash: ["zap"], heavy: ["zap", "thud"], swing: ["whoosh"], scrap: ["thud"], out: ["bad"], won: ["end"], lost: ["streakLost"] },
 };
 
 /** Every cue the sound panel lists for a puzzle: its board's, then the round's. */
-export function cuesOf(puzzle: PuzzleId): string[] {
+export function cuesOf(puzzle: EnginePuzzleId): string[] {
   return [...new Set([...PUZZLE_CUES[puzzle], ...ROUND_CUES])];
 }
 

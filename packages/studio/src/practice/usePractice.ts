@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { performanceRating, tierFor, type PuzzleDef, type PuzzleId } from "@openseas/engine";
+import { performanceRating, tierFor, type PuzzleDef, type EnginePuzzleId } from "@openseas/engine";
 import { LabClock, PuzzleRound, content, sfx, type LoggedMove, type TickedHost } from "@openseas/boards";
 
 export type PracticePhase = "idle" | "playing" | "result";
@@ -43,7 +43,7 @@ export interface RoundStart<C> {
 }
 
 export interface PracticeOptions<S, M, C> {
-  puzzle: PuzzleId;
+  puzzle: EnginePuzzleId;
   def: PuzzleDef<S, M, C>;
   /** The content config and round length: what sits behind the start card until the frame says otherwise. */
   config: C;

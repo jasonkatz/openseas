@@ -1,6 +1,5 @@
-import type { PuzzleId } from "@openseas/engine";
+import type { EnginePuzzleId } from "@openseas/engine";
 import type { TuningGroups } from "../groups.js";
-import { groups as cooling } from "./cooling.js";
 import { groups as engines } from "./engines.js";
 import { groups as plating } from "./plating.js";
 import { groups as gunnery } from "./gunnery.js";
@@ -25,4 +24,4 @@ import { groups as pact } from "./pact.js";
 import { groups as pouring } from "./pouring.js";
 
 /** Every puzzle's sections, by id. A new puzzle adds its file and its line here. */
-export const TUNING_GROUPS: Readonly<Record<PuzzleId, TuningGroups>> = { cooling, engines, plating, gunnery, navigation, battle, swordfight, salvage, overload, deflectors, reactor, scanner, tug, racks, cutting, tractor, refining, freefall, showdown, forging, assembly, pact, pouring };
+export const TUNING_GROUPS: Readonly<Record<EnginePuzzleId, TuningGroups>> = { engines, plating, gunnery, navigation, battle, swordfight, salvage, overload, deflectors, reactor, scanner, tug, racks, cutting, tractor, refining, freefall, showdown, forging, assembly, pact, pouring };

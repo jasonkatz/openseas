@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { PUZZLE_IDS } from "@openseas/engine";
+import { ENGINE_PUZZLE_IDS } from "@openseas/engine";
 import { CUE_PARAMS, PUZZLE_SHIPPED_CUES } from "@openseas/boards/cues";
 import { OWN_CUE_FALLBACKS, PUZZLE_CUES, ROUND_CUES, cuesOf } from "../src/assets/cues.js";
 
@@ -31,7 +31,7 @@ function sources(id: string): string {
 }
 
 describe("the Sounds list's cues (DESIGN.md 3.14, ADR 0062)", () => {
-  for (const id of PUZZLE_IDS) {
+  for (const id of ENGINE_PUZZLE_IDS) {
     it(`${id}: the list is what its board and its page play`, () => {
       const { shared, own } = played(sources(id));
       expect([...PUZZLE_CUES[id]].sort()).toEqual([...new Set([...shared, ...own])].sort());
@@ -53,7 +53,7 @@ describe("the Sounds list's cues (DESIGN.md 3.14, ADR 0062)", () => {
   it("the beat sounds from the beat itself, on every board", () => {
     // The kit's pulse asks for its sound, and so does each game board's own.
     expect(readFileSync(at("../../boards/src/kit/fx.ts"), "utf8")).toMatch(/beat\(strength = 0\.5\): void \{[^}]*sfx\.beat\(/);
-    for (const id of PUZZLE_IDS) {
+    for (const id of ENGINE_PUZZLE_IDS) {
       const renderer = readFileSync(at(`../../boards/src/${id}/renderer.ts`), "utf8");
       expect(PUZZLE_CUES[id], id).toContain("beat");
       if (/private beat\(/.test(renderer)) expect(renderer, id).toMatch(/private beat\(strength: number\): void \{[^}]*sfx\.beat\(strength\)/);
@@ -64,15 +64,15 @@ describe("the Sounds list's cues (DESIGN.md 3.14, ADR 0062)", () => {
 
 describe("each puzzle's own cues (ADR 0070)", () => {
   it("every puzzle has its own copy of every cue its board and its round play, the beat's too, and no other (ADR 0071)", () => {
-    for (const id of PUZZLE_IDS) {
+    for (const id of ENGINE_PUZZLE_IDS) {
       const voiced = cuesOf(id).filter((c) => c in CUE_PARAMS);
-      expect(Object.keys(PUZZLE_SHIPPED_CUES[id]).sort(), id).toEqual([...voiced].sort());
+      expect(Object.keys(PUZZLE_SHIPPED_CUES[id] ?? {}).sort(), id).toEqual([...voiced].sort());
     }
   });
 
   it("a puzzle's copies are files of its own in boards/data/cues", () => {
     const files = readdirSync(at("../../boards/data/cues")).filter((f) => f.endsWith(".json"));
-    expect(files.map((f) => f.replace(/\.json$/, "")).sort()).toEqual([...PUZZLE_IDS].sort());
+    expect(files.map((f) => f.replace(/\.json$/, "")).sort()).toEqual([...ENGINE_PUZZLE_IDS].sort());
   });
 });
 
@@ -80,10 +80,10 @@ describe("the puzzle on screen plays its own copies (ADR 0070)", () => {
   it("its own cue is the one heard, and the game's come back when it goes", async () => {
     const { SHIPPED_CUES, cueDataOf, playCuesOf } = await import("@openseas/boards/cues");
     playCuesOf("reactor");
-    expect(cueDataOf("pop")).toBe(PUZZLE_SHIPPED_CUES.reactor.pop);
-    expect(cueDataOf("pop")).not.toBe(PUZZLE_SHIPPED_CUES.salvage.pop);
+    expect(cueDataOf("pop")).toBe(PUZZLE_SHIPPED_CUES.reactor!.pop);
+    expect(cueDataOf("pop")).not.toBe(PUZZLE_SHIPPED_CUES.salvage!.pop);
     playCuesOf("salvage");
-    expect(cueDataOf("pop")).toBe(PUZZLE_SHIPPED_CUES.salvage.pop);
+    expect(cueDataOf("pop")).toBe(PUZZLE_SHIPPED_CUES.salvage!.pop);
     playCuesOf(null);
     expect(cueDataOf("pop")).toBe(SHIPPED_CUES.pop);
   });

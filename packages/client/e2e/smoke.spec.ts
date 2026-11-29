@@ -1,17 +1,19 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page, type WebSocketRoute } from "@playwright/test";
+import { GAME_PUZZLES, type ProjectSettings } from "@openseas/projects";
+import { listMoves, type Round } from "@openseas/puzzle";
 
 /**
  * Smoke of the shell (DESIGN.md 5.4): from the chart to a board and back, in one continuous session.
  * The server is stood in for by a fake that answers over the same wire: sign-in, the pirate, the
  * ship room and a dealt board. The boards themselves are smoked in the studio, which drives the
- * same board code (ADR 0019); here one swap on a dealt Cooling board proves the embedding.
+ * same board code (ADR 0019); here one swap on a dealt Cooling board proves the embedding: Cooling is a
+ * project the game deals (ADR 0106), played on the one board, and its move goes out as an entry.
  */
 
-const content = JSON.parse(readFileSync(new URL("../../content/data/puzzles/cooling.json", import.meta.url), "utf8")) as {
-  config: Record<string, unknown>;
-  roundSeconds: number;
-};
+/** Cooling as content deals it: its project's settings at their defaults, its round as long as its clock. */
+const cooling = GAME_PUZZLES.cooling;
+const content = { config: cooling.defaultConfig as ProjectSettings, roundSeconds: (cooling.defaultConfig as ProjectSettings).roundSeconds as number };
 const battle = JSON.parse(readFileSync(new URL("../../content/data/puzzles/battle.json", import.meta.url), "utf8")) as {
   config: Record<string, unknown>;
   roundSeconds: number;
@@ -46,6 +48,8 @@ class FakeShip {
   location: Loc = { kind: "docked", outpostId: "tinwick" };
   turn = 0;
   sessions = 0;
+  /** Entries a dealt project board sent: a move or a signal, at its time. */
+  entries: unknown[] = [];
   /** Commit moves the captain's battle board sent. */
   commits = 0;
   /** The boarding melee, once a grapple lands: moves the pirate's swordfight board sent. */
@@ -234,6 +238,10 @@ class FakeShip {
         return;
       }
       case "puzzle.move": {
+        if (typeof m.move === "object" && m.move !== null && "at" in m.move) {
+          this.entries.push(m.move);
+          return;
+        }
         const move = m.move as { type: string };
         if (this.melee && String(m.sessionId).startsWith("melee-")) {
           this.meleeMoves += 1;
@@ -409,16 +417,19 @@ test("from the chart to an outpost, aboard, into flight, to a board and back on 
   if (await shipToggle.isVisible()) await shipToggle.click();
   await expect(page.getByTestId("station-details")).toBeVisible();
   await expect(page.getByTestId("station-details").getByTestId("ship-heat")).toHaveText("12%");
-  await expect(page.getByTestId("cooling-board")).toBeVisible();
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowRight");
+  const board = page.getByTestId("duty-board");
+  await expect(board).toBeVisible();
+  await expect(board).toHaveAttribute("data-busy", "0");
+  // A swap the dealt board takes, made from the keyboard: to its first cell, pick it, and the arrow to the second.
+  const dealt = cooling.create(`smoke-${server.ship()!.sessions}`, content.config) as Round;
+  const swap = listMoves(dealt)[0] as unknown as { a: { x: number; y: number }; b: { x: number; y: number } };
+  await board.focus();
+  for (let i = 0; i < swap.a.x; i++) await page.keyboard.press("ArrowRight");
+  for (let i = 0; i < swap.a.y; i++) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect
-    .poll(async () => {
-      const s = server.ship();
-      return s ? s.sessions : 0;
-    })
-    .toBeGreaterThan(0);
+  await page.keyboard.press(swap.b.x > swap.a.x ? "ArrowRight" : swap.b.x < swap.a.x ? "ArrowLeft" : swap.b.y > swap.a.y ? "ArrowDown" : "ArrowUp");
+  await expect.poll(() => server.ship()?.entries.length ?? 0).toBeGreaterThan(0);
+  expect(server.ship()!.entries[0]).toMatchObject({ move: { move: "swap", a: swap.a, b: swap.b } });
 
   // Back to the deck. The captain orders the hand they relieved to the guns; the log says so.
   await page.getByTestId("station-back").click();

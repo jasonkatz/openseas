@@ -106,11 +106,16 @@ describe("ship protocol", () => {
   });
 });
 
-describe("cooling heat events", () => {
-  it("ride the wire as moves and narrow to Cooling", () => {
-    expect(parseMoveFor("cooling", { type: "heat", row: 4 })).toEqual({ type: "heat", row: 4 });
-    expect(parseMoveFor("cooling", { type: "heat", row: 40 })).toBeNull();
-    expect(parseMoveFor("engines", { type: "heat", row: 4 })).toBeNull();
+describe("a project's entries (ADR 0106)", () => {
+  it("ride the wire as moves and signals, and narrow to the project", () => {
+    const swap = { move: { move: "swap", a: { x: 0, y: 0 }, b: { x: 1, y: 0 } }, at: 120 };
+    const heat = { signal: { signal: "level", value: 4 }, at: 300 };
+    expect(parseMoveFor("cooling", swap)).toEqual(swap);
+    expect(parseMoveFor("cooling", heat)).toEqual(heat);
+    expect(parseMoveFor("cooling", { ...heat, at: -1 })).toBeNull();
+    expect(parseMoveFor("cooling", { type: "heat", row: 4 })).toBeNull();
+    expect(parseMoveFor("engines", heat)).toBeNull();
+    expect(parseClientMessage({ type: "puzzle.move", sessionId: "abcdefgh12345678", seq: 0, move: swap, hash: "0123abcd" })).toMatchObject({ move: swap });
     expect(parseServerMessage({ type: "duty.heat", sessionId: "abcdefgh12345678", row: 3 })).toEqual({ type: "duty.heat", sessionId: "abcdefgh12345678", row: 3 });
   });
 });

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CUE_NAMES, SHIPPED_PIECES, content, cueProblems, overrideCues, overrideMessages, playCuesOf, overridePieces, shippedCueOf, shippedMessage, t, type CueName } from "@openseas/boards";
 import { isPuzzleText, lookOf, textVars, wordsOf, type CueData, type Draft, type Drawing, type Look, type PuzzleCategory, type TesterLink, type Words } from "@openseas/protocol";
-import type { PuzzleId } from "@openseas/engine";
+import type { EnginePuzzleId } from "@openseas/engine";
 import type { StudioPuzzle } from "../puzzles.js";
 import { EMPTY_SCENARIO, formatScenario, parseScenario, type Scenario } from "../scenario/codec.js";
 import { SERVICE_URL } from "../service/client.js";
@@ -191,7 +191,7 @@ export function RoundFrame({ mode, puzzle, link = null, children }: { mode: Fram
   const setCue = useCallback(
     (name: string, cue: CueData | null) => {
       const { [name]: _was, ...rest } = scenario.look.cues;
-      const back = cue === null || same(cue, shippedCueOf(puzzle.id as PuzzleId, name as CueName));
+      const back = cue === null || same(cue, shippedCueOf(puzzle.id as EnginePuzzleId, name as CueName));
       setScenario({ ...scenario, look: { ...scenario.look, cues: back ? rest : { ...rest, [name]: cue } } });
     },
     [scenario, setScenario, puzzle.id],

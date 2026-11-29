@@ -1,0 +1,693 @@
+{
+  "id": "cooling",
+  "version": "0.1",
+  "history": [
+    {
+      "version": "0.1",
+      "description": "Cooling as a project: its rules and numbers moved from the game's own engine, held to it round for round"
+    }
+  ],
+  "mechanic": "Swap two pieces side by side in a row; a charge swapped clears everything around it, and a magnet swapped clears every piece of the kind it met; 3 or more of a kind in a line clear; the pieces below rise and new ones come in; the heat rises with every move and falls with the points banked, and slag lifted above it comes off",
+  "verb": "swap",
+  "round": {
+    "tempo": {
+      "kind": "still"
+    },
+    "ends": [
+      {
+        "id": "clock",
+        "by": "clock",
+        "setting": "roundSeconds"
+      },
+      {
+        "id": "moves",
+        "by": "budget",
+        "setting": "maxMoves"
+      }
+    ],
+    "logLimit": 1000
+  },
+  "board": {
+    "shape": "grid",
+    "width": "width",
+    "height": "height",
+    "touch": 4,
+    "rim": false
+  },
+  "terrain": [],
+  "zones": [],
+  "settings": [
+    {
+      "id": "width",
+      "label": "Columns",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "columns on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 6
+    },
+    {
+      "id": "height",
+      "label": "Rows",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "rows on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 12
+    },
+    {
+      "id": "kinds",
+      "label": "Kinds of piece",
+      "type": "whole",
+      "min": 2,
+      "max": 7,
+      "description": "kinds of piece dealt",
+      "group": "board",
+      "default": 7
+    },
+    {
+      "id": "roundSeconds",
+      "label": "Round length",
+      "type": "whole",
+      "min": 1,
+      "max": 3600,
+      "description": "seconds in a round",
+      "group": "tempo",
+      "unit": "seconds",
+      "default": 150
+    },
+    {
+      "id": "maxMoves",
+      "label": "Most moves in a round",
+      "type": "whole",
+      "min": 1,
+      "max": 100000,
+      "description": "moves in a round",
+      "group": "tempo",
+      "unit": "moves",
+      "default": 10000
+    },
+    {
+      "id": "lineMin",
+      "label": "Line that clears",
+      "type": "whole",
+      "default": 3,
+      "min": 3,
+      "max": 6,
+      "description": "pieces of a kind in a line that clear",
+      "group": "scoring",
+      "unit": "pieces"
+    },
+    {
+      "id": "heatStartRow",
+      "label": "Heat at the start",
+      "type": "whole",
+      "default": 3,
+      "min": 0,
+      "max": 12,
+      "description": "rows under heat when a round starts",
+      "group": "tempo",
+      "unit": "rows"
+    },
+    {
+      "id": "heatLeastRow",
+      "label": "Lowest heat",
+      "type": "whole",
+      "default": 3,
+      "min": 0,
+      "max": 12,
+      "description": "rows the heat never falls below",
+      "group": "tempo",
+      "unit": "rows"
+    },
+    {
+      "id": "heatRiseMoves",
+      "label": "Moves to raise the heat",
+      "type": "whole",
+      "default": 6,
+      "min": 1,
+      "max": 100,
+      "description": "moves in which the heat rises one row",
+      "group": "tempo",
+      "unit": "moves"
+    },
+    {
+      "id": "heatFallPoints",
+      "label": "Points to lower the heat",
+      "type": "whole",
+      "default": 40,
+      "min": 1,
+      "max": 1000,
+      "description": "points that bring the heat down one row",
+      "group": "tempo",
+      "unit": "points"
+    },
+    {
+      "id": "shipHeat",
+      "label": "The ship's heat",
+      "type": "flag",
+      "default": false,
+      "description": "the heat is the ship's, set by the signal level, and a move leaves it where it is",
+      "group": "tempo"
+    },
+    {
+      "id": "chargePermille",
+      "label": "Charges dealt",
+      "type": "whole",
+      "description": "chance in a thousand that a new piece is a charge",
+      "group": "deal",
+      "default": 12,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "magnetPermille",
+      "label": "Magnets dealt",
+      "type": "whole",
+      "description": "chance in a thousand that a new piece is a magnet",
+      "group": "deal",
+      "default": 8,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "slagPermille",
+      "label": "Slag dealt",
+      "type": "whole",
+      "description": "chance in a thousand that a new piece is slag",
+      "group": "deal",
+      "default": 10,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "trimPoints",
+      "label": "Group trim",
+      "type": "whole",
+      "description": "what each piece of a group takes back from its size squared",
+      "group": "scoring",
+      "default": -2
+    },
+    {
+      "id": "wipePoints",
+      "label": "Magnet points",
+      "type": "whole",
+      "description": "points for each piece a magnet clears",
+      "group": "scoring",
+      "default": 2
+    },
+    {
+      "id": "liftPoints",
+      "label": "Slag points",
+      "type": "whole",
+      "description": "points for a piece of slag that comes off",
+      "group": "scoring",
+      "default": 15
+    },
+    {
+      "id": "streakGrace",
+      "label": "Streak grace",
+      "type": "whole",
+      "description": "moves in a row that clear nothing before the streak breaks",
+      "group": "scoring",
+      "default": 1,
+      "min": 0,
+      "max": 10
+    },
+    {
+      "id": "cascadePercent",
+      "label": "Cascade steps",
+      "type": "list",
+      "description": "cascadePercent",
+      "group": "scoring",
+      "default": [
+        100,
+        200,
+        300
+      ]
+    },
+    {
+      "id": "streakPercent",
+      "label": "Streak steps",
+      "type": "list",
+      "description": "streakPercent",
+      "group": "scoring",
+      "default": [
+        100,
+        110,
+        120,
+        130,
+        140,
+        150
+      ]
+    }
+  ],
+  "relations": [],
+  "deal": {
+    "draws": [
+      {
+        "id": "fill",
+        "description": "the kind of every piece on a fresh board",
+        "gives": "kind",
+        "by": "even",
+        "when": "start",
+        "reads": [
+          "kinds"
+        ]
+      },
+      {
+        "id": "rise",
+        "description": "each piece that rises in: one of the mix, or else a kind",
+        "gives": "piece",
+        "by": "weighted",
+        "when": "refill",
+        "reads": [
+          "kinds",
+          "chargePermille",
+          "magnetPermille",
+          "slagPermille"
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "id": "settled",
+        "description": "nothing is left to clear",
+        "draws": [
+          "fill"
+        ],
+        "tries": 1,
+        "needs": "settled",
+        "fallback": "none is needed: a board that has settled passes"
+      }
+    ],
+    "bounds": []
+  },
+  "layers": [
+    {
+      "id": "full",
+      "rule": "swap two pieces side by side in a row; a charge swapped clears everything around it, and a magnet swapped clears every piece of the kind it met; 3 or more of a kind in a line clear; the pieces below rise and new ones come in; the heat rises with every move and falls with the points banked, and slag lifted above it comes off",
+      "brings": {
+        "draws": [
+          "fill",
+          "rise"
+        ],
+        "pieces": [
+          "kind",
+          "charge",
+          "magnet",
+          "slag"
+        ],
+        "events": [
+          "swap",
+          "burst",
+          "wipe",
+          "scrap",
+          "clear",
+          "fill",
+          "rise",
+          "lift",
+          "level"
+        ],
+        "settings": [
+          "width",
+          "height",
+          "kinds",
+          "roundSeconds",
+          "maxMoves",
+          "lineMin",
+          "heatStartRow",
+          "heatLeastRow",
+          "heatRiseMoves",
+          "heatFallPoints",
+          "shipHeat",
+          "chargePermille",
+          "magnetPermille",
+          "slagPermille",
+          "trimPoints",
+          "wipePoints",
+          "liftPoints",
+          "streakGrace",
+          "cascadePercent",
+          "streakPercent"
+        ],
+        "payouts": [
+          "group",
+          "trim",
+          "scrap",
+          "burst",
+          "wipe",
+          "lift"
+        ],
+        "multipliers": [
+          "cascade",
+          "streak"
+        ]
+      }
+    }
+  ],
+  "ladder": [
+    {
+      "stage": "full",
+      "adds": [
+        "full"
+      ]
+    }
+  ],
+  "signals": {
+    "in": [
+      {
+        "id": "level",
+        "description": "how many rows of the board the ship's heat covers",
+        "type": "number",
+        "when": "on-change",
+        "min": 0,
+        "max": "height"
+      }
+    ],
+    "out": []
+  },
+  "pieces": [
+    {
+      "id": "kind",
+      "family": "kinds"
+    },
+    {
+      "id": "charge"
+    },
+    {
+      "id": "magnet"
+    },
+    {
+      "id": "slag"
+    }
+  ],
+  "moves": [
+    {
+      "id": "swap",
+      "description": "swap two pieces side by side",
+      "gesture": "drag",
+      "fields": {
+        "a": "place",
+        "b": "place"
+      }
+    }
+  ],
+  "controls": [],
+  "events": [
+    {
+      "id": "swap",
+      "description": "two pieces traded places",
+      "fields": {
+        "a": "place",
+        "b": "place"
+      },
+      "changes": [
+        "travel"
+      ]
+    },
+    {
+      "id": "burst",
+      "description": "a charge cleared everything around it",
+      "fields": {
+        "at": "place",
+        "pieces": "places",
+        "together": "number",
+        "points": "points"
+      },
+      "changes": [
+        "leave"
+      ],
+      "step": true
+    },
+    {
+      "id": "wipe",
+      "description": "a magnet cleared every piece of a kind",
+      "fields": {
+        "at": "place",
+        "pieces": "places",
+        "together": "number",
+        "points": "points"
+      },
+      "changes": [
+        "leave"
+      ],
+      "step": true
+    },
+    {
+      "id": "scrap",
+      "description": "what a special left of a line cleared",
+      "fields": {
+        "pieces": "places",
+        "together": "number",
+        "points": "points"
+      },
+      "changes": [
+        "leave"
+      ],
+      "step": true
+    },
+    {
+      "id": "clear",
+      "description": "a line of a kind cleared",
+      "fields": {
+        "pieces": "places",
+        "size": "number",
+        "together": "number",
+        "points": "points"
+      },
+      "changes": [
+        "leave"
+      ],
+      "step": true
+    },
+    {
+      "id": "fill",
+      "description": "a fresh board was dealt",
+      "fields": {},
+      "changes": [
+        "arrive"
+      ]
+    },
+    {
+      "id": "rise",
+      "description": "pieces rose and new ones came in from below",
+      "fields": {},
+      "changes": [
+        "travel",
+        "arrive"
+      ]
+    },
+    {
+      "id": "lift",
+      "description": "slag above the heat came off",
+      "fields": {
+        "at": "place",
+        "together": "number",
+        "points": "points"
+      },
+      "changes": [
+        "leave"
+      ],
+      "step": true
+    },
+    {
+      "id": "level",
+      "description": "the ship's heat came in",
+      "fields": {
+        "rows": "number"
+      }
+    }
+  ],
+  "payouts": [
+    {
+      "id": "group",
+      "description": "group",
+      "on": [
+        "clear"
+      ],
+      "counts": "pieces",
+      "growth": "superlinear",
+      "reads": []
+    },
+    {
+      "id": "trim",
+      "description": "trim",
+      "on": [
+        "clear"
+      ],
+      "counts": "pieces",
+      "growth": "linear",
+      "reads": [
+        "trimPoints"
+      ]
+    },
+    {
+      "id": "scrap",
+      "description": "scrap",
+      "on": [
+        "scrap"
+      ],
+      "counts": "pieces",
+      "growth": "linear",
+      "reads": []
+    },
+    {
+      "id": "burst",
+      "description": "burst",
+      "on": [
+        "burst"
+      ],
+      "counts": "pieces",
+      "growth": "linear",
+      "reads": []
+    },
+    {
+      "id": "wipe",
+      "description": "wipe",
+      "on": [
+        "wipe"
+      ],
+      "counts": "pieces",
+      "growth": "linear",
+      "reads": [
+        "wipePoints"
+      ]
+    },
+    {
+      "id": "lift",
+      "description": "lift",
+      "on": [
+        "lift"
+      ],
+      "growth": "flat",
+      "reads": [
+        "liftPoints"
+      ]
+    }
+  ],
+  "multipliers": [
+    {
+      "id": "cascade",
+      "description": "cascade",
+      "scales": [
+        "group",
+        "trim",
+        "scrap",
+        "burst",
+        "wipe"
+      ],
+      "on": "clear or scrap or burst or wipe",
+      "by": {
+        "table": "cascadePercent",
+        "index": "step"
+      }
+    },
+    {
+      "id": "streak",
+      "description": "streak",
+      "scales": [
+        "group",
+        "trim",
+        "scrap",
+        "burst",
+        "wipe",
+        "lift"
+      ],
+      "on": "clear or scrap or burst or wipe or lift",
+      "by": {
+        "table": "streakPercent",
+        "index": "streak"
+      }
+    }
+  ],
+  "streak": {
+    "builds": {
+      "event": "clear or scrap or burst or wipe or lift"
+    },
+    "grace": "streakGrace",
+    "breaksOn": []
+  },
+  "tasks": [],
+  "gauges": [],
+  "stats": [],
+  "texts": [
+    {
+      "key": "name"
+    },
+    {
+      "key": "how_to"
+    },
+    {
+      "key": "stage.full"
+    },
+    {
+      "key": "stage.full_intro"
+    },
+    {
+      "key": "piece.kind_1"
+    },
+    {
+      "key": "piece.kind_2"
+    },
+    {
+      "key": "piece.kind_3"
+    },
+    {
+      "key": "piece.kind_4"
+    },
+    {
+      "key": "piece.kind_5"
+    },
+    {
+      "key": "piece.kind_6"
+    },
+    {
+      "key": "piece.kind_7"
+    },
+    {
+      "key": "piece.charge"
+    },
+    {
+      "key": "piece.magnet"
+    },
+    {
+      "key": "piece.slag"
+    },
+    {
+      "key": "reason.round_over"
+    },
+    {
+      "key": "reason.unknown_move"
+    },
+    {
+      "key": "reason.off_board"
+    },
+    {
+      "key": "reason.side_by_side"
+    },
+    {
+      "key": "reason.no_piece"
+    },
+    {
+      "key": "reason.along_row"
+    }
+  ],
+  "teaching": {
+    "preview": false,
+    "hint": true
+  },
+  "evaluation": {
+    "tierStarts": {
+      "steady": 220,
+      "sharp": 585,
+      "masterful": 1170,
+      "legendary": 2040
+    },
+    "paceWindowSeconds": 10
+  }
+}

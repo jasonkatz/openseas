@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PuzzleIdSchema } from "./common.js";
+import { PuzzleIdSchema, StudioPuzzleIdSchema } from "./common.js";
 import { LookSchema, NO_LOOK, type Look } from "./look.js";
 
 /**
@@ -97,7 +97,7 @@ export const TesterLinkDraftSchema = DraftNumbersSchema;
 export type TesterLinkDraft = DraftNumbers;
 
 export const CreateTesterLinkSchema = z.object({
-  puzzle: PuzzleIdSchema,
+  puzzle: StudioPuzzleIdSchema,
   /** What the owner calls this draft; a tester sees it in the details sheet. */
   name: z.string().trim().min(1).max(80),
   draft: TesterLinkDraftSchema,
@@ -173,7 +173,7 @@ export type Draft = z.infer<typeof DraftSchema>;
 
 export const DraftListSchema = z.object({ drafts: z.array(DraftSchema) });
 
-export const CreateDraftSchema = z.object({ puzzle: PuzzleIdSchema, numbers: DraftNumbersSchema });
+export const CreateDraftSchema = z.object({ puzzle: StudioPuzzleIdSchema, numbers: DraftNumbersSchema });
 export type CreateDraft = z.infer<typeof CreateDraftSchema>;
 
 export const SaveDraftSchema = z.object({ numbers: DraftNumbersSchema, revision: z.int().min(1) });
