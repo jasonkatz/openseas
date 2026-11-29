@@ -85,8 +85,9 @@ describe("the workspace", () => {
     expect((await ws.write("Octo", "swap", "words.json", '{"name":"Swap!"}\n')).unsaved).toBe(2);
   });
 
-  it("refuses a file a control does not write, and a document that is not JSON", async () => {
-    await expect(ws.write("Octo", "swap", "parts.ts" as never, "export default 1")).rejects.toMatchObject({ code: "bad_request" });
+  it("writes the parts file the code editor sends, and refuses a file the workspace does not write, and a document that is not JSON", async () => {
+    expect((await ws.write("Octo", "swap", "parts.ts", "export default 1\n", "parts.ts edited")).files["parts.ts"]).toBe("export default 1\n");
+    await expect(ws.write("Octo", "swap", "design.md" as never, "# Swap")).rejects.toMatchObject({ code: "bad_request" });
     await expect(ws.write("Octo", "swap", "puzzle.json", "{")).rejects.toBeInstanceOf(WorkspaceRefused);
     await expect(ws.write("Octo", "nothing", "puzzle.json", "{}")).rejects.toMatchObject({ code: "not_found" });
   });
@@ -97,7 +98,7 @@ describe("the workspace", () => {
     expect(gh.opened[0]!.head).toBe("workspace/octo/swap");
     expect(gh.opened[0]!.body).toContain("puzzles/swap/puzzle.json");
     expect(gh.opened[0]!.body).toContain("https://studio.test/projects/swap");
-    expect(remoteLog("workspace/octo/swap").slice(0, 2)).toEqual(["Edit swap's words.json", "Edit swap: moves: 20 -> 25"]);
+    expect(remoteLog("workspace/octo/swap").slice(0, 3)).toEqual(["Edit swap: parts.ts edited", "Edit swap's words.json", "Edit swap: moves: 20 -> 25"]);
     const [copy] = await ws.list("Octo");
     expect(copy!.unsaved).toBe(0);
     expect(copy!.pull).toEqual(pull);

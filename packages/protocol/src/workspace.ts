@@ -14,13 +14,12 @@ export const ProjectFileSchema = z.enum(PROJECT_FILES);
 export type ProjectFile = z.infer<typeof ProjectFileSchema>;
 
 /**
- * The files the workspace's controls write. The parts file is code: the agent writes it, or the
- * author in their own editor, and the workspace shows it and never writes it. The design file is
- * prose a person or the agent writes.
+ * The files the workspace writes: the data files its controls write, and the parts file, which its code
+ * editor writes (ADR 0105). The design file is prose a person or the agent writes.
  */
-export const CONTROL_FILES = ["puzzle.json", "skin.json", "words.json", "witness.json"] as const satisfies readonly ProjectFile[];
-export const ControlFileSchema = z.enum(CONTROL_FILES);
-export type ControlFile = z.infer<typeof ControlFileSchema>;
+export const WRITABLE_FILES = ["puzzle.json", "parts.ts", "skin.json", "words.json", "witness.json"] as const satisfies readonly ProjectFile[];
+export const WritableFileSchema = z.enum(WRITABLE_FILES);
+export type WritableFile = z.infer<typeof WritableFileSchema>;
 
 /**
  * A project's skin: the theme it reads, and a drawing for each piece. A piece of a family is drawn

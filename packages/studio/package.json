@@ -20,9 +20,11 @@
     "@openseas/projects": "workspace:*",
     "@openseas/protocol": "workspace:*",
     "@openseas/puzzle": "workspace:*",
+    "monaco-editor": "0.52.2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "streamdown": "2.7.1",
+    "sucrase": "3.35.0",
     "zod": "^4.1.0"
   },
   "devDependencies": {

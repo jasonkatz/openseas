@@ -1,4 +1,4 @@
-import { CONTROL_FILES, ProjectIdSchema, type ControlFile, type PullRef, type WorkingCopy } from "@openseas/protocol";
+import { WRITABLE_FILES, ProjectIdSchema, type WritableFile, type PullRef, type WorkingCopy } from "@openseas/protocol";
 import type { Logger } from "../log.js";
 import type { Forge } from "../save/forge.js";
 import type { Repo } from "../save/repo.js";
@@ -29,7 +29,7 @@ export interface Workspace {
   /** The caller's working copy of a project, made if they have none. `from` begins a new project as a copy of another, or of the starter. */
   open(login: string, project: string, from?: string): Promise<WorkingCopy>;
   /** One control's edit: a file's whole new text, written and committed. */
-  write(login: string, project: string, file: ControlFile, text: string, summary?: string): Promise<WorkingCopy>;
+  write(login: string, project: string, file: WritableFile, text: string, summary?: string): Promise<WorkingCopy>;
   /** Push the working copy and open its draft pull request, or describe the open one again. */
   save(login: string, project: string): Promise<PullRef>;
   /** Close its pull request, and delete its branch here and on the remote. */
@@ -127,7 +127,7 @@ export function createWorkspace(o: WorkspaceOptions): Workspace {
 
     async write(login, raw, file, text, summary) {
       const project = idOf(raw);
-      if (!(CONTROL_FILES as readonly string[]).includes(file)) throw new WorkspaceRefused("bad_request");
+      if (!(WRITABLE_FILES as readonly string[]).includes(file)) throw new WorkspaceRefused("bad_request");
       if (file.endsWith(".json")) {
         try {
           JSON.parse(text);

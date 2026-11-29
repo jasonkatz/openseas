@@ -323,3 +323,35 @@ body:has(.ws-phone) {
   flex-wrap: wrap;
   align-items: center;
 }
+
+/* Code: the panel widens to hold the parts file beside the board. */
+.ws-page.is-code {
+  grid-template-columns: 112px minmax(420px, 1.1fr) minmax(0, 1fr);
+}
+.ws-code-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: calc(100% - 64px);
+  min-height: 360px;
+}
+.ws-code-host {
+  flex: 1;
+  min-height: 300px;
+  border-radius: var(--st-r-control, 6px);
+  overflow: hidden;
+  border: 1px solid var(--st-line, rgba(127, 127, 127, 0.3));
+}
+.ws-code-problems {
+  max-height: 30%;
+  overflow: auto;
+}
+.ws-linkish {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}

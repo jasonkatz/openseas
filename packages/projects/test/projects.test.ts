@@ -4,7 +4,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { advance, hint, listMoves, play, read, replay, seenAfter, seenEmpty, start, witnessProblem, type AnyMove, type Composed, type Round } from "@openseas/puzzle";
-import { STARTER, skinLacks, type Project } from "../src/index.js";
+import { STARTER, buildParts, partsProblems, skinLacks, type Project } from "../src/index.js";
 import { filesOf, folderOf, loadProject, projectIds, strayFiles } from "../src/node.js";
 
 const ids = [...projectIds(), STARTER];
@@ -44,6 +44,13 @@ describe.each(ids)("the project %s", (id) => {
 
   it("is valid: its document and parts compose, its settings keep their bounds, and a round starts", () => {
     expect(projects.get(id)!.invalid).toEqual([]);
+  });
+
+  it("keeps the rules a parts file keeps, and builds in the studio to the parts it builds with the host", () => {
+    const files = projects.get(id)!.files;
+    expect(partsProblems(files["parts.ts"]!)).toEqual([]);
+    const built = buildParts(files["parts.ts"]!, JSON.parse(files["puzzle.json"]!));
+    expect("parts" in built ? built.parts.map((p) => p.name) : built.problem).toEqual(composed(id).parts.map((p) => p.name));
   });
 
   it("gives the same round from the same seed and moves, at every stage", () => {

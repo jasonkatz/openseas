@@ -2,10 +2,10 @@ import { useState } from "react";
 import { t } from "@openseas/boards";
 import { explain, witnessPlayed, type Document, type PayoutDecl, type Setting, type SettingDecl } from "@openseas/puzzle";
 import { GROWTHS, SET_TIERS, jsonFile, labelOf, listText, readList, settingProblem, settingSummary, settingsIn, withEvaluation, withPayout, withSetting, withStreak, type PanelMode, type Project } from "@openseas/projects";
-import type { ControlFile } from "@openseas/protocol";
+import type { WritableFile } from "@openseas/protocol";
 
 /** What a panel changes a project by: a file's whole new text and a line saying what changed. */
-export type Edit = (file: ControlFile, text: string, summary: string) => void;
+export type Edit = (file: WritableFile, text: string, summary: string) => void;
 
 const docText = (doc: Document): string => jsonFile(doc);
 

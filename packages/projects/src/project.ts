@@ -104,7 +104,7 @@ export const wordsLack = (doc: Document, words: ProjectWords): string[] => doc.t
  * Opens a project from its files and the parts its parts file exports. Parts that cannot be had (a
  * working copy whose parts file changed and is not built yet) are null, and the project is invalid.
  */
-export function openProject(id: string, files: Readonly<Record<string, string>>, parts: readonly Part<any>[] | null): Project {
+export function openProject(id: string, files: Readonly<Record<string, string>>, parts: readonly Part<any>[] | null, why?: string): Project {
   const invalid: string[] = [];
   const raw = parsed(files, "puzzle.json", invalid);
   if (raw === undefined && files["puzzle.json"] === undefined) invalid.push("it has no puzzle.json");
@@ -122,7 +122,7 @@ export function openProject(id: string, files: Readonly<Record<string, string>>,
   let document: Document | null = raw && typeof raw === "object" ? (raw as Document) : null;
   let composed: Composed | null = null;
   if (document && document.id !== id) invalid.push(`its document is called ${String(document.id)}, and its folder ${id}: they must be one name`);
-  if (!parts) invalid.push("its parts are not built: the parts file differs from every built one");
+  if (!parts) invalid.push(why ?? "its parts are not built: the parts file differs from every built one");
   if (document && parts && invalid.length === 0) {
     try {
       composed = rules(document, parts);

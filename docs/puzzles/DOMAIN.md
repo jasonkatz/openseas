@@ -1334,6 +1334,11 @@ Every number a project has is in its document from the first day: a control in t
 data file, and never lays a number over one. The rules file is the only code, and the parts it composes
 read their numbers from the document, so a part never takes one.
 
+The rules file imports only the puzzle engine and the document beside it, and names no clock, no chance
+but the round's, no timer and nothing of a host. The studio edits it in its code editor, typed against the
+engine, and builds it in the page as it is typed, so a rule is played the moment it is written. A round
+played on a rules file built that way is a studio round: a host deals only what is merged.
+
 A project is valid as soon as its files parse and its rules answer ([Valid](#the-rules)), and the
 studio plays it from then on. It is ready when it has everything a player is owed. One test reads every
 folder and holds each project to valid, and holds a ready one to ready.

@@ -236,6 +236,45 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ready-lacks")).not.toContainText("it keeps no witness rounds");
     });
 
+    test("edits the parts file in Code, typed against the engine, built in the page and played at once", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap");
+      await settled(page);
+      await page.getByTestId("ws-tab-code").click();
+      const editor = page.getByTestId("code-editor");
+      await expect(editor).toContainText("rules(document, [swap(), lines(), refill()])");
+      await expect(page.getByTestId("code-problems")).toHaveAttribute("data-count", "0");
+      const type = async (text: string): Promise<void> => {
+        await editor.locator(".view-lines").click();
+        await page.keyboard.press("ControlOrMeta+A");
+        await page.keyboard.insertText(text);
+      };
+      const swap = swapFiles()["parts.ts"]!;
+
+      // A type error is shown where it is, against the engine's own types.
+      await type(`${swap}\nconst wrong: number = "five";\n`);
+      await expect(page.getByTestId("code-problems")).toHaveAttribute("data-count", "1", { timeout: 15_000 });
+      await expect(page.getByTestId("code-problems")).toContainText("1");
+
+      // A rule may not reach for chance of its own: the project is invalid, and Code stays open to fix it.
+      await type(`${swap}\nexport const roll = Math.random();\n`);
+      await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "invalid");
+      await expect(page.getByTestId("ws-invalid")).toContainText("names Math.random");
+      await expect(page.getByTestId("ws-panel-code")).toBeVisible();
+
+      // A rule of its own is built and played at once, and written to the working copy.
+      await type(swap.replace("refill()])", "refill()], { pointsFor: (_event, paid) => paid * 2 })"));
+      await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "valid");
+      await expect(page.getByTestId("ws-edit")).toHaveClass(/is-saved/);
+      await expect(page.getByTestId("code-problems")).toHaveAttribute("data-count", "0");
+      expect(s.copies.get("swap")!.files["parts.ts"]).toContain("paid * 2");
+      expect(s.writes.at(-1)).toMatchObject({ file: "parts.ts" });
+
+      // Dropping the part that deals again leaves a board that cannot be dealt, and says so in the engine's words.
+      await type(swap.replace("lines(), refill()", "lines()").replace("lines, refill, rules", "lines, rules"));
+      await expect(page.getByTestId("ws-invalid")).toContainText("no onFallback");
+    });
+
     test("says a project that is in no folder is not there", async ({ page }) => {
       await page.goto("/projects/nothing-here");
       await expect(page.getByTestId("ws-unknown")).toBeVisible();
