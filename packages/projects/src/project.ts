@@ -100,11 +100,15 @@ export function skinLacks(doc: Document, skin: ProjectSkin): string[] {
 /** What its words lack: a text for every key its document declares. */
 export const wordsLack = (doc: Document, words: ProjectWords): string[] => doc.texts.filter((t) => !(t.key in words)).map((t) => `its words have no text for ${t.key}`);
 
+/** What a parts file exports, as a project is opened with it: its parts, and the puzzle's own last word on points. */
+export type Composition = Pick<Composed, "parts" | "pointsFor">;
+
 /**
  * Opens a project from its files and the parts its parts file exports. Parts that cannot be had (a
  * working copy whose parts file changed and is not built yet) are null, and the project is invalid.
  */
-export function openProject(id: string, files: Readonly<Record<string, string>>, parts: readonly Part<any>[] | null): Project {
+export function openProject(id: string, files: Readonly<Record<string, string>>, composition: Composition | null, why?: string): Project {
+  const parts = composition?.parts ?? null;
   const invalid: string[] = [];
   const raw = parsed(files, "puzzle.json", invalid);
   if (raw === undefined && files["puzzle.json"] === undefined) invalid.push("it has no puzzle.json");
@@ -122,10 +126,10 @@ export function openProject(id: string, files: Readonly<Record<string, string>>,
   let document: Document | null = raw && typeof raw === "object" ? (raw as Document) : null;
   let composed: Composed | null = null;
   if (document && document.id !== id) invalid.push(`its document is called ${String(document.id)}, and its folder ${id}: they must be one name`);
-  if (!parts) invalid.push("its parts are not built: the parts file differs from every built one");
+  if (!parts) invalid.push(why ?? "its parts are not built: the parts file differs from every built one");
   if (document && parts && invalid.length === 0) {
     try {
-      composed = rules(document, parts);
+      composed = rules(document, parts, composition?.pointsFor ? { pointsFor: composition.pointsFor } : {});
     } catch (e) {
       invalid.push((e as Error).message.replace(new RegExp(`^${id}: `), ""));
     }

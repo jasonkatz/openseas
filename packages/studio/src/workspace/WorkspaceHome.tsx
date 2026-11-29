@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GRID_CELL, paintGrid, t } from "@openseas/boards";
-import { STARTER, nameOf, openProject, type Project } from "@openseas/projects";
+import { STARTER, nameOf, openProject, type Built, type Composition, type Project } from "@openseas/projects";
 import { ProjectIdSchema, type WorkingCopy } from "@openseas/protocol";
-import { read, start, type Part } from "@openseas/puzzle";
+import { read, start } from "@openseas/puzzle";
 import { Link, useRoute } from "../router.jsx";
 import { useMe } from "../service/me.js";
 import { signInUrl } from "../service/client.js";
 import { BUNDLED, STARTER_FILES, partsFor } from "./bundle.js";
+
+/** The parts and the reason, as openProject takes them. */
+const opened = (b: Built): [Composition | null, string | undefined] => ("parts" in b ? [b, undefined] : [null, b.problem]);
 import { keepCopy, useCanCopy, useCopies } from "./copies.js";
 import { openCopy } from "./service.js";
 
@@ -40,7 +43,7 @@ function useProjects(copies: ReadonlyMap<string, WorkingCopy>): Project[] | null
   const [projects, setProjects] = useState<Project[] | null>(null);
   useEffect(() => {
     let alive = true;
-    void Promise.all(sources.map(async ([id, files]) => openProject(id, files, (await partsFor(files["parts.ts"])) as readonly Part<any>[] | null))).then((p) => alive && setProjects(p));
+    void Promise.all(sources.map(async ([id, files]) => openProject(id, files, ...opened(await partsFor(files["parts.ts"], files["puzzle.json"]))))).then((p) => alive && setProjects(p));
     return () => {
       alive = false;
     };

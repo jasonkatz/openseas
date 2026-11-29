@@ -2,3 +2,4 @@
 // `./node` does that for the tests and the commands, and the studio bundles the folders at build time.
 export * from "./project.js";
 export * from "./panels.js";
+export * from "./build.js";

@@ -24,7 +24,8 @@
   },
   "dependencies": {
     "@openseas/protocol": "workspace:*",
-    "@openseas/puzzle": "workspace:*"
+    "@openseas/puzzle": "workspace:*",
+    "sucrase": "3.35.0"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",

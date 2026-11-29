@@ -1,4 +1,4 @@
-import { WorkingCopyListSchema, WorkingCopySchema, PullRefSchema, type ControlFile, type OpenWorkingCopy, type PullRef, type WorkingCopy } from "@openseas/protocol";
+import { WorkingCopyListSchema, WorkingCopySchema, PullRefSchema, type WritableFile, type OpenWorkingCopy, type PullRef, type WorkingCopy } from "@openseas/protocol";
 import { SERVICE_URL } from "../service/client.js";
 
 // The workspace's calls to the studio's service (ADR 0102). Each answers null, or a code, when the service
@@ -38,7 +38,7 @@ export async function openCopy(input: OpenWorkingCopy): Promise<WorkingCopy | Re
   }
 }
 
-export async function writeFile(project: string, file: ControlFile, text: string, summary?: string): Promise<WorkingCopy | Refusal> {
+export async function writeFile(project: string, file: WritableFile, text: string, summary?: string): Promise<WorkingCopy | Refusal> {
   try {
     const r = await owned(`/workspace/${encodeURIComponent(project)}/files/${file}`, { method: "PUT", body: JSON.stringify({ text, ...(summary ? { summary } : {}) }) });
     if (!r.ok) return refusal(r);

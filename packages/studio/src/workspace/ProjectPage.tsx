@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Suspense, lazy, useMemo, useState } from "react";
 import { GridBoard, t } from "@openseas/boards";
 import { nameOf, type Project } from "@openseas/projects";
 import type { PullRef } from "@openseas/protocol";
@@ -9,8 +9,14 @@ import { ReadyPanel, RulesPanel, ScoringPanel, SettingsPanel, TextPanel } from "
 import { useProject, type EditState } from "./useProject.js";
 import { boardMove, cellsOf, useRound } from "./useRound.js";
 
+/** The code editor is large, and loaded only when Code is opened. */
+const CodeEditor = lazy(() => import("./CodeEditor.jsx"));
+
+/** The modes an invalid project still opens: what is wrong with it, and where to fix its code. */
+const OPEN_WHEN_INVALID: readonly WorkspaceMode[] = ["rules", "code", "ready"];
+
 /** The modes down the rail, top to bottom. Sprites and Sounds join them when the skin's editors are made generic. */
-export const WORKSPACE_MODES = ["play", "setup", "tuning", "scoring", "text", "rules", "ready"] as const;
+export const WORKSPACE_MODES = ["play", "setup", "tuning", "scoring", "text", "rules", "code", "ready"] as const;
 export type WorkspaceMode = (typeof WORKSPACE_MODES)[number];
 
 /** A short, stable name for a text: the round on the board starts again when the document changes. */
@@ -125,7 +131,7 @@ export function ProjectPage({ id }: { id: string }) {
 
   const playable = project.state !== "invalid";
   // An invalid project cannot be played or tuned: its page opens on what is wrong with it.
-  const shownMode: WorkspaceMode = playable || mode === "rules" ? mode : "ready";
+  const shownMode: WorkspaceMode = playable || OPEN_WHEN_INVALID.includes(mode) ? mode : "ready";
   const shownStage = stage ?? fullStage;
   const pull = saved && "pull" in saved ? saved.pull : handle.pull;
   const save = async (): Promise<void> => {
@@ -160,7 +166,7 @@ export function ProjectPage({ id }: { id: string }) {
     );
 
   return (
-    <main className="ws-page st" data-testid="ws-project" data-project={id} data-state={project.state} data-mode={shownMode} data-edit={handle.state}>
+    <main className={`ws-page st${shownMode === "code" ? " is-code" : ""}`} data-testid="ws-project" data-project={id} data-state={project.state} data-mode={shownMode} data-edit={handle.state}>
       <header className="ws-top">
         <Link to="/projects" className="ws-crumb" data-testid="ws-back">
           {t("workspace.title")}
@@ -198,7 +204,7 @@ export function ProjectPage({ id }: { id: string }) {
 
       <nav className="ws-rail" role="tablist" aria-orientation="vertical" aria-label={t("workspace.modes")}>
         {WORKSPACE_MODES.map((m) => (
-          <button key={m} type="button" role="tab" className="ws-rail-btn" aria-selected={shownMode === m} onClick={() => setMode(m)} disabled={!playable && m !== "ready" && m !== "rules"} data-testid={`ws-tab-${m}`}>
+          <button key={m} type="button" role="tab" className="ws-rail-btn" aria-selected={shownMode === m} onClick={() => setMode(m)} disabled={!playable && !OPEN_WHEN_INVALID.includes(m)} data-testid={`ws-tab-${m}`}>
             {t(`workspace.mode.${m}`)}
           </button>
         ))}
@@ -214,6 +220,11 @@ export function ProjectPage({ id }: { id: string }) {
         {shownMode === "scoring" && playable && <ScoringPanel project={project} edit={handle.edit} />}
         {shownMode === "text" && playable && <TextPanel project={project} edit={handle.edit} />}
         {shownMode === "rules" && <RulesPanel project={project} />}
+        {shownMode === "code" && (
+          <Suspense fallback={<p className="ws-says">{t("app.loading")}</p>}>
+            <CodeEditor source={project.files["parts.ts"] ?? ""} document={project.files["puzzle.json"] ?? ""} onChange={(text) => text !== project.files["parts.ts"] && handle.edit("parts.ts", text, "parts.ts edited in the code editor")} />
+          </Suspense>
+        )}
         {shownMode === "ready" && <ReadyPanel project={project} edit={handle.edit} />}
       </aside>
 

@@ -108,7 +108,11 @@ interface Common {
  */
 export type Spec<P extends readonly Part<any>[], Q extends Part<any> = never> = Common & ({ readonly parts: P; readonly stages?: undefined } | { readonly stages: readonly StageSpec<Q>[]; readonly parts?: undefined });
 type MovesOf<T> = T extends Part<infer M, any> ? M : never;
-export interface Composed<M extends AnyMove = AnyMove> extends Puzzle<M> { readonly parts: readonly Part<any>[] }
+export interface Composed<M extends AnyMove = AnyMove> extends Puzzle<M> {
+  readonly parts: readonly Part<any>[];
+  /** The puzzle's own last word on points, as it was written: kept so the parts can be composed again with it. */
+  readonly pointsFor?: (event: Event, paid: number) => number;
+}
 
 /** How parts merge. This table is the whole rule, and `explain` prints it for any puzzle. */
 export const MERGE = {
@@ -362,5 +366,5 @@ export function puzzle<const P extends readonly Part<any>[], Q extends Part<any>
   };
   const wrong = documentProblem(document);
   if (wrong) throw new Error(`${id}: ${wrong}`);
-  return { document, rules, parts };
+  return { document, rules, parts, ...(spec.pointsFor ? { pointsFor: spec.pointsFor } : {}) };
 }

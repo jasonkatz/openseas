@@ -579,7 +579,8 @@ that section 3.14 describes, and the bench's tools are gone. What stands today:
   project, a folder `puzzles/<id>/` holding it whole, listed at `/projects` by reading the folders.
   Each opens on the same generic board with its panels built from its document, edits land in a
   working copy (a branch, one commit an edit), Save opens a pull request, and New copies the stock
-  starter or any project. Swap is the first project; the pages below stay until each puzzle moves.
+  starter or any project. Code edits the parts file, typed against the engine and built in the page
+  (ADR 0105). Swap is the first project; the pages below stay until each puzzle moves.
 - **One page a puzzle**, the game's seven and the prototypes alike, around the same board the game
   draws: the board in the middle with its HUD, start card and result card, and the tuning panel
   beside it (3.14). On a phone the page is the puzzle alone.

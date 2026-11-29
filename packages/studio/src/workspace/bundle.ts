@@ -1,5 +1,5 @@
-import type { Composed, Part } from "@openseas/puzzle";
-import { STARTER } from "@openseas/projects";
+import type { Composed } from "@openseas/puzzle";
+import { STARTER, buildParts, type Built } from "@openseas/projects";
 
 /**
  * Every merged project, found by reading the folders at build time (ADR 0102): each folder in `puzzles/`,
@@ -53,14 +53,24 @@ for (const [path, load] of Object.entries(modules)) {
 }
 
 /**
- * The parts a parts file exports, loaded from the build. A working copy's parts file is matched to a built
- * one by its text: a copy whose parts file is unchanged plays on the parts it was copied with. One that
- * differs from every built file has no parts here until the service builds it (ADR 0102, an open point).
+ * The parts a parts file composes. One whose text is a built file's plays on the parts built with the
+ * studio. Any other, as the code editor leaves it, is built here in the page against the document beside it
+ * (ADR 0105), and says why when it cannot be.
  */
-export async function partsFor(source: string | undefined): Promise<readonly Part<any>[] | null> {
-  const load = source === undefined ? undefined : built.get(source);
-  if (!load) return null;
-  return (await load()).default?.parts ?? null;
+export async function partsFor(source: string | undefined, documentText: string | undefined): Promise<Built> {
+  if (source === undefined) return { problem: "it has no parts.ts" };
+  const load = built.get(source);
+  if (load) {
+    const made = (await load()).default;
+    return made?.parts ? made : { problem: "the parts file must export, as its default, what rules() returns" };
+  }
+  let document: unknown;
+  try {
+    document = JSON.parse(documentText ?? "");
+  } catch {
+    return { problem: "its parts cannot be built until its puzzle.json is JSON" };
+  }
+  return buildParts(source, document);
 }
 
 /** Whether a parts file's text is one the build has. */

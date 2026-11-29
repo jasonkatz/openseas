@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { ChatAllowSchema, ChatIdSchema, ChatRevertSchema, CreateDraftSchema, RenameChatSchema, CreateTesterLinkSchema, SendChatSchema, DraftIdSchema, PuzzleIdSchema, SaveDraftSchema, SaveRequestSchema, TakeHashSchema, TesterLinkIdSchema, ControlFileSchema, OpenWorkingCopySchema, PROJECT_FILE_MAX, WriteProjectFileSchema, type ChatEvent, type ChatSent, type ChatState, type ChatStatus, type StudioErrorCode, type StudioMe } from "@openseas/protocol";
+import { ChatAllowSchema, ChatIdSchema, ChatRevertSchema, CreateDraftSchema, RenameChatSchema, CreateTesterLinkSchema, SendChatSchema, DraftIdSchema, PuzzleIdSchema, SaveDraftSchema, SaveRequestSchema, TakeHashSchema, TesterLinkIdSchema, WritableFileSchema, OpenWorkingCopySchema, PROJECT_FILE_MAX, WriteProjectFileSchema, type ChatEvent, type ChatSent, type ChatState, type ChatStatus, type StudioErrorCode, type StudioMe } from "@openseas/protocol";
 import type { Chat, ChatSignal } from "./chat/chat.js";
 import { chatRow, chatRows, deleteChat, renameChat, toSummary, type ChatRow } from "./chat/chats.js";
 import type { Db } from "./db/index.js";
@@ -146,7 +146,7 @@ export function createHttpHandler(deps: HttpDeps) {
         return json(res, 201, await workspace.open(login, open.data.project, open.data.from));
       }
       if (project !== undefined && act === "files" && file !== undefined && req.method === "PUT") {
-        const name = ControlFileSchema.safeParse(file);
+        const name = WritableFileSchema.safeParse(file);
         const edit = WriteProjectFileSchema.safeParse(input);
         if (!name.success || !edit.success) return fail(res, 400, "bad_request");
         return json(res, 200, await workspace.write(login, project, name.data, edit.data.text, edit.data.summary));

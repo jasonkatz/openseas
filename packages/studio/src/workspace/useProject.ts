@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ControlFile, PullRef } from "@openseas/protocol";
-import type { Part } from "@openseas/puzzle";
-import { openProject, type Project } from "@openseas/projects";
-import { BUNDLED, partsFor } from "./bundle.js";
+import type { WritableFile, PullRef } from "@openseas/protocol";
+import { openProject, type Built, type Project } from "@openseas/projects";
+import { BUNDLED, isBuilt, partsFor } from "./bundle.js";
 import { dropCopy, keepCopy, useCanCopy, useCopies } from "./copies.js";
 import { discardCopy, openCopy, saveCopy, writeFile, type Refusal } from "./service.js";
 
@@ -44,7 +43,7 @@ export interface ProjectHandle {
   readonly pull: PullRef | null;
   readonly unsaved: number;
   /** One control's edit: a file's whole new text, and a line saying what changed. */
-  edit(file: ControlFile, text: string, summary: string): void;
+  edit(file: WritableFile, text: string, summary: string): void;
   save(): Promise<PullRef | Refusal>;
   /** Throw every edit away: the working copy discarded, its pull request closed, and the project as merged again. */
   discard(): Promise<void>;
@@ -62,7 +61,7 @@ export function useProject(id: string): ProjectHandle {
   const bundled = BUNDLED.get(id) ?? null;
   const [pending, setPending] = useState<Record<string, string>>(() => readHere(id));
   const [state, setState] = useState<EditState>(() => (Object.keys(readHere(id)).length > 0 ? "here" : "merged"));
-  const [parts, setParts] = useState<{ source: string | undefined; parts: readonly Part<any>[] | null } | null>(null);
+  const [parts, setParts] = useState<{ source: string | undefined; doc: string | undefined; built: Built } | null>(null);
   const queue = useRef<Record<string, { text: string; summary: string }>>({});
   const timer = useRef<number | null>(null);
   const writing = useRef<Promise<void>>(Promise.resolve());
@@ -70,16 +69,22 @@ export function useProject(id: string): ProjectHandle {
   const base = copy?.files ?? bundled?.files ?? null;
   const files = useMemo(() => (base ? { ...base, ...pending } : null), [base, pending]);
   const source = files?.["parts.ts"];
+  // A built parts file reads its document only to be run, so only an unbuilt one is built again when the document changes.
+  const doc = isBuilt(source) ? undefined : files?.["puzzle.json"];
 
   useEffect(() => {
     let alive = true;
-    void partsFor(source).then((p) => alive && setParts({ source, parts: p }));
+    void partsFor(source, doc ?? files?.["puzzle.json"]).then((built) => alive && setParts({ source, doc, built }));
     return () => {
       alive = false;
     };
-  }, [source]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, doc]);
 
-  const project = useMemo(() => (files && parts && parts.source === source ? openProject(id, files, parts.parts) : null), [id, files, parts, source]);
+  const project = useMemo(
+    () => (files && parts && parts.source === source && parts.doc === doc ? openProject(id, files, "parts" in parts.built ? parts.built : null, "problem" in parts.built ? parts.built.problem : undefined) : null),
+    [id, files, parts, source, doc],
+  );
   const found: boolean | "loading" = base ? true : copies.state === "loading" ? "loading" : false;
 
   // Once the working copy is known, edits kept in this browser go to it.
@@ -103,7 +108,7 @@ export function useProject(id: string): ProjectHandle {
     }
     let last = current;
     for (const [file, { text, summary }] of Object.entries(batch)) {
-      const wrote = await writeFile(id, file as ControlFile, text, summary);
+      const wrote = await writeFile(id, file as WritableFile, text, summary);
       if (typeof wrote === "string") {
         queue.current = { ...batch, ...queue.current };
         return setState("failed");
@@ -138,7 +143,7 @@ export function useProject(id: string): ProjectHandle {
   }, [canCopy, copies.state, id, schedule]);
 
   const edit = useCallback(
-    (file: ControlFile, text: string, summary: string) => {
+    (file: WritableFile, text: string, summary: string) => {
       setPending((p) => {
         const next = { ...p, [file]: text };
         writeHere(id, next);
