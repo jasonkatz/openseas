@@ -18,6 +18,13 @@ describe("building a parts file where it is edited", () => {
     expect("parts" in built && built.parts.length).toBe(swap.composed!.parts.length - 1);
   });
 
+  it("keeps the puzzle's own points rule, so a project opens and plays with it", () => {
+    const built = buildParts(swap.files["parts.ts"]!.replace("refill()])", "refill()], { pointsFor: (_e, paid) => paid * 2 })"), doc);
+    expect("pointsFor" in built && typeof built.pointsFor).toBe("function");
+    const opened = openProject("swap", swap.files, "parts" in built ? built : null);
+    expect(opened.composed!.rules.pointsFor!({ event: "clear", fields: {} } as never, 5)).toBe(10);
+  });
+
   it("refuses what a rule may not name, an import it may not make, and says why", () => {
     expect(partsProblems("const t = Date.now();")[0]).toMatch(/line 1 names Date/);
     expect(partsProblems("// Date is fine in a comment")).toEqual([]);
