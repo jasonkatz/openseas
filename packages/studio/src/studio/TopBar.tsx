@@ -32,7 +32,7 @@ export function TopBar({ title, puzzle, sections, texts, onGoto }: { title: stri
   return (
     <header className="studio-top st">
       <div className="top-side">
-        <Link to="/" className="btn btn-mini btn-quiet btn-sq" aria-label={t("app.back")} title={t("app.back")}>
+        <Link to="/legacy" className="btn btn-mini btn-quiet btn-sq" aria-label={t("app.back")} title={t("app.back")}>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>

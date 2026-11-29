@@ -61,7 +61,7 @@ async function centre(page: Page, board: string, [x, y]: [number, number]): Prom
 }
 
 test("Swap on the new engine is reached from home and opens on a dealt board", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/legacy");
   await page.getByTestId("tile-rung-swap").click();
   await expect(page.getByTestId("rung-swap")).toBeVisible();
   const first = await settled(page);
@@ -126,7 +126,7 @@ test("Swap plays by key: arrows move, space picks, an arrow swaps", async ({ pag
 const PROTOTYPES = ["tug", "racks", "reactor", "overload", "scanner", "cutting", "tractor", "refining", "forging", "assembly", "deflectors", "freefall", "pouring"] as const;
 for (const [id, canvas] of [["cooling", "cooling-canvas"], ["engines", "engines-canvas"], ["plating", "plating-canvas"], ["gunnery", "gunnery-canvas"], ["navigation", "navigation-canvas"], ["paths", "salvage-canvas"], ...PROTOTYPES.map((p) => [p, `${p}-canvas`] as const)] as const) {
   test(`${id} on the new engine is reached from home, on its shipped board`, async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/legacy");
     await page.getByTestId(`tile-rung-${id}`).click();
     await expect(page).toHaveURL(new RegExp(`/rungs/${id}$`));
     await expect(page.getByTestId(canvas)).toBeVisible();

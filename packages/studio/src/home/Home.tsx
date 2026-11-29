@@ -328,8 +328,8 @@ function useOpenDrafts(): ReadonlyMap<PuzzleId, { pull: boolean }> {
 }
 
 /**
- * The studio's home (DESIGN.md 3.14): a compact list of every puzzle, the game's and the
- * prototypes alike, one row each with a small picture of its board as this build draws it
+ * The older list (DESIGN.md 3.14, ADR 0108), at `/legacy` since the studio's home became the workspace's:
+ * a compact list of every puzzle that has a page of its own, the game's and the prototypes alike, one row each with a small picture of its board as this build draws it
  * (home/thumbs) over the glyph it shows until that picture is taken. A row opens the puzzle's
  * studio page; its second link opens the puzzle alone. A puzzle the signed-in owner has a draft open on carries a mark, which says
  * so when the draft has a pull request.
@@ -341,9 +341,14 @@ export function Home() {
   return (
     <main className="page home studio-home">
       <header className="masthead">
-        <h1 className="wordmark">{t("studio.title")}</h1>
+        <p className="eyebrow">
+          <Link to="/" data-testid="legacy-back">
+            {t("studio.title")}
+          </Link>
+        </p>
+        <h1 className="wordmark">{t("studio.legacy.title")}</h1>
         <div className="rule" aria-hidden="true" />
-        <p className="muted">{t("studio.tagline")}</p>
+        <p className="muted">{t("studio.legacy.tagline")}</p>
       </header>
 
       <section>
@@ -398,12 +403,6 @@ export function Home() {
               </span>
               <span className="tile-title">{t("studio.home.voyage")}</span>
               <span className="tile-blurb">{t("studio.home.voyage_blurb")}</span>
-            </Link>
-          </li>
-          <li>
-            <Link to="/projects" className="practice-tile live" data-testid="tile-workspace">
-              <span className="tile-title">{t("workspace.home_tile")}</span>
-              <span className="tile-blurb">{t("workspace.home_tile_blurb")}</span>
             </Link>
           </li>
           <li>

@@ -1,0 +1,36 @@
+import type { ReactNode } from "react";
+import { ModeIcon } from "../studio/icons.jsx";
+import type { WorkspaceMode } from "./modes.js";
+
+const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+/** The marks of the modes the older page has none for: a book of rules, code, and a tick. */
+const OWN: Readonly<Record<"rules" | "code" | "ready", ReactNode>> = {
+  rules: <path d="M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2zM6 18a2 2 0 0 1 2-2h11M10 8h5M10 11.5h5" {...stroke} />,
+  code: <path d="M9 7l-5 5 5 5M15 7l5 5-5 5" {...stroke} strokeWidth={2.2} />,
+  ready: (
+    <>
+      <circle cx="12" cy="12" r="8" {...stroke} />
+      <path d="M8.6 12.3l2.3 2.3 4.5-4.9" {...stroke} />
+    </>
+  ),
+};
+
+/** A workspace mode's mark on the rail. A mode the older page has too wears that page's mark. */
+export function WorkspaceIcon({ mode, size = 18 }: { mode: WorkspaceMode; size?: number }) {
+  if (mode !== "rules" && mode !== "code" && mode !== "ready") return <ModeIcon mode={mode} size={size} />;
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      {OWN[mode]}
+    </svg>
+  );
+}
+
+/** The transport's hint: a lamp. */
+export function HintIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <path d="M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" {...stroke} />
+    </svg>
+  );
+}

@@ -142,8 +142,8 @@ async function centre(page: Page, board: string, [x, y]: [number, number]): Prom
 
 test.describe("the puzzle workspace", () => {
   test("lists Swap, found by reading the folders, and plays it on the one board by pointer", async ({ page }) => {
+    // The studio's home is the list of projects (ADR 0108).
     await page.goto("/");
-    await page.getByTestId("tile-workspace").click();
     await expect(page.getByTestId("ws-card-swap")).toHaveAttribute("data-state", "valid");
     await page.getByTestId("ws-card-swap").getByRole("link").click();
     await expect(page).toHaveURL(/\/projects\/swap$/);
@@ -169,14 +169,14 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("setting-moves")).toContainText("Moves in a round");
       await expect(page.getByTestId("setting-moves")).toContainText("moves in a round");
       await page.getByTestId("input-moves").fill("7");
-      await expect(page.getByTestId("ws-board")).toContainText("7 moves left");
+      await expect(page.getByTestId("ws-moves")).toHaveText("7");
       await expect(page.getByTestId("ws-edit")).toHaveClass(/is-here/);
       await page.getByTestId("input-kinds").fill("12");
       await expect(page.getByTestId("wrong-kinds")).toContainText("from 2 to 8");
       await expect(page.getByTestId("ws-save")).toBeDisabled();
       await page.getByTestId("ws-discard").click();
       await page.getByTestId("ws-discard").click();
-      await expect(page.getByTestId("ws-board")).toContainText("20 moves left");
+      await expect(page.getByTestId("ws-moves")).toHaveText("20");
     });
 
     test("writes each edit to a working copy, saves it to a pull request, and opens on it again", async ({ page }) => {
@@ -200,7 +200,7 @@ test.describe("the puzzle workspace", () => {
 
       await page.reload();
       await expect(page.locator(".ws-name")).toHaveText("Swap, tuned");
-      await expect(page.getByTestId("ws-board")).toContainText("12 moves left");
+      await expect(page.getByTestId("ws-moves")).toHaveText("12");
       await expect(page.getByTestId("ws-pull")).toBeVisible();
       await page.goto("/projects");
       await expect(page.getByTestId("ws-copy-swap")).toBeVisible();
@@ -273,6 +273,30 @@ test.describe("the puzzle workspace", () => {
       // Dropping the part that deals again leaves a board that cannot be dealt, and says so in the engine's words.
       await type(swap.replace("lines(), refill()", "lines()").replace("lines, refill, rules", "lines, rules"));
       await expect(page.getByTestId("ws-invalid")).toContainText("no onFallback");
+    });
+
+    test("is laid out as the older page is: the bar, the rail of modes, the panel, the board's device and its transport", async ({ page }) => {
+      await page.goto("/projects/swap?seed=7");
+      const first = await settled(page);
+      await expect(page.getByTestId("ws-project")).toHaveClass(/studio/);
+      await expect(page.getByTestId("ws-status")).toContainText("Seed 7");
+      // The menu on the project's name lists every project, and the bar's arrow leads home.
+      await page.getByTestId("menu-project").click();
+      await expect(page.getByTestId("ws-goto-swap")).toHaveAttribute("aria-current", "page");
+      await page.keyboard.press("Escape");
+      // The transport deals a new round, and the same round again.
+      await page.getByTestId("ws-new-round").click();
+      await expect(page.getByTestId("ws-status")).toContainText("Seed 8");
+      const next = await settled(page);
+      expect(next.view).not.toBe(first.view);
+      await page.getByTestId("ws-restart").click();
+      expect((await settled(page)).view).toBe(next.view);
+      // A whole number steps by one, and stops at its bounds.
+      await page.getByTestId("ws-tab-setup").click();
+      await page.getByTestId("less-moves").click();
+      await expect(page.getByTestId("ws-moves")).toHaveText("19");
+      await page.getByTestId("ws-back").click();
+      await expect(page.getByTestId("ws-projects")).toBeVisible();
     });
 
     test("says a project that is in no folder is not there", async ({ page }) => {

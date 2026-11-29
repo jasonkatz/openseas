@@ -1,357 +1,390 @@
-/* The puzzle workspace (ADR 0102): the studio's look (look.css), its variables and nothing typed here. */
-body:has(.ws-home),
-body:has(.ws-page),
-body:has(.ws-phone) {
-  background: var(--st-canvas);
-}
+/* The puzzle workspace (ADR 0102), in the studio's look (ADR 0058, ADR 0108). Its home is the studio's
+   home and wears the older list's styles (home/home.css, look.css); a project's page is laid out by the
+   older page's own (studio/studio.css: `.studio`, the bar, the rail, the panel, the device, the transport,
+   the status line). What is here is only what those have no word for. Colors are the `--st-*` variables. */
 
-.ws-home {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 24px 16px 48px;
-}
-.ws-home h1 {
-  font-family: var(--st-display);
-  font-size: 28px;
-  margin: 4px 0 6px;
-}
-.ws-home-head {
-  margin-bottom: 20px;
-}
-.ws-grid {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 14px;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-}
-.ws-card {
-  background: var(--st-surface);
-  border-radius: var(--st-r-panel);
-  box-shadow: var(--st-float);
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ws-card-link {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--st-fg);
-  text-decoration: none;
-}
-.ws-card-name {
-  font-family: var(--st-display);
-  font-size: 16px;
-}
-.ws-card-id,
-.ws-control-id {
-  color: var(--st-faint);
-  font-size: 11px;
-}
-.ws-thumb {
-  width: 100%;
-  border-radius: var(--st-r);
-  background: var(--st-raised);
-}
-.ws-card-marks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.ws-chip {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--st-well);
-  color: var(--st-muted);
-}
-.ws-chip.is-ready {
-  background: var(--st-accent-soft);
-  color: var(--st-accent-text);
-}
-.ws-chip.is-valid {
-  background: var(--st-well);
-  color: var(--st-fg);
-}
-.ws-chip.is-invalid {
-  background: var(--st-mark-soft);
-  color: var(--st-danger);
-}
-.ws-chip.is-copy {
-  background: var(--st-mark-soft);
-  color: var(--st-mark-text);
-}
-.ws-new {
-  margin: 14px 0;
-  padding: 14px;
-  max-width: 420px;
-  background: var(--st-surface);
-  border-radius: var(--st-r-panel);
-  box-shadow: var(--st-float);
-}
-
-/* A project's page: a bar across the top, the rail, the mode's panel, and the board in the middle. */
-.ws-page {
-  height: 100vh;
-  display: grid;
-  gap: 10px;
-  padding: 10px 16px;
-  grid-template-columns: 112px minmax(280px, 340px) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas:
-    "top top top"
-    "rail panel stage";
-  background: var(--st-canvas);
-}
-.ws-top {
-  grid-area: top;
+/* ---- the home: the list of projects */
+.ws-list-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 40px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
-.ws-crumb {
-  color: var(--st-muted);
-  text-decoration: none;
-}
-.ws-crumb-sep {
-  color: var(--st-faint);
-}
-.ws-name {
-  font-family: var(--st-display);
-  font-size: 18px;
+.ws-list-head .section-title {
+  flex: 1 1 auto;
   margin: 0;
 }
-.ws-grow {
-  flex: 1;
+/* A project's picture is its own board, whatever its shape: wider than the older list's phone column. */
+.ws-home .studio-thumb {
+  width: 44px;
+  height: 44px;
+  aspect-ratio: auto;
+  border-radius: 6px;
 }
-.ws-edit {
+.ws-thumb {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 3px;
+}
+.ws-home .studio-row-main {
+  padding: 8px 12px;
+}
+.ws-home .eyebrow.ws-state.is-ready {
+  color: var(--st-ok-text);
+}
+.ws-home .eyebrow.ws-state.is-invalid {
+  color: var(--st-danger);
+}
+.ws-home button.studio-row-play {
+  border: 0;
+  border-left: 1px solid var(--st-line);
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ws-home button.studio-row-play:disabled {
+  color: var(--st-faint);
+  cursor: default;
+  text-decoration: none;
+}
+.ws-foot {
+  margin: 10px 2px 0;
   color: var(--st-muted);
   font-size: 12px;
 }
-.ws-edit.is-saved {
-  color: var(--st-ok-text);
+/* The tiles under the list stand side by side: none of them is the first of a longer list. */
+.ws-more.practice-grid li:first-child {
+  grid-column: auto;
 }
-.ws-edit.is-failed {
+.ws-more .practice-tile {
+  grid-template-areas:
+    "title"
+    "blurb";
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 4px;
+  min-height: 0;
+  height: 100%;
+}
+.ws-new {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  max-width: 440px;
+  border-radius: var(--st-r-panel);
+  background: var(--st-surface);
+  box-shadow: var(--st-float);
+}
+.ws-field {
+  display: grid;
+  gap: 6px;
+}
+
+/* ---- a project's page: the older page's grid without the chat's column, until the chat is made generic */
+.studio.ws-studio {
+  grid-template-columns: 48px minmax(280px, 320px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "top top top"
+    "rail panel stage"
+    "status status status";
+}
+/* Code: the panel takes the middle to hold the parts file, and the board stands beside it. */
+.studio.ws-studio.is-code {
+  grid-template-columns: 48px minmax(0, 1.25fr) minmax(300px, 0.75fr);
+}
+.rail-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.rail-btn:disabled:hover {
+  background: transparent;
+  color: var(--st-muted);
+}
+.rail-dot.ws-rail-wrong {
+  background: var(--st-danger);
+}
+
+/* The bar: what state the project is in, and where its edits stand. */
+.chip.ws-state {
+  cursor: default;
+}
+.chip.ws-state.is-ready {
+  background: var(--st-accent-soft);
+  color: var(--st-accent-text);
+}
+.chip.ws-state.is-invalid {
+  border-color: var(--st-danger);
+  background: rgba(242, 139, 125, 0.12);
   color: var(--st-danger);
 }
 .ws-edit.is-here {
   color: var(--st-mark-text);
 }
+.ws-edit.is-failed {
+  color: var(--st-danger);
+}
 .ws-pull {
   color: var(--st-accent-text);
-}
-.ws-rail {
-  grid-area: rail;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.ws-rail-btn {
-  text-align: left;
-  padding: 8px 10px;
-  border-radius: var(--st-r-btn);
-  border: 0;
-  background: transparent;
-  color: var(--st-muted);
-  font: inherit;
-  cursor: pointer;
-}
-.ws-rail-btn[aria-selected="true"] {
-  background: var(--st-raised);
-  color: var(--st-fg);
-}
-.ws-rail-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.ws-panel {
-  grid-area: panel;
-  overflow: auto;
-  background: var(--st-surface);
-  border-radius: var(--st-r-panel);
-  box-shadow: var(--st-float);
-  padding: 14px;
-}
-.ws-panel-head h2 {
-  margin: 0;
-  font-size: 15px;
-}
-.ws-panel-head p {
-  margin: 2px 0 12px;
-  color: var(--st-muted);
-}
-.ws-stage {
-  grid-area: stage;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  overflow: auto;
-}
-.ws-stage-inner {
-  width: min(100%, 420px);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.ws-hud {
-  display: flex;
-  gap: 16px;
-  color: var(--st-fg);
-  font-family: var(--st-display);
-}
-.ws-tier {
-  color: var(--st-mark-text);
-}
-.ws-says-line {
-  min-height: 1.4em;
-  color: var(--st-muted);
-  margin: 0;
-}
-.ws-phone {
-  padding: 16px;
-  color: var(--st-fg);
+  font-size: 12px;
+  white-space: nowrap;
 }
 
-/* Controls, built from the document. */
-.ws-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* ---- the device: the game's one bar of HUD, the board at its own shape, and what the round last said */
+.ws-play .ws-bar {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 40px;
 }
-.ws-control {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.ws-play .hud-strip {
+  padding: 0 6px;
 }
-.ws-control.ws-row {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
+.ws-play .ws-tier {
+  font-family: var(--font-body);
+  font-size: 17px;
 }
-.ws-control-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+/* The device is as wide as its board can be drawn in the room the stage has, and as tall as that makes
+   it: a board keeps its shape, and nothing stands empty over or under it. The 150px is what stands with
+   the board in the stage's height: the HUD, the line the round speaks on, the transport and the gaps. */
+.ws-studio .studio-stage,
+.ws-phone .studio-stage {
+  container-type: size;
+  justify-content: center;
 }
-.ws-control-label {
-  color: var(--st-fg);
-  font-weight: 600;
+.studio-device.ws-device {
+  flex: 0 0 auto;
+  height: auto;
+  max-width: none;
+  width: min(460px, 100%, calc((100cqh - 150px) * var(--w) / var(--h) + 16px));
 }
-.ws-control-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.studio-device.ws-device.is-cannot {
+  width: min(460px, 100%);
 }
-.ws-controls input:not([type="checkbox"]),
-.ws-controls select,
-.ws-controls textarea,
-.ws-new input,
-.ws-new select {
-  background: var(--st-well);
-  color: var(--st-fg);
-  border: 1px solid var(--st-line);
-  border-radius: var(--st-r);
-  padding: 5px 8px;
-  font: inherit;
+.ws-play .board-wrap {
+  flex: none;
+  min-height: 0;
 }
-.ws-controls input[inputmode="numeric"] {
-  width: 90px;
+.ws-fit {
+  width: 100%;
 }
-.ws-controls textarea {
-  resize: vertical;
-}
-.ws-unit,
-.ws-bounds {
-  color: var(--st-faint);
-  font-size: 11px;
-}
-.ws-says,
-.ws-note {
-  color: var(--st-muted);
+.ws-says-line {
+  min-height: 1.45em;
   margin: 0;
+  padding: 0 6px 2px;
+  color: var(--dim);
+  font-size: 14px;
+  text-align: center;
+}
+/* No board to draw: the device says why, in the studio's own words. */
+.ws-cannot {
+  align-self: center;
+  width: 100%;
+  margin: 0 8px;
+  padding: 18px;
+  border-radius: var(--st-r-panel);
+  background: var(--st-surface);
+  color: var(--st-fg);
+  font-family: var(--st-ui);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.ws-cannot p {
+  margin: 0 0 8px;
 }
 .ws-wrong {
   color: var(--st-danger);
-  margin: 0;
 }
-.ws-empty {
-  color: var(--st-muted);
+
+/* ---- the panels, where the older page's rows need a word more */
+.ws-studio .tune-group > .num-row + .num-row {
+  padding-top: 8px;
+  border-top: 1px solid var(--st-line);
 }
-.ws-sub {
-  margin: 8px 0 0;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+/* No button puts a setting back, so its column goes to the label. */
+.ws-studio .num-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 4px;
+}
+.ws-studio .num-row.is-block > .num-ctl {
+  padding-left: 12px;
+}
+.ws-studio .tune-desc,
+.ws-studio .num-row > .tune-refusal {
+  padding-left: 12px;
+}
+.ws-bounds {
   color: var(--st-faint);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.st .tune-number.ws-amount {
+  width: 76px;
+}
+.ws-pay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ws-studio .ws-pay > select {
+  flex: 1 1 auto;
+  min-width: 120px;
+}
+.ws-studio .num-row.is-block > .ws-pay > input.ws-amount {
+  flex: none;
+  width: 76px;
+}
+.ws-tiers {
+  display: grid;
+  gap: 6px;
 }
 .ws-code {
+  margin: 0;
+  padding: 10px;
+  border-radius: var(--st-r);
+  background: var(--st-canvas);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+  color: var(--st-fg);
   font-family: var(--st-mono);
   font-size: 11.5px;
-  background: var(--st-well);
-  border-radius: var(--st-r);
-  padding: 10px;
+  line-height: 1.5;
   overflow: auto;
   white-space: pre;
-  margin: 0;
+  -webkit-user-select: text;
+  user-select: text;
 }
 .ws-parts,
 .ws-lacks {
   margin: 0;
-  padding-left: 18px;
-  color: var(--st-fg);
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.ws-parts li {
+  display: grid;
+  gap: 1px;
+}
+.ws-parts li b {
+  color: var(--st-accent-text);
+  font-weight: 500;
+}
+.ws-parts li span {
+  color: var(--st-muted);
 }
 .ws-lacks li {
-  margin-bottom: 4px;
+  position: relative;
+  padding-left: 14px;
 }
-.ws-state {
-  font-weight: 600;
-  margin: 0;
+.ws-lacks li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.6em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--st-mark);
 }
-.ws-state.is-ready {
+.ws-cannot .ws-lacks li::before {
+  background: var(--st-danger);
+}
+.ws-state-line {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-weight: 500;
+}
+.ws-state-line .status-dot {
+  transform: translateY(-1px);
+}
+.ws-state-line.is-ready {
   color: var(--st-ok-text);
 }
-.ws-state.is-invalid {
+.ws-state-line.is-invalid {
   color: var(--st-danger);
 }
-.ws-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
 
-/* Code: the panel widens to hold the parts file beside the board. */
-.ws-page.is-code {
-  grid-template-columns: 112px minmax(420px, 1.1fr) minmax(0, 1fr);
-}
-.ws-code-editor {
+/* ---- Code: the editor fills its panel */
+.panel-body.ws-code-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  height: calc(100% - 64px);
-  min-height: 360px;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+.ws-code-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .ws-code-host {
-  flex: 1;
-  min-height: 300px;
-  border-radius: var(--st-r-control, 6px);
+  flex: 1 1 auto;
+  min-height: 240px;
   overflow: hidden;
-  border: 1px solid var(--st-line, rgba(127, 127, 127, 0.3));
+}
+.ws-code-foot {
+  flex: none;
+  max-height: 34%;
+  overflow: auto;
+  display: grid;
+  gap: 6px;
+  padding: 9px 16px 11px;
+  border-top: 1px solid var(--st-line);
+}
+.ws-code-says {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--st-muted);
+}
+.ws-code-says.is-wrong {
+  color: var(--st-danger);
 }
 .ws-code-problems {
-  max-height: 30%;
-  overflow: auto;
+  font-size: 12px;
 }
 .ws-linkish {
-  background: none;
-  border: 0;
   padding: 0;
-  color: inherit;
-  text-decoration: underline;
-  cursor: pointer;
+  border: 0;
+  background: none;
+  color: var(--st-accent-text);
   font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* ---- a phone: the board alone, under one line that says which project it is */
+body:has(.ws-phone) {
+  background: var(--st-canvas);
+}
+.ws-phone {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--st-canvas);
+}
+.ws-phone-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: max(8px, env(safe-area-inset-top)) 10px 2px;
+}
+.ws-phone-top .ws-name {
+  margin: 0;
+  font-family: var(--st-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ws-phone .studio-stage {
+  flex: 1 1 auto;
+  padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+}
+.ws-phone .studio-device.ws-device {
+  width: min(100%, calc((100cqh - 150px) * var(--w) / var(--h) + 16px));
 }

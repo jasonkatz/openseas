@@ -44,7 +44,7 @@ test.describe("save", () => {
     s.finish("draftdraft", { savedRevision: 4 });
     await expect(saveRows(page)).toHaveAttribute("data-current", "1");
 
-    await page.goto("/");
+    await page.goto("/legacy");
     await expect(page.getByTestId("draft-mark-cooling")).toHaveAttribute("data-pull", "1");
   });
 

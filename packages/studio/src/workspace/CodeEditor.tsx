@@ -42,6 +42,39 @@ function ready(): void {
   ts.typescriptDefaults.addExtraLib('export * from "./src/index.js";\n', "file:///node_modules/@openseas/puzzle/index.ts");
 }
 
+/** The editor in the studio's look (ADR 0058): dark at every hour, on the panel's own ground. */
+const THEME = "openseas-studio";
+monaco.editor.defineTheme(THEME, {
+  base: "vs-dark",
+  inherit: true,
+  rules: [
+    { token: "comment", foreground: "7f8ea0" },
+    { token: "keyword", foreground: "74c4be" },
+    { token: "string", foreground: "e0b06a" },
+    { token: "number", foreground: "e0b06a" },
+    { token: "type", foreground: "a9c8e8" },
+  ],
+  colors: {
+    "editor.background": "#111823",
+    "editor.foreground": "#e8edf2",
+    "editorLineNumber.foreground": "#5d6b7c",
+    "editorLineNumber.activeForeground": "#a6b3c1",
+    "editor.lineHighlightBackground": "#18212e",
+    "editor.lineHighlightBorder": "#00000000",
+    "editor.selectionBackground": "#1f6f6c88",
+    "editorCursor.foreground": "#74c4be",
+    "editorIndentGuide.background1": "#222d3b",
+    "editorWidget.background": "#18212e",
+    "editorWidget.border": "#364558",
+    "editorSuggestWidget.background": "#18212e",
+    "editorSuggestWidget.selectedBackground": "#222e3d",
+    "editorHoverWidget.background": "#18212e",
+    "scrollbarSlider.background": "#36455866",
+    "scrollbarSlider.hoverBackground": "#364558aa",
+    focusBorder: "#46a5a0",
+  },
+});
+
 /** How long the typing rests before what was typed is built and played. */
 const REST_MS = 600;
 
@@ -68,9 +101,11 @@ export default function CodeEditor({ source, document: doc, onChange }: CodeEdit
     model.setValue(source);
     const ed = monaco.editor.create(host.current!, {
       model,
-      theme: window.matchMedia("(prefers-color-scheme: dark)").matches ? "vs-dark" : "vs",
+      theme: THEME,
       minimap: { enabled: false },
-      fontSize: 13,
+      fontSize: 12.5,
+      fontFamily: '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+      padding: { top: 10, bottom: 10 },
       lineNumbersMinChars: 3,
       scrollBeyondLastLine: false,
       automaticLayout: true,
@@ -124,21 +159,24 @@ export default function CodeEditor({ source, document: doc, onChange }: CodeEdit
   return (
     <div className="ws-code-editor">
       <div className="ws-code-host" ref={host} data-testid="code-editor" />
-      <p className={`ws-says ${problems.length > 0 ? "ws-wrong" : ""}`} data-testid="code-problems" data-count={problems.length}>
-        {problems.length === 0 ? t("workspace.code_clean") : t("workspace.code_problems", { count: problems.length })}
-      </p>
-      {problems.length > 0 && (
-        <ul className="ws-lacks ws-code-problems">
-          {problems.slice(0, 8).map((m) => (
-            <li key={`${m.startLineNumber}:${m.startColumn}:${m.message}`}>
-              <button type="button" className="ws-linkish" onClick={() => editor.current?.revealLineInCenter(m.startLineNumber) ?? editor.current?.setPosition({ lineNumber: m.startLineNumber, column: m.startColumn })}>
-                {t("workspace.code_line", { line: m.startLineNumber })}
-              </button>{" "}
-              {m.message.split("\n")[0]}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="ws-code-foot">
+        <p className={`ws-code-says ${problems.length > 0 ? "is-wrong" : ""}`} data-testid="code-problems" data-count={problems.length}>
+          <i className={`status-dot ${problems.length > 0 ? "is-refused" : ""}`} aria-hidden="true" />
+          {problems.length === 0 ? t("workspace.code_clean") : t("workspace.code_problems", { count: problems.length })}
+        </p>
+        {problems.length > 0 && (
+          <ul className="ws-lacks ws-code-problems">
+            {problems.slice(0, 8).map((m) => (
+              <li key={`${m.startLineNumber}:${m.startColumn}:${m.message}`}>
+                <button type="button" className="ws-linkish" onClick={() => editor.current?.revealLineInCenter(m.startLineNumber) ?? editor.current?.setPosition({ lineNumber: m.startLineNumber, column: m.startColumn })}>
+                  {t("workspace.code_line", { line: m.startLineNumber })}
+                </button>{" "}
+                {m.message.split("\n")[0]}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
