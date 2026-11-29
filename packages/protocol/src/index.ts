@@ -30,3 +30,4 @@ export * from "./pouring.js";
 export * from "./ws.js";
 export * from "./studio.js";
 export * from "./look.js";
+export * from "./workspace.js";

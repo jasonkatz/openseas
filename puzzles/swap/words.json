@@ -1,0 +1,20 @@
+{
+  "name": "Swap",
+  "how_to": "Swap two pieces side by side to line up three or more of a kind. Drag one onto the other, or tap one and then the other. With keys: arrows move, space picks a piece, and an arrow then swaps it.",
+  "stage.full": "Swap",
+  "stage.full_intro": "Line up three or more of a kind, and make every move count.",
+  "piece.kind_1": "Disc",
+  "piece.kind_2": "Square",
+  "piece.kind_3": "Wedge",
+  "piece.kind_4": "Diamond",
+  "piece.kind_5": "Bar",
+  "piece.kind_6": "Cross",
+  "piece.kind_7": "Ring",
+  "piece.kind_8": "Star",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the board.",
+  "reason.side_by_side": "Pick two pieces side by side.",
+  "reason.no_piece": "There is no piece there.",
+  "reason.same_kind": "Those two are the same kind."
+}

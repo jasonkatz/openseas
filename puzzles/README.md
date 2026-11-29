@@ -1,0 +1,20 @@
+# Puzzle projects
+
+Every folder here is one puzzle, and the folder is the whole puzzle (ADR 0101). Its name is the
+project's id and its address in the workspace, `studio.openseas.online/projects/<id>`. Adding,
+copying, renaming or deleting a puzzle changes nothing outside its folder.
+
+| File | Holds | Changed by |
+|---|---|---|
+| `puzzle.json` | The puzzle document: every number and every declared thing | The workspace's controls |
+| `parts.ts` | The author's own hooks, and the stock parts the puzzle uses. No number | The agent, your editor |
+| `skin.json` | The theme it reads, and each piece's drawing | The workspace |
+| `words.json` | Every string the puzzle says to a player, by the keys its document declares | The workspace's Text mode |
+| `witness.json` | Recorded rounds the puzzle must always replay to the same result. Absent until one is recorded | The workspace's Ready mode |
+| `design.md` | Its role, rules, scoring, luck and skill, in prose | A person or the agent |
+
+A folder holds no board code and no test code. The one board draws every project, and
+`packages/projects` holds the one test that runs over every folder.
+
+    pnpm --filter @openseas/projects ready swap     what the project still lacks to be ready
+    pnpm --filter @openseas/projects witness swap   record a witness round at each stage

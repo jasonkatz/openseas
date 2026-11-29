@@ -1,0 +1,169 @@
+// A project, opened (ADR 0101): its folder's files read, its document composed with its parts, and judged
+// valid or ready. Nothing here reads a disk or a network: a host hands in the files and the parts.
+import { ProjectSkinSchema, ProjectWordsSchema, type ProjectSkin, type ProjectWords } from "@openseas/protocol";
+import { read, ready, rules, start, type Composed, type Document, type Part, type Setting, type SettingDecl, type Witness } from "@openseas/puzzle";
+
+/** The stock starter's id. Every new project is a copy of it or of another project. */
+export const STARTER = "starter";
+
+/**
+ * Where a project stands. Invalid: it cannot be played, and says why. Valid: a round can be played,
+ * scored and replayed. Ready: it also has all a player is owed. Being dealt is a host's fact, not the
+ * project's, and is not said here.
+ */
+export type ProjectState = "invalid" | "valid" | "ready";
+
+export interface Project {
+  readonly id: string;
+  /** Every file of the folder, as text, by its name. */
+  readonly files: Readonly<Record<string, string>>;
+  readonly document: Document | null;
+  readonly skin: ProjectSkin;
+  readonly words: ProjectWords;
+  readonly witnesses: readonly Witness[];
+  /** The document and the parts, composed: what the loop runs. Null for an invalid project. */
+  readonly composed: Composed | null;
+  /** Why it cannot be played. Empty for a valid project. */
+  readonly invalid: readonly string[];
+  /** What a valid project still lacks to be ready. */
+  readonly lacks: readonly string[];
+  readonly state: ProjectState;
+}
+
+const EMPTY_SKIN: ProjectSkin = { theme: "space", pieces: {} };
+
+function parsed(files: Readonly<Record<string, string>>, name: string, problems: string[]): unknown {
+  const text = files[name];
+  if (text === undefined) return undefined;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch (e) {
+    problems.push(`${name} is not JSON: ${(e as Error).message}`);
+    return undefined;
+  }
+}
+
+/** What a setting's value breaks of its own declaration, or null. */
+export function settingProblem(s: SettingDecl, v: Setting): string | null {
+  const bounds = s.min !== undefined && s.max !== undefined ? ` from ${s.min} to ${s.max}` : "";
+  const within = (n: number): boolean => Number.isInteger(n) && (s.min === undefined || n >= s.min) && (s.max === undefined || n <= s.max);
+  if (s.type === "whole") return typeof v === "number" && within(v) ? null : `the setting ${s.id} is ${JSON.stringify(v)}, and must be a whole number${bounds}`;
+  if (s.type === "flag") return typeof v === "boolean" ? null : `the setting ${s.id} is ${JSON.stringify(v)}, and must be true or false`;
+  if (s.type === "list") {
+    if (!Array.isArray(v) || !v.every((n) => typeof n === "number" && within(n))) return `the setting ${s.id} must be a list of whole numbers${bounds}`;
+    if (s.entries && (v.length < s.entries.least || v.length > s.entries.most)) return `the setting ${s.id} must have from ${s.entries.least} to ${s.entries.most} entries`;
+    return null;
+  }
+  return Array.isArray(v) && v.length > 0 ? null : `the setting ${s.id} must hold at least one map`;
+}
+
+/** Every drawing a document's pieces need from a skin, by key. */
+export function drawingsNeeded(doc: Document): string[] {
+  const keys: string[] = [];
+  for (const p of doc.pieces) {
+    if (p.family) {
+      const family = doc.settings.find((s) => s.id === p.family);
+      const most = typeof family?.max === "number" ? family.max : typeof family?.default === "number" ? family.default : 1;
+      for (let k = 1; k <= most; k++) keys.push(`${p.id}-${k}`);
+    } else if (Array.isArray(p.states)) for (const s of p.states) keys.push(`${p.id}-${s}`);
+    else keys.push(p.id);
+  }
+  return keys;
+}
+
+/** The drawing a piece wears: its kind's or its state's where the skin has one, else its own. */
+export function drawingKey(piece: string, kind?: number, state?: number | string): string[] {
+  return [...(kind === undefined ? [] : [`${piece}-${kind}`]), ...(typeof state === "string" ? [`${piece}-${state}`] : []), piece];
+}
+
+/** A drawing's outline alone: its shapes, with no colour and no names, so two drawings can be told apart without colour. */
+const outline = (d: ProjectSkin["pieces"][string]): string =>
+  JSON.stringify(d.layers.map((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== "name" && k !== "tint" && k !== "fill").sort(([a], [b]) => a.localeCompare(b)))));
+
+/** What a skin lacks for a document: a drawing a piece needs, or two drawings with one silhouette. */
+export function skinLacks(doc: Document, skin: ProjectSkin): string[] {
+  const lacks: string[] = [];
+  const keys = drawingsNeeded(doc);
+  for (const k of keys) if (!skin.pieces[k]) lacks.push(`its skin has no drawing for ${k}`);
+  const seen = new Map<string, string>();
+  for (const k of keys) {
+    const d = skin.pieces[k];
+    if (!d) continue;
+    const o = outline(d);
+    const twin = seen.get(o);
+    if (twin) lacks.push(`its pieces ${twin} and ${k} have one silhouette: each kind must be told from every other without colour`);
+    else seen.set(o, k);
+  }
+  return lacks;
+}
+
+/** What its words lack: a text for every key its document declares. */
+export const wordsLack = (doc: Document, words: ProjectWords): string[] => doc.texts.filter((t) => !(t.key in words)).map((t) => `its words have no text for ${t.key}`);
+
+/**
+ * Opens a project from its files and the parts its parts file exports. Parts that cannot be had (a
+ * working copy whose parts file changed and is not built yet) are null, and the project is invalid.
+ */
+export function openProject(id: string, files: Readonly<Record<string, string>>, parts: readonly Part<any>[] | null): Project {
+  const invalid: string[] = [];
+  const raw = parsed(files, "puzzle.json", invalid);
+  if (raw === undefined && files["puzzle.json"] === undefined) invalid.push("it has no puzzle.json");
+  const skinRaw = parsed(files, "skin.json", invalid);
+  const skinRead = skinRaw === undefined ? null : ProjectSkinSchema.safeParse(skinRaw);
+  if (skinRead && !skinRead.success) invalid.push(`skin.json is not a skin: ${skinRead.error.issues[0]?.message ?? ""}`);
+  const skin = skinRead?.success ? skinRead.data : EMPTY_SKIN;
+  const wordsRaw = parsed(files, "words.json", invalid);
+  const wordsRead = wordsRaw === undefined ? null : ProjectWordsSchema.safeParse(wordsRaw);
+  if (wordsRead && !wordsRead.success) invalid.push("words.json is not a list of words: each key must name a string");
+  const words = wordsRead?.success ? wordsRead.data : {};
+  const witnessRaw = parsed(files, "witness.json", invalid);
+  const witnesses = Array.isArray(witnessRaw) ? (witnessRaw as Witness[]) : [];
+
+  let document: Document | null = raw && typeof raw === "object" ? (raw as Document) : null;
+  let composed: Composed | null = null;
+  if (document && document.id !== id) invalid.push(`its document is called ${String(document.id)}, and its folder ${id}: they must be one name`);
+  if (!parts) invalid.push("its parts are not built: the parts file differs from every built one");
+  if (document && parts && invalid.length === 0) {
+    try {
+      composed = rules(document, parts);
+    } catch (e) {
+      invalid.push((e as Error).message.replace(new RegExp(`^${id}: `), ""));
+    }
+  }
+  if (composed) {
+    for (const s of composed.document.settings) {
+      const wrong = settingProblem(s, s.default);
+      if (wrong) invalid.push(wrong);
+    }
+    if (invalid.length === 0) {
+      try {
+        read(start(composed, { seed: "open" }));
+      } catch (e) {
+        invalid.push(`a round cannot start: ${(e as Error).message}`);
+      }
+    }
+  }
+  if (invalid.length > 0 || !composed) return { id, files, document, skin, words, witnesses, composed: null, invalid, lacks: [], state: "invalid" };
+  document = composed.document;
+  const lacks = [...ready(composed, witnesses), ...skinLacks(document, skin), ...wordsLack(document, words)];
+  return { id, files, document, skin, words, witnesses, composed, invalid, lacks, state: lacks.length === 0 ? "ready" : "valid" };
+}
+
+/** A project's name, as its words say it, else its id. */
+export const nameOf = (p: Pick<Project, "id" | "words">): string => p.words.name ?? p.id;
+
+/** A copy of a project's files under a new id: the document renamed, and every other file as it is. */
+export function copyFiles(files: Readonly<Record<string, string>>, id: string): Record<string, string> {
+  const out: Record<string, string> = { ...files };
+  const doc = files["puzzle.json"];
+  if (doc !== undefined) {
+    const d = JSON.parse(doc) as { id: string };
+    out["puzzle.json"] = `${JSON.stringify({ ...d, id }, null, 2)}\n`;
+  }
+  // A copy keeps no witness rounds: they were recorded for the puzzle it was copied from, under its name.
+  delete out["witness.json"];
+  return out;
+}
+
+/** A JSON file as the workspace writes one: two spaces, and a line end. */
+export const jsonFile = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;

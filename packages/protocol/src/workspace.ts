@@ -1,0 +1,67 @@
+import { z } from "zod";
+import { DrawingSchema } from "./look.js";
+
+// The puzzle workspace (ADR 0101): a project is one puzzle in one folder, `puzzles/<id>/`, and a person's
+// work on it is a working copy, a branch of the repository that is theirs for that project.
+
+/** A project's id: its folder's name and its address. */
+export const ProjectIdSchema = z.string().regex(/^[a-z][a-z0-9-]{1,31}$/, "a lower-case word of 2 to 32 letters, digits and dashes");
+export type ProjectId = z.infer<typeof ProjectIdSchema>;
+
+/** The files a project folder may hold, by their fixed names. */
+export const PROJECT_FILES = ["puzzle.json", "parts.ts", "skin.json", "words.json", "witness.json", "design.md"] as const;
+export const ProjectFileSchema = z.enum(PROJECT_FILES);
+export type ProjectFile = z.infer<typeof ProjectFileSchema>;
+
+/**
+ * The files the workspace's controls write. The parts file is code: the agent writes it, or the
+ * author in their own editor, and the workspace shows it and never writes it. The design file is
+ * prose a person or the agent writes.
+ */
+export const CONTROL_FILES = ["puzzle.json", "skin.json", "words.json", "witness.json"] as const satisfies readonly ProjectFile[];
+export const ControlFileSchema = z.enum(CONTROL_FILES);
+export type ControlFile = z.infer<typeof ControlFileSchema>;
+
+/**
+ * A project's skin: the theme it reads, and a drawing for each piece. A piece of a family is drawn
+ * once for each kind, keyed `<piece>-<kind>`; a piece with named states once for each, `<piece>-<state>`;
+ * any other piece once, by its id.
+ */
+export const ProjectSkinSchema = z.object({
+  theme: z.string().regex(/^[a-z][a-z0-9-]*$/).max(32),
+  pieces: z.record(z.string().regex(/^[a-z][a-zA-Z0-9-]*$/).max(48), DrawingSchema),
+});
+export type ProjectSkin = z.infer<typeof ProjectSkinSchema>;
+
+/** A project's words: a string for each text key its document declares. */
+export const ProjectWordsSchema = z.record(z.string().max(80), z.string().max(2000));
+export type ProjectWords = z.infer<typeof ProjectWordsSchema>;
+
+/** The biggest file a control may write. */
+export const PROJECT_FILE_MAX = 512 * 1024;
+
+export const PullRefSchema = z.object({ number: z.number().int().positive(), url: z.string().url() });
+export type PullRef = z.infer<typeof PullRefSchema>;
+
+/** A person's working copy of one project, as the service gives it: every file of the folder as text. */
+export const WorkingCopySchema = z.object({
+  project: ProjectIdSchema,
+  branch: z.string(),
+  files: z.record(z.string(), z.string()),
+  /** The project it was copied from, when it began as a copy under a new id. */
+  from: ProjectIdSchema.nullable(),
+  /** Its pull request, once Save has opened one. */
+  pull: PullRefSchema.nullable(),
+  /** Commits made since the last Save: its edits not yet in the pull request. */
+  unsaved: z.number().int().nonnegative(),
+});
+export type WorkingCopy = z.infer<typeof WorkingCopySchema>;
+export const WorkingCopyListSchema = z.object({ copies: z.array(WorkingCopySchema) });
+
+/** `from` begins a new project as a copy of another, or of the stock starter, under `project` as its id. Without it, the project must already exist. */
+export const OpenWorkingCopySchema = z.object({ project: ProjectIdSchema, from: z.union([ProjectIdSchema, z.literal("starter")]).optional() });
+export type OpenWorkingCopy = z.infer<typeof OpenWorkingCopySchema>;
+
+/** One control's edit: the whole new text of one file, and a line saying what changed, for its commit. */
+export const WriteProjectFileSchema = z.object({ text: z.string().max(PROJECT_FILE_MAX), summary: z.string().max(200).optional() });
+export type WriteProjectFile = z.infer<typeof WriteProjectFileSchema>;

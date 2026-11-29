@@ -73,6 +73,7 @@ puzzle declares its phases as a tree, in the order they run. Each has:
 | Field | Holds |
 |---|---|
 | id | A neutral word |
+| label | Its name in a tuning panel, a few words. Absent, a panel shows the id |
 | description | One plain sentence on what it is |
 | acts | How its seats act |
 | moves | The moves it takes |

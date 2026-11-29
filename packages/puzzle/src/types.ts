@@ -47,7 +47,8 @@ export type AnySignal = { readonly signal: string } & Readonly<Record<string, un
 
 // ---- the puzzle document, as the guide writes it. Every key is present in an expanded puzzle.
 
-export interface SettingDecl { id: string; type: "whole" | "list" | "flag" | "maps"; default: Setting; min?: number; max?: number; description: string; group: "board" | "deal" | "tempo" | "scoring"; unit?: string; entries?: { least: number; most: number } }
+/** `label` is the setting's name in a tuning panel, a few words. Left out, a panel shows its id. */
+export interface SettingDecl { id: string; label?: string; type: "whole" | "list" | "flag" | "maps"; default: Setting; min?: number; max?: number; description: string; group: "board" | "deal" | "tempo" | "scoring"; unit?: string; entries?: { least: number; most: number } }
 export interface MoveDecl { id: string; description: string; gesture: string; fields: Record<string, "place" | "places" | "direction" | "number" | "flag"> }
 export interface EventDecl { id: string; description: string; fields: Record<string, "place" | "places" | "direction" | "number" | "flag" | "points">; changes?: ChangeKind[]; step?: true; mistake?: true }
 export interface DrawDecl { id: string; description: string; gives: "kind" | "piece" | "place" | "map" | "number"; by: "even" | "weighted" | "bag" | "pick"; when: "start" | "refill" | "task" | "tick" | { every: string }; reads: string[] }

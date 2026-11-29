@@ -1,0 +1,36 @@
+{
+  "name": "@openseas/projects",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Puzzle projects (ADR 0101): what a project folder is made of, how one is opened and judged valid or ready, the panels its document describes, the stock starter every new project may copy, the one test over every folder in puzzles/, and the ready and witness commands by id.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./node": {
+      "types": "./src/node.ts",
+      "default": "./src/node.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "echo no lint",
+    "ready": "tsx scripts/project.mjs ready",
+    "witness": "tsx scripts/project.mjs witness"
+  },
+  "dependencies": {
+    "@openseas/protocol": "workspace:*",
+    "@openseas/puzzle": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "fast-check": "^4.1.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
