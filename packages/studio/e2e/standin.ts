@@ -42,7 +42,7 @@ export interface Draft {
 }
 
 export const numbers = (over: Partial<Numbers> = {}): Numbers => ({ seed: null, overrides: {}, roundSeconds: null, paceSeconds: null, thresholds: null, ...over });
-export const draft = (over: Partial<Draft> = {}): Draft => ({ id: "draftdraft", puzzle: "cooling", owner: "octo", numbers: numbers({ overrides: { pieceKinds: 5 } }), revision: 3, createdAt: "2026-11-13T12:00:00.000Z", updatedAt: "2026-11-13T12:00:00.000Z", ...over });
+export const draft = (over: Partial<Draft> = {}): Draft => ({ id: "draftdraft", puzzle: "engines", owner: "octo", numbers: numbers({ overrides: { width: 10 } }), revision: 3, createdAt: "2026-11-13T12:00:00.000Z", updatedAt: "2026-11-13T12:00:00.000Z", ...over });
 
 export const NO_SAVE: Save = { state: "idle", error: null, pull: null, savedRevision: null, behind: false };
 
@@ -100,7 +100,7 @@ export interface Service {
 
 /** A stand-in service: one owner (or nobody), and the drafts the test gives it, kept as the real one keeps them. */
 export async function service(page: Page, o: { login: string | null; drafts?: Draft[]; save?: boolean; chat?: boolean; words?: boolean; look?: boolean }): Promise<Service> {
-  const fresh = (over: Partial<StandinChat> & { id: string }): StandinChat => ({ puzzle: "cooling", title: "Chat", draft: "draftdraft", items: [], running: false, turn: 0, live: "", spentUsd: 0, updatedAt: "2026-11-14T12:00:00.000Z", made: true, ...over });
+  const fresh = (over: Partial<StandinChat> & { id: string }): StandinChat => ({ puzzle: "engines", title: "Chat", draft: "draftdraft", items: [], running: false, turn: 0, live: "", spentUsd: 0, updatedAt: "2026-11-14T12:00:00.000Z", made: true, ...over });
   /** Line ids run across every chat, as the service's do. */
   let lines = 0;
   /** Each message makes its chat the one last spoken in. */

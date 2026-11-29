@@ -6,6 +6,8 @@ import { getJsonValue, removeJsonValue, setJsonValue } from "../src/save/jsonEdi
 
 const dir = join(fileURLToPath(import.meta.url), "../../../content/data/puzzles");
 const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+/** A content file as one was drawn, kept as it stood: Cooling's, before the game dealt it from its project folder (ADR 0106). */
+const FIXTURE = join(fileURLToPath(import.meta.url), "../fixtures/content-file.json");
 
 /** Every path of object keys in a value, branches and leaves alike. */
 function paths(value: unknown, prefix: string[] = []): string[][] {
@@ -28,7 +30,7 @@ describe("a value set in a content file", () => {
   });
 
   it("changes the one value and nothing around it", () => {
-    const text = readFileSync(join(dir, "cooling.json"), "utf8");
+    const text = readFileSync(FIXTURE, "utf8");
     const next = setJsonValue(text, ["config", "pieceKinds"], 5);
     expect(next).toBe(text.replace('"pieceKinds": 7', '"pieceKinds": 5'));
     expect(setJsonValue(text, ["config", "specialChancePerMille", "charge"], 40)).toBe(text.replace('"charge": 12', '"charge": 40'));
@@ -36,7 +38,7 @@ describe("a value set in a content file", () => {
   });
 
   it("draws a new value the way the one it replaces was drawn", () => {
-    const text = readFileSync(join(dir, "cooling.json"), "utf8");
+    const text = readFileSync(FIXTURE, "utf8");
     // A curve stays on its line, however long it grows.
     expect(setJsonValue(text, ["config", "cascadeMultipliers"], [1, 2, 4, 8])).toBe(text.replace('"cascadeMultipliers": [1, 2, 3]', '"cascadeMultipliers": [1, 2, 4, 8]'));
     // Thresholds stay one a line, each on its own line, and a seventh is drawn as the sixth was.
@@ -55,7 +57,7 @@ describe("a value set in a content file", () => {
   });
 
   it("adds a key the file lacks beside the keys it has, and never a branch it lacks", () => {
-    const text = readFileSync(join(dir, "cooling.json"), "utf8");
+    const text = readFileSync(FIXTURE, "utf8");
     expect(getJsonValue(text, ["paceSeconds"])).toBeUndefined();
     const paced = setJsonValue(text, ["paceSeconds"], 12, "roundSeconds");
     expect(paced).toBe(text.replace('  "roundSeconds": 150,', '  "paceSeconds": 12,\n  "roundSeconds": 150,'));

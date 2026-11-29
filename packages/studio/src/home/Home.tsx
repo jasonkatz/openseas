@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { CORE_PUZZLE_IDS, PROTOTYPE_PUZZLE_IDS, type PuzzleId } from "@openseas/engine";
+import { ENGINE_PUZZLE_IDS, isProjectPuzzleId, type EnginePuzzleId } from "@openseas/engine";
 import { content, t } from "@openseas/boards";
 import { Link } from "../router.jsx";
 import { listDrafts } from "../service/client.js";
@@ -9,21 +9,7 @@ import { useThumbnails } from "./thumbs.js";
 /** The solo prototypes the studio also plays on the new engine, each on its own page (ADR 0099). */
 const RUNG_PROTOTYPES = ["tug", "racks", "reactor", "overload", "scanner", "cutting", "tractor", "refining", "forging", "assembly", "deflectors", "freefall", "pouring"] as const;
 
-const GLYPHS: Record<PuzzleId, ReactNode> = {
-  cooling: (
-    <svg viewBox="0 0 64 64" width="56" height="56">
-      <rect x="4" y="4" width="56" height="56" rx="6" fill="#121c30" stroke="#3c4555" strokeWidth="2" />
-      <path d="M6 42 Q 16 37 26 42 T 46 42 T 58 41 V 57 H 6 Z" fill="#d9541f" opacity=".75" />
-      <path d="M6 42 Q 16 37 26 42 T 46 42 T 58 41" fill="none" stroke="#ffc27a" strokeWidth="1.5" />
-      <path d="M21 9l2 3.2 3.6-.9.6 3.7 3.6.9-1.3 3.5 2.7 2.5-2.7 2.5 1.3 3.5-3.6.9-.6 3.7-3.6-.9-2 3.2-2-3.2-3.6.9-.6-3.7-3.6-.9 1.3-3.5L9.6 21.6l2.7-2.5L11 15.6l3.6-.9.6-3.7 3.6.9z" fill="#f5d021" stroke="#0b1526" strokeWidth="1.3" />
-      <circle cx="21" cy="21.6" r="3.4" fill="#9aa3b0" stroke="#0b1526" strokeWidth="1" />
-      <path d="M44 9l6 6-1 12-5 5-5-6 1-12z" fill="#a66cf5" stroke="#0b1526" strokeWidth="1.3" />
-      <rect x="12" y="38" width="16" height="13" rx="2" fill="#e5355a" stroke="#0b1526" strokeWidth="1.3" />
-      <rect x="17" y="41.5" width="6" height="6" fill="#1b1d24" />
-      <rect x="36" y="40" width="18" height="8" rx="2" fill="#f3772a" stroke="#0b1526" strokeWidth="1.3" />
-      <rect x="40" y="43" width="10" height="2" rx="1" fill="#ffe08a" />
-    </svg>
-  ),
+const GLYPHS: Record<EnginePuzzleId, ReactNode> = {
   engines: (
     <svg viewBox="0 0 64 64" width="56" height="56">
       <rect x="4" y="4" width="56" height="56" rx="6" fill="#121c30" stroke="#3c4555" strokeWidth="2" />
@@ -311,15 +297,15 @@ const GLYPHS: Record<PuzzleId, ReactNode> = {
 };
 
 /** The puzzles the signed-in owner has a draft open on, and whether each has a pull request. Empty signed out, and when the service does not answer. */
-function useOpenDrafts(): ReadonlyMap<PuzzleId, { pull: boolean }> {
+function useOpenDrafts(): ReadonlyMap<EnginePuzzleId, { pull: boolean }> {
   const me = useMe();
   const login = me !== "loading" && me !== null ? me.login : null;
-  const [open, setOpen] = useState<ReadonlyMap<PuzzleId, { pull: boolean }>>(new Map());
+  const [open, setOpen] = useState<ReadonlyMap<EnginePuzzleId, { pull: boolean }>>(new Map());
   useEffect(() => {
     setOpen(new Map());
     if (!login) return;
     let alive = true;
-    void listDrafts().then((list) => alive && list && setOpen(new Map(list.map((d) => [d.puzzle, { pull: d.save.pull !== null }]))));
+    void listDrafts().then((list) => alive && list && setOpen(new Map(list.flatMap((d) => (isProjectPuzzleId(d.puzzle) ? [] : [[d.puzzle, { pull: d.save.pull !== null }] as const])))));
     return () => {
       alive = false;
     };
@@ -335,7 +321,7 @@ function useOpenDrafts(): ReadonlyMap<PuzzleId, { pull: boolean }> {
  * so when the draft has a pull request.
  */
 export function Home() {
-  const ids: readonly PuzzleId[] = [...CORE_PUZZLE_IDS, ...PROTOTYPE_PUZZLE_IDS];
+  const ids: readonly EnginePuzzleId[] = ENGINE_PUZZLE_IDS;
   const thumbs = useThumbnails(ids);
   const drafts = useOpenDrafts();
   return (
@@ -411,7 +397,7 @@ export function Home() {
               <span className="tile-blurb">{t("rungs.home_blurb")}</span>
             </Link>
           </li>
-          {(["cooling", "engines", "plating", "gunnery", "navigation", "paths"] as const).map((id) => (
+          {(["engines", "plating", "gunnery", "navigation", "paths"] as const).map((id) => (
             <li key={id}>
               <Link to={`/rungs/${id}`} className="practice-tile live" data-testid={`tile-rung-${id}`}>
                 <span className="tile-title">{t(`rungs.${id}.home`)}</span>

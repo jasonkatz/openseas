@@ -8,6 +8,7 @@ import shipGrants from "../data/world/ship-grants.json" with { type: "json" };
 import crews from "../data/world/crews.json" with { type: "json" };
 import pirates from "../data/world/pirates.json" with { type: "json" };
 import cooling from "../data/puzzles/cooling.json" with { type: "json" };
+import coolingDocument from "@openseas/puzzles/cooling/puzzle.json" with { type: "json" };
 import engines from "../data/puzzles/engines.json" with { type: "json" };
 import plating from "../data/puzzles/plating.json" with { type: "json" };
 import gunnery from "../data/puzzles/gunnery.json" with { type: "json" };
@@ -19,7 +20,8 @@ import names from "../data/names.json" with { type: "json" };
 import en from "../data/messages/en.json" with { type: "json" };
 import {
   BattleContentSchema,
-  CoolingContentSchema,
+  ProjectPuzzleFileSchema,
+  ProjectPuzzleContentSchema,
   PlatingContentSchema,
   GunneryContentSchema,
   MessagesSchema,
@@ -35,7 +37,7 @@ import {
   type CrewRules,
   type PirateLook,
   type PirateRules,
-  type CoolingContent,
+  type ProjectPuzzleContent,
   type PlatingContent,
   type GunneryContent,
   type NavigationContent,
@@ -52,7 +54,7 @@ export * from "./prototypes/index.js";
 
 /** Content for every duty puzzle, keyed by puzzle id. */
 export interface DutyPuzzleContent {
-  readonly cooling: CoolingContent;
+  readonly cooling: ProjectPuzzleContent;
   readonly engines: EnginesContent;
   readonly plating: PlatingContent;
   readonly gunnery: GunneryContent;
@@ -74,6 +76,33 @@ export interface Content {
   readonly ratingTiers: readonly RatingTier[];
   readonly names: z.infer<typeof NamesSchema>;
   readonly messages: Readonly<Record<string, string>>;
+}
+
+/** What content reads from a dealt project's document: its settings, how its round ends, and its tiers. */
+interface ProjectDocumentFields {
+  readonly settings: ReadonlyArray<{ readonly id: string; readonly default: unknown }>;
+  readonly round: { readonly ends: ReadonlyArray<{ readonly by: string; readonly setting?: string }> };
+  readonly evaluation?: { readonly tierStarts: Readonly<Record<string, number>>; readonly paceWindowSeconds: number };
+}
+
+/**
+ * A dealt project's content (ADR 0106): its file's label and par, and from its document the length of a round
+ * (the setting its clock ends by), the pace window, every setting at its default, and its thresholds: each
+ * tier's starting score rated at that tier's least rating, so a round that reaches a tier's start rates in it.
+ */
+function projectContent(where: string, file: z.infer<typeof ProjectPuzzleFileSchema>, document: ProjectDocumentFields, tiers: readonly RatingTier[]): ProjectPuzzleContent {
+  const config = Object.fromEntries(document.settings.map((s) => [s.id, s.default]));
+  const clock = document.round.ends.find((e) => e.by === "clock")?.setting;
+  const starts = document.evaluation?.tierStarts ?? {};
+  const thresholds = tiers.filter((t) => starts[t.key] !== undefined).map((t) => ({ score: starts[t.key]!, rating: t.min }));
+  return parse(where, ProjectPuzzleContentSchema, {
+    category: file.category,
+    parScore: file.parScore,
+    roundSeconds: clock === undefined ? undefined : config[clock],
+    paceSeconds: document.evaluation?.paceWindowSeconds,
+    thresholds,
+    config,
+  });
 }
 
 export class ContentError extends Error {
@@ -98,8 +127,9 @@ export function loadContent(): Content {
     crews,
     pirates,
   });
+  const tiers = parse("rating-tiers", z.array(RatingTierSchema).min(1), ratingTiers);
   const puzzles: PuzzleContent = {
-    cooling: parse("puzzles/cooling", CoolingContentSchema, cooling),
+    cooling: projectContent("puzzles/cooling", parse("puzzles/cooling", ProjectPuzzleFileSchema, cooling), coolingDocument, tiers),
     engines: parse("puzzles/engines", EnginesContentSchema, engines),
     plating: parse("puzzles/plating", PlatingContentSchema, plating),
     gunnery: parse("puzzles/gunnery", GunneryContentSchema, gunnery),
@@ -108,7 +138,6 @@ export function loadContent(): Content {
     swordfight: parse("puzzles/swordfight", SwordfightContentSchema, swordfight),
     ...prototypePuzzles(),
   };
-  const tiers = parse("rating-tiers", z.array(RatingTierSchema).min(1), ratingTiers);
   const nameLists = parse("names", NamesSchema, names);
   const messages = mergeMessages(parse("messages/en", MessagesSchema, en));
 
@@ -256,8 +285,7 @@ export function contentProblems(content: Content): string[] {
   for (const id of Object.keys(puzzles) as PuzzleContentId[]) {
     const p = puzzles[id];
     const where = `puzzles/${id}`;
-    if (id === "cooling") checkShapedPieces(where, puzzles.cooling.pieces, puzzles.cooling.config.pieceKinds, messages, problems);
-    else if (id === "engines") checkShapedPieces(where, puzzles.engines.pieces, puzzles.engines.config.pieceKinds, messages, problems);
+    if (id === "engines") checkShapedPieces(where, puzzles.engines.pieces, puzzles.engines.config.pieceKinds, messages, problems);
     else if (id === "gunnery") checkGunneryPieces(where, puzzles.gunnery.pieces, messages, problems);
     else if (id === "plating") checkPlatingPieces(where, puzzles.plating.pieces, puzzles.plating.config.pieceKinds, messages, problems);
     else if (id === "swordfight") checkSwordPieces(where, puzzles.swordfight.pieces, puzzles.swordfight.config.colors, messages, problems);
@@ -310,7 +338,6 @@ export function contentProblems(content: Content): string[] {
     }
     if (c.incomingCapRows > c.height) problems.push("puzzles/swordfight: incomingCapRows exceeds the board");
   }
-  for (const s of Object.values(puzzles.cooling.specials)) need(s.nameKey, "cooling special");
   for (const sh of puzzles.plating.shapes) need(sh.nameKey, "plating shape");
   if (puzzles.plating.config.maxBreachPieces < puzzles.plating.config.minBreachPieces) problems.push("puzzles/plating: maxBreachPieces below minBreachPieces");
   if (puzzles.gunnery.config.maxTick * puzzles.gunnery.config.tickMs < puzzles.gunnery.roundSeconds * 1000) {
@@ -344,7 +371,7 @@ export function contentProblems(content: Content): string[] {
   return problems;
 }
 
-/** Every Cooling and Engines kind must have a shape and a colour of its own: the shape is what tells kinds apart (rule 6). */
+/** Every Engines kind must have a shape and a colour of its own: the shape is what tells kinds apart (rule 6). */
 function checkShapedPieces(where: string, pieces: ReadonlyArray<{ nameKey: string; shape: string; color: string }>, kinds: number, messages: Record<string, string>, problems: string[]): void {
   if (pieces.length < kinds) problems.push(`${where}: ${kinds} kinds but only ${pieces.length} piece definitions`);
   const shapes = new Set<string>();

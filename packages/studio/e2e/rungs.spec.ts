@@ -124,7 +124,7 @@ test("Swap plays by key: arrows move, space picks, an arrow swaps", async ({ pag
 // theirs (ADR 0099). Each mirror is held to its engine state for state by its unit test; this holds that the pages
 // are reached, on their own boards.
 const PROTOTYPES = ["tug", "racks", "reactor", "overload", "scanner", "cutting", "tractor", "refining", "forging", "assembly", "deflectors", "freefall", "pouring"] as const;
-for (const [id, canvas] of [["cooling", "cooling-canvas"], ["engines", "engines-canvas"], ["plating", "plating-canvas"], ["gunnery", "gunnery-canvas"], ["navigation", "navigation-canvas"], ["paths", "salvage-canvas"], ...PROTOTYPES.map((p) => [p, `${p}-canvas`] as const)] as const) {
+for (const [id, canvas] of [["engines", "engines-canvas"], ["plating", "plating-canvas"], ["gunnery", "gunnery-canvas"], ["navigation", "navigation-canvas"], ["paths", "salvage-canvas"], ...PROTOTYPES.map((p) => [p, `${p}-canvas`] as const)] as const) {
   test(`${id} on the new engine is reached from home, on its shipped board`, async ({ page }) => {
     await page.goto("/legacy");
     await page.getByTestId(`tile-rung-${id}`).click();

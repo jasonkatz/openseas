@@ -14,18 +14,6 @@ import {
   type BattleState,
 } from "./battle/index.js";
 import {
-  DEFAULT_COOLING_CONFIG,
-  SHIP_HEAT_EVENTS_MAX,
-  createCoolingGame,
-  hashCoolingState,
-  reduceCooling,
-  summarizeCooling,
-  validateCoolingConfig,
-  type CoolingConfig,
-  type CoolingMove,
-  type CoolingState,
-} from "./cooling/index.js";
-import {
   DEFAULT_PLATING_CONFIG,
   createPlatingGame,
   hashPlatingState,
@@ -110,24 +98,21 @@ export type CorePuzzleId = (typeof CORE_PUZZLE_IDS)[number];
  */
 export const PROTOTYPE_PUZZLE_IDS = ["salvage", "overload", "deflectors", "reactor", "scanner", "tug", "racks", "cutting", "tractor", "refining", "freefall", "showdown", "forging", "assembly", "pact", "pouring"] as const;
 export type PrototypePuzzleId = (typeof PROTOTYPE_PUZZLE_IDS)[number];
-/** Every puzzle the engine knows about. */
+/** Every puzzle the game knows about. */
 export const PUZZLE_IDS = [...CORE_PUZZLE_IDS, ...PROTOTYPE_PUZZLE_IDS] as const;
 export type PuzzleId = (typeof PUZZLE_IDS)[number];
+/**
+ * The puzzles the game deals from a project folder (ADR 0106): written on the puzzle engine, their rules in
+ * `puzzles/<id>/`, their engine built by `@openseas/projects`. This package holds none of their code.
+ */
+export const PROJECT_PUZZLE_IDS = ["cooling"] as const;
+export type ProjectPuzzleId = (typeof PROJECT_PUZZLE_IDS)[number];
+/** The puzzles whose engine is written by hand in this package. */
+export type EnginePuzzleId = Exclude<PuzzleId, ProjectPuzzleId>;
+export const ENGINE_PUZZLE_IDS: readonly EnginePuzzleId[] = PUZZLE_IDS.filter((id): id is EnginePuzzleId => !(PROJECT_PUZZLE_IDS as readonly string[]).includes(id));
 /** The duty puzzles: the ones a station aboard a ship plays. Space Battle is the captain's game, not a station. */
 export const DUTY_PUZZLE_IDS = ["cooling", "engines", "plating", "gunnery", "navigation"] as const;
 export type DutyPuzzleId = (typeof DUTY_PUZZLE_IDS)[number];
-
-export const COOLING_DEF: PuzzleDef<CoolingState, CoolingMove, CoolingConfig> = {
-  id: "cooling",
-  defaultConfig: DEFAULT_COOLING_CONFIG,
-  validateConfig: validateCoolingConfig,
-  create: createCoolingGame,
-  reduce: reduceCooling,
-  hash: hashCoolingState,
-  summarize: summarizeCooling,
-  isFinished: (s) => s.finished,
-  maxMoves: (c) => c.maxMoves + (c.shipHeat ? SHIP_HEAT_EVENTS_MAX : 0),
-};
 
 export const ENGINES_DEF: PuzzleDef<EnginesState, EnginesMove, EnginesConfig> = {
   id: "engines",
@@ -206,8 +191,8 @@ export const SWORDFIGHT_DEF: PuzzleDef<SwordfightState, SwordfightMove, Swordfig
 /** The engine behind each puzzle id, erased to `unknown` shapes for generic drivers. */
 export type AnyPuzzleDef = PuzzleDef<unknown, unknown, unknown>;
 
-export const PUZZLES: Readonly<Record<PuzzleId, AnyPuzzleDef>> = {
-  cooling: COOLING_DEF as unknown as AnyPuzzleDef,
+/** Each hand-written engine. `@openseas/projects` adds the project puzzles' for the hosts, as `GAME_PUZZLES`. */
+export const PUZZLES: Readonly<Record<EnginePuzzleId, AnyPuzzleDef>> = {
   engines: ENGINES_DEF as unknown as AnyPuzzleDef,
   plating: PLATING_DEF as unknown as AnyPuzzleDef,
   gunnery: GUNNERY_DEF as unknown as AnyPuzzleDef,
@@ -234,6 +219,10 @@ export const PUZZLES: Readonly<Record<PuzzleId, AnyPuzzleDef>> = {
 
 export function isPuzzleId(x: unknown): x is PuzzleId {
   return typeof x === "string" && (PUZZLE_IDS as readonly string[]).includes(x);
+}
+
+export function isProjectPuzzleId(x: unknown): x is ProjectPuzzleId {
+  return typeof x === "string" && (PROJECT_PUZZLE_IDS as readonly string[]).includes(x);
 }
 
 export function isPrototypePuzzleId(x: unknown): x is PrototypePuzzleId {

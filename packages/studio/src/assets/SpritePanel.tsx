@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import type { PuzzleId } from "@openseas/engine";
+import type { EnginePuzzleId } from "@openseas/engine";
 import { SHIPPED_PIECES, drawingProblems, t } from "@openseas/boards";
 import { PALETTE, type Token } from "@openseas/boards/look";
 import { DrawingSchema, type Drawing, type Layer, type LayerKind } from "@openseas/protocol";
@@ -43,7 +43,7 @@ function Picture({ drawing, px, color, fit = 1, testId }: { drawing: Drawing; px
 /** Two names for one kind's variants (`sign-disc`, `sign-disc-hollow`): not held to looking unlike each other. */
 const variants = (a: string, b: string): boolean => a.startsWith(`${b}-`) || b.startsWith(`${a}-`);
 
-export function SpritePanel({ puzzle, focus, onFocus }: { puzzle: PuzzleId; focus: string | null; onFocus(name: string): void }) {
+export function SpritePanel({ puzzle, focus, onFocus }: { puzzle: EnginePuzzleId; focus: string | null; onFocus(name: string): void }) {
   const { look, setPiece } = useFrame();
   const shipped = SHIPPED_PIECES[puzzle];
   const names = Object.keys(shipped);
@@ -82,7 +82,7 @@ export function SpritePanel({ puzzle, focus, onFocus }: { puzzle: PuzzleId; focu
   );
 }
 
-function SpriteEditor({ puzzle, name, drawing, shipped, others, pieces, onChange }: { puzzle: PuzzleId; name: string; drawing: Drawing; shipped: Drawing; others: ReadonlyArray<readonly [string, Drawing]>; pieces: ReactNode; onChange(d: Drawing | null): void }) {
+function SpriteEditor({ puzzle, name, drawing, shipped, others, pieces, onChange }: { puzzle: EnginePuzzleId; name: string; drawing: Drawing; shipped: Drawing; others: ReadonlyArray<readonly [string, Drawing]>; pieces: ReactNode; onChange(d: Drawing | null): void }) {
   const wide = useWidePanel();
   const room = useRef<HTMLElement>(null);
   const box = useBox(room, wide);

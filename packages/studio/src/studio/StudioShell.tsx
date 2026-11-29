@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
-import type { PuzzleId } from "@openseas/engine";
+import type { EnginePuzzleId } from "@openseas/engine";
 import { wordCount } from "@openseas/protocol";
 import { messageOverrideRevision, pieceOverrideRevision, subscribeMessages, subscribePieces, t } from "@openseas/boards";
 import { SoundPanel } from "../assets/SoundPanel.jsx";
@@ -70,7 +70,7 @@ export function StudioShell(p: ShellProps) {
   useWideMotion(widened, panel, stage, rest);
   const { paused, clock } = useRoundClock();
   const held = p.phase === "playing" && paused;
-  const puzzle = p.puzzle as PuzzleId;
+  const puzzle = p.puzzle as EnginePuzzleId;
   const { changes, refusals, report, scenario, store } = useFrame();
   const sections = useNumberSections();
   // The page says the draft's words too (ADR 0057): it is drawn again when they are laid over the message table.

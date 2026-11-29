@@ -1,0 +1,85 @@
+{
+  "category": "duty",
+  "config": {
+    "width": 6,
+    "height": 12,
+    "pieceKinds": 7,
+    "specialChancePerMille": {
+      "charge": 12,
+      "magnet": 8,
+      "slag": 10
+    },
+    "initialHeatRow": 3,
+    "minHeatRow": 3,
+    "heatRisePerMoves": 6,
+    "heatDropPerPoints": 40,
+    "maxMoves": 10000,
+    "shipHeat": true,
+    "cascadeMultipliers": [1, 2, 3],
+    "streakStepPercent": 10,
+    "streakMaxPercent": 150,
+    "streakGrace": 1
+  },
+  "roundSeconds": 150,
+  "parScore": 440,
+  "overheatSwapMs": 520,
+  "thresholds": [
+    { "score": 90, "rating": 1100 },
+    { "score": 220, "rating": 1300 },
+    { "score": 440, "rating": 1500 },
+    { "score": 730, "rating": 1700 },
+    { "score": 1170, "rating": 1900 },
+    { "score": 1750, "rating": 2100 }
+  ],
+  "pieces": [
+    {
+      "nameKey": "cooling.piece.cog",
+      "shape": "cog",
+      "color": "sand"
+    },
+    {
+      "nameKey": "cooling.piece.valve",
+      "shape": "valve",
+      "color": "teal"
+    },
+    {
+      "nameKey": "cooling.piece.bolt",
+      "shape": "bolt",
+      "color": "sky"
+    },
+    {
+      "nameKey": "cooling.piece.fuse",
+      "shape": "fuse",
+      "color": "rust"
+    },
+    {
+      "nameKey": "cooling.piece.crystal",
+      "shape": "crystal",
+      "color": "lilac"
+    },
+    {
+      "nameKey": "cooling.piece.coil",
+      "shape": "coil",
+      "color": "moss"
+    },
+    {
+      "nameKey": "cooling.piece.chip",
+      "shape": "chip",
+      "color": "rose"
+    }
+  ],
+  "specials": {
+    "charge": {
+      "nameKey": "cooling.special.charge",
+      "color": "cream"
+    },
+    "magnet": {
+      "nameKey": "cooling.special.magnet",
+      "color": "cream"
+    },
+    "slag": {
+      "nameKey": "cooling.special.slag",
+      "color": "slate"
+    }
+  }
+}

@@ -1,20 +1,14 @@
 import { useCallback, type ReactNode } from "react";
 import {
-  COOLING_DEF,
   PLATING_DEF,
   GUNNERY_DEF,
   NAVIGATION_DEF,
   ENGINES_DEF,
   advanceGunnery,
   advanceNavigation,
-  previewSwap,
-  type CoolingConfig,
-  type CoolingMove,
-  type CoolingState,
   type PlatingConfig,
   type PlatingMove,
   type PlatingState,
-  type ClearRound,
   type Dir,
   type GunneryConfig,
   type GunneryEvent,
@@ -31,9 +25,10 @@ import {
   type EnginesMove,
   type EnginesState,
 } from "@openseas/engine";
-import type { PuzzleStarted, ServerMessage, StationWire } from "@openseas/protocol";
-import { CoolingBoard, PlatingBoard, GunneryBoard, NavigationBoard, EnginesBoard, content, sfx, useTicked, type CoolingMoveShown } from "@openseas/boards";
+import type { StationWire } from "@openseas/protocol";
+import { PlatingBoard, GunneryBoard, NavigationBoard, EnginesBoard, content, sfx, useTicked } from "@openseas/boards";
 import { useDuty, type DutyApi } from "./useDuty.js";
+import { ProjectDuty } from "./ProjectDuty.jsx";
 
 /** What a station adapter hands the frame around it. */
 export interface DutyView {
@@ -49,70 +44,6 @@ export interface DutyProps {
 }
 
 // ---- one adapter per station: the board and its sounds, as in the studio
-
-const cooling = content.puzzles.cooling;
-/** The ship's heat arrives as heat events: one with the deal, then one whenever a turn changes it. */
-const dealtHeat = (started: PuzzleStarted): CoolingMove[] => (started.duty?.heat !== undefined ? [{ type: "heat", row: started.duty.heat }] : []);
-const shipHeat = (m: ServerMessage, sessionId: string): CoolingMove | null => (m.type === "duty.heat" && m.sessionId === sessionId ? { type: "heat", row: m.row } : null);
-function CoolingDuty({ active, children }: DutyProps) {
-  const api = useDuty<CoolingState, CoolingMove, CoolingConfig>({
-    puzzle: "cooling",
-    def: COOLING_DEF,
-    config: cooling.config,
-    roundSeconds: cooling.roundSeconds,
-    active,
-    dealt: dealtHeat,
-    shipMove: shipHeat,
-  });
-  const { state } = api;
-  const onSwap = useCallback(
-    (col: number, row: number) => {
-      if (api.apply({ type: "swap", col, row })) sfx.swap();
-    },
-    [api],
-  );
-  const preview = useCallback(
-    (col: number, row: number): readonly number[] => {
-      const r = api.current();
-      if (!r || r.isFinished || !api.canApply({ type: "swap", col, row })) return [];
-      return previewSwap(r.state, col, row).cells;
-    },
-    [api],
-  );
-  const onClear = useCallback((r: ClearRound) => {
-    const causes = new Set(r.groups.map((g) => g.cause));
-    if (causes.has("charge")) sfx.charge();
-    if (causes.has("magnet")) sfx.magnet();
-    if (causes.has("slag")) sfx.slag();
-    if (causes.has("match")) sfx.clear(r.chain, r.groups.reduce((n, g) => n + g.ids.length, 0));
-  }, []);
-  const onMoveShown = useCallback((m: CoolingMoveShown) => {
-    if (m.milestone) sfx.streak(m.milestone);
-    else if (m.lostCombo >= 3) sfx.streakLost();
-    if (m.heatRows < 0) sfx.vent(-m.heatRows);
-  }, []);
-  const noHint = useCallback(() => null, []);
-  return children({
-    api,
-    score: state.score,
-    combo: state.combo,
-    board: (interactive) => (
-      <CoolingBoard
-        state={state}
-        report={state.lastMove}
-        version={api.version}
-        interactive={interactive}
-        onSwap={onSwap}
-        preview={preview}
-        onFrame={api.markRendered}
-        onClear={onClear}
-        onMoveShown={onMoveShown}
-        hints={false}
-        findHint={noHint}
-      />
-    ),
-  });
-}
 
 const engines = content.puzzles.engines;
 function EnginesDuty({ active, children }: DutyProps) {
@@ -237,7 +168,7 @@ function NavigationDuty({ active, children }: DutyProps) {
 export function DutyBoard({ station, ...rest }: DutyProps & { station: StationWire }) {
   switch (station) {
     case "cooling":
-      return <CoolingDuty {...rest} />;
+      return <ProjectDuty id="cooling" {...rest} />;
     case "engines":
       return <EnginesDuty {...rest} />;
     case "plating":

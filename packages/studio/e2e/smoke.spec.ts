@@ -21,7 +21,7 @@ async function finger(page: Page): Promise<{ down(x: number, y: number): Promise
  * puzzle's studio page (the tuning panel, the seed, compare) in studio.spec.ts. The voyage bench
  * (ADR 0027) is smoked at the end.
  */
-test("home page renders, says which build it is, and links to the legacy list and Cooling's page", async ({ page }) => {
+test("home page renders, says which build it is, and links to the legacy list and Engines' page", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "openseas studio" })).toBeVisible();
   await expect(page.getByTestId("status-build")).toContainText("studio");
@@ -30,28 +30,28 @@ test("home page renders, says which build it is, and links to the legacy list an
   await page.getByTestId("tile-legacy").click();
   await expect(page).toHaveURL(/\/legacy$/);
   await expect(page.getByRole("heading", { name: "Legacy puzzles" })).toBeVisible();
-  await page.getByTestId("tile-cooling").click();
-  await expect(page).toHaveURL(/\/cooling$/);
+  await page.getByTestId("tile-engines").click();
+  await expect(page).toHaveURL(/\/engines$/);
   await expect(page.getByTestId("play-start")).toBeVisible();
 });
 
 test("the home list shows every puzzle alike and pictures each board from this build", async ({ page }) => {
-  // Fifteen boards are drawn one after another in a hidden frame.
+  // Every board is drawn one after another in a hidden frame.
   test.slow();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/legacy");
   const tiles = page.getByTestId("puzzle-list").locator("li");
-  await expect(tiles).toHaveCount(23);
+  await expect(tiles).toHaveCount(22);
   // A row stands on its glyph until its picture is taken, then shows the board itself.
-  await expect(page.getByTestId("puzzle-list").locator("img")).toHaveCount(23, { timeout: 60_000 });
+  await expect(page.getByTestId("puzzle-list").locator("img")).toHaveCount(22, { timeout: 60_000 });
   const picture = page.getByTestId("thumb-salvage");
   await expect(picture).toHaveAttribute("src", /^data:image\/webp/);
   expect(await picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(100);
   // The frame is gone once the last picture is in, and the pictures are kept for the tab.
   await expect(page.locator("iframe")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByTestId("puzzle-list").locator("img")).toHaveCount(23, { timeout: 2000 });
+  await expect(page.getByTestId("puzzle-list").locator("img")).toHaveCount(22, { timeout: 2000 });
 
   await page.getByTestId("tile-play-salvage").click();
   await expect(page).toHaveURL(/\/play\/salvage$/);
@@ -60,33 +60,6 @@ test("the home list shows every puzzle alike and pictures each board from this b
 });
 
 // The same round is played twice: on the engine the game ships, and on the same page with the new engine behind it (ADR 0097).
-for (const [path, on] of [["/play/cooling", ""], ["/play/rungs/cooling", ", on the new engine"]] as const) test(`Cooling plays alone on /play: a round accepts a keyboard swap and a tap${on}`, async ({ page }) => {
-  await page.goto(path);
-  await page.getByTestId("play-start").click();
-  const canvas = page.getByTestId("cooling-canvas");
-  await expect(canvas).toBeVisible();
-  await expect(page.getByTestId("hud-moves")).toContainText("0");
-  // The round's board replaces the preview board behind the start card.
-  await expectViewMatchesState(page, "cooling");
-
-  // Keyboard: put the cursor somewhere and swap with the piece to the right.
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("Enter");
-  await expect(page.getByTestId("hud-moves")).toContainText("1");
-  await expectViewMatchesState(page, "cooling");
-
-  // Pointer: tap two horizontally adjacent cells.
-  const box = await canvas.boundingBox();
-  if (!box) throw new Error("no canvas box");
-  const cell = Math.min(box.width / 6, box.height / 12);
-  const ox = box.x + (box.width - cell * 6) / 2;
-  const oy = box.y + (box.height - cell * 12) / 2;
-  await page.mouse.click(ox + cell * 0.5, oy + cell * 11.5);
-  await page.mouse.click(ox + cell * 1.5, oy + cell * 11.5);
-  await expect(page.getByTestId("hud-moves")).toContainText("2");
-});
-
 for (const [path, on] of [["/play/engines", ""], ["/play/rungs/engines", ", on the new engine"]] as const) test(`Engines plays alone on /play: a round takes keyboard drops${on}`, async ({ page }) => {
   await page.goto(path);
   await page.getByTestId("play-start").click();
@@ -357,15 +330,6 @@ test("Swordfighting plays alone on /play: a fight drops pairs by keyboard and by
   await expect(page.getByTestId("hud-moves")).toContainText("3", { timeout: 30_000 });
   await touch.up();
   await expectViewMatchesState(page, "swordfight");
-});
-
-test("a Cooling round plays a lone ship's heat: the deal brings the board to the heat's floor", async ({ page }) => {
-  // Dealt eight rows deep on a dry, sound ship (ADR 0029): the round's first move is the ship's
-  // heat, three rows, applied as a duty board applies its ship's word. The clock stays paused.
-  await page.goto("/play/cooling?seed=smoke-water&c.initialHeatRow=8&start=1&paused=1");
-  await expect(page.getByTestId("cooling-canvas")).toBeVisible();
-  // The heat meter sits in the details sheet: three rows of twelve.
-  await expect(page.locator(".heat-meter i")).toHaveAttribute("style", /width: 25%/);
 });
 
 const alwaysHailed = (tier: string): string => `w.lane.encounterChance=1&w.lane.raiders=${encodeURIComponent(JSON.stringify([{ tierId: tier, weight: 1 }]))}`;

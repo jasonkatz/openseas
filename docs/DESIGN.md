@@ -93,7 +93,7 @@ jellyfish, renamed) ship in v1 because they define the skill ceiling. QoL: match
 or touch-hold, a combo meter, tap-then-tap or drag-swap on touch; on desktop a click swaps the
 hovered pair outright.
 
-Design as built: [`puzzles/cooling.md`](./puzzles/cooling.md).
+Design as built: [`puzzles/cooling/design.md`](../puzzles/cooling/design.md), in its project folder (ADR 0106).
 
 **Engines.** Falling pieces you steer and rotate into a board, clearing by forming groups and
 chaining through the board's structure. Performance feeds movement tokens per turn. QoL: ghost
@@ -582,7 +582,9 @@ that section 3.14 describes, and the bench's tools are gone. What stands today:
   working copy (a branch, one commit an edit), Save opens a pull request, and New copies the stock
   starter or any project. Code edits the parts file, typed against the engine and built in the page
   (ADR 0105). Swap is the first project; the pages below stay until each puzzle moves, listed at
-  `/legacy`.
+  `/legacy`. Cooling is the first the game deals from its folder (ADR 0106): the server replays its
+  rounds with the document, the ship's duty board draws it on the same generic board, and its old page
+  here is gone.
 - **One page a puzzle**, the game's seven and the prototypes alike, around the same board the game
   draws: the board in the middle with its HUD, start card and result card, and the tuning panel
   beside it (3.14). On a phone the page is the puzzle alone.
@@ -865,7 +867,7 @@ studio, only play.
 
 **Home.** A grid of all fifteen puzzles, the game's and the prototypes treated alike, each with a
 live thumbnail and a mark for an open draft or pull request. Each puzzle keeps its path
-(`/cooling`, `/salvage`), and the old query string (`seed`, `c.<path>`) still opens a tuned round.
+(`/engines`, `/salvage`), and the old query string (`seed`, `c.<path>`) still opens a tuned round.
 
 **Layout and modes** (ADR 0056, ADR 0068).
 
@@ -1379,7 +1381,7 @@ Maintained as they arise.
 | Tile art | Illustrated pieces | Flat pictograms drawn in code on one shared palette, one silhouette a kind (or one cut-out where the rules fix the outline); no images and no marks setting | One look for the game and the studio that code can hold exactly; outlines keep kinds apart without color (ADR 0061, ADR 0062, which superseded the sprite atlases of ADR 0031) |
 | Cooling hints | None | Idle hint in unrated practice only | Teaches newcomers; rated rounds stay unaided |
 | Cooling scoring | Original's table | n(n-2) per group, times groups, times a capped cascade table; slag lifted together 15 × k²; a capped streak multiplier that survives one setup swap | Rewards planned multi-group swaps over refill luck (the owner's reward review); tuned in playtests |
-| Cooling heat | Driven by the ship | The ship's heat, never read below 3 rows, injected into the move log as heat events the server vouches for; the studio plays a lone ship's heat the same way (ADR 0029) | Replays stay self-contained: the log is the whole story (ADR 0003). Heat that never reads cold keeps overheated swaps and slag setups on a sound ship's board |
+| Cooling heat | Driven by the ship | The ship's heat, never read below 3 rows, logged as the signal `level`, which the server vouches for (ADR 0029, ADR 0106); off a ship, as in the studio, the board keeps its own heat | Replays stay self-contained: the log is the whole story (ADR 0003). Heat that never reads cold keeps slag setups on a sound ship's board |
 | Divergent puzzle round | n/a (client-reported) | Rejected outright, unrated, logged | Engines are deterministic; any mismatch is a bug or a cheat |
 | Engines piece control | Free fall in real time | The move is the resting position; the engine checks it is reachable from the entry by sliding, turning and falling | One move per pair keeps the log small while steering under injectors stays possible (ADR 0015) |
 | Engines injectors | Targets on fixed structures | Injectors are shapes (bars, stacks, L's, squares) with outlined targets and blanks; shelves sit under their bottom cells; a cleared one is dealt again elsewhere | Same role, original layouts; shapes make tucking and stacking matter |

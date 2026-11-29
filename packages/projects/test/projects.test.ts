@@ -3,7 +3,7 @@
 // is showing that the engine or the domain is missing something.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { advance, hint, listMoves, play, read, replay, seenAfter, seenEmpty, start, witnessProblem, type AnyMove, type Composed, type Round } from "@openseas/puzzle";
+import { advance, groundAfter, hint, listMoves, play, read, replay, seenAfter, seenEmpty, start, witnessProblem, type AnyMove, type Composed, type Round, type SeenGround } from "@openseas/puzzle";
 import { STARTER, buildParts, partsProblems, skinLacks, type Project } from "../src/index.js";
 import { filesOf, folderOf, loadProject, projectIds, strayFiles } from "../src/node.js";
 
@@ -80,18 +80,22 @@ describe.each(ids)("the project %s", (id) => {
     for (let n = 0; n < 40; n++) expect(() => start(p, { seed: `deal-${n}` })).not.toThrow();
   });
 
-  it("is drawn from its events alone: the board they make is the board the round holds", () => {
+  it("is drawn from its events alone: the board and the terrain they make are the round's", () => {
     const p = composed(id);
     if (p.document.board.shape !== "grid") return;
     let round = start(p, { seed: "seen" }) as Round<AnyMove>;
     const size = read(round).board;
     let seen = round.last.events.reduce(seenAfter, seenEmpty(size[0]!.length, size.length));
+    let ground: SeenGround = round.last.events.reduce(groundAfter, size.map((row) => row.map(() => null)));
+    expect(ground).toEqual(read(round).ground);
     for (let n = 1; n <= 10; n++) {
       const move = hint(round);
       if (!move) break;
       round = play(round, move, { at: n * 1000 });
       seen = round.last.events.reduce(seenAfter, seen);
+      ground = round.last.events.reduce(groundAfter, ground);
       expect(seen).toEqual(read(round).board);
+      expect(ground).toEqual(read(round).ground);
     }
   });
 
@@ -100,8 +104,18 @@ describe.each(ids)("the project %s", (id) => {
     for (const w of p.witnesses) expect(witnessProblem(composed(id), w)).toBeNull();
   });
 
-  it("has a silhouette of its own for every kind of piece", () => {
+  it("has a silhouette of its own for every kind of piece, and a look with an edge for every terrain", () => {
     const p = projects.get(id)!;
-    expect(skinLacks(p.document!, p.skin).filter((l) => l.includes("silhouette"))).toEqual([]);
+    expect(skinLacks(p.document!, p.skin).filter((l) => l.includes("silhouette") || l.includes("terrain"))).toEqual([]);
+  });
+});
+
+describe("a skin's terrain (ADR 0107)", () => {
+  const doc = { ...projects.get("swap")!.document!, terrain: [{ id: "hot" }] };
+  const skin = { theme: "space", pieces: {} };
+  it("needs a look for every terrain, with an edge that reads without colour", () => {
+    expect(skinLacks(doc, skin)).toContain("its skin has no look for the terrain hot");
+    expect(skinLacks(doc, { ...skin, terrain: { hot: { tint: "danger" } } })).toContain("its terrain hot has no edge: a terrain must be told from plain ground without colour");
+    expect(skinLacks(doc, { ...skin, terrain: { hot: { tint: "danger", edge: "danger" } } }).filter((l) => l.includes("terrain"))).toEqual([]);
   });
 });

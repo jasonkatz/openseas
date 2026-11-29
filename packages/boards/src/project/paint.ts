@@ -1,5 +1,5 @@
 import type { Drawing } from "@openseas/protocol";
-import type { Cell, Event, Piece, Seen } from "@openseas/puzzle";
+import type { Cell, Event, Ground, Piece, Seen, SeenGround } from "@openseas/puzzle";
 import { paintDrawing } from "../kit/drawing.js";
 import { stockPiece } from "../look/stock.js";
 import { css, type Token } from "../look/tokens.js";
@@ -20,6 +20,15 @@ export function wornBy(pieces: SkinPieces, p: Pick<Piece, "piece" | "kind" | "st
   return stockPiece(p.kind ?? 1);
 }
 
+/** The looks a skin gives its terrain, by `<terrain>-<state>` or the terrain's id. */
+export type SkinTerrain = Readonly<Record<string, { readonly tint: string; readonly edge?: string | undefined }>>;
+
+/** The look a cell's terrain wears: its state's where the skin has one, else its own. */
+const lookOf = (terrain: SkinTerrain, g: Ground): { readonly tint: string; readonly edge?: string | undefined } | null =>
+  (g.state === undefined ? undefined : terrain[`${g.terrain}-${g.state}`]) ?? terrain[g.terrain] ?? null;
+/** The key two cells compare by: the same terrain in the same state is one ground, and no edge runs between them. */
+const groundKey = (g: Ground | null | undefined): string => (g ? `${g.terrain}:${g.state ?? ""}` : "");
+
 /** What is being played out on the board: one event, and how far through it is, from 0 to 1. */
 export interface Playing {
   readonly event: Event;
@@ -38,7 +47,7 @@ export interface Marks {
  * event being played, part way. Whatever leaves shrinks away, whatever travels slides, whatever arrives
  * comes in from where it came from, and whatever changes is drawn changed.
  */
-export function paintGrid(canvas: HTMLCanvasElement, board: Seen, pieces: SkinPieces, playing: Playing | null, marks: Marks = {}): void {
+export function paintGrid(canvas: HTMLCanvasElement, board: Seen, pieces: SkinPieces, playing: Playing | null, marks: Marks = {}, ground: SeenGround | null = null, terrain: SkinTerrain = {}): void {
   const height = board.length;
   const width = board[0]?.length ?? 0;
   if (width === 0) return;
@@ -49,6 +58,49 @@ export function paintGrid(canvas: HTMLCanvasElement, board: Seen, pieces: SkinPi
   ctx.clearRect(0, 0, width * CELL, height * CELL);
   ctx.fillStyle = css("raised");
   ctx.fillRect(0, 0, width * CELL, height * CELL);
+
+  // Terrain under the pieces: a flat wash on each of its cells, and a hairline where it meets other ground
+  // (docs/BRAND.md section 6: flat, no glow). The wash is colour; the edge reads without it.
+  if (ground) {
+    ground.forEach((row, y) =>
+      row.forEach((g, x) => {
+        const look = g && lookOf(terrain, g);
+        if (!look) return;
+        ctx.save();
+        ctx.globalAlpha = 0.16;
+        ctx.fillStyle = css(look.tint as Token);
+        ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+        ctx.restore();
+      }),
+    );
+    ctx.save();
+    ctx.lineWidth = 1;
+    ground.forEach((row, y) =>
+      row.forEach((g, x) => {
+        const look = g && lookOf(terrain, g);
+        if (!look?.edge) return;
+        ctx.strokeStyle = css(look.edge as Token);
+        const key = groundKey(g);
+        const sides: [number, number, number, number, number, number][] = [
+          [0, -1, 0, 0, CELL, 0],
+          [0, 1, 0, CELL, CELL, CELL],
+          [-1, 0, 0, 0, 0, CELL],
+          [1, 0, CELL, 0, CELL, CELL],
+        ];
+        for (const [dx, dy, x0, y0, x1, y1] of sides) {
+          const nx = x + dx;
+          const ny = y + dy;
+          // The board's own rim is no edge: the line runs only where this ground meets other ground on the board.
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height || groundKey(ground[ny]?.[nx]) === key) continue;
+          ctx.beginPath();
+          ctx.moveTo(x * CELL + x0, y * CELL + y0);
+          ctx.lineTo(x * CELL + x1, y * CELL + y1);
+          ctx.stroke();
+        }
+      }),
+    );
+    ctx.restore();
+  }
 
   const draw = (p: Pick<Piece, "piece" | "kind" | "state">, x: number, y: number, size = 1, alpha = 1): void => {
     const { drawing, color } = wornBy(pieces, p);

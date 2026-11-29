@@ -58,11 +58,12 @@ export function EnginesPractice({ entry = ENGINES }: { entry?: StudioPuzzle<Engi
     sfx.streakLost();
   }, []);
 
-  const startRound = (start: () => void) => () => {
+  // The seed is passed on: a new deal asked for by the page names its own.
+  const startRound = (start: (seed?: string) => void) => (seed?: string) => {
     cleared.current = { injectors: 0, wipes: 0 };
     setInjectorsCleared(0);
     setWipes(0);
-    start();
+    start(seed);
   };
 
   const pieces = engines.pieces.slice(0, shown.config.pieceKinds);

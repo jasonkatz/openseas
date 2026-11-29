@@ -21,10 +21,10 @@ interface Link {
 
 const link = (over: Partial<Link> = {}): Link => ({
   id: LINK,
-  puzzle: "cooling",
-  name: "Five kinds",
+  puzzle: "engines",
+  name: "Ten columns",
   author: "octo",
-  draft: { seed: "link-1", overrides: { pieceKinds: 5 }, roundSeconds: 60, paceSeconds: null, thresholds: null },
+  draft: { seed: "link-1", overrides: { width: 10 }, roundSeconds: 60, paceSeconds: null, thresholds: null },
   createdAt: "2026-11-13T12:00:00.000Z",
   withdrawn: false,
   ...over,
@@ -69,22 +69,22 @@ test("a tester link plays its puzzle alone on the frozen numbers, and says whose
   await service(page, { login: null, links: [link()] });
   await page.goto(`/play/${LINK}`);
   await expect(page.getByTestId("play")).toBeVisible();
-  await expect(page.getByTestId("play-link")).toContainText("Five kinds");
+  await expect(page.getByTestId("play-link")).toContainText("Ten columns");
   await expect(page.getByTestId("play-link")).toContainText("octo");
   await expect(page.getByTestId("play-tuned")).toContainText("2");
   await expect(page.getByTestId("hud-time")).toHaveText("1:00");
 
   await page.getByTestId("toggle-details").click();
-  await expect(page.getByTestId("play-link-name")).toContainText("Five kinds");
-  await expect(page.getByTestId("play-changes").locator("[data-key='config.pieceKinds']")).toContainText("5");
+  await expect(page.getByTestId("play-link-name")).toContainText("Ten columns");
+  await expect(page.getByTestId("play-changes").locator("[data-key='config.width']")).toContainText("10");
   await expect(page.getByTestId("play-seed")).toContainText("link-1");
   await page.getByTestId("toggle-details").click();
 
   await page.getByTestId("play-start").click();
-  await expectViewMatchesState(page, "cooling");
-  const dealt = (await page.getByTestId("cooling-board").getAttribute("data-board")) ?? "";
-  // Five kinds only: nothing of the sixth or seventh is on the board.
-  expect(dealt.split(",").filter((k) => k === "5" || k === "6")).toEqual([]);
+  await expectViewMatchesState(page, "engines");
+  const dealt = (await page.getByTestId("engines-board").getAttribute("data-board")) ?? "";
+  // Ten columns: the core is the link's size, not the shipped one.
+  expect(dealt.split(",")).toHaveLength(10 * 20);
   // The address is the link's and stays so, whatever the page does with its seed.
   await page.getByTestId("toggle-details").click();
   await page.getByTestId("play-new-seed").click();
@@ -117,16 +117,16 @@ test("the signed-in owner freezes a draft as a link, sees the puzzle's links, an
   test.skip(test.info().project.name !== "desktop", "the studio is a desktop tool");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const calls = await service(page, { login: "octo", links: [link()] });
-  await page.goto("/cooling?seed=studio-9&c.pieceKinds=4&seconds=45");
+  await page.goto("/engines?seed=studio-9&c.width=9&seconds=45");
   const panel = page.getByTestId("tester-links");
   await expect(panel).toContainText("octo");
-  await expect(page.getByTestId(`link-${LINK}`)).toContainText("Five kinds");
+  await expect(page.getByTestId(`link-${LINK}`)).toContainText("Ten columns");
 
   await expect(page.getByTestId("link-make")).toBeDisabled();
-  await (await shown(page, "link-name")).fill("Four kinds, short");
+  await (await shown(page, "link-name")).fill("Narrow, short");
   await (await shown(page, "link-make")).click();
-  await expect(page.getByTestId("link-zzzzzzzz99")).toContainText("Four kinds, short");
-  expect(calls.made).toEqual([{ puzzle: "cooling", name: "Four kinds, short", draft: { seed: "studio-9", overrides: { pieceKinds: 4 }, roundSeconds: 45, paceSeconds: null, thresholds: null, words: { texts: {}, category: null } } }]);
+  await expect(page.getByTestId("link-zzzzzzzz99")).toContainText("Narrow, short");
+  expect(calls.made).toEqual([{ puzzle: "engines", name: "Narrow, short", draft: { seed: "studio-9", overrides: { width: 9 }, roundSeconds: 45, paceSeconds: null, thresholds: null, words: { texts: {}, category: null } } }]);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/play\/zzzzzzzz99$/);
 
   await (await shown(page, `link-withdraw-${LINK}`)).click();
@@ -135,22 +135,22 @@ test("the signed-in owner freezes a draft as a link, sees the puzzle's links, an
 
   // A refused draft cannot be frozen.
   await (await shown(page, "link-name")).fill("Broken");
-  await (await shown(page, "input-config.streakMaxPercent")).fill("20");
+  await (await shown(page, "input-config.width")).fill("2");
   await expect(page.getByTestId("link-make")).toBeDisabled();
 });
 
 test("without a session the panel offers sign-in, and without the service the studio carries on", async ({ page }) => {
   test.skip(test.info().project.name !== "desktop", "the studio is a desktop tool");
   await service(page, { login: null });
-  await page.goto("/cooling");
+  await page.goto("/engines");
   await expect(page.getByTestId("sign-in-github")).toHaveAttribute("href", new RegExp(`^${SERVICE}/auth/github\\?return=`));
   await expect(page.getByTestId("link-make")).toHaveCount(0);
 
   await page.unroute(`${SERVICE}/**`);
   await page.route(`${SERVICE}/**`, (route) => route.abort());
-  await page.goto("/cooling");
+  await page.goto("/engines");
   await expect(await shown(page, "links-unreachable")).toBeVisible();
   await expect(page.getByTestId("copy-play-link")).toBeEnabled();
   await page.getByTestId("play-start").click();
-  await expect(page.getByTestId("cooling-canvas")).toBeVisible();
+  await expect(page.getByTestId("engines-canvas")).toBeVisible();
 });

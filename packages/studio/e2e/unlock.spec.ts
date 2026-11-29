@@ -17,7 +17,7 @@ test.use({
 const state = (page: import("@playwright/test").Page): Promise<string> => page.evaluate(() => (window as unknown as { openseasAudioState(): string }).openseasAudioState());
 
 test("the first touch anywhere starts the sound, before any cue is asked for", async ({ page }) => {
-  await page.goto("/play/cooling?seed=sound-1");
+  await page.goto("/play/engines?seed=sound-1");
   await expect(page.getByTestId("play-start")).toBeVisible();
   // Nothing has been touched: there is no context yet, or one the browser holds suspended.
   expect(["none", "suspended"]).toContain(await state(page));

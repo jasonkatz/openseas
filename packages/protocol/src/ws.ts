@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ContentIdSchema, ErrorCodeSchema, PirateLookWireSchema, PirateSummarySchema, PuzzleIdSchema, RatingViewSchema } from "./common.js";
 import { PirateSheetSchema } from "./pirate.js";
 import { BattleConfigSchema } from "./battle.js";
-import { CoolingConfigSchema } from "./cooling.js";
+import { ProjectEntrySchema, ProjectSettingsSchema } from "./project.js";
 import { PlatingConfigSchema } from "./plating.js";
 import { NavigationConfigSchema } from "./navigation.js";
 import { SalvageConfigSchema } from "./salvage.js";
@@ -59,9 +59,10 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
     /**
      * Any puzzle's move, kept loose on the wire: a union would let the first matching variant strip
      * fields another puzzle needs (a Gunnery `end` carries a tick). The server narrows it to the
-     * session's own puzzle schema; a move that fails that check is an illegal move.
+     * session's own puzzle schema; a move that fails that check is an illegal move. A project's entry
+     * (ADR 0106) has no type: it is a move or a signal, at its time.
      */
-    move: z.looseObject({ type: z.string().min(1).max(32) }),
+    move: z.union([z.looseObject({ type: z.string().min(1).max(32) }), ProjectEntrySchema]),
     /** Engine state hash after applying the move, for early divergence detection. */
     hash: Hash,
   }),
@@ -148,7 +149,7 @@ const PuzzleStartedBase = z.object({
     .object({
       shipId: z.string(),
       station: StationSchema,
-      /** Cooling only: the ship's heat in rows when the board was dealt; the board's first move sets it. */
+      /** Cooling only: the ship's heat in rows when the board was dealt; the board's first entry is the signal `level` with it. */
       heat: z.int().min(0).max(32).optional(),
     })
     .optional(),
@@ -160,12 +161,12 @@ const PuzzleStartedBase = z.object({
    * A fight the captain reconnected to: the moves the server already holds, in order. The client
    * replays them from the seed without sending them again and carries on from there.
    */
-  resume: z.object({ moves: z.array(z.looseObject({ type: z.string().min(1).max(32) })) }).optional(),
+  resume: z.object({ moves: z.array(z.union([z.looseObject({ type: z.string().min(1).max(32) }), ProjectEntrySchema])) }).optional(),
 });
 
 /** One variant per puzzle so a client narrows `config` by `puzzle`. */
 export const PuzzleStartedSchema = z.discriminatedUnion("puzzle", [
-  PuzzleStartedBase.extend({ puzzle: z.literal("cooling"), config: CoolingConfigSchema }),
+  PuzzleStartedBase.extend({ puzzle: z.literal("cooling"), config: ProjectSettingsSchema }),
   PuzzleStartedBase.extend({ puzzle: z.literal("engines"), config: EnginesConfigSchema }),
   PuzzleStartedBase.extend({ puzzle: z.literal("plating"), config: PlatingConfigSchema }),
   PuzzleStartedBase.extend({ puzzle: z.literal("gunnery"), config: GunneryConfigSchema }),
@@ -232,8 +233,8 @@ export const ServerMessageSchema = z.union([
   z.object({ type: z.literal("ship.left"), shipId: z.string(), reason: z.enum(["left", "timed_out"]) }),
   z.object({ type: z.literal("board.ships"), outpostId: z.string(), ships: z.array(BoardShipSchema), serverNow: z.number() }),
   /**
-   * The ship's heat changed at a turn: the Cooling board at this session logs a heat move with this
-   * row. Sent to a duty board by its ship, and to a recorded studio round by its lone ship (ADR 0029).
+   * The ship's heat changed at a turn: the Cooling board at this session logs the signal `level` with this
+   * row. Sent to a duty board by its ship.
    */
   z.object({ type: z.literal("duty.heat"), sessionId: SessionId, row: z.int().min(0).max(32) }),
   /** A ship turn passed during a battle: the captain's board logs a supply move with exactly these numbers. */

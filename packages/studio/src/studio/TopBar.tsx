@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { CORE_PUZZLE_IDS, PROTOTYPE_PUZZLE_IDS, type PuzzleId } from "@openseas/engine";
+import { ENGINE_PUZZLE_IDS, type EnginePuzzleId } from "@openseas/engine";
 import { PUZZLE_CATEGORIES } from "@openseas/content";
 import { lookCount, wordCount } from "@openseas/protocol";
 import { content, t } from "@openseas/boards";
@@ -28,7 +28,7 @@ export type Target =
  * the puzzle and a menu of the others, and what the draft changes. On its right, what becomes of
  * the draft: whether the service has it, the ways to pass it on, and Save.
  */
-export function TopBar({ title, puzzle, sections, texts, onGoto }: { title: string; puzzle: PuzzleId; sections: readonly NumberSection[]; texts: readonly TextEntry[]; onGoto(mode: ModeId, target?: Target): void }) {
+export function TopBar({ title, puzzle, sections, texts, onGoto }: { title: string; puzzle: EnginePuzzleId; sections: readonly NumberSection[]; texts: readonly TextEntry[]; onGoto(mode: ModeId, target?: Target): void }) {
   return (
     <header className="studio-top st">
       <div className="top-side">
@@ -52,9 +52,9 @@ export function TopBar({ title, puzzle, sections, texts, onGoto }: { title: stri
 }
 
 /** The puzzle on the page, and every other puzzle a tap away, under its category (ADR 0057). */
-function PuzzleMenu({ title, puzzle }: { title: string; puzzle: PuzzleId }) {
+function PuzzleMenu({ title, puzzle }: { title: string; puzzle: EnginePuzzleId }) {
   const menu = useMenu();
-  const item = (id: PuzzleId) => (
+  const item = (id: EnginePuzzleId) => (
     <Link key={id} to={`/${id}`} className="menu-item" aria-current={id === puzzle ? "page" : undefined} onClick={() => menu.setOpen(false)} data-testid={`goto-${id}`}>
       {t(`home.practice_${id}`)}
     </Link>
@@ -74,7 +74,7 @@ function PuzzleMenu({ title, puzzle }: { title: string; puzzle: PuzzleId }) {
     >
       <nav className="menu-list" aria-label={t("studio.menu.puzzles")}>
         {PUZZLE_CATEGORIES.map((category) => {
-          const ids = [...CORE_PUZZLE_IDS, ...PROTOTYPE_PUZZLE_IDS].filter((id) => content.puzzles[id].category === category);
+          const ids = ENGINE_PUZZLE_IDS.filter((id) => content.puzzles[id].category === category);
           return ids.length === 0 ? null : (
             <Fragment key={category}>
               <span className="stat-label">{t(`studio.category.${category}`)}</span>

@@ -1,19 +1,14 @@
 import {
   BATTLE_DEF,
-  COOLING_DEF,
   PLATING_DEF,
   GUNNERY_DEF,
   NAVIGATION_DEF,
   ENGINES_DEF,
   SWORDFIGHT_DEF,
-  Special,
   navigationShapeOf,
   type BattleConfig,
   type BattleMove,
   type BattleState,
-  type CoolingConfig,
-  type CoolingMove,
-  type CoolingState,
   type PlatingConfig,
   type PlatingMove,
   type PlatingState,
@@ -24,7 +19,7 @@ import {
   type NavigationMove,
   type NavigationState,
   type PuzzleDef,
-  type PuzzleId,
+  type EnginePuzzleId,
   type EnginesConfig,
   type EnginesMove,
   type EnginesState,
@@ -55,7 +50,7 @@ import { POURING } from "./prototypes/pouring.js";
 
 /** What the studio needs to know about a puzzle beyond its engine definition. */
 export interface StudioPuzzle<S, M, C> {
-  readonly id: PuzzleId;
+  readonly id: EnginePuzzleId;
   readonly def: PuzzleDef<S, M, C>;
   /** The content config and round length: the shipped numbers, which the server deals. */
   readonly config: C;
@@ -70,17 +65,6 @@ export interface StudioPuzzle<S, M, C> {
 }
 
 const c = content.puzzles;
-
-export const COOLING: StudioPuzzle<CoolingState, CoolingMove, CoolingConfig> = {
-  id: "cooling",
-  def: COOLING_DEF,
-  config: c.cooling.config,
-  roundSeconds: c.cooling.roundSeconds,
-  configSchema: PUZZLE_CONFIG_SCHEMAS.cooling,
-  presets: PRESETS.cooling,
-  locked: [],
-  ticked: null,
-};
 
 export const ENGINES: StudioPuzzle<EnginesState, EnginesMove, EnginesConfig> = {
   id: "engines",
@@ -148,9 +132,8 @@ export const SWORDFIGHT: StudioPuzzle<SwordfightState, SwordfightMove, Swordfigh
   ticked: { tickMs: c.swordfight.config.tickMs },
 };
 
-/** Every puzzle in the studio, erased for generic code (the frame, the tuning panel). */
-export const STUDIO_PUZZLES: Readonly<Record<PuzzleId, StudioPuzzle<unknown, unknown, unknown>>> = {
-  cooling: COOLING as unknown as StudioPuzzle<unknown, unknown, unknown>,
+/** Every puzzle in the studio with a page of its own, erased for generic code (the frame, the tuning panel). A puzzle the game deals from a project folder is played in the workspace instead (ADR 0106). */
+export const STUDIO_PUZZLES: Readonly<Record<EnginePuzzleId, StudioPuzzle<unknown, unknown, unknown>>> = {
   engines: ENGINES as unknown as StudioPuzzle<unknown, unknown, unknown>,
   plating: PLATING as unknown as StudioPuzzle<unknown, unknown, unknown>,
   gunnery: GUNNERY as unknown as StudioPuzzle<unknown, unknown, unknown>,

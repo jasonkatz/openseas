@@ -22,13 +22,15 @@ export function EnginesBoard(props: EnginesBoardProps) {
   const latest = useRef(props);
   latest.current = props;
   const engines = content.puzzles.engines;
+  // The core is drawn at the round's own size, so a tuned width or height builds the board afresh.
+  const { width, height } = props.state.config;
 
   useEffect(() => {
     const el = host.current;
     if (!el) return;
     const r = new EnginesRenderer(
       el,
-      engines,
+      { ...engines, config: { ...engines.config, width, height } },
       {
         onPlace: (c, row, rot) => latest.current.onPlace(c, row, rot),
         onFrame: () => latest.current.onFrame(),
@@ -68,7 +70,7 @@ export function EnginesBoard(props: EnginesBoardProps) {
       r.destroy();
       renderer.current = null;
     };
-  }, []);
+  }, [width, height]);
 
   useEffect(() => {
     const r = renderer.current;
@@ -80,5 +82,8 @@ export function EnginesBoard(props: EnginesBoardProps) {
     if (r && r.app.renderer) r.setInteractive(props.interactive);
   }, [props.interactive]);
 
-  return <div ref={host} className="board-host" data-testid="engines-board" data-board={props.state.cells.map((c) => c?.kind ?? -1).join(",")} />;
+  // The core starts empty, so what a seed deals is the injectors and the pairs: `data-deal` holds them for tests that tell one deal from another.
+  const s = props.state;
+  const deal = [...s.injectors.map((i) => i.cells.map((c) => `${c.col}:${c.row}:${c.want ?? "-"}`).join(" ")), `${s.current.a}${s.current.b}`, `${s.next.a}${s.next.b}`].join("|");
+  return <div ref={host} className="board-host" data-testid="engines-board" data-board={s.cells.map((c) => c?.kind ?? -1).join(",")} data-deal={deal} />;
 }

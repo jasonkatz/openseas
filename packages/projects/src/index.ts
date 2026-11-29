@@ -3,3 +3,6 @@
 export * from "./project.js";
 export * from "./panels.js";
 export * from "./build.js";
+export * from "./def.js";
+export * from "./game.js";
+export * from "./board.js";

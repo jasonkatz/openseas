@@ -8,25 +8,22 @@ import { eq } from "drizzle-orm";
 import { loadContent } from "@openseas/content";
 import {
   createBattleGame,
-  createCoolingGame,
   createSwordfightGame,
   hashBattleState,
-  hashCoolingState,
   hashSwordfightState,
   reduceBattle,
-  reduceCooling,
   reduceShip,
   reduceSwordfight,
-  swapIllegalReason,
   type BattleMove,
   type BattlePlan,
   type BattleSegment,
   type BattleState,
-  type CoolingMove,
-  type CoolingState,
   type MoveToken,
   type SwordfightMove,
 } from "@openseas/engine";
+import type { ProjectEntry, ProjectSettings } from "@openseas/projects";
+import { read } from "@openseas/puzzle";
+import { COOLING, heatEntry, scoringMove } from "./cooling.js";
 import { parseServerMessage, type MeResponse, type PirateSummary, type ServerMessage } from "@openseas/protocol";
 import { createApp, type App } from "../src/app.js";
 import { schema } from "../src/db/index.js";
@@ -111,21 +108,6 @@ function plainPlan(state: BattleState): BattlePlan {
     segments.push({ move, port, starboard });
   }
   return { segments, grapple: true };
-}
-
-/** A swap that scores if one exists, else the first legal swap. */
-function scoringMove(state: CoolingState): CoolingMove {
-  let fallback: CoolingMove | null = null;
-  for (let r = 0; r < state.config.height; r++) {
-    for (let c = 0; c < state.config.width - 1; c++) {
-      if (swapIllegalReason(state, c, r) !== null) continue;
-      const move: CoolingMove = { type: "swap", col: c, row: r };
-      if (reduceCooling(state, move).score > state.score) return move;
-      fallback ??= move;
-    }
-  }
-  if (!fallback) throw new Error("no legal move");
-  return fallback;
 }
 
 /** A socket with an inbox, so a test can wait for the next message of a kind. */
@@ -297,25 +279,23 @@ describeDb("ships over the wire", () => {
     expect(await a.until("error")).toMatchObject({ code: "is_bot" });
 
     // The crewmate's cooling board is dealt bound to the ship, with the ship's heat as its heat
-    // (DESIGN.md 3.3): the board's first move is the heat event the deal carries. A dry ship's
+    // (DESIGN.md 3.3): the board's first entry is the signal `level` the deal carries. A dry ship's
     // heat reads as the board's floor: a heat never runs dry.
     b.send({ type: "duty.start" });
     const started = await b.until("puzzle.started");
     if (started.puzzle !== "cooling") throw new Error("expected a cooling board");
-    const floor = content.puzzles.cooling.config.minHeatRow;
+    const floor = content.puzzles.cooling.config.heatLeastRow as number;
     expect(started.duty).toEqual({ shipId, station: "cooling", heat: floor });
     expect(started.config.shipHeat).toBe(true);
-    let state = createCoolingGame(started.seed, started.config);
+    let state = COOLING.create(started.seed, started.config as ProjectSettings);
     let seq = 0;
-    const log = (move: CoolingMove): void => {
-      state = reduceCooling(state, move);
-      b.send({ type: "puzzle.move", sessionId: started.sessionId, seq: seq++, move, hash: hashCoolingState(state) });
+    const log = (move: ProjectEntry): void => {
+      state = COOLING.reduce(state, move);
+      b.send({ type: "puzzle.move", sessionId: started.sessionId, seq: seq++, move, hash: COOLING.hash(state) });
     };
-    log({ type: "heat", row: floor });
-    expect(state.heatRow).toBe(floor);
+    log(heatEntry(floor, state));
     for (let i = 0; i < 12; i++) log(scoringMove(state));
-    expect(state.score).toBeGreaterThan(0);
-    expect(state.heatRow).toBe(floor);
+    expect(read(state).score).toBeGreaterThan(0);
     await new Promise((r) => setTimeout(r, 100));
 
     // The turn takes the board's points, and heat comes in: the vent hears the new depth.
@@ -335,12 +315,12 @@ describeDb("ships over the wire", () => {
     for (let i = 0; i < 13; i++) await turn();
     const heat = await b.until("duty.heat", (m) => m.sessionId === started.sessionId);
     expect(heat.row).toBeGreaterThan(floor);
-    // The ship may have spoken again since; what counts is its latest word. A heat event that
+    // The ship may have spoken again since; what counts is its latest word. A level that
     // says anything else is refused as an illegal move.
     const current = app.ships.heatRows(app.ships.room(shipId)!);
     expect(current).toBeGreaterThanOrEqual(heat.row);
-    const wrong = reduceCooling(state, { type: "heat", row: current + 1 });
-    b.send({ type: "puzzle.move", sessionId: started.sessionId, seq, move: { type: "heat", row: current + 1 }, hash: hashCoolingState(wrong) });
+    const lie = heatEntry(current + 1, state);
+    b.send({ type: "puzzle.move", sessionId: started.sessionId, seq, move: lie, hash: COOLING.hash(COOLING.reduce(state, lie)) });
     const rejected = await b.until("puzzle.rejected", (m) => m.sessionId === started.sessionId);
     expect(rejected).toMatchObject({ reason: "illegal_move", atSeq: seq });
 
@@ -349,20 +329,20 @@ describeDb("ships over the wire", () => {
     const again = await b.until("puzzle.started");
     if (again.puzzle !== "cooling") throw new Error("expected a cooling board");
     expect(again.duty?.heat).toBe(app.ships.heatRows(app.ships.room(shipId)!));
-    state = createCoolingGame(again.seed, again.config);
+    state = COOLING.create(again.seed, again.config as ProjectSettings);
     seq = 0;
-    const log2 = (move: CoolingMove): void => {
-      state = reduceCooling(state, move);
-      b.send({ type: "puzzle.move", sessionId: again.sessionId, seq: seq++, move, hash: hashCoolingState(state) });
+    const log2 = (move: ProjectEntry): void => {
+      state = COOLING.reduce(state, move);
+      b.send({ type: "puzzle.move", sessionId: again.sessionId, seq: seq++, move, hash: COOLING.hash(state) });
     };
-    log2({ type: "heat", row: again.duty!.heat! });
+    log2(heatEntry(again.duty!.heat!, state));
     for (let i = 0; i < 12; i++) log2(scoringMove(state));
     await new Promise((r) => setTimeout(r, 100));
 
-    // Standing down cuts the board short: it counts, unrated. The heat event is in the log but is no move.
+    // Standing down cuts the board short: it counts, unrated. The level is in the log but is no move.
     b.send({ type: "ship.station", station: null });
     const cut = await b.until("puzzle.result", (m) => m.sessionId === again.sessionId);
-    expect(cut).toMatchObject({ sessionId: again.sessionId, score: state.score, moves: 12, verified: true, rating: null, tierChange: null });
+    expect(cut).toMatchObject({ sessionId: again.sessionId, score: read(state).score, moves: 12, verified: true, rating: null, tierChange: null });
     const started2 = { sessionId: again.sessionId };
     void started2;
     const round = await app.db.select().from(schema.puzzleRound).where(eq(schema.puzzleRound.id, again.sessionId));

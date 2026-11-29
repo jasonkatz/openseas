@@ -28,6 +28,12 @@ export const PuzzleIdSchema = z.enum([
   "pouring",
 ]);
 export type PuzzleIdWire = z.infer<typeof PuzzleIdSchema>;
+/**
+ * A puzzle with a studio page of its own, which a draft, a tester link or a chat may be opened on. A puzzle the
+ * game deals from a project folder is edited in the workspace instead (ADR 0106), so none is opened on one.
+ */
+export const StudioPuzzleIdSchema = PuzzleIdSchema.exclude(["cooling"]);
+export type StudioPuzzleIdWire = z.infer<typeof StudioPuzzleIdSchema>;
 
 /** The duty puzzles, played at a station aboard. Space Battle is the captain's game, not a station. */
 export const DutyPuzzleIdSchema = z.enum(["cooling", "engines", "plating", "gunnery", "navigation"]);

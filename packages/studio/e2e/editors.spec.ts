@@ -27,20 +27,20 @@ async function drag(page: Page, testId: string, dx: number, dy: number): Promise
 test("the Sprites mode redraws a piece: on the board, in the address and the changes, and back again", async ({ page }) => {
   desktopOnly();
   const errors = watch(page);
-  await page.goto("/cooling?seed=edit-1");
+  await page.goto("/racks?seed=edit-1");
   await page.getByTestId("tab-sprites").click();
   const panel = page.getByTestId("sprites");
   // Every piece the board draws, one tile each.
-  for (const piece of ["cog", "valve", "bolt", "magnet", "slag"]) await expect(panel.getByTestId(`piece-${piece}`)).toBeVisible();
-  await panel.getByTestId("piece-bolt").click();
+  for (const piece of ["sol", "cryo", "plasma", "bio", "crate"]) await expect(panel.getByTestId(`piece-${piece}`)).toBeVisible();
+  await panel.getByTestId("piece-plasma").click();
   await expect(panel.getByTestId("layers").locator("li")).toHaveCount(2);
 
-  // The head's body handle moves the hexagon; its cut slot stays.
+  // The cone's body handle moves it; its cut gauge stays.
   await drag(page, "handle-body", 40, 0);
-  await expect(panel.getByTestId("piece-dot-bolt")).toBeVisible();
+  await expect(panel.getByTestId("piece-dot-plasma")).toBeVisible();
   await expect(page.getByTestId("tab-dot-sprites")).toBeVisible();
-  await expect.poll(() => new URL(page.url()).searchParams.get("piece.bolt")).not.toBeNull();
-  const moved = JSON.parse(new URL(page.url()).searchParams.get("piece.bolt")!) as { layers: Array<{ points?: number[] }> };
+  await expect.poll(() => new URL(page.url()).searchParams.get("piece.plasma")).not.toBeNull();
+  const moved = JSON.parse(new URL(page.url()).searchParams.get("piece.plasma")!) as { layers: Array<{ points?: number[] }> };
   expect(moved.layers[0]!.points![0]).toBeGreaterThan(12);
   // Its notes say it now reaches past the square a piece fills.
   await expect(panel.getByTestId("sprite-notes")).toBeVisible();
@@ -48,9 +48,9 @@ test("the Sprites mode redraws a piece: on the board, in the address and the cha
   // Typed numbers set it too; undo takes the last change back.
   await panel.getByTestId("layer-1").locator(".layer-pick").click();
   await panel.getByTestId("field-w").fill("6");
-  await expect.poll(() => JSON.parse(new URL(page.url()).searchParams.get("piece.bolt") ?? "{}").layers?.[1]?.w).toBe(6);
+  await expect.poll(() => JSON.parse(new URL(page.url()).searchParams.get("piece.plasma") ?? "{}").layers?.[1]?.w).toBe(6);
   await panel.getByTestId("sprite-undo").click();
-  await expect.poll(() => JSON.parse(new URL(page.url()).searchParams.get("piece.bolt") ?? "{}").layers?.[1]?.w).toBe(9);
+  await expect.poll(() => JSON.parse(new URL(page.url()).searchParams.get("piece.plasma") ?? "{}").layers?.[1]?.w).toBe(7);
 
   // A layer can be added and taken away.
   await panel.getByTestId("layer-add-disc").click();
@@ -60,17 +60,17 @@ test("the Sprites mode redraws a piece: on the board, in the address and the cha
 
   // The draft lists it, and puts it back from there.
   await page.getByTestId("changed-count").click();
-  await expect(page.getByTestId("change-piece-bolt")).toBeVisible();
-  await page.getByTestId("change-piece-bolt").locator(".num-reset").click();
-  await expect.poll(() => new URL(page.url()).searchParams.get("piece.bolt")).toBeNull();
+  await expect(page.getByTestId("change-piece-plasma")).toBeVisible();
+  await page.getByTestId("change-piece-plasma").locator(".num-reset").click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("piece.plasma")).toBeNull();
   await expect(page.getByTestId("tab-dot-sprites")).toHaveCount(0);
 
   // An address that carries a drawing opens on it; one that is not a drawing is passed over.
-  const cog = { layers: [{ kind: "disc", x: 12, y: 12, r: 9 }] };
-  await page.goto(`/cooling?seed=edit-1&piece.cog=${encodeURIComponent(JSON.stringify(cog))}&piece.valve=${encodeURIComponent('{"layers":[]}')}`);
+  const sol = { layers: [{ kind: "disc", x: 12, y: 12, r: 9 }] };
+  await page.goto(`/racks?seed=edit-1&piece.sol=${encodeURIComponent(JSON.stringify(sol))}&piece.cryo=${encodeURIComponent('{"layers":[]}')}`);
   await page.getByTestId("tab-sprites").click();
-  await expect(page.getByTestId("piece-dot-cog")).toBeVisible();
-  await expect(page.getByTestId("piece-dot-valve")).toHaveCount(0);
+  await expect(page.getByTestId("piece-dot-sol")).toBeVisible();
+  await expect(page.getByTestId("piece-dot-cryo")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -89,13 +89,13 @@ test("the Sounds mode revoices a cue: plays it as it is edited, holds it to the 
     };
   });
   const tones = (): Promise<number> => page.evaluate(() => (window as unknown as { tones: number }).tones);
-  await page.goto("/cooling?seed=edit-2");
+  await page.goto("/racks?seed=edit-2");
   await page.getByTestId("tab-sounds").click();
   const panel = page.getByTestId("sounds");
   await panel.getByTestId("cue-edit-clear").click();
   const editor = panel.getByTestId("cue-editor");
   // A cue here is the puzzle's own copy (ADR 0070), and plays each row a board may ask it with.
-  await expect(editor.getByTestId("cue-shared")).toContainText("Cooling");
+  await expect(editor.getByTestId("cue-shared")).toContainText("Racks");
   const before = await tones();
   await editor.getByTestId("probe-3").click();
   await expect.poll(tones).toBeGreaterThan(before);
@@ -134,8 +134,8 @@ test("the service keeps a draft's look; a draft whose only change is a cue can b
   desktopOnly();
   // The editor as a closed panel draws it, every field in one column: the wide panel's tabs are the wide-panels smoke's.
   await page.addInitScript(() => window.localStorage.setItem("openseas.studio.wide", "0"));
-  const s = await service(page, { login: "octo", save: true, words: true, look: true, drafts: [draft({ numbers: numbers(), save: { state: "idle", error: null, pull: null, savedRevision: null, behind: false } })] });
-  await page.goto("/cooling");
+  const s = await service(page, { login: "octo", save: true, words: true, look: true, drafts: [draft({ puzzle: "racks", numbers: numbers(), save: { state: "idle", error: null, pull: null, savedRevision: null, behind: false } })] });
+  await page.goto("/racks");
   await expect(page.getByTestId("draft-store")).toHaveAttribute("data-status", "saved");
   await expect(page.getByTestId("save")).toBeDisabled();
   await page.getByTestId("tab-sounds").click();
@@ -144,7 +144,7 @@ test("the service keeps a draft's look; a draft whose only change is a cue can b
   await expect(page.getByTestId("draft-store")).toHaveAttribute("data-revision", "4");
   expect((s.drafts[0]!.numbers as { look?: { cues: Record<string, { level: number }> } }).look?.cues.swap?.level).toBe(0.8);
   // The service keeps it, so the address does not.
-  await expect(page).toHaveURL(/\/cooling$/);
+  await expect(page).toHaveURL(/\/racks$/);
   await expect(page.getByTestId("save")).toBeEnabled();
 
   // A cue that runs too long holds Save until it is mended.

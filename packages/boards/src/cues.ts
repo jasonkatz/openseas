@@ -1,7 +1,6 @@
 import { CuesFileSchema, type CueData, type When } from "@openseas/protocol";
-import type { PuzzleId } from "@openseas/engine";
+import type { EnginePuzzleId, PuzzleId } from "@openseas/engine";
 import shippedCues from "../data/cues.json" with { type: "json" };
-import coolingCues from "../data/cues/cooling.json" with { type: "json" };
 import enginesCues from "../data/cues/engines.json" with { type: "json" };
 import platingCues from "../data/cues/plating.json" with { type: "json" };
 import gunneryCues from "../data/cues/gunnery.json" with { type: "json" };
@@ -195,16 +194,17 @@ export type CueArgs<K extends CueName> = ArgsOf<(typeof CUE_PARAMS)[K]>;
 /** How the game's own cues sound as the build ships them: `data/cues.json`, checked as it loads. Every cue has one here. */
 export const SHIPPED_CUES: Readonly<Record<CueName, CueData>> = CuesFileSchema.parse(shippedCues) as Record<CueName, CueData>;
 
-const PUZZLE_FILES: Readonly<Record<PuzzleId, unknown>> = {
-  cooling: coolingCues, engines: enginesCues, plating: platingCues, gunnery: gunneryCues, navigation: navigationCues, battle: battleCues, swordfight: swordfightCues, salvage: salvageCues, overload: overloadCues, deflectors: deflectorsCues, reactor: reactorCues, scanner: scannerCues, tug: tugCues, racks: racksCues, cutting: cuttingCues, tractor: tractorCues, refining: refiningCues, freefall: freefallCues, showdown: showdownCues, forging: forgingCues, assembly: assemblyCues, pact: pactCues, pouring: pouringCues,
+const PUZZLE_FILES: Readonly<Record<EnginePuzzleId, unknown>> = {
+  engines: enginesCues, plating: platingCues, gunnery: gunneryCues, navigation: navigationCues, battle: battleCues, swordfight: swordfightCues, salvage: salvageCues, overload: overloadCues, deflectors: deflectorsCues, reactor: reactorCues, scanner: scannerCues, tug: tugCues, racks: racksCues, cutting: cuttingCues, tractor: tractorCues, refining: refiningCues, freefall: freefallCues, showdown: showdownCues, forging: forgingCues, assembly: assemblyCues, pact: pactCues, pouring: pouringCues,
 };
 /**
  * Each puzzle's own cues as the build ships them: `data/cues/<puzzle>.json`, checked as they load,
  * a copy of every cue that puzzle's board and its round play, the beat's among them (ADR 0070, ADR 0071).
+ * A puzzle dealt from a project folder has none of its own yet, and sounds the game's (ADR 0106).
  */
-export const PUZZLE_SHIPPED_CUES: Readonly<Record<PuzzleId, Readonly<Partial<Record<CueName, CueData>>>>> = Object.fromEntries(
+export const PUZZLE_SHIPPED_CUES: Readonly<Partial<Record<PuzzleId, Readonly<Partial<Record<CueName, CueData>>>>>> = Object.fromEntries(
   Object.entries(PUZZLE_FILES).map(([id, file]) => [id, CuesFileSchema.parse(file)]),
-) as Record<PuzzleId, Partial<Record<CueName, CueData>>>;
+) as Partial<Record<PuzzleId, Partial<Record<CueName, CueData>>>>;
 
 /** Which set of cues sounds: the puzzle on screen, or the game's own around the boards. */
 let playing: PuzzleId | null = null;
@@ -219,7 +219,7 @@ export function playCuesOf(puzzle: PuzzleId | null): void {
 
 /** How a cue sounds as shipped for a puzzle, or for the game when no puzzle is named: the puzzle's own copy, where it has one. */
 export function shippedCueOf(puzzle: PuzzleId | null, name: CueName): CueData {
-  return (puzzle ? PUZZLE_SHIPPED_CUES[puzzle][name] : undefined) ?? SHIPPED_CUES[name];
+  return (puzzle ? PUZZLE_SHIPPED_CUES[puzzle]?.[name] : undefined) ?? SHIPPED_CUES[name];
 }
 
 let over: Readonly<Partial<Record<CueName, CueData>>> = {};
