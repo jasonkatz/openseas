@@ -1,0 +1,279 @@
+// The board SDK, held to what it keeps for every board (ADR 0109 decision 6, DOMAIN.md "What the board SDK keeps").
+import { describe, expect, it } from "vitest";
+import { hint, play, read, start, type AnyMove, type Cell, type Event, type Round } from "@openseas/puzzle";
+import swap from "@openseas/puzzle/examples/swap";
+import gunnery from "@openseas/puzzle/examples/gunnery";
+import { CEILING, HOLD, board, drag, grid, mount, part, seenOf, settle, stockBoard, type BoardDef, type Gesture, type Mounted, type Skin } from "../src/index.js";
+import { impure } from "../scripts/check-purity.mjs";
+
+const skin: Skin = { theme: "space", pieces: {} };
+const doc = swap.document;
+
+function seated(def: BoardDef, opts: { preview?: (m: AnyMove) => readonly Event[] | null } = {}): { player: Mounted; moves: AnyMove[]; cues: string[]; round: Round<AnyMove> } {
+  const moves: AnyMove[] = [];
+  const cues: string[] = [];
+  const round = start(swap, { seed: "board" }) as Round<AnyMove>;
+  const player = mount(def, { settings: round.settings, skin, host: { move: (m) => moves.push(m), cue: (name) => cues.push(name), ...(opts.preview ? { preview: opts.preview } : {}) } });
+  player.push(round.last.events);
+  return { player, moves, cues, round };
+}
+
+describe("the stock board", () => {
+  it("is the document's board as a grid, with the one gesture its move is made by", () => {
+    expect(stockBoard(doc).parts.map((p) => p.name)).toEqual(["grid", "drag"]);
+    const { player, round } = seated(stockBoard(doc));
+    const size = read(round).board;
+    expect(player.scene.sheet).toEqual({ width: size[0]!.length, height: size.length });
+    expect(player.scene.field).toMatchObject({ x: 0, y: 0, width: size[0]!.length, height: size.length });
+  });
+
+  it("holds what the round holds after every event, drawn from the events alone", () => {
+    let { player, round } = seated(stockBoard(doc));
+    settle(player);
+    expect(seenOf(player.scene)).toEqual(read(round).board);
+    for (let n = 0; n < 8; n++) {
+      const move = hint(round);
+      if (!move) break;
+      round = play(round, move);
+      player.push(round.last.events);
+      settle(player);
+      expect(seenOf(player.scene)).toEqual(read(round).board);
+      // Nothing is left in flight: every piece stands on its cell, whole.
+      for (const p of player.scene.pieces) expect([p.x, p.y, p.scale, p.alpha, p.leaving]).toEqual([p.at!.x + 0.5, p.at!.y + 0.5, 1, 1, false]);
+    }
+  });
+
+  it("takes no touch until an entry has played out, and is settled once it has", () => {
+    const { player, moves } = seated(stockBoard(doc));
+    player.frame(0);
+    expect(player.busy).toBe(true);
+    player.pointer("down", 0.5, 0.5);
+    player.pointer("up", 1.5, 0.5);
+    expect(moves).toEqual([]);
+    settle(player);
+    expect(player.busy).toBe(false);
+    player.pointer("down", 0.5, 0.5);
+    player.pointer("up", 1.5, 0.5);
+    expect(moves).toEqual([{ move: "swap", a: { x: 0, y: 0 }, b: { x: 1, y: 0 } }]);
+  });
+
+  it("makes its move by a tap on each place, and by the keys alone", () => {
+    const { player, moves } = seated(stockBoard(doc));
+    settle(player);
+    player.pointer("down", 2.2, 3.2, "touch");
+    player.pointer("up", 2.2, 3.2, "touch");
+    expect(player.scene.marks["drag/picked"]).toMatchObject({ places: [{ x: 2, y: 3 }], tone: "amber" });
+    player.pointer("down", 2.5, 4.5, "touch");
+    player.pointer("up", 2.5, 4.5, "touch");
+    expect(moves).toEqual([{ move: "swap", a: { x: 2, y: 3 }, b: { x: 2, y: 4 } }]);
+    expect(player.scene.marks["drag/picked"]).toBeUndefined();
+    // Arrows move the cursor, Enter picks, and an arrow then makes the move that way.
+    for (const key of ["ArrowRight", "Enter", "ArrowUp"]) expect(player.key(key)).toBe(true);
+    expect(moves[1]).toEqual({ move: "swap", a: { x: 3, y: 4 }, b: { x: 3, y: 3 } });
+    expect(player.key("q")).toBe(false);
+  });
+
+  it("shows the host's hint only while it rests", () => {
+    const { player } = seated(stockBoard(doc));
+    player.hint([{ x: 1, y: 1 }]);
+    player.frame(0);
+    expect(player.scene.marks["drag/hinted"]).toBeUndefined();
+    settle(player);
+    expect(player.scene.marks["drag/hinted"]).toMatchObject({ places: [{ x: 1, y: 1 }], dash: true });
+    player.hint(null);
+    player.frame(player.now + 16);
+    expect(player.scene.marks["drag/hinted"]).toBeUndefined();
+  });
+});
+
+describe("what the SDK keeps on every board", () => {
+  const moved = (): { round: Round<AnyMove>; next: Round<AnyMove> } => {
+    const round = start(swap, { seed: "board" }) as Round<AnyMove>;
+    return { round, next: play(round, hint(round)!) };
+  };
+
+  it("plays the same whenever the frames fall: a board stopped on a frame is drawn again the same", () => {
+    const poses = (frames: readonly number[]): string => {
+      const { player } = seated(stockBoard(doc));
+      for (const t of frames) player.frame(t);
+      return JSON.stringify(player.scene.pieces);
+    };
+    expect(poses([0, 7, 19, 33, 61, 90])).toBe(poses([0, 90]));
+    expect(poses([0, 50, 400])).toBe(poses([0, 400]));
+  });
+
+  it("snaps what one entry sets off to its end at the ceiling", () => {
+    const slow = part({ name: "slow", play: (_e, playback) => (playback.tween(CEILING * 3, () => undefined), playback.changes(), true) });
+    const { player, round } = seated(board(doc, [grid(), slow]));
+    player.frame(0);
+    player.frame(CEILING - 1);
+    expect(player.busy).toBe(true);
+    player.frame(CEILING);
+    expect(player.busy).toBe(false);
+    expect(seenOf(player.scene)).toEqual(read(round).board);
+  });
+
+  it("makes every change at once under reduced motion, and still holds a wait the puzzle means", () => {
+    const waits = part({ name: "waits", play: (e, playback) => (e.event === "swap" ? (playback.changes(), playback.wait(300), true) : undefined) });
+    const { round, next } = moved();
+    const player = mount(board(doc, [grid(), waits]), { settings: round.settings, skin, host: { move: () => undefined } });
+    player.reduced = true;
+    player.push(round.last.events);
+    player.frame(0);
+    expect(player.busy).toBe(false);
+    player.push(next.last.events);
+    player.frame(1);
+    expect(player.busy).toBe(true);
+    player.frame(300);
+    player.frame(302);
+    expect(player.busy).toBe(false);
+    expect(seenOf(player.scene)).toEqual(read(next).board);
+  });
+
+  it("lays an event on the scene before any part's code runs, and gives it to the first part that claims it", () => {
+    const seen: string[] = [];
+    const first = part({ name: "first", play: (e, _s, ctx) => (seen.push(`first ${e.event} ${ctx.scene.pieces.length}`), e.event === "fill") });
+    const second = part({ name: "second", play: (e) => (seen.push(`second ${e.event}`), true) });
+    const { player, round } = seated(board(doc, [grid(), first, second]));
+    player.frame(0);
+    const cells = read(round).board.flat().length;
+    expect(seen).toEqual([`first fill ${cells}`]);
+    // A part that claims an event and asks for no motion has its changes made at once.
+    expect(player.busy).toBe(false);
+    expect(seenOf(player.scene)).toEqual(read(round).board);
+  });
+
+  it("plays an event by the skin's motion alone when a part's code throws, and the round goes on", () => {
+    const broken = part({
+      name: "broken",
+      arrange: () => {
+        throw new Error("no layout");
+      },
+      play: (_e, playback) => {
+        playback.tween(5000, () => undefined);
+        throw new Error("no play");
+      },
+      touch: () => {
+        throw new Error("no touch");
+      },
+      rest: () => {
+        throw new Error("no rest");
+      },
+    });
+    const { player, moves, round } = seated(board(doc, [broken, grid(), drag()]));
+    player.frame(0);
+    expect(player.busy).toBe(true);
+    player.frame(200);
+    expect(player.busy).toBe(false);
+    expect(seenOf(player.scene)).toEqual(read(round).board);
+    player.frame(216);
+    player.key("Enter");
+    player.key("ArrowRight");
+    expect(moves).toHaveLength(1);
+    expect(player.faults.map((f) => f.replace(/:.*/, ""))).toEqual(expect.arrayContaining(["the board part broken failed in arrange", "the board part broken failed in play", "the board part broken failed in touch", "the board part broken failed in rest"]));
+  });
+
+  it("plays everything in one cascade step together, and the next step once it is done", () => {
+    const starts: string[] = [];
+    const watch = part({ name: "watch", play: (e, playback, ctx) => (starts.push(`${e.event}:${playback.together.length}@${ctx.state}`), undefined), state: () => "" });
+    const player = mount(board(doc, [grid(), watch]), { settings: {}, skin, host: { move: () => undefined } });
+    const piece = (id: number, kind: number) => ({ id, piece: "kind", kind });
+    const at = (x: number): Cell => ({ x, y: 0 });
+    player.push([
+      { event: "fill", fields: {}, changes: [0, 1, 2, 3].map((x) => ({ change: "arrive" as const, at: at(x), piece: piece(x, 1), from: "place" })) },
+      { event: "clear", fields: {}, step: 1, points: 30, changes: [{ change: "leave", at: at(0) }] },
+      { event: "clear", fields: {}, step: 1, points: 30, changes: [{ change: "leave", at: at(1) }] },
+      { event: "clear", fields: {}, step: 2, points: 60, changes: [{ change: "leave", at: at(2) }] },
+    ]);
+    player.frame(0);
+    expect(starts).toEqual(["fill:1@"]);
+    player.frame(120);
+    expect(starts).toEqual(["fill:1@", "clear:2@", "clear:2@"]);
+    // Both pieces of the step shrink together; the piece of the next step still stands whole.
+    player.frame(200);
+    expect(player.scene.pieces.map((p) => [p.id, p.scale])).toEqual([[0, 0.5], [1, 0.5], [2, 1], [3, 1]]);
+    // Points rise from where they were earned, one for each event that carries them.
+    expect(Object.values(player.scene.readouts).map((r) => r.text)).toEqual(["+30", "+30"]);
+    player.frame(280);
+    expect(starts).toHaveLength(4);
+    settle(player);
+    expect(player.scene.pieces.map((p) => p.id)).toEqual([3]);
+    expect(player.scene.readouts).toEqual({});
+  });
+
+  it("says at most one callout for an entry, the highest rank asked for, in the skin's words", () => {
+    const calls = part({ name: "calls", play: (e, playback) => (e.event === "fill" ? undefined : (playback.changes(), playback.callout(`callout.${e.event}`, e.event === "big" ? 2 : 1), true)) });
+    const player = mount(board(doc, [grid(), calls]), { settings: {}, skin, words: { "callout.big": "Big!", "callout.small": "Small" }, host: { move: () => undefined } });
+    player.push([{ event: "big", fields: {}, changes: [] }, { event: "small", fields: {}, changes: [] }]);
+    player.frame(0);
+    expect(player.scene.readouts.callout?.text).toBe("Big!");
+    player.push([{ event: "small", fields: {}, changes: [] }]);
+    player.frame(16);
+    expect(player.scene.readouts.callout?.text).toBe("Small");
+    player.frame(2000);
+    expect(player.scene.readouts.callout).toBeUndefined();
+  });
+
+  it("tells a part places and never points, and each gesture goes to the first part that claims it", () => {
+    const heard: Gesture[] = [];
+    const ears = part({ name: "ears", touch: (g) => (heard.push(g), g.gesture === "swipe" && g.direction === "right") });
+    const { player, moves } = seated(board(doc, [grid(), ears, drag()]), { preview: () => [] });
+    settle(player);
+    player.pointer("move", 1.5, 2.5);
+    player.pointer("move", 1.6, 2.6);
+    player.pointer("move", 2.5, 2.5);
+    player.pointer("leave", 0, 0);
+    expect(heard).toEqual([{ gesture: "point", at: { x: 1, y: 2 }, by: "mouse" }, { gesture: "point", at: { x: 2, y: 2 }, by: "mouse" }, { gesture: "leave" }]);
+    heard.length = 0;
+    // A finger resting on a place points at it. A press that moves most of a cell is a swipe, and claiming it ends the press.
+    player.pointer("down", 1.5, 2.5, "touch");
+    player.frame(player.now + HOLD);
+    player.pointer("move", 1.5, 3.0, "touch");
+    player.pointer("move", 2.1, 2.6, "touch");
+    player.pointer("up", 2.6, 2.6, "touch");
+    expect(heard).toEqual([{ gesture: "point", at: { x: 1, y: 2 }, by: "touch" }, { gesture: "swipe", from: { x: 1, y: 2 }, direction: "down", by: "touch" }, { gesture: "swipe", from: { x: 1, y: 2 }, direction: "right", by: "touch" }]);
+    expect(moves).toEqual([]);
+    // What no part ahead claims falls to the stock gesture behind it.
+    player.pointer("down", 0.5, 0.5);
+    player.pointer("up", 0.5, 1.5);
+    expect(moves).toEqual([{ move: "swap", a: { x: 0, y: 0 }, b: { x: 0, y: 1 } }]);
+  });
+
+  it("glides a tick's travel over one tick, and a tick never holds the board", () => {
+    const g = gunnery.document;
+    const tickMs = g.round.tempo.kind === "ticking" ? g.round.tempo.tickMs : 0;
+    expect(tickMs).toBeGreaterThan(0);
+    const player = mount(stockBoard(g), { settings: {}, skin, host: { move: () => undefined } });
+    const piece = { id: 1, piece: "shot" };
+    player.push([{ event: "deal", fields: {}, changes: [{ change: "arrive", at: { x: 0, y: 0 }, piece, from: "place" }] }]);
+    settle(player);
+    const t0 = player.now;
+    player.push([{ event: "roll", fields: {}, tick: 1, changes: [{ change: "travel", from: { x: 0, y: 0 }, to: { x: 1, y: 0 } }] }], "tick");
+    player.frame(t0);
+    expect(player.busy).toBe(false);
+    player.frame(t0 + tickMs / 2);
+    expect(player.scene.pieces[0]).toMatchObject({ at: { x: 1, y: 0 }, x: 1, y: 0.5 });
+    // A move made mid-glide plays at once, and the glide of another piece runs on beside it.
+    player.push([{ event: "load", fields: {}, changes: [{ change: "arrive", at: { x: 3, y: 3 }, piece: { id: 2, piece: "shot" }, from: "place" }] }]);
+    player.frame(t0 + tickMs / 2 + 1);
+    expect(player.busy).toBe(true);
+    player.frame(t0 + tickMs * 0.75);
+    expect(player.scene.pieces[0]!.x).toBeCloseTo(1.25);
+    player.frame(t0 + tickMs);
+    expect(player.scene.pieces[0]).toMatchObject({ x: 1.5, y: 0.5 });
+  });
+});
+
+describe("board()", () => {
+  it("refuses what is no document, a part with no name, and a part listed twice", () => {
+    expect(() => board({}, [])).toThrow("no puzzle document");
+    expect(() => board(doc, [grid(), grid()])).toThrow("listed twice");
+    expect(() => board(doc, [{ name: "" }])).toThrow("has a name");
+  });
+});
+
+describe("the SDK's own source", () => {
+  it("names no clock, no timer, no chance, no host and no package", () => {
+    expect(impure().found).toEqual([]);
+  });
+});

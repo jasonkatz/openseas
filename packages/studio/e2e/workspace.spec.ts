@@ -6,7 +6,7 @@ import { SERVICE } from "./standin.js";
 
 /**
  * The puzzle workspace (ADR 0102): the home list found by reading the folders, a project's page with the
- * one board drawn from events, panels built from the document, a working copy written as you edit, Save to
+ * each board drawn from events, panels built from the document, a working copy written as you edit, Save to
  * a pull request, New as a copy, and the read-only Rules and Ready modes. The stand-in below answers for
  * the studio's service; packages/studio-server/test/workspace.test.ts holds the real one to the same calls.
  */
@@ -141,7 +141,7 @@ async function centre(page: Page, board: string, [x, y]: [number, number]): Prom
 }
 
 test.describe("the puzzle workspace", () => {
-  test("lists Swap, found by reading the folders, and plays it on the one board by pointer", async ({ page }) => {
+  test("lists Swap, found by reading the folders, and plays it on the stock board by pointer", async ({ page }) => {
     // The studio's home is the list of projects (ADR 0108).
     await page.goto("/");
     await expect(page.getByTestId("ws-card-swap")).toHaveAttribute("data-state", "valid");
@@ -159,7 +159,7 @@ test.describe("the puzzle workspace", () => {
     expect(after.view).not.toBe(before.view);
   });
 
-  test("lists Cooling, the project the game deals, and draws its round on the one board", async ({ page }) => {
+  test("lists Cooling, the project the game deals, and draws its round on its own board", async ({ page }) => {
     await page.goto("/projects");
     await expect(page.getByTestId("ws-card-cooling")).toHaveAttribute("data-state", /valid|ready/);
     await page.getByTestId("ws-card-cooling").getByRole("link").click();

@@ -23,6 +23,7 @@
     "witness": "tsx scripts/project.mjs witness"
   },
   "dependencies": {
+    "@openseas/board": "workspace:*",
     "@openseas/engine": "workspace:*",
     "@openseas/protocol": "workspace:*",
     "@openseas/puzzle": "workspace:*",

@@ -1,30 +1,37 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GRID_CELL, content, paintGrid, t } from "@openseas/boards";
+import { UNIT, mount, paintScene, settle } from "@openseas/board";
+import { content, lookOf, t } from "@openseas/boards";
 import { STARTER, nameOf, openProject, type Built, type Composition, type Project } from "@openseas/projects";
 import { ProjectIdSchema, type WorkingCopy } from "@openseas/protocol";
-import { read, start } from "@openseas/puzzle";
+import { start } from "@openseas/puzzle";
 import { Link, useRoute } from "../router.jsx";
 import { useMe } from "../service/me.js";
 import { signInUrl } from "../service/client.js";
-import { BUNDLED, STARTER_FILES, partsFor } from "./bundle.js";
+import { BUNDLED, STARTER_FILES, boardFor, partsFor } from "./bundle.js";
 
 /** The parts and the reason, as openProject takes them. */
 const opened = (b: Built): [Composition | null, string | undefined] => ("parts" in b ? [b, undefined] : [null, b.problem]);
 import { keepCopy, useCanCopy, useCopies } from "./copies.js";
 import { openCopy } from "./service.js";
 
-/** A picture of a project's board: its first deal, on a fixed seed, painted as a player sees it. */
+/** A picture of a project's board: its first deal, on a fixed seed, played out on its own board and painted as a player sees it. */
 function Thumb({ project }: { project: Project }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (!canvas.current || !project.composed || project.document?.board.shape !== "grid") return;
+    if (!canvas.current || !project.composed || !project.board || project.document?.board.shape !== "grid") return;
     try {
-      const { board, ground } = read(start(project.composed, { seed: "thumb" }));
+      const round = start(project.composed, { seed: "thumb" });
+      const player = mount(project.board, { settings: round.settings, skin: project.skin, words: project.words, host: { move: () => undefined } });
+      player.reduced = true;
+      player.push(round.last.events);
+      settle(player);
       const el = canvas.current;
-      el.width = (board[0]?.length ?? 1) * GRID_CELL * 2;
-      el.height = board.length * GRID_CELL * 2;
-      el.style.aspectRatio = `${board[0]?.length ?? 1} / ${board.length}`;
-      paintGrid(el, board, project.skin.pieces, null, {}, ground, project.skin.terrain);
+      const { width, height } = player.scene.sheet;
+      el.width = width * UNIT * 2;
+      el.height = height * UNIT * 2;
+      el.style.aspectRatio = `${width} / ${height}`;
+      const ctx = el.getContext("2d");
+      if (ctx) paintScene(ctx, player.scene, lookOf(project.skin));
     } catch {
       /* a project that cannot deal shows no picture */
     }
@@ -43,7 +50,7 @@ function useProjects(copies: ReadonlyMap<string, WorkingCopy>): Project[] | null
   const [projects, setProjects] = useState<Project[] | null>(null);
   useEffect(() => {
     let alive = true;
-    void Promise.all(sources.map(async ([id, files]) => openProject(id, files, ...opened(await partsFor(files["parts.ts"], files["puzzle.json"]))))).then((p) => alive && setProjects(p));
+    void Promise.all(sources.map(async ([id, files]) => openProject(id, files, ...opened(await partsFor(files["parts.ts"], files["puzzle.json"])), await boardFor(files["board.ts"], files["puzzle.json"])))).then((p) => alive && setProjects(p));
     return () => {
       alive = false;
     };

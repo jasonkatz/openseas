@@ -9,12 +9,13 @@ copying, renaming or deleting a puzzle changes nothing outside its folder.
 | `puzzle.json` | The puzzle document: every number and every declared thing | The workspace's controls |
 | `parts.ts` | The author's own hooks, and the stock parts the puzzle uses. No number | The agent, your editor |
 | `skin.json` | The theme it reads, and each piece's drawing | The workspace |
+| `board.ts` | The board file: how the puzzle is laid out, touched and played, on the board SDK. Optional: without one the stock board draws it (ADR 0109, ADR 0110) | The agent, your editor |
 | `words.json` | Every string the puzzle says to a player, by the keys its document declares | The workspace's Text mode |
 | `witness.json` | Recorded rounds the puzzle must always replay to the same result. Absent until one is recorded | The workspace's Ready mode |
 | `design.md` | Its role, rules, scoring, luck and skill, in prose | A person or the agent |
 
-A folder holds no board code and no test code. The one board draws every project, and
-`packages/projects` holds the one test that runs over every folder.
+A folder holds no test code. `packages/projects` holds the one test that runs over every folder, its
+board among it: a board file's own, or the stock board.
 
     pnpm --filter @openseas/projects ready swap     what the project still lacks to be ready
     pnpm --filter @openseas/projects witness swap   record a witness round at each stage

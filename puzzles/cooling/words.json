@@ -18,5 +18,8 @@
   "reason.off_board": "That is off the board.",
   "reason.side_by_side": "Pick two pieces side by side.",
   "reason.no_piece": "There is no piece there.",
-  "reason.along_row": "Swap two pieces side by side in a row."
+  "reason.along_row": "Swap two pieces side by side in a row.",
+  "callout.double": "Double!",
+  "callout.triple": "Triple!",
+  "callout.quad": "Supernova!"
 }

@@ -1,6 +1,7 @@
 // A project, opened (ADR 0102): its folder's files read, its document composed with its parts, and judged
 // valid or ready. Nothing here reads a disk or a network: a host hands in the files and the parts.
 import { ProjectSkinSchema, ProjectWordsSchema, type ProjectSkin, type ProjectWords } from "@openseas/protocol";
+import { board, stockBoard, type BoardDef, type BoardPart } from "@openseas/board";
 import { read, ready, rules, start, type Composed, type Document, type Part, type Setting, type SettingDecl, type Witness } from "@openseas/puzzle";
 
 /** The stock starter's id. Every new project is a copy of it or of another project. */
@@ -23,6 +24,13 @@ export interface Project {
   readonly witnesses: readonly Witness[];
   /** The document and the parts, composed: what the loop runs. Null for an invalid project. */
   readonly composed: Composed | null;
+  /**
+   * The board it is drawn and played on (ADR 0109): its board file's, or the stock board where it has none, or where
+   * its own cannot be had. Null only where there is no document to draw.
+   */
+  readonly board: BoardDef | null;
+  /** Why its board file's board cannot be had, when it holds one. The stock board draws it meanwhile. */
+  readonly boardProblem: string | null;
   /** Why it cannot be played. Empty for a valid project. */
   readonly invalid: readonly string[];
   /** What a valid project still lacks to be ready. */
@@ -113,7 +121,7 @@ export type Composition = Pick<Composed, "parts" | "pointsFor">;
  * Opens a project from its files and the parts its parts file exports. Parts that cannot be had (a
  * working copy whose parts file changed and is not built yet) are null, and the project is invalid.
  */
-export function openProject(id: string, files: Readonly<Record<string, string>>, composition: Composition | null, why?: string): Project {
+export function openProject(id: string, files: Readonly<Record<string, string>>, composition: Composition | null, why?: string, boardFile?: { readonly parts: readonly BoardPart[] } | { readonly problem: string } | null): Project {
   const parts = composition?.parts ?? null;
   const invalid: string[] = [];
   const raw = parsed(files, "puzzle.json", invalid);
@@ -153,10 +161,31 @@ export function openProject(id: string, files: Readonly<Record<string, string>>,
       }
     }
   }
-  if (invalid.length > 0 || !composed) return { id, files, document, skin, words, witnesses, composed: null, invalid, lacks: [], state: "invalid" };
+  // The board: the board file's where the folder holds one and it can be had, else the stock board.
+  let drawn: BoardDef | null = null;
+  let boardProblem: string | null = null;
+  if (files["board.ts"] !== undefined) {
+    if (!boardFile) boardProblem = "its board is not built: the board file differs from every built one";
+    else if ("problem" in boardFile) boardProblem = boardFile.problem;
+    else if (document) {
+      try {
+        drawn = board(document, boardFile.parts);
+      } catch (e) {
+        boardProblem = (e as Error).message.replace(new RegExp(`^${id}: `), "");
+      }
+    }
+  }
+  if (!drawn && document) {
+    try {
+      drawn = stockBoard(composed?.document ?? document);
+    } catch {
+      drawn = null;
+    }
+  }
+  if (invalid.length > 0 || !composed) return { id, files, document, skin, words, witnesses, composed: null, board: drawn, boardProblem, invalid, lacks: [], state: "invalid" };
   document = composed.document;
-  const lacks = [...ready(composed, witnesses), ...skinLacks(document, skin), ...wordsLack(document, words)];
-  return { id, files, document, skin, words, witnesses, composed, invalid, lacks, state: lacks.length === 0 ? "ready" : "valid" };
+  const lacks = [...ready(composed, witnesses), ...skinLacks(document, skin), ...wordsLack(document, words), ...(boardProblem ? [`its board file draws nothing: ${boardProblem}`] : [])];
+  return { id, files, document, skin, words, witnesses, composed, board: drawn, boardProblem, invalid, lacks, state: lacks.length === 0 ? "ready" : "valid" };
 }
 
 /** A project's name, as its words say it, else its id. */

@@ -928,7 +928,9 @@ A player sees everything the rules know, except a piece in a place their seat ca
 
 A puzzle may offer **teaching**, and declares whether it does:
 
-- A **preview** tells what a move would do before it is made.
+- A **preview** tells what a move would do before it is made. It stops where luck comes in: it tells
+  nothing from the first event that brings a piece onto the board, so it never shows a piece the deal
+  has not dealt.
 - A **hint** offers a move worth making to a player who is stuck. A round that counts never hints.
 
 Both are questions asked of the rules, so neither changes a round ([Hooks](#hooks)).
@@ -1233,6 +1235,8 @@ A skin's **motion** says how everything plays:
   place fields to show a rule at work, and the place its points rise from;
 - a rank for callouts: an entry shows at most one, the highest it earned;
 - the beat's pulse;
+- its **lengths**, each by a name: how long the motion a board file plays its own way takes
+  ([Drawing the board](#drawing-the-board));
 - what it does for **reduced motion**, which the host passes on from the player.
 
 Motion the player makes, and motion while nothing happens, such as a path being drawn, a piece in hand,
@@ -1377,12 +1381,20 @@ hooks, and answers only the ones it needs.
 | `rest` | Each frame while nothing is playing | Changes how the scene looks, as a fuse that flickers does. It is handed the time |
 
 Every part's `arrange` runs, in the order of the list. An event or a gesture goes to the first part that
-claims it, so a puzzle's own part stands ahead of a stock one to play something its own way. A part may
+claims it, so a puzzle's own part stands ahead of a stock one to play something its own way. A part
+that claims an event may still have its board changes play by the skin's motion, with a length or an
+easing of its own in place of the skin's. It types no length: each is one of the skin's, read by its
+name. A part may
 keep state of its own, such as the piece in hand and how it is turned. That state starts again with
 every round and never reaches the log.
 
 The board SDK brings stock parts for what puzzles share: a field for each shape, a zone, a piece in
 hand, and each gesture.
+
+> Cooling's board file is the stock grid and three parts of its own. One draws the heat as a line that
+> eases to its row. One plays a swap under that line slowly and holds the board until it lands, a cost
+> the puzzle means, and calls out lines that clear together. One makes a swap a pair at a time, and
+> shows what it would clear first.
 
 > Plating's board file is two parts. Its own lays the hull above the tray and lifts a sealed breach's
 > plates off together. The stock part for a piece in hand takes a plate from the tray, turns and flips
@@ -1534,6 +1546,7 @@ A board's sizes, a zone's capacity and a gauge's most are each a number, or the 
   "motion": {
     "changes": { "<arrive | leave | travel | change>": { "ms": "", "ease": "linear | in | out | in-out", "as": "leave only: shrink | fade" } },
     "stagger": "ms between the places of one event",
+    "lengths": { "<name>": "ms, for motion a board file plays its own way" },
     "beat": { "ms": "", "color": "one of the theme's colours", "strength": { "from": "", "to": "" } },
     "reduced": { "changes": "cut | as-is", "beat": "still | as-is" }
   },

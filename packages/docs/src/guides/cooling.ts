@@ -28,7 +28,7 @@ export const cooling: Guide = {
   hero: {
     kind: "still",
     name: "board",
-    alt: "The Cooling board: six columns and twelve rows of cogs, valve wheels, bolts, fuses, crystals, coils and chips, the bottom rows washed red under the heat line, with the cursor on the top left piece.",
+    alt: "The Cooling board: six columns and twelve rows of cogs, valve wheels, bolts, fuses, crystals, coils and chips, the bottom rows tinted red under the heat line.",
     caption: "The heat sinks: seven kinds of spare part, each its own shape.",
   },
   theme: {
@@ -54,13 +54,14 @@ export const cooling: Guide = {
   rulesMedia: {
     kind: "clip",
     name: "first-match",
-    alt: "One piece is tapped and then its neighbour; they swap, three of a kind line up and clear, and the pieces below rise.",
-    caption: "Tap a piece, then its neighbour. Three in a line clear, and the board rises from below.",
+    alt: "A pair of pieces is outlined, with rings on the pieces swapping it would clear; the pair swaps, three of a kind line up and clear, and the pieces below rise.",
+    caption: "Point at a pair to see what swapping it would clear. Three in a line clear, and the board rises from below.",
   },
   controls: [
-    { action: "Swap a pair", touch: "Drag a piece onto its neighbour, or tap one and then the other", desktop: "Click one and then the other, or drag" },
+    { action: "Swap a pair", touch: "Drag a piece sideways, or tap one and then the one beside it", desktop: "Click the pair under the mouse, or drag a piece sideways" },
+    { action: "See what a swap would clear", touch: "", desktop: "Hold the mouse over the pair" },
     { action: "Move the cursor", touch: "", desktop: "Arrow keys" },
-    { action: "Swap at the cursor", touch: "", desktop: "Space or Enter picks the piece, then Left or Right swaps it that way" },
+    { action: "Swap at the cursor", touch: "", desktop: "Space or Enter swaps the piece under the cursor with the one to its right" },
   ],
   scoring: [
     `**Longer runs pay much more.** A run of 3 is ${run(3)} points, 4 is ${run(4)}, 5 is ${run(5)}, 6 is ${run(6)}.`,
@@ -79,7 +80,7 @@ export const cooling: Guide = {
         },
         {
           title: "Know where the heat is",
-          body: `The bottom ${heatLeast} rows at least are under the heat line, and a hot ship raises it. Nothing there is slower to swap, but that is where slag waits to be lifted, so look before you clear above it.`,
+          body: `The bottom ${heatLeast} rows at least are under the heat line, and a hot ship raises it. A swap there goes slowly, and the board takes no other until it lands. It is also where slag waits to be lifted, so look before you clear above it.`,
         },
         {
           title: "Know the three specials",
