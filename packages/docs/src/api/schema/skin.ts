@@ -147,7 +147,7 @@ const pieces = page({
   ),
   rules: [
     "There is an entry for every piece the puzzle declares.",
-    "A family has an entry for every kind its setting's `max` allows, not only its default.",
+    "A family has an entry for every kind its setting's `max` allows, not only its default. A family with named states has one for every kind in every state, keyed `<piece>-<kind>-<state>`.",
     "A piece with named states has a drawing under every state's name.",
     "A piece whose state is a count has a drawing with `count`.",
     "A drawing has 1 to 32 layers, and at most one of them is a `cut`: a piece has one colour and one inner detail.",

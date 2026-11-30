@@ -4,7 +4,7 @@ import { hint, play, read, start, type AnyMove, type Cell, type Event, type Roun
 import swap from "@openseas/puzzle/examples/swap";
 import gunnery from "@openseas/puzzle/examples/gunnery";
 import overload from "@openseas/puzzle/examples/overload";
-import { CEILING, HOLD, board, drag, gauge, grid, mount, paintDrawing, part, seenOf, settle, stockBoard, type BoardDef, type Gesture, type Mounted, type Skin } from "../src/index.js";
+import { CEILING, HOLD, board, drag, drawingKeys, gauge, grid, mount, paintDrawing, part, seenOf, settle, stockBoard, type BoardDef, type Gesture, type Mounted, type Skin } from "../src/index.js";
 import { impure } from "../scripts/check-purity.mjs";
 
 const skin: Skin = { theme: "space", pieces: {} };
@@ -356,6 +356,15 @@ describe("a drawing with a count", () => {
     at.length = 0;
     paintDrawing(pen as never, drawing);
     expect(at).toEqual([12]);
+  });
+});
+
+describe("the drawing a piece wears", () => {
+  it("is looked up by its kind in its state first, then its kind, its state, and its own", () => {
+    expect(drawingKeys({ piece: "beacon", kind: 3, state: "cross" })).toEqual(["beacon-3-cross", "beacon-3", "beacon-cross", "beacon"]);
+    expect(drawingKeys({ piece: "rod", kind: 2 })).toEqual(["rod-2", "rod"]);
+    // A count is no name: it is drawn by the drawing's count mark.
+    expect(drawingKeys({ piece: "spot", kind: 1, state: 2 })).toEqual(["spot-1", "spot"]);
   });
 });
 

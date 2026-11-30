@@ -105,8 +105,13 @@ export function paintDrawing(ctx: Pen, drawing: Drawing, count = 0): void {
   }
 }
 
-/** The keys a piece's drawing is looked up by: its kind's or its state's, else its own. */
-export const drawingKeys = (p: Pick<Piece, "piece" | "kind" | "state">): string[] => [...(p.kind === undefined ? [] : [`${p.piece}-${p.kind}`]), ...(typeof p.state === "string" ? [`${p.piece}-${p.state}`] : []), p.piece];
+/** The keys a piece's drawing is looked up by: its kind's in its state, its kind's or its state's, else its own. */
+export const drawingKeys = (p: Pick<Piece, "piece" | "kind" | "state">): string[] => [
+  ...(p.kind !== undefined && typeof p.state === "string" ? [`${p.piece}-${p.kind}-${p.state}`] : []),
+  ...(p.kind === undefined ? [] : [`${p.piece}-${p.kind}`]),
+  ...(typeof p.state === "string" ? [`${p.piece}-${p.state}`] : []),
+  p.piece,
+];
 
 /** What the painter is told by its host: the theme's colours and type, and what each piece and terrain wears. */
 export interface Look {

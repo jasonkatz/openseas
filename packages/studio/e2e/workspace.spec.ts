@@ -276,6 +276,33 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBe(before - 2);
   });
 
+  test("plays Tractor on its board file: a swap up and down, by pointer and by key (ADR 0115)", async ({ page }) => {
+    await page.goto("/projects/tractor");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    // By key: Enter swaps the piece under the cursor with the one below it. A cache refuses, so try along the row.
+    await canvas.focus();
+    for (let i = 0; i < 6 && (await moves()) === before; i++) {
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("Enter");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBe(before - 1);
+    // By pointer: a press dragged down most of a cell swaps that piece with the one under it.
+    const box = (await canvas.boundingBox())!;
+    for (let x = 0; x < 6 && (await moves()) === before - 1; x++) {
+      const [px, py] = [box.x + ((x + 0.5) * box.width) / 6, box.y + (0.5 * box.height) / 9];
+      await page.mouse.move(px, py);
+      await page.mouse.down();
+      await page.mouse.move(px, py + box.height / 9, { steps: 4 });
+      await page.mouse.up();
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBe(before - 2);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 

@@ -1256,7 +1256,8 @@ board deals.
 - **Theme.** The skin names its one theme, and every colour it uses is one of that theme's.
 - **Drawings.** Every piece has a **drawing**, made of shapes on a 24-unit square. A piece with named
   states has one for each; a count is drawn by repeating one layer of the drawing. A family needs a
-  drawing for every kind its setting allows.
+  drawing for every kind its setting allows, and a family with named states one for every kind in
+  every state.
 - **Cues.** The skin holds its own copy of every **cue** it plays, each a short synthesized sound in the
   scale of its theme's sound frame. A new skin starts from a copy of its theme's cues.
 - **Terrain.** Every terrain the puzzle declares has a **look**: a tint, washed lightly over its
@@ -1545,7 +1546,7 @@ A board's sizes, a zone's capacity and a gauge's most are each a number, or the 
 {
   "puzzle": "the puzzle's id",
   "theme": "the theme's id",
-  "pieces": { "<piece id, or family_kind>": "a drawing, or one per named state, or a drawing with a count layer" },
+  "pieces": { "<piece id, or family_kind, or family_kind_state>": "a drawing, or one per named state, or a drawing with a count layer" },
   "cues": { "<name>": "a whole cue" },
   "terrain": { "<terrain id, or terrain-state>": { "tint": "one of the theme's colours", "edge": "one of the theme's colours, if any", "drawing": "a drawing, if any" } },
   "motion": {

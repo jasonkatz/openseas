@@ -72,16 +72,17 @@ export function drawingsNeeded(doc: Document): string[] {
     if (p.family) {
       const family = doc.settings.find((s) => s.id === p.family);
       const most = typeof family?.max === "number" ? family.max : typeof family?.default === "number" ? family.default : 1;
-      for (let k = 1; k <= most; k++) keys.push(`${p.id}-${k}`);
+      // A piece of a family that also has named states wears a drawing for each kind in each state.
+      for (let k = 1; k <= most; k++) for (const s of Array.isArray(p.states) ? p.states.map((x) => `-${x}`) : [""]) keys.push(`${p.id}-${k}${s}`);
     } else if (Array.isArray(p.states)) for (const s of p.states) keys.push(`${p.id}-${s}`);
     else keys.push(p.id);
   }
   return keys;
 }
 
-/** The drawing a piece wears: its kind's or its state's where the skin has one, else its own. */
+/** The drawing a piece wears: its kind's in its state, its kind's or its state's where the skin has one, else its own. */
 export function drawingKey(piece: string, kind?: number, state?: number | string): string[] {
-  return [...(kind === undefined ? [] : [`${piece}-${kind}`]), ...(typeof state === "string" ? [`${piece}-${state}`] : []), piece];
+  return [...(kind !== undefined && typeof state === "string" ? [`${piece}-${kind}-${state}`] : []), ...(kind === undefined ? [] : [`${piece}-${kind}`]), ...(typeof state === "string" ? [`${piece}-${state}`] : []), piece];
 }
 
 /** A drawing's outline alone: its shapes, with no colour and no names, so two drawings can be told apart without colour. */
