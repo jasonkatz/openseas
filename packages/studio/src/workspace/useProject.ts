@@ -47,6 +47,11 @@ export interface ProjectHandle {
   save(): Promise<PullRef | Refusal>;
   /** Throw every edit away: the working copy discarded, its pull request closed, and the project as merged again. */
   discard(): Promise<void>;
+  /**
+   * Read the working copy again from the service: the chat's agent has written to it (ADR 0137). An edit made
+   * here that did not reach it while the agent held it is sent again, over what the agent wrote to that file.
+   */
+  refresh(): Promise<void>;
 }
 
 /**
@@ -184,6 +189,20 @@ export function useProject(id: string): ProjectHandle {
     setState("merged");
   }, [copy, id]);
 
+  const refresh = useCallback(async (): Promise<void> => {
+    await writing.current;
+    const now = await openCopy({ project: id });
+    if (typeof now === "string") return;
+    keepCopy(now);
+    setPending((p) => {
+      const left = Object.fromEntries(Object.entries(p).filter(([file, text]) => now.files[file] !== text));
+      writeHere(id, left);
+      return left;
+    });
+    if (Object.keys(queue.current).length > 0) schedule();
+    else setState((s) => (s === "failed" ? "saved" : s));
+  }, [id, schedule]);
+
   const shown: EditState = state === "merged" && copy ? "saved" : state;
-  return { project, found, state: shown, canCopy, pull: copy?.pull ?? null, unsaved: copy?.unsaved ?? 0, edit, save, discard };
+  return { project, found, state: shown, canCopy, pull: copy?.pull ?? null, unsaved: copy?.unsaved ?? 0, edit, save, discard, refresh };
 }

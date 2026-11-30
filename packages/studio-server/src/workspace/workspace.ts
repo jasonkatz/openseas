@@ -50,7 +50,7 @@ export interface WorkspaceOptions {
 const who = (login: string): string => login.toLowerCase().replace(/[^a-z0-9-]/g, "-");
 export const branchOf = (login: string, project: string): string => `workspace/${who(login)}/${project}`;
 /** The worktree a working copy lives in, on the service's volume. */
-const treeOf = (login: string, project: string): string => `workspace--${who(login)}--${project}`;
+export const treeOf = (login: string, project: string): string => `workspace--${who(login)}--${project}`;
 const folder = (project: string): string => `${PROJECTS_DIR}/${project}`;
 
 export function createWorkspace(o: WorkspaceOptions): Workspace {
