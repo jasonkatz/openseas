@@ -1,0 +1,521 @@
+{
+  "id": "tug",
+  "version": "0.1",
+  "history": [
+    {
+      "version": "0.1",
+      "description": "Tug as a project: its rules and numbers moved from the prototype's engine, held to its example flick for flick"
+    }
+  ],
+  "mechanic": "Flick a pod and it slides until something stops it; rest the wanted pod on the lit clamp to deliver it, against the par of flicks it could take",
+  "verb": "flick",
+  "round": {
+    "tempo": {
+      "kind": "still"
+    },
+    "ends": [
+      {
+        "id": "clock",
+        "by": "clock",
+        "setting": "roundSeconds"
+      },
+      {
+        "id": "moves",
+        "by": "budget",
+        "setting": "maxMoves"
+      }
+    ],
+    "logLimit": 1000
+  },
+  "board": {
+    "shape": "grid",
+    "width": "width",
+    "height": "height",
+    "touch": 4,
+    "rim": false
+  },
+  "terrain": [
+    {
+      "id": "block"
+    },
+    {
+      "id": "clamp",
+      "states": [
+        "pod_1",
+        "pod_2",
+        "pod_3",
+        "pod_4",
+        "pod_5"
+      ]
+    }
+  ],
+  "zones": [],
+  "settings": [
+    {
+      "id": "width",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "columns on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 7
+    },
+    {
+      "id": "height",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "rows on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 7
+    },
+    {
+      "id": "roundSeconds",
+      "type": "whole",
+      "min": 1,
+      "max": 3600,
+      "description": "seconds in a round",
+      "group": "tempo",
+      "unit": "seconds",
+      "default": 120
+    },
+    {
+      "id": "maxMoves",
+      "type": "whole",
+      "min": 1,
+      "max": 100000,
+      "description": "moves in a round",
+      "group": "tempo",
+      "unit": "moves",
+      "default": 600
+    },
+    {
+      "id": "pods",
+      "type": "whole",
+      "description": "cargo pods in the bay",
+      "group": "scoring",
+      "default": 4,
+      "min": 2,
+      "max": 5
+    },
+    {
+      "id": "blocks",
+      "type": "whole",
+      "description": "fixed blocks, off the walls and never touching; fewer are placed if they do not fit",
+      "group": "scoring",
+      "default": 5,
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "startPar",
+      "type": "whole",
+      "description": "the par of the first clamp, and the lowest any clamp is dealt at",
+      "group": "scoring",
+      "default": 2,
+      "min": 1,
+      "max": 4
+    },
+    {
+      "id": "maxPar",
+      "type": "whole",
+      "description": "the highest par a clamp is dealt at: how deep the search that deals it goes",
+      "group": "scoring",
+      "default": 4,
+      "min": 1,
+      "max": 4
+    },
+    {
+      "id": "cleanPerStep",
+      "type": "whole",
+      "description": "clean deliveries it takes to raise the next par by one; a slow delivery or a skip takes one back",
+      "group": "scoring",
+      "default": 2,
+      "min": 1,
+      "max": 20
+    },
+    {
+      "id": "slack",
+      "type": "whole",
+      "description": "flicks over par a delivery may take and still score in full",
+      "group": "scoring",
+      "default": 2,
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "parPoints",
+      "type": "list",
+      "description": "what a delivery is worth, an entry for each par from 1",
+      "group": "scoring",
+      "default": [
+        10,
+        25,
+        50,
+        90
+      ],
+      "min": 0,
+      "max": 100000
+    },
+    {
+      "id": "cleanPercent",
+      "type": "whole",
+      "description": "what delivering at par multiplies by",
+      "group": "scoring",
+      "default": 200,
+      "min": 100,
+      "max": 1000
+    },
+    {
+      "id": "slowPercent",
+      "type": "whole",
+      "description": "what a delivery slower than the slack multiplies by",
+      "group": "scoring",
+      "default": 50,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "streakPercent",
+      "type": "list",
+      "description": "what a clean delivery multiplies by, an entry for each in a row",
+      "group": "scoring",
+      "default": [
+        100,
+        115,
+        130,
+        145,
+        160,
+        180,
+        200
+      ],
+      "min": 100,
+      "max": 1000
+    },
+    {
+      "id": "skipPoints",
+      "type": "whole",
+      "description": "points a skip takes away, never more than the score holds",
+      "group": "scoring",
+      "default": -15,
+      "min": -100000,
+      "max": 0
+    }
+  ],
+  "relations": [],
+  "deal": {
+    "draws": [
+      {
+        "id": "bay",
+        "description": "where each block and pod is placed, and which pod and cell each clamp lights for",
+        "gives": "place",
+        "by": "even",
+        "when": "start",
+        "reads": [
+          "blocks",
+          "pods"
+        ]
+      }
+    ],
+    "checks": [],
+    "bounds": []
+  },
+  "layers": [
+    {
+      "id": "full",
+      "rule": "flick a pod and it slides until something stops it; rest the wanted pod on the lit clamp to deliver it, against the par of flicks it could take",
+      "brings": {
+        "draws": [
+          "bay"
+        ],
+        "pieces": [
+          "pod"
+        ],
+        "events": [
+          "bay",
+          "clamp",
+          "slide",
+          "clean",
+          "late",
+          "skip"
+        ],
+        "settings": [
+          "width",
+          "height",
+          "roundSeconds",
+          "maxMoves",
+          "pods",
+          "blocks",
+          "startPar",
+          "maxPar",
+          "cleanPerStep",
+          "slack",
+          "parPoints",
+          "cleanPercent",
+          "slowPercent",
+          "streakPercent",
+          "skipPoints"
+        ],
+        "payouts": [
+          "clean",
+          "late",
+          "skip"
+        ],
+        "multipliers": [
+          "clean",
+          "slow",
+          "streak"
+        ]
+      }
+    }
+  ],
+  "ladder": [
+    {
+      "stage": "full",
+      "adds": [
+        "full"
+      ]
+    }
+  ],
+  "signals": {
+    "in": [],
+    "out": []
+  },
+  "pieces": [
+    {
+      "id": "pod"
+    }
+  ],
+  "moves": [
+    {
+      "id": "flick",
+      "description": "flick a pod up, right, down or left (0 to 3); it slides until a wall, a block or a pod stops it",
+      "gesture": "swipe",
+      "fields": {
+        "pod": "number",
+        "dir": "number"
+      }
+    },
+    {
+      "id": "skip",
+      "description": "give up on the lit clamp, for a penalty and the streak",
+      "gesture": "tap",
+      "fields": {}
+    }
+  ],
+  "controls": [],
+  "events": [
+    {
+      "id": "bay",
+      "description": "the bay was laid out: its blocks and its pods",
+      "fields": {
+        "blocks": "places",
+        "pods": "places"
+      },
+      "changes": [
+        "arrive",
+        "change"
+      ]
+    },
+    {
+      "id": "clamp",
+      "description": "a clamp lit for a pod, with the par it was dealt at",
+      "fields": {
+        "at": "place",
+        "pod": "number",
+        "par": "number"
+      },
+      "changes": [
+        "change"
+      ]
+    },
+    {
+      "id": "slide",
+      "description": "a flicked pod slid until something stopped it",
+      "fields": {
+        "from": "place",
+        "to": "place",
+        "pod": "number"
+      },
+      "changes": [
+        "travel"
+      ]
+    },
+    {
+      "id": "clean",
+      "description": "the wanted pod was delivered at par",
+      "fields": {
+        "at": "place",
+        "pod": "number",
+        "par": "number",
+        "flicks": "number",
+        "points": "points"
+      }
+    },
+    {
+      "id": "late",
+      "description": "the wanted pod was delivered over par: within the slack, or slower",
+      "fields": {
+        "at": "place",
+        "pod": "number",
+        "par": "number",
+        "flicks": "number",
+        "slow": "flag",
+        "points": "points"
+      }
+    },
+    {
+      "id": "skip",
+      "description": "the lit clamp was given up",
+      "fields": {
+        "at": "place",
+        "lost": "number",
+        "points": "points"
+      }
+    }
+  ],
+  "payouts": [
+    {
+      "id": "clean",
+      "description": "clean",
+      "on": [
+        "clean"
+      ],
+      "counts": "par",
+      "growth": "stepped",
+      "reads": [
+        "parPoints"
+      ]
+    },
+    {
+      "id": "late",
+      "description": "late",
+      "on": [
+        "late"
+      ],
+      "counts": "par",
+      "growth": "stepped",
+      "reads": [
+        "parPoints"
+      ]
+    },
+    {
+      "id": "skip",
+      "description": "skip",
+      "on": [
+        "skip"
+      ],
+      "growth": "flat",
+      "reads": [
+        "skipPoints"
+      ]
+    }
+  ],
+  "multipliers": [
+    {
+      "id": "clean",
+      "description": "clean",
+      "scales": [
+        "clean"
+      ],
+      "on": "clean",
+      "by": {
+        "percent": "cleanPercent"
+      }
+    },
+    {
+      "id": "slow",
+      "description": "slow",
+      "scales": [
+        "late"
+      ],
+      "on": "late when slow == 1",
+      "by": {
+        "percent": "slowPercent"
+      }
+    },
+    {
+      "id": "streak",
+      "description": "streak",
+      "scales": [
+        "clean"
+      ],
+      "on": "clean",
+      "by": {
+        "table": "streakPercent",
+        "index": "streak"
+      }
+    }
+  ],
+  "streak": {
+    "builds": {
+      "event": "clean"
+    },
+    "counts": "events",
+    "grace": 0,
+    "breaksOn": [
+      "late",
+      "skip"
+    ]
+  },
+  "tasks": [],
+  "gauges": [],
+  "stats": [
+    {
+      "id": "delivered",
+      "description": "pods delivered"
+    },
+    {
+      "id": "clean",
+      "description": "pods delivered at par"
+    },
+    {
+      "id": "skipped",
+      "description": "clamps given up"
+    }
+  ],
+  "texts": [
+    {
+      "key": "name"
+    },
+    {
+      "key": "how_to"
+    },
+    {
+      "key": "stage.full"
+    },
+    {
+      "key": "stage.full_intro"
+    },
+    {
+      "key": "piece.pod"
+    },
+    {
+      "key": "reason.round_over"
+    },
+    {
+      "key": "reason.unknown_move"
+    },
+    {
+      "key": "reason.off_board"
+    },
+    {
+      "key": "reason.no_pod"
+    },
+    {
+      "key": "reason.no_way"
+    },
+    {
+      "key": "callout.clean"
+    },
+    {
+      "key": "callout.slow"
+    }
+  ],
+  "teaching": {
+    "preview": false,
+    "hint": true
+  }
+}

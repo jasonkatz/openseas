@@ -175,7 +175,11 @@ describe.each(ids)("the project %s", (id) => {
       // A move that names no place may still be made on the board: by a cell of the top row, or by one and then another, as a move from rack to rack is.
       const top = Array.from({ length: read(round).board[0]?.length ?? 0 }, (_, x): Cell => ({ x, y: 0 }));
       const orders = places.length > 0 ? [places, [...places].reverse()] : [[], ...top.map((a) => [a]), ...top.flatMap((a) => top.filter((b) => b !== a).map((b) => [a, b]))];
-      const made = orders.flatMap((order) => [{ order, shift: false }, { order, shift: true }]).some(({ order, shift }) => {
+      // Or by Enter on a cell and then an arrow, as a flick of the piece that stands there is.
+      const cells = read(round).board.flatMap((row, y) => row.map((_, x): Cell => ({ x, y })));
+      const flicks = places.length > 0 ? [] : cells.flatMap((c) => ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"].map((then) => ({ order: [c], shift: false, then })));
+      const tries: { order: Cell[]; shift: boolean; then?: string }[] = [...orders.flatMap((order) => [{ order, shift: false }, { order, shift: true }]), ...flicks];
+      const made = tries.some(({ order, shift, then }) => {
         const { player, made } = seated(round);
         player.push(round.last.events);
         settle(player);
@@ -192,6 +196,7 @@ describe.each(ids)("the project %s", (id) => {
           return false;
         };
         for (const place of order) if (goTo(place) || press("Enter")) break;
+        if (then && made.length === 0) press(then);
         // A move that names no place is made by an arrow alone, or by Enter where it stands.
         if (order.length === 0) for (const key of ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "Enter"]) if (made.length === 0 || result(made.at(-1)!) !== result(move)) press(key);
         // Or by an arrow past an edge of the board, however far the edge is.

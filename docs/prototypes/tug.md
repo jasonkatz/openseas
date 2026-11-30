@@ -1,6 +1,8 @@
 # Tug
 
 Status: built. Prototype (ADR 0036), in the studio at `/tug`. Untimed moves; a 120 second round.
+Also a project, `puzzles/tug/`, with a board file of its own on the board SDK, at
+`/projects/tug` (ADR 0126): the same rules, held to the same example.
 
 ## The puzzle
 
