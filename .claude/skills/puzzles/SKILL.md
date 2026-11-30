@@ -88,11 +88,14 @@ The puzzle's **design file** is `docs/puzzles/<id>.md` (in the game) or `docs/pr
     watch a round: the reading should move with how you are playing, neither stuck nor strobing.
     A puzzle whose score is not points over a round hands the hook an engine function that reads
     a stretch as a score (Swordfighting's `swordfightPaceScore`).
-17. **Thresholds are tuned by hand, in the studio.** `thresholds` and `paceSeconds` are controls
-    on the puzzle's studio page like any number (ADR 0042): play rounds there with the HUD's tier
-    in view and move them until each tier names the play it is given for. A bot ladder (bots from
-    careless to expert, the tiers set between them) is a tool for a first guess or a doubt, not a
-    step every change repeats. One thing it checks still holds however the numbers were set: a
+17. **A project's tier starts come from the three generic bots** (ADR 0144):
+    `pnpm --filter @openseas/bots starts <id> --write` plays careless, one move and rollout on the
+    project and sets Steady halfway from careless to one move, Sharp at one move, Masterful at
+    rollout, and Legendary a tenth above the best round any of them played. Run it again after a
+    change to the rules or the scoring. Where it sets none, the bots do not come apart, and that is
+    the puzzle's to answer, not a number's. A puzzle still in `content` has its `thresholds` and
+    `paceSeconds` tuned by hand on its studio page (ADR 0042), a bot ladder being a first guess
+    there. One thing holds however the numbers were set: a
     degenerate way to play (spam, sweep, gamble) must land a tier below plain thinking play; if
     it does not, the rules are wrong, not the thresholds. The tuning notes say why the thresholds
     sit where they do, and keep any bots and their scores.

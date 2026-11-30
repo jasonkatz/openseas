@@ -50,7 +50,7 @@ export const majorOf = (version: string): number => Number(version.split(".")[0]
 export const minorOf = (version: string): number => Number(version.split(".")[1]);
 
 /** What a witness round shows wrong, or nothing: played again from its seed, settings and log, it must give the read recorded. */
-export function witnessProblem(p: Composed, w: Witness): string | null {
+export function witnessProblem(p: Composed, w: Witness, opts: { judged?: boolean } = {}): string | null {
   const name = `the witness round on seed ${w.seed} at stage ${w.stage}`;
   const at = p.document.version;
   if (typeof w.version !== "string") return `${name} says no version: record it again`;
@@ -63,8 +63,10 @@ export function witnessProblem(p: Composed, w: Witness): string | null {
   } catch (e) {
     return `${name} no longer plays: ${(e as Error).message}`;
   }
-  if (JSON.stringify(now) === JSON.stringify(w.read)) return null;
-  const moved = (Object.keys(now) as (keyof Read)[]).filter((k) => JSON.stringify(now[k]) !== JSON.stringify(w.read[k]));
+  // The tier is a judgement of the round, read from the tier starts, and no part of how it replays (ADR 0079).
+  const held = (Object.keys(now) as (keyof Read)[]).filter((k) => opts.judged !== false || k !== "tier");
+  const moved = held.filter((k) => JSON.stringify(now[k]) !== JSON.stringify(w.read[k]));
+  if (moved.length === 0) return null;
   return `${name} no longer gives the read recorded for it: ${moved.join(", ")} changed${"score" in w.read && now.score !== w.read.score ? ` (the score was ${w.read.score} and is ${now.score})` : ""}`;
 }
 

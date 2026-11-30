@@ -21,8 +21,24 @@ Progress goes to stderr.
 - `src/ladder.ts`: the table and the checks.
 
 The bots are not people. Their pace is a model, and they see every line on the board in the time
-it takes a person to find one. The table gives a first guess and a check on the rules.
-Thresholds stay the owner's to set by hand.
+it takes a person to find one. For a puzzle still in `content`, the table gives a first guess and a
+check on the rules, and its thresholds stay the owner's to set by hand.
+
+## A project's tier starts
+
+```
+pnpm --filter @openseas/bots starts <project|all> [--seeds 12] [--write]
+```
+
+A project in `puzzles/<id>/` needs no file here: `src/project.ts` teaches it to the runner from its
+document and its rules, a choice being one move the rules list, made every 1.5 seconds. The three
+generic bots play the whole puzzle at its defaults, and its tier starts are read from their scores
+(ADR 0144): Steady halfway from careless to one move, Sharp at one move, Masterful at rollout, and
+Legendary a tenth above the best round any of them played. `--write` sets them in the project's
+document, raises its minor and records its witness rounds again.
+
+Rollout looks less far than on a prototype engine (4 choices, 2 tries, 3 decisions on, each the
+best of 12 moves taken at random), since a project's round is played on the loop. Where the bots do not come apart the command sets nothing and says which two.
 
 ## The first table
 

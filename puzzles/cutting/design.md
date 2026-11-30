@@ -34,3 +34,11 @@ Its board file draws it (`board.ts`): the stock grid and one part of its own, th
 
 Not here yet, and in the prototype's board: what each side of a lined cut would pay, a side that would stay
 shown dim, and the first cut of a best plan as the hint. The rules here give no hint.
+
+## Tiers
+
+Set between the three generic bots (ADR 0144), over 6 seeds at the defaults: Steady 1770, Sharp 2990,
+Masterful 5000, Legendary 6730. The bots' mean scores were 545 at random, 2995 taking the best move in
+sight and 4998 planning ahead, and the best round any of them played scored 6119. The bots see every move
+at once, so these may sit above what a person reaches. `pnpm --filter @openseas/bots starts cutting` plays
+them again.

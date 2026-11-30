@@ -35,8 +35,9 @@ export function versionProblem(before: Before, after: Composed): string | null {
   if (![major, minor].every((n) => Number.isInteger(n) && n >= 0)) return `its version ${is} is not written major.minor`;
   if (major < wasMajor || (major === wasMajor && minor < wasMinor)) return `its version fell from ${was} to ${is}: a version only rises`;
   if (major > wasMajor) return minor === 0 ? null : `its major rose from ${was}, so its minor goes back to 0: ${major}.0, not ${is}`;
-  // A round kept before versions were stamped was recorded on the version the document then had.
-  const moved = before.witnesses.map((w) => witnessProblem(after, { ...w, version: w.version ?? was })).find((wrong) => wrong !== null);
+  // A round kept before versions were stamped was recorded on the version the document then had. The tier it was
+  // judged at is not held: tier starts move no stored round, and owe a minor like any other number.
+  const moved = before.witnesses.map((w) => witnessProblem(after, { ...w, version: w.version ?? was }, { judged: false })).find((wrong) => wrong !== null);
   if (moved) return `${moved}. A stored round would replay differently, so its major rises: ${wasMajor + 1}.0, with a line in its history`;
   if (minor > wasMinor) return null;
   if (JSON.stringify(numbersOf(before.document)) !== JSON.stringify(numbersOf(after.document))) return `its document changed and its version is still ${was}: its minor rises, to ${wasMajor}.${wasMinor + 1}, with a line in its history`;

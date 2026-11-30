@@ -1,10 +1,14 @@
 {
   "id": "forging",
-  "version": "0.1",
+  "version": "0.2",
   "history": [
     {
       "version": "0.1",
       "description": "Forging as a project: its rules and numbers moved from the prototype's engine, held to its example strike for strike. A strike says where the press may land next"
+    },
+    {
+      "version": "0.2",
+      "description": "Tier starts set from the three generic bots, so its rounds are judged"
     }
   ],
   "mechanic": "Strike a spot the press can reach; the mark it showed says where the press may land next",
@@ -573,5 +577,14 @@
   "teaching": {
     "preview": false,
     "hint": true
+  },
+  "evaluation": {
+    "tierStarts": {
+      "steady": 2220,
+      "sharp": 2530,
+      "masterful": 3970,
+      "legendary": 5140
+    },
+    "paceWindowSeconds": 10
   }
 }

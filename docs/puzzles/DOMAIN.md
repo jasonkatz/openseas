@@ -759,6 +759,13 @@ between them. No host or role can move a puzzle's tier starts.
 
 > Paths' tier starts: Steady 850, Sharp 2450, Masterful 4800, Legendary 8400.
 
+Tier starts are measured, not chosen. Three stand-ins play the whole puzzle at its defaults, over the same
+seeds: one that moves at random, one that takes the best move in sight, and one that plans a few moves on.
+Steady starts halfway from the first's mean score to the second's, Sharp at the second's, Masterful at the
+third's, and Legendary a tenth above the best round any of them played. So play at random reads Green, and
+no stand-in reaches Legendary. Where the three do not come apart, the puzzle has no tier starts, and the
+answer is in its rules.
+
 **Pace** is performance over the recent stretch of a round, read while it is played. The puzzle
 declares its **pace window**, the length of that stretch: about two of its scoring events.
 

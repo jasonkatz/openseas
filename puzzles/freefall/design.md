@@ -41,3 +41,11 @@ here than in the prototype.
 
 Not here yet, and in the prototype's board: what a drop down the lane in hand would pay, the rocker's swing on
 its pivot, a cluster's count written on it as it falls, and the hint.
+
+## Tiers
+
+Set between the three generic bots (ADR 0144), over 6 seeds at the defaults: Steady 94, Sharp 188,
+Masterful 260, Legendary 420. The bots' mean scores were 0 at random, 188 taking the best move in
+sight and 256 planning ahead, and the best round any of them played scored 380. The bots see every move
+at once, so these may sit above what a person reaches. `pnpm --filter @openseas/bots starts freefall` plays
+them again.

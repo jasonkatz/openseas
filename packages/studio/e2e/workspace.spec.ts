@@ -759,7 +759,7 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("tier-sharp")).toHaveValue("585");
       await expect(page.getByTestId("ws-tab-dot-rating")).toHaveCount(0);
       // A puzzle that says nowhere where its tiers start is given them from here.
-      await page.goto("/projects/swap");
+      await page.goto("/projects/tug");
       await settled(page);
       await page.getByTestId("ws-tab-rating").click();
       await expect(page.getByTestId("unjudged")).toBeVisible();

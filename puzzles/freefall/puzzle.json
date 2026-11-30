@@ -1,10 +1,14 @@
 {
   "id": "freefall",
-  "version": "0.1",
+  "version": "0.2",
   "history": [
     {
       "version": "0.1",
       "description": "Freefall as a project: its rules and numbers moved from the prototype's engine, held to its example drop for drop. A drop says every cell something fell through, and a landing where it came down"
+    },
+    {
+      "version": "0.2",
+      "description": "Tier starts set from the three generic bots, so its rounds are judged"
     }
   ],
   "mechanic": "Drop a pod down an entry lane; the rival drops after you, and a leg ends a drop after either side reaches its quota",
@@ -443,5 +447,14 @@
   "teaching": {
     "preview": false,
     "hint": true
+  },
+  "evaluation": {
+    "tierStarts": {
+      "steady": 94,
+      "sharp": 188,
+      "masterful": 260,
+      "legendary": 420
+    },
+    "paceWindowSeconds": 10
   }
 }

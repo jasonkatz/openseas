@@ -38,3 +38,11 @@ brew, thirty-six looks from twelve drawings, so the board paints every piece its
 
 Not here yet, and in the prototype's board: the line under the bar that says what a pour or a drink would
 score, the rivals' seats with their points and who is out cold, and whose ring is on each square.
+
+## Tiers
+
+Set between the three generic bots (ADR 0144), over 6 seeds at the defaults: Steady 480, Sharp 610,
+Masterful 830, Legendary 2000. The bots' mean scores were 354 at random, 612 taking the best move in
+sight and 830 planning ahead, and the best round any of them played scored 1820. The bots see every move
+at once, so these may sit above what a person reaches. `pnpm --filter @openseas/bots starts pouring` plays
+them again.

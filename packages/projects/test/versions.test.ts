@@ -1,7 +1,7 @@
 // What a change owes a project's version (ADR 0143), on the stock starter: it has a project's shape and is no project.
 import { describe, expect, it } from "vitest";
 import { witnessPlayed, type Composed, type Document } from "@openseas/puzzle";
-import { STARTER, jsonFile, openProject, versionProblem, withSetting, type Before } from "../src/index.js";
+import { STARTER, jsonFile, openProject, versionProblem, withEvaluation, withSetting, type Before } from "../src/index.js";
 import { STARTER_DIR, filesOf } from "../src/node.js";
 
 const files = filesOf(STARTER_DIR);
@@ -31,6 +31,15 @@ describe("what a change owes a project's version", () => {
     expect(versionProblem(moved, opened(doc))).toContain("A stored round would replay differently, so its major rises: 1.0, with a line in its history");
     expect(versionProblem(moved, opened(at(doc, "0.2")))).toContain("its major rises: 1.0");
     expect(versionProblem(moved, opened(at(doc, "1.0")))).toBeNull();
+  });
+
+  it("owes a minor, and no major, when the tier starts move: a kept round replays the same and is judged anew", () => {
+    const judged = withEvaluation(doc, { tier: "steady", at: 1 });
+    const kept: Before = { document: judged, witnesses: [witnessPlayed(opened(judged), "kept", "full")] };
+    expect(kept.witnesses[0]!.read.tier).not.toBe("green");
+    const moved = withEvaluation(judged, { tier: "steady", at: 90 });
+    expect(versionProblem(kept, opened(moved))).toContain("its minor rises, to 0.2");
+    expect(versionProblem(kept, opened(at(moved, "0.2")))).toBeNull();
   });
 
   it("holds a round kept before versions were stamped to the version its document had", () => {

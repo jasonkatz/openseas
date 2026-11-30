@@ -26,3 +26,11 @@ Its board file draws it (`board.ts`): the stock grid set inside a wall, and one 
 Not here yet, and in the prototype's board: the rod to come and the heat lamps over the core, the pipeline bar
 under it, a port's bar when its hot rod is blocked, a hot rod's burst outline, and the beat. The rod to come and
 the run's window are the core's own state, so they are not in what the board is told.
+
+## Tiers
+
+Set between the three generic bots (ADR 0144), over 6 seeds at the defaults: Steady 610, Sharp 730,
+Masterful 1010, Legendary 2410. The bots' mean scores were 487 at random, 734 taking the best move in
+sight and 1007 planning ahead, and the best round any of them played scored 2188. The bots see every move
+at once, so these may sit above what a person reaches. `pnpm --filter @openseas/bots starts reactor` plays
+them again.

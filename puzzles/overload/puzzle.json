@@ -1,6 +1,6 @@
 {
   "id": "overload",
-  "version": "0.2",
+  "version": "0.3",
   "history": [
     {
       "version": "0.1",
@@ -9,6 +9,10 @@
     {
       "version": "0.2",
       "description": "A chain says the order its capacitors burst in, so a board sets them off one at a time. No round changes"
+    },
+    {
+      "version": "0.3",
+      "description": "Tier starts set from the three generic bots, so its rounds are judged"
     }
   ],
   "mechanic": "Tap a capacitor to charge it; one that reaches four bursts into its neighbours, and everything one tap sets off is one chain",
@@ -474,5 +478,14 @@
   "teaching": {
     "preview": false,
     "hint": true
+  },
+  "evaluation": {
+    "tierStarts": {
+      "steady": 920,
+      "sharp": 1840,
+      "masterful": 2030,
+      "legendary": 4140
+    },
+    "paceWindowSeconds": 10
   }
 }

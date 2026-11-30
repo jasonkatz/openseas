@@ -1,10 +1,14 @@
 {
   "id": "refining",
-  "version": "0.1",
+  "version": "0.2",
   "history": [
     {
       "version": "0.1",
       "description": "Refining as a project: its rules and numbers moved from the prototype's engine, held to its example tick for tick"
+    },
+    {
+      "version": "0.2",
+      "description": "Tier starts set from the three generic bots, so its rounds are judged"
     }
   ],
   "mechanic": "Swap a fraction past its partner on a diagonal; the outlet column is drawn on a clock and graded by what it holds",
@@ -635,5 +639,14 @@
   "teaching": {
     "preview": false,
     "hint": true
+  },
+  "evaluation": {
+    "tierStarts": {
+      "steady": 24,
+      "sharp": 32,
+      "masterful": 92,
+      "legendary": 187
+    },
+    "paceWindowSeconds": 10
   }
 }

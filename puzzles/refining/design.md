@@ -38,3 +38,11 @@ Its board file draws it (`board.ts`): one part of its own, the tower.
 
 Not here yet, and in the prototype's board: a piece that goes on swapping along a drag's path, the points the
 outlet would pay written by the lamp, and the six keys that step round the honeycomb.
+
+## Tiers
+
+Set between the three generic bots (ADR 0144), over 6 seeds at the defaults: Steady 24, Sharp 32,
+Masterful 92, Legendary 187. The bots' mean scores were 17 at random, 32 taking the best move in
+sight and 92 planning ahead, and the best round any of them played scored 170. The bots see every move
+at once, so these may sit above what a person reaches. `pnpm --filter @openseas/bots starts refining` plays
+them again.
