@@ -4,6 +4,7 @@ import { SHIPPED_PIECES, drawingProblems, t } from "@openseas/boards";
 import { PALETTE, type Token } from "@openseas/boards/look";
 import { DrawingSchema, type Drawing, type Layer, type LayerKind } from "@openseas/protocol";
 import { useFrame } from "../frame/RoundFrame.jsx";
+import { Tool } from "../studio/icons.js";
 import { useBodyHeight, useBox } from "../studio/useBox.js";
 import { useWidePanel } from "../studio/wide.js";
 import { ALIKE, NUMBER_FIELDS, dragged, extent, fresh, handles, mask, overlap, paintPreview, snap } from "./sprite.js";
@@ -52,13 +53,13 @@ export function SpritePanel({ puzzle, focus, onFocus }: { puzzle: EnginePuzzleId
 export interface PiecesPanelProps {
   /** Whose pieces these are: a puzzle's or a project's id. */
   readonly id: string;
-  /** Every piece as it was before any change here, by its name: what "put back" restores. */
+  /** Every piece as it was before any change here, by its name: what Reset restores. */
   readonly shipped: Readonly<Record<string, Drawing>>;
   /** The pieces redrawn here, over those. */
   readonly drawn: Readonly<Record<string, Drawing>>;
   readonly focus: string | null;
   onFocus(name: string): void;
-  /** A piece redrawn, or put back as it was (null). */
+  /** A piece redrawn, or reset to what it was (null). */
   onChange(name: string, drawing: Drawing | null): void;
 }
 
@@ -199,11 +200,11 @@ function SpriteEditor({ puzzle, name, drawing, shipped, others, pieces, onChange
             <code className="mono">{name}</code>
           </h3>
           <div className="sprite-tools">
-            <button type="button" className="btn btn-mini" disabled={past.length === 0} onClick={undo} title={t("studio.sprites.undo")} data-testid="sprite-undo">
-              {t("studio.sprites.undo")}
+            <button type="button" className="btn btn-mini btn-sq tip" disabled={past.length === 0} onClick={undo} aria-label={t("studio.sprites.undo")} data-tip={t("studio.sprites.undo")} data-testid="sprite-undo">
+              <Tool icon="undo" size={14} />
             </button>
-            <button type="button" className="btn btn-mini" disabled={!changed} onClick={() => onChange(null)} data-testid="sprite-reset">
-              {t("studio.put_back")}
+            <button type="button" className="btn btn-mini btn-sq tip" disabled={!changed} onClick={() => onChange(null)} aria-label={t("studio.reset")} data-tip={t("studio.reset")} data-testid="sprite-reset">
+              <Tool icon="reset" size={14} />
             </button>
           </div>
         </div>

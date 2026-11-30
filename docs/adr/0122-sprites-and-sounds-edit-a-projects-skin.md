@@ -20,13 +20,13 @@ puzzle of the old stack.
 ## Decision
 
 1. **The two editors read and write through their props.** `PiecesPanel` and `CueEditor` in
-   `studio/src/assets` take what is drawn or voiced, what "put back" restores, and a function to call with
+   `studio/src/assets` take what is drawn or voiced, what Reset restores, and a function to call with
    a change. The older page hands them its draft, as before. A project's page hands them its skin file.
 2. **A project's page has a Sprites mode and a Sounds mode,** on the rail beside Text, as on the older
    page. Each opens wide by the older page's switch, the panel over the middle and the board beside it.
 3. **A change is an edit to `skin.json`,** written the way every panel writes: the file's whole new text
    to the working copy, one commit an edit, with a line saying what changed. The file is read as it is
-   written, so a key these panels do not know (a count layer, the motion) is kept. "Put back" restores
+   written, so a key these panels do not know (a count layer, the motion) is kept. Reset restores
    what is merged. A piece the document needs and the skin does not draw is offered, and starts as a disc.
 4. **The skin file the code reads gains `cues` and `events`,** as the domain guide's skin has them: `cues`
    holds the skin's own copy of each cue by name, and `events` says, for an event's id or for `start` or

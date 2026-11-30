@@ -3,6 +3,7 @@ import type { EnginePuzzleId } from "@openseas/engine";
 import { CUE_PARAMS, LIMITS, NOTES, PROBES, auditionCue, auditionData, cueFrom, cueProblemsWith, playCueData, shippedCueOf, t, type CueName, type CueParam } from "@openseas/boards";
 import { CueDataSchema, type CueData, type VoiceData, type When } from "@openseas/protocol";
 import { useFrame } from "../frame/RoundFrame.jsx";
+import { Tool } from "../studio/icons.js";
 import { useBodyHeight, useBox } from "../studio/useBox.js";
 import { useWidePanel } from "../studio/wide.js";
 import { OWN_CUE_FALLBACKS, cuesOf, noteName } from "./cues.js";
@@ -98,7 +99,7 @@ export interface CueEditorProps {
   readonly name: string;
   /** The cue as it now stands. */
   readonly data: CueData;
-  /** The cue as it was before any change here: what "put back" restores. Null when it was not there at all. */
+  /** The cue as it was before any change here: what Reset restores. Null when it was not there at all. */
   readonly shipped: CueData | null;
   /** What a board may pass the cue, and the rows it is listened to and measured with. */
   readonly params: readonly CueParam[];
@@ -107,7 +108,7 @@ export interface CueEditorProps {
   readonly limit: number;
   /** One line under its name: whose cue this is. */
   readonly note: string;
-  /** The cue changed, or put back as it was (null). */
+  /** The cue changed, or reset to what it was (null). */
   onChange(data: CueData | null): void;
 }
 
@@ -220,11 +221,11 @@ export function CueEditor({ name, data, shipped, params, probes, limit, note, on
         <code className="mono">{name}</code>
       </h3>
       <div className="sprite-tools">
-        <button type="button" className="btn btn-mini" disabled={past.length === 0} onClick={undo} data-testid="cue-undo">
-          {t("studio.sprites.undo")}
+        <button type="button" className="btn btn-mini btn-sq tip" disabled={past.length === 0} onClick={undo} aria-label={t("studio.sprites.undo")} data-tip={t("studio.sprites.undo")} data-testid="cue-undo">
+          <Tool icon="undo" size={14} />
         </button>
-        <button type="button" className="btn btn-mini" disabled={!changed} onClick={() => onChange(null)} data-testid="cue-reset">
-          {t("studio.put_back")}
+        <button type="button" className="btn btn-mini btn-sq tip" disabled={!changed} onClick={() => onChange(null)} aria-label={t("studio.reset")} data-tip={t("studio.reset")} data-testid="cue-reset">
+          <Tool icon="reset" size={14} />
         </button>
       </div>
     </div>
@@ -294,8 +295,8 @@ export function CueEditor({ name, data, shipped, params, probes, limit, note, on
       <button type="button" className="btn btn-mini" onClick={() => { commit({ ...data, voices: [...data.voices, { kind: "air", at: 0, attack: 0.015, release: 0.1, level: 0.5, from: 1600, to: 500, band: false }] }); setSel(data.voices.length); setTab("voice"); }} data-testid="voice-add-air">
         + {t("studio.sounds.air")}
       </button>
-      <button type="button" className="btn btn-mini" disabled={data.voices.length <= 1} onClick={() => { commit({ ...data, voices: data.voices.filter((_, k) => k !== sel) }); setSel(Math.max(0, sel - 1)); }} data-testid="voice-remove">
-        {t("studio.sounds.remove_voice")}
+      <button type="button" className="btn btn-mini btn-sq tip" disabled={data.voices.length <= 1} onClick={() => { commit({ ...data, voices: data.voices.filter((_, k) => k !== sel) }); setSel(Math.max(0, sel - 1)); }} aria-label={t("studio.sounds.remove_voice")} data-tip={t("studio.sounds.remove_voice")} data-testid="voice-remove">
+        <Tool icon="remove" size={14} />
       </button>
     </div>
   );

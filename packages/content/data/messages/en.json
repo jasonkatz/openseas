@@ -395,7 +395,7 @@
   "studio.check.bright": "Its low-pass is above {hz} Hz.",
   "studio.check.attack": "Voice {voice} rises in less than {least} ms, and would click.",
   "studio.check.air": "Voice {voice}'s filter opens above {hz} Hz.",
-  "studio.put_back": "Put back",
+  "studio.reset": "Reset",
   "studio.seed": "Seed",
   "studio.seed_fresh": "a fresh one each round",
   "studio.seed_pin": "Pin",

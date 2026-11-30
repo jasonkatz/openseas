@@ -126,10 +126,10 @@ test.describe("a project's skin in the workspace", () => {
     expect(skin.pieces["kind-1"]!.layers).toHaveLength(merged.pieces["kind-1"]!.layers.length + 1);
     expect({ ...skin.pieces, "kind-1": null }).toEqual({ ...merged.pieces, "kind-1": null });
     await expect.poll(() => inked(page)).not.toBe(before);
-    // Put back: the piece as it is merged, and the board as it was.
+    // Reset: the piece as it is merged, and the board as it was.
     await page.getByTestId("sprite-reset").click();
     await expect(page.getByTestId("piece-dot-kind-1")).toHaveCount(0);
-    await expect.poll(() => s.writes.at(-1)?.summary).toBe("piece kind-1: put back");
+    await expect.poll(() => s.writes.at(-1)?.summary).toBe("piece kind-1: reset");
     expect(JSON.parse(s.writes.at(-1)!.text)).toEqual(merged);
     await expect.poll(() => inked(page)).toBe(before);
     // The panel closes from wide to beside the board, and stays so.
