@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type Ref } from "react";
 import type { Project } from "@openseas/projects";
 import { SeatedChat, type ChatSeat } from "../service/ChatPanel.jsx";
 import { listProjectChats, sendProjectChat } from "../service/client.js";
@@ -20,7 +20,7 @@ const WORDS: Readonly<Record<string, string>> = Object.fromEntries(
  * makes the working copy if there is none, as an edit does; the agent writes in the project's folder, and when
  * its turn ends the page reads the working copy again, so the board and every panel show what it wrote.
  */
-export function ProjectChat({ project, handle }: { project: Project; handle: ProjectHandle }) {
+export function ProjectChat({ project, handle, at }: { project: Project; handle: ProjectHandle; at?: Ref<HTMLElement> }) {
   const id = project.id;
   // What the page knows and the service cannot: why the project does not play here.
   const refusals = useMemo(() => [...project.invalid, ...(project.boardProblem ? [project.boardProblem] : [])].map((r) => r.slice(0, 300)).slice(0, 16), [project.invalid, project.boardProblem]);
@@ -37,7 +37,7 @@ export function ProjectChat({ project, handle }: { project: Project; handle: Pro
     words: WORDS,
   };
   return (
-    <aside className="studio-rest st" data-testid="ws-chat">
+    <aside ref={at} className="studio-rest st" data-testid="ws-chat">
       <SeatedChat seat={seat} />
     </aside>
   );

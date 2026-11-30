@@ -1812,6 +1812,7 @@
   "workspace.chat.committed": "its edits are a commit in the working copy",
   "workspace.chat.spend": "This chat {chat} · all chats {all} of {cap}",
   "workspace.chat.turn_failed_worktree": "The turn failed: the service could not prepare this working copy.",
+  "workspace.find": "Find a setting or a word...",
   "workspace.wide.open": "Open the panel wide",
   "workspace.wide.close": "Close the wide panel",
   "workspace.code_clean": "No problems",

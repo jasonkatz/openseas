@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { t } from "@openseas/boards";
 import { nameOf, type Project } from "@openseas/projects";
 import type { WritableFile } from "@openseas/protocol";
@@ -45,63 +44,6 @@ export function useWarmCode(project: Project | null): void {
       else window.clearTimeout(idle);
     };
   }, [id]);
-}
-
-const WIDTH_KEY = "openseas.workspace.code-width";
-const MIN_WIDTH = 380;
-/** The board keeps this much beside the editor, whatever is dragged. */
-const STAGE_MIN = 340;
-
-/** The edge between the editor and the board: dragged, or moved by the arrow keys, and put back by two presses. */
-function Divider({ panel }: { panel: HTMLElement }) {
-  const page = panel.closest<HTMLElement>(".ws-studio");
-  const set = (width: number | null): void => {
-    if (!page) return;
-    if (width === null) page.style.removeProperty("--ws-code-w");
-    else page.style.setProperty("--ws-code-w", `${Math.round(Math.max(MIN_WIDTH, Math.min(width, page.clientWidth - STAGE_MIN)))}px`);
-    try {
-      const kept = page.style.getPropertyValue("--ws-code-w");
-      if (kept) window.localStorage.setItem(WIDTH_KEY, kept);
-      else window.localStorage.removeItem(WIDTH_KEY);
-    } catch {
-      /* private mode: the width lasts as long as the page */
-    }
-  };
-  useEffect(() => {
-    try {
-      const kept = window.localStorage.getItem(WIDTH_KEY);
-      if (kept && page) page.style.setProperty("--ws-code-w", kept);
-    } catch {
-      /* the width as the page lays it out */
-    }
-  }, [page]);
-  const drag = (e: ReactPointerEvent<HTMLDivElement>): void => {
-    if (e.buttons !== 1 || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    set(e.clientX - panel.getBoundingClientRect().left);
-  };
-  const keys = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    e.preventDefault();
-    set(panel.getBoundingClientRect().width + (e.key === "ArrowLeft" ? -32 : 32));
-  };
-  return (
-    <div
-      className="ws-code-divider"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={t("workspace.code_resize")}
-      title={t("workspace.code_resize")}
-      tabIndex={0}
-      onPointerDown={(e) => {
-        e.preventDefault();
-        e.currentTarget.setPointerCapture(e.pointerId);
-      }}
-      onPointerMove={drag}
-      onDoubleClick={() => set(null)}
-      onKeyDown={keys}
-      data-testid="code-divider"
-    />
-  );
 }
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -151,7 +93,6 @@ export function CodePanel({ project, file, files, merged, edit }: CodePanelProps
   const [at, setAt] = useState<{ line: number; column: number } | null>(null);
   const [listed, setListed] = useState(true);
   const [previewed, setPreviewed] = useState(kept);
-  const [panel, setPanel] = useState<HTMLElement | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const text = files[file];
   const doc = files["puzzle.json"] ?? "";
@@ -226,7 +167,7 @@ export function CodePanel({ project, file, files, merged, edit }: CodePanelProps
   };
 
   return (
-    <div className="ws-coder" ref={(el) => setPanel(el?.closest<HTMLElement>(".studio-panel") ?? null)} data-testid="ws-code" data-file={file} data-ready={ready ? "" : undefined} data-preview={previewed ? "" : undefined}>
+    <div className="ws-coder" data-testid="ws-code" data-file={file} data-ready={ready ? "" : undefined} data-preview={previewed ? "" : undefined}>
       <div className="ws-code-main">
         <div className="ws-code-bar">
           <span className="ws-code-file" data-testid="code-file" data-unsaved={unsaved ? "" : undefined} data-changed={changed ? "" : undefined}>
@@ -305,7 +246,6 @@ export function CodePanel({ project, file, files, merged, edit }: CodePanelProps
         )}
       </div>
       {previewed && <Preview project={project} file={file} stale={unsaved || building} find={(name) => ready?.find(name)} />}
-      {panel && createPortal(<Divider panel={panel} />, panel)}
     </div>
   );
 }

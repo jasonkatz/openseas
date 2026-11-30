@@ -119,9 +119,12 @@ test.describe("the chat on a project's page", () => {
     // The panel opened wide leaves the chat under the board.
     await page.getByTestId("ws-tab-sprites").click();
     await expect(project).toHaveAttribute("data-wide", "1");
-    const board = (await page.getByTestId("ws-canvas").boundingBox())!;
-    const chat = (await column.boundingBox())!;
-    expect(chat.y).toBeGreaterThan(board.y + board.height - 1);
+    // Once the board has flown to its place beside the panel (ADR 0138).
+    await expect(async () => {
+      const board = (await page.getByTestId("ws-canvas").boundingBox())!;
+      const chat = (await column.boundingBox())!;
+      expect(chat.y).toBeGreaterThan(board.y + board.height - 1);
+    }).toPass({ timeout: 5_000 });
     await expect(page.getByTestId("chat-reply")).toBeVisible();
   });
 

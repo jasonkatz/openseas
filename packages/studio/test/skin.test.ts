@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { CUE_NAMES, LIMITS, NOTES, cueLength } from "@openseas/boards/cues";
 import { SKIN_CUE_PROBES, STARTER_CUES, cueArgsOf, skinCue, skinCueProblems, starterCue } from "@openseas/boards/skin-cues";
 import { HOST_MOMENTS, ProjectSkinSchema, type CueData } from "@openseas/protocol";
-import { OPEN_WHEN_INVALID, WIDENS, WORKSPACE_MODES, WORKSPACE_RAIL } from "../src/workspace/modes.js";
+import { FINDS, OPEN_WHEN_INVALID, WIDENS, WORKSPACE_MODES, WORKSPACE_RAIL } from "../src/workspace/modes.js";
 import { voicedMoments, withCue, withEventCues, withPiece } from "../src/workspace/skinEdit.js";
 import { cuesFor } from "../src/workspace/useSkinCues.js";
 
@@ -111,8 +111,9 @@ describe("the modes of a project's page (ADR 0102, ADR 0136)", () => {
     expect(rail.slice(rail.indexOf("sprites"), rail.indexOf("sprites") + 3)).toEqual(["sprites", "sounds", "text"]);
   });
 
-  it("opens only the modes with a stage of their own wide, and neither for a project that cannot be played", () => {
-    expect([...WIDENS]).toEqual(["sprites", "sounds"]);
+  it("opens every mode wide but Play and Ready and the two that hold code, and none for a project that cannot be played (ADR 0138)", () => {
+    expect([...WIDENS]).toEqual(["setup", "tuning", "scoring", "sprites", "sounds", "text"]);
     for (const m of WIDENS) expect(OPEN_WHEN_INVALID).not.toContain(m);
+    for (const m of FINDS) expect(WIDENS).toContain(m);
   });
 });

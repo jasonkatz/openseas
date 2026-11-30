@@ -3,18 +3,46 @@ import { t } from "@openseas/boards";
 import { witnessPlayed, type Document, type PayoutDecl, type Setting, type SettingDecl } from "@openseas/puzzle";
 import { GROWTHS, SET_TIERS, jsonFile, labelOf, listText, readList, settingProblem, settingSummary, settingsIn, withEvaluation, withPayout, withSetting, withStreak, type PanelMode, type Project } from "@openseas/projects";
 import type { WritableFile } from "@openseas/protocol";
+import { Tool } from "../studio/icons.jsx";
+import type { Merged } from "./changed.js";
 
 /** What a panel changes a project by: a file's whole new text and a line saying what changed. */
 export type Edit = (file: WritableFile, text: string, summary: string) => void;
 
 const docText = (doc: Document): string => jsonFile(doc);
 
+/** True when what is typed in the panel's search is in any of these. Nothing typed finds everything. */
+const found = (query: string, ...texts: (string | undefined)[]): boolean => query === "" || texts.some((x) => x !== undefined && x.toLowerCase().includes(query));
+
+/** What a setting holds, as a title says it. */
+const said = (value: Setting): string => (Array.isArray(value) ? (typeof value[0] === "number" || value.length === 0 ? listText(value as number[]) : String(value.length)) : String(value));
+
+/** The button that puts one thing back as merged, in the row's last column, as on the older page. */
+function Back({ name, value, onReset, testId }: { name: string; value: string; onReset(): void; testId: string }) {
+  const says = t("studio.reset_one", { key: name, value });
+  return (
+    <button type="button" className="num-reset" onClick={onReset} aria-label={says} title={says} data-testid={testId}>
+      <Tool icon="undo" size={13} />
+    </button>
+  );
+}
+
+function None({ query }: { query: string }) {
+  return (
+    <p className="panel-empty" data-testid="ws-find-none">
+      {t("studio.find_none", { query })}
+    </p>
+  );
+}
+
 /**
  * One setting's control, built from its declaration alone and drawn as the older page draws a number (ADR
  * 0108): its label and unit, its control beside it, its line of description under it, and why a value was
- * refused. A whole number steps by one between its bounds.
+ * refused. A whole number steps by one between its bounds. A value that is not the merged one is marked, and
+ * a button puts it back (ADR 0138).
  */
-function SettingControl({ s, onChange }: { s: SettingDecl; onChange(value: Setting): void }) {
+function SettingControl({ s, merged, onChange }: { s: SettingDecl; merged: Setting | undefined; onChange(value: Setting): void }) {
+  const changed = merged !== undefined && JSON.stringify(merged) !== JSON.stringify(s.default);
   const shown = s.type === "list" ? listText(s.default as number[]) : s.type === "flag" ? "" : s.type === "maps" ? "" : String(s.default);
   const [text, setText] = useState(shown);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -38,7 +66,7 @@ function SettingControl({ s, onChange }: { s: SettingDecl; onChange(value: Setti
   const step = (by: number): void => take(String(Math.min(s.max ?? Infinity, Math.max(s.min ?? -Infinity, at + by))));
   const bounds = s.min !== undefined && s.max !== undefined ? t("workspace.bounds", { min: s.min, max: s.max }) : null;
   return (
-    <div className={`num-row ${s.type === "list" || s.type === "maps" ? "is-block" : ""} ${wrong ? "is-refused" : ""}`} data-testid={`setting-${s.id}`}>
+    <div className={`num-row ${s.type === "list" || s.type === "maps" ? "is-block" : ""} ${wrong ? "is-refused" : ""} ${changed ? "is-changed" : ""}`} data-testid={`setting-${s.id}`} data-changed={changed ? "1" : undefined}>
       <label className="num-label" htmlFor={`ws-${s.id}`} title={s.id}>
         <i className="num-dot" aria-hidden="true" />
         <span className="num-name">{label}</span>
@@ -63,6 +91,7 @@ function SettingControl({ s, onChange }: { s: SettingDecl; onChange(value: Setti
           </div>
         )}
       </div>
+      {changed && <Back name={label} value={said(merged)} onReset={() => onChange(merged)} testId={`reset-${s.id}`} />}
       <p id={`ws-${s.id}-says`} className="tune-desc">
         {s.description}
         {bounds && <span className="ws-bounds mono"> {bounds}</span>}
@@ -76,10 +105,12 @@ function SettingControl({ s, onChange }: { s: SettingDecl; onChange(value: Setti
   );
 }
 
-/** A mode's settings, a section a group, in the order the document declares them. */
-function SettingGroups({ project, mode, edit }: { project: Project; mode: PanelMode; edit: Edit }) {
+const settingFound = (s: SettingDecl, query: string): boolean => found(query, labelOf(s), s.id, s.description, s.unit);
+
+/** A mode's settings, a section a group, in the order the document declares them: those the search finds. */
+function SettingGroups({ project, mode, edit, merged, query }: { project: Project; mode: PanelMode; edit: Edit; merged: Merged; query: string }) {
   const doc = project.document!;
-  const settings = settingsIn(doc, mode);
+  const settings = settingsIn(doc, mode).filter((s) => settingFound(s, query));
   const groups = [...new Set(settings.map((s) => s.group))];
   return (
     <>
@@ -89,7 +120,7 @@ function SettingGroups({ project, mode, edit }: { project: Project; mode: PanelM
           {settings
             .filter((s) => s.group === group)
             .map((s) => (
-              <SettingControl key={s.id} s={s} onChange={(value) => edit("puzzle.json", docText(withSetting(doc, s.id, value)), settingSummary(doc, s.id, value))} />
+              <SettingControl key={s.id} s={s} merged={merged.document?.settings?.find((m) => m.id === s.id && m.type === s.type)?.default} onChange={(value) => edit("puzzle.json", docText(withSetting(doc, s.id, value)), settingSummary(doc, s.id, value))} />
             ))}
         </section>
       ))}
@@ -98,11 +129,13 @@ function SettingGroups({ project, mode, edit }: { project: Project; mode: PanelM
 }
 
 /** Setup and Tuning: the settings of the mode's groups, each as its own declaration describes it. */
-export function SettingsPanel({ project, mode, edit }: { project: Project; mode: PanelMode; edit: Edit }) {
-  if (settingsIn(project.document!, mode).length === 0) return <p className="panel-empty">{t(`workspace.none.${mode}`)}</p>;
+export function SettingsPanel({ project, mode, edit, merged, query }: { project: Project; mode: PanelMode; edit: Edit; merged: Merged; query: string }) {
+  const all = settingsIn(project.document!, mode);
+  if (all.length === 0) return <p className="panel-empty">{t(`workspace.none.${mode}`)}</p>;
+  if (!all.some((s) => settingFound(s, query))) return <None query={query} />;
   return (
-    <div className="tune">
-      <SettingGroups project={project} mode={mode} edit={edit} />
+    <div className="tune ws-tune">
+      <SettingGroups project={project} mode={mode} edit={edit} merged={merged} query={query} />
     </div>
   );
 }
@@ -129,15 +162,21 @@ function AmountField({ value, onChange, testId, label }: { value: number | strin
 }
 
 /** Scoring: what pays, its settings, its streak, and where each tier starts. */
-export function ScoringPanel({ project, edit }: { project: Project; edit: Edit }) {
+export function ScoringPanel({ project, edit, merged, query }: { project: Project; edit: Edit; merged: Merged; query: string }) {
   const doc = project.document!;
   const write = (next: Document, summary: string): void => edit("puzzle.json", docText(next), summary);
+  const payouts = doc.payouts.filter((p) => found(query, p.id, p.description, t("workspace.payouts")));
+  const multipliers = doc.multipliers.filter((m) => found(query, m.id, m.description, t("workspace.multipliers")));
+  const streak = doc.streak !== undefined && doc.streak !== null && found(query, t("workspace.streak"), t("workspace.streak_grace"));
+  const tiers = found(query, t("workspace.tiers"), t("workspace.pace_window"), ...SET_TIERS.map((tier) => t(`workspace.tier.${tier}`)));
+  if (payouts.length === 0 && multipliers.length === 0 && !streak && !tiers && !settingsIn(doc, "scoring").some((s) => settingFound(s, query))) return <None query={query} />;
   return (
-    <div className="tune">
-      <SettingGroups project={project} mode="scoring" edit={edit} />
+    <div className="tune ws-tune">
+      <SettingGroups project={project} mode="scoring" edit={edit} merged={merged} query={query} />
+      {payouts.length > 0 && (
       <section className="panel-sec tune-group">
         <h3 className="panel-cap">{t("workspace.payouts")}</h3>
-        {doc.payouts.map((p) => (
+        {payouts.map((p) => (
           <div className="num-row is-block" key={p.id} data-testid={`payout-${p.id}`}>
             <div className="num-label">
               <i className="num-dot" aria-hidden="true" />
@@ -159,10 +198,11 @@ export function ScoringPanel({ project, edit }: { project: Project; edit: Edit }
           </div>
         ))}
       </section>
-      {doc.multipliers.length > 0 && (
+      )}
+      {multipliers.length > 0 && (
         <section className="panel-sec tune-group">
           <h3 className="panel-cap">{t("workspace.multipliers")}</h3>
-          {doc.multipliers.map((m) => (
+          {multipliers.map((m) => (
             <div className="num-row" key={m.id}>
               <div className="num-label">
                 <i className="num-dot" aria-hidden="true" />
@@ -173,7 +213,7 @@ export function ScoringPanel({ project, edit }: { project: Project; edit: Edit }
           ))}
         </section>
       )}
-      {doc.streak && (
+      {streak && doc.streak && (
         <section className="panel-sec tune-group" data-testid="streak">
           <h3 className="panel-cap">{t("workspace.streak")}</h3>
           <div className="num-row">
@@ -187,6 +227,7 @@ export function ScoringPanel({ project, edit }: { project: Project; edit: Edit }
           </div>
         </section>
       )}
+      {tiers && (
       <section className="panel-sec tune-group">
         <h3 className="panel-cap">{t("workspace.tiers")}</h3>
         {doc.evaluation ? (
@@ -228,33 +269,35 @@ export function ScoringPanel({ project, edit }: { project: Project; edit: Edit }
           </>
         )}
       </section>
+      )}
     </div>
   );
 }
 
-/** Text: every string the puzzle says, by the keys its document declares. */
-export function TextPanel({ project, edit }: { project: Project; edit: Edit }) {
-  const keys = project.document!.texts.map((x) => x.key);
+/** Text: every string the puzzle says, by the keys its document declares. A string that is not the merged one is marked, and a button puts it back. */
+export function TextPanel({ project, edit, merged, query }: { project: Project; edit: Edit; merged: Merged; query: string }) {
+  const keys = project.document!.texts.map((x) => x.key).filter((key) => found(query, key, project.words[key]));
+  if (keys.length === 0) return <None query={query} />;
+  const write = (key: string, text: string): void => edit("words.json", jsonFile({ ...project.words, [key]: text }), `text ${key}`);
   return (
-    <div className="tune">
+    <div className="tune ws-tune ws-texts">
       <section className="panel-sec tune-group">
-        {keys.map((key) => (
-          <label className="num-row is-block" key={key} data-testid={`text-${key}`}>
-            <span className="num-label">
-              <i className="num-dot" aria-hidden="true" />
-              <span className="num-name mono">{key}</span>
-            </span>
-            <span className="num-ctl">
-              <textarea
-                rows={key === "how_to" ? 4 : 1}
-                value={project.words[key] ?? ""}
-                placeholder={t("workspace.text_missing")}
-                onChange={(e) => edit("words.json", jsonFile({ ...project.words, [key]: e.target.value }), `text ${key}`)}
-                data-testid={`input-text-${key}`}
-              />
-            </span>
-          </label>
-        ))}
+        {keys.map((key) => {
+          const was = merged.words?.[key];
+          const changed = merged.words !== null && was !== undefined && was !== (project.words[key] ?? "");
+          return (
+            <div className={`num-row is-block ${changed ? "is-changed" : ""}`} key={key} data-testid={`text-${key}`} data-changed={changed ? "1" : undefined}>
+              <label className="num-label" htmlFor={`ws-text-${key}`}>
+                <i className="num-dot" aria-hidden="true" />
+                <span className="num-name mono">{key}</span>
+              </label>
+              <span className="num-ctl">
+                <textarea id={`ws-text-${key}`} rows={key === "how_to" ? 4 : 1} value={project.words[key] ?? ""} placeholder={t("workspace.text_missing")} onChange={(e) => write(key, e.target.value)} data-testid={`input-text-${key}`} />
+              </span>
+              {changed && <Back name={key} value={was} onReset={() => write(key, was)} testId={`reset-text-${key}`} />}
+            </div>
+          );
+        })}
       </section>
     </div>
   );

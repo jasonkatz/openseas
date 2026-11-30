@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ProjectBoard, t } from "@openseas/boards";
 import { nameOf, type Project } from "@openseas/projects";
 import type { PullRef } from "@openseas/protocol";
@@ -8,15 +8,20 @@ import { useMe } from "../service/me.js";
 import { useMediaQuery } from "../practice/PracticeShell.jsx";
 import { Caret, Tool } from "../studio/icons.jsx";
 import { Menu, MenuButton, useMenu } from "../studio/Menu.jsx";
+import { useAltKey } from "../studio/Transport.jsx";
 import { WidePanel, readWide, writeWide } from "../studio/wide.js";
+import { useWideMotion } from "../studio/wideMotion.js";
 import { BUNDLED } from "./bundle.js";
 import { CodePanel, useWarmCode } from "./code/CodePanel.jsx";
+import { changedModes, mergedOf } from "./changed.js";
 import { useCopies } from "./copies.js";
-import { HintIcon, WorkspaceIcon } from "./icons.jsx";
-import { CODE_MODES, OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, isCodeMode, type WorkspaceMode } from "./modes.js";
+import { Divider, keptWidth } from "./Divider.jsx";
+import { WorkspaceIcon } from "./icons.jsx";
+import { CODE_MODES, FINDS, OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, isCodeMode, type WorkspaceMode } from "./modes.js";
 import { ProjectChat } from "./ProjectChat.jsx";
 import { ReadyPanel, ScoringPanel, SettingsPanel, TextPanel } from "./panels.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
+import { ProjectTransport } from "./Transport.jsx";
 import { useProject, type EditState } from "./useProject.js";
 import { cellsOf, useRound } from "./useRound.js";
 import { useSkinCues } from "./useSkinCues.js";
@@ -43,7 +48,8 @@ function Cannot({ testId, children }: { testId?: string; children: ReactNode }) 
 /**
  * The board in the middle, in the device the older page stands its board in (ADR 0108): one bar of HUD,
  * the board drawn exactly as a player sees it, what the round last said, and a card when it is over. Under
- * it, the transport: a new round, the same round again, and a hint.
+ * it, the transport (ADR 0138): a new round, the same round again and a hint, and the clock of a round that
+ * runs on one. A held round stands under a veil that takes every press, as on the older page.
  */
 function Stage({ project, seed, stage, onNew }: { project: Project; seed: string; stage: string; onNew(): void }) {
   const doc = project.document!;
@@ -67,6 +73,7 @@ function Stage({ project, seed, stage, onNew }: { project: Project; seed: string
   const width = now.board[0]?.length ?? 0;
   const budget = now.movesLeft === null ? null : now.movesLeft + now.movesMade;
   const over = now.ended !== null;
+  const held = round.clock !== null && round.clock.paused && !over;
   return (
     <>
       <div className="studio-device ws-device" style={{ "--w": width, "--h": height } as CSSProperties}>
@@ -128,7 +135,7 @@ function Stage({ project, seed, stage, onNew }: { project: Project; seed: string
                 words={project.words}
                 round={`${project.id}/${round.key}`}
                 events={round.events}
-                interactive={!over}
+                interactive={!over && !held}
                 hinted={hinted && hinted.key === `${round.key}/${round.events.length}` ? hinted.cells : null}
                 onMove={(move) => {
                   setHinted(null);
@@ -158,28 +165,13 @@ function Stage({ project, seed, stage, onNew }: { project: Project; seed: string
             {over ? "" : round.refused ? say(round.refused, round.refused) : takes ? "" : t("workspace.no_gesture")}
           </p>
         </div>
+        {held && (
+          <button type="button" className="studio-held" onClick={() => round.clock?.resume()} aria-label={t("studio.transport.resume")} data-testid="ws-held">
+            <span>{t("studio.transport.held")}</span>
+          </button>
+        )}
       </div>
-      {/* A press does not take focus, as on the older page: the board reads the keys. */}
-      <div className="transport st" role="toolbar" onMouseDown={(e) => e.preventDefault()} aria-label={t("workspace.transport")} data-testid="ws-transport">
-        <button type="button" className="tp-btn tp-main" onClick={onNew} aria-label={t("workspace.new_round")} data-tip={t("workspace.new_round")} data-testid="ws-new-round">
-          <Tool icon="deal" />
-        </button>
-        <button type="button" className="tp-btn" onClick={() => setAgain(again + 1)} aria-label={t("workspace.same_round")} data-tip={t("workspace.same_round")} data-testid="ws-restart">
-          <Tool icon="restart" />
-        </button>
-        <span className="tp-gap" aria-hidden="true" />
-        <button
-          type="button"
-          className="tp-btn"
-          disabled={over || !takes}
-          onClick={() => setHinted({ key: `${round.key}/${round.events.length}`, cells: cellsOf(round.hint()) })}
-          aria-label={t("workspace.hint")}
-          data-tip={t("workspace.hint")}
-          data-testid="ws-hint"
-        >
-          <HintIcon />
-        </button>
-      </div>
+      <ProjectTransport clock={round.clock} over={over} canHint={!over && !held && takes} onNew={onNew} onAgain={() => setAgain(again + 1)} onHint={() => setHinted({ key: `${round.key}/${round.events.length}`, cells: cellsOf(round.hint()) })} />
     </>
   );
 }
@@ -269,8 +261,9 @@ function ProjectMenu({ id, name }: { id: string; name: string }) {
  * A project's page (ADR 0102), laid out and drawn as the older page for a puzzle is (ADR 0108, DESIGN.md
  * 3.14): a bar across the top that says where the page is and what becomes of the edits, a rail of modes
  * down the left edge with that mode's panel beside it, built from the project's own files, the board in
- * the middle in every mode with the transport under it, and a status line under it all. Rules and Board open their
- * panel wide, with the board beside it. On a phone it is the board alone.
+ * the middle in every mode with the transport under it, and a status line under it all. Any mode but Play
+ * and Ready opens its panel wide over the middle, the board flying to its place beside it (ADR 0138); Rules
+ * and Board always do. The edge between the two is dragged. On a phone it is the board alone.
  */
 export function ProjectPage({ id }: { id: string }) {
   const handle = useProject(id);
@@ -289,10 +282,39 @@ export function ProjectPage({ id }: { id: string }) {
   const [piece, setPiece] = useState<string | null>(null);
   const [cue, setCue] = useState<string | null>(null);
   const [wide, setWide] = useState(readWide);
+  const [query, setQuery] = useState("");
+  // The edge of a panel opened over the middle stands where it was last dragged to, from the first paint.
+  const [width] = useState(keptWidth);
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+  const panelAt = useRef<HTMLElement | null>(null);
+  const stageAt = useRef<HTMLDivElement>(null);
+  const restAt = useRef<HTMLElement>(null);
   const project = handle.project;
   const fullStage = useMemo(() => project?.document?.ladder.at(-1)?.stage ?? "full", [project]);
   // The code editor is large: it is made ready while the page is idle, so Rules and Board open at once.
   useWarmCode(desktop ? project : null);
+  const mergedFiles = BUNDLED.get(id)?.files ?? null;
+  const merged = useMemo(() => mergedOf(mergedFiles), [mergedFiles]);
+  const changed = useMemo(() => changedModes(handle.files, mergedFiles), [handle.files, mergedFiles]);
+
+  const playable = project !== null && project.state !== "invalid";
+  // An invalid project cannot be played or tuned: its page opens on what is wrong with it.
+  const shownMode: WorkspaceMode = playable || OPEN_WHEN_INVALID.includes(mode) ? mode : "ready";
+  const widened = wide && WIDENS.includes(shownMode);
+  // Over the middle: a mode opened wide, and the two that hold code, which always are.
+  const over = widened || isCodeMode(shownMode);
+  const toggleWide = (): void => {
+    if (!WIDENS.includes(shownMode)) return;
+    setWide(!wide);
+    writeWide(!wide);
+  };
+  useAltKey("Backslash", toggleWide);
+  // The panel sweeps open over the middle and the board flies to its place beside it, as on the older page.
+  useWideMotion(over ? "over" : "beside", panelAt, stageAt, restAt);
+  const goto = (next: WorkspaceMode): void => {
+    setMode(next);
+    setQuery("");
+  };
 
   if (handle.found === false)
     return (
@@ -304,11 +326,9 @@ export function ProjectPage({ id }: { id: string }) {
     );
   if (!project) return <p className="page muted">{t("app.loading")}</p>;
 
-  const playable = project.state !== "invalid";
-  // An invalid project cannot be played or tuned: its page opens on what is wrong with it.
-  const shownMode: WorkspaceMode = playable || OPEN_WHEN_INVALID.includes(mode) ? mode : "ready";
   const shownStage = stage ?? fullStage;
-  const widened = wide && WIDENS.includes(shownMode);
+  const finds = FINDS.includes(shownMode) && playable;
+  const q = finds ? query.trim().toLowerCase() : "";
   const pull = saved && "pull" in saved ? saved.pull : handle.pull;
   const save = async (): Promise<void> => {
     setSaving(true);
@@ -344,7 +364,16 @@ export function ProjectPage({ id }: { id: string }) {
     );
 
   return (
-    <main className={`studio ws-studio${isCodeMode(shownMode) ? " is-code" : ""}${widened ? " is-wide" : ""}${chats ? " has-chat" : ""}`} data-testid="ws-project" data-project={id} data-state={project.state} data-mode={shownMode} data-edit={handle.state} data-wide={widened ? "1" : "0"}>
+    <main
+      className={`studio ws-studio${isCodeMode(shownMode) ? " is-code" : ""}${widened ? " is-wide" : ""}${over ? " is-over" : ""}${chats ? " has-chat" : ""}`}
+      style={width ? ({ "--ws-code-w": width } as CSSProperties) : undefined}
+      data-testid="ws-project"
+      data-project={id}
+      data-state={project.state}
+      data-mode={shownMode}
+      data-edit={handle.state}
+      data-wide={widened ? "1" : "0"}
+    >
       <header className="studio-top st">
         <div className="top-side">
           <Link to="/" className="btn btn-mini btn-quiet btn-sq" aria-label={t("workspace.back")} title={t("workspace.back")} data-testid="ws-back">
@@ -373,8 +402,17 @@ export function ProjectPage({ id }: { id: string }) {
             </span>
           )}
           {handle.state !== "merged" && (
-            <button type="button" className={`btn btn-mini ${confirming ? "btn-danger" : "btn-quiet"}`} disabled={saving} title={t("workspace.discard_hint")} onClick={() => (confirming ? void handle.discard().then(() => setConfirming(false)) : setConfirming(true))} onBlur={() => setConfirming(false)} data-testid="ws-discard">
-              {confirming ? t("workspace.discard_sure") : t("workspace.discard")}
+            <button
+              type="button"
+              className={`btn btn-mini tip tip-below ${confirming ? "btn-danger" : "btn-quiet btn-sq"}`}
+              disabled={saving}
+              aria-label={confirming ? t("workspace.discard_sure") : t("workspace.discard")}
+              data-tip={t("workspace.discard_hint")}
+              onClick={() => (confirming ? void handle.discard().then(() => setConfirming(false)) : setConfirming(true))}
+              onBlur={() => setConfirming(false)}
+              data-testid="ws-discard"
+            >
+              {confirming ? t("workspace.discard_sure") : <Tool icon="remove" />}
             </button>
           )}
           <button type="button" className="btn btn-mini btn-brass" disabled={!handle.canCopy || saving || handle.state === "merged"} title={handle.canCopy ? t("workspace.save_hint") : t("workspace.save_off")} onClick={() => void save()} data-testid="ws-save">
@@ -388,15 +426,23 @@ export function ProjectPage({ id }: { id: string }) {
           m === null ? (
             <span key={i} className="rail-gap" aria-hidden="true" />
           ) : (
-            <button key={m} type="button" role="tab" className="rail-btn" aria-selected={shownMode === m} aria-label={t(`workspace.mode.${m}`)} data-tip={t(`workspace.mode.${m}`)} onClick={() => setMode(m)} disabled={!playable && !OPEN_WHEN_INVALID.includes(m)} data-testid={`ws-tab-${m}`}>
+            <button key={m} type="button" role="tab" className="rail-btn" aria-selected={shownMode === m} aria-label={t(`workspace.mode.${m}`)} data-tip={t(`workspace.mode.${m}`)} onClick={() => goto(m)} disabled={!playable && !OPEN_WHEN_INVALID.includes(m)} data-testid={`ws-tab-${m}`}>
               <WorkspaceIcon mode={m} />
-              {m === "ready" && project.state === "invalid" && <i className="rail-dot ws-rail-wrong" />}
+              {m === "ready" && project.state === "invalid" ? <i className="rail-dot ws-rail-wrong" /> : changed.has(m) && <i className="rail-dot" data-testid={`ws-tab-dot-${m}`} />}
             </button>
           ),
         )}
       </nav>
 
-      <aside className="studio-panel st" aria-label={t(`workspace.mode.${shownMode}`)} data-testid={`ws-panel-${shownMode}`}>
+      <aside
+        ref={(el) => {
+          panelAt.current = el;
+          setPanel(el);
+        }}
+        className="studio-panel st"
+        aria-label={t(`workspace.mode.${shownMode}`)}
+        data-testid={`ws-panel-${shownMode}`}
+      >
         <header className="panel-head">
           <div className="panel-title">
             <div>
@@ -406,26 +452,28 @@ export function ProjectPage({ id }: { id: string }) {
             {WIDENS.includes(shownMode) && (
               <button
                 type="button"
-                className="btn btn-mini btn-sq btn-quiet"
+                className="btn btn-mini btn-sq btn-quiet tip tip-below"
                 aria-pressed={widened}
                 aria-label={widened ? t("workspace.wide.close") : t("workspace.wide.open")}
-                title={widened ? t("workspace.wide.close") : t("workspace.wide.open")}
-                onClick={() => {
-                  setWide(!wide);
-                  writeWide(!wide);
-                }}
+                data-tip={`${widened ? t("workspace.wide.close") : t("workspace.wide.open")} · Alt \\`}
+                onClick={toggleWide}
                 data-testid="ws-panel-wide"
               >
                 <Tool icon={widened ? "collapse" : "expand"} />
               </button>
             )}
           </div>
+          {finds && (
+            <div className="panel-tools">
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("workspace.find")} aria-label={t("workspace.find")} data-testid="ws-find" />
+            </div>
+          )}
         </header>
-        <div className={`panel-body${isCodeMode(shownMode) ? " ws-code-body" : ""}${widened ? " is-split" : ""}`}>
+        <div className={`panel-body${isCodeMode(shownMode) ? " ws-code-body" : ""}${widened && (shownMode === "sprites" || shownMode === "sounds") ? " is-split" : ""}`}>
           {shownMode === "play" && playable && <PlayPanel project={project} seed={seed} stage={shownStage} setSeed={setSeed} setStage={setStage} />}
-          {(shownMode === "setup" || shownMode === "tuning") && playable && <SettingsPanel project={project} mode={shownMode} edit={handle.edit} />}
-          {shownMode === "scoring" && playable && <ScoringPanel project={project} edit={handle.edit} />}
-          {shownMode === "text" && playable && <TextPanel project={project} edit={handle.edit} />}
+          {(shownMode === "setup" || shownMode === "tuning") && playable && <SettingsPanel project={project} mode={shownMode} edit={handle.edit} merged={merged} query={q} />}
+          {shownMode === "scoring" && playable && <ScoringPanel project={project} edit={handle.edit} merged={merged} query={q} />}
+          {shownMode === "text" && playable && <TextPanel project={project} edit={handle.edit} merged={merged} query={q} />}
           <WidePanel.Provider value={widened}>
             {shownMode === "sprites" && playable && (
               <div data-mode-panel="sprites">
@@ -441,11 +489,14 @@ export function ProjectPage({ id }: { id: string }) {
           {isCodeMode(shownMode) && <CodePanel project={project} file={CODE_MODES[shownMode]} files={handle.files ?? project.files} merged={BUNDLED.get(id)?.files ?? null} edit={handle.edit} />}
           {shownMode === "ready" && <ReadyPanel project={project} edit={handle.edit} />}
         </div>
+        {over && panel && <Divider panel={panel} />}
       </aside>
 
-      <div className="studio-stage">{stageView}</div>
+      <div ref={stageAt} className="studio-stage">
+        {stageView}
+      </div>
 
-      {chats && <ProjectChat project={project} handle={handle} />}
+      {chats && <ProjectChat project={project} handle={handle} at={restAt} />}
 
       <footer className="studio-status st" data-testid="ws-status">
         <span className={project.state === "invalid" ? "is-refused" : ""}>
