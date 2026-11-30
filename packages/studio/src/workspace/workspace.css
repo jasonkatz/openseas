@@ -975,3 +975,26 @@ body:has(.ws-phone) {
 .studio.ws-studio.has-chat.is-over .studio-rest {
   margin-top: 10px;
 }
+
+/* ---- Scoring (ADR 0139): each payout, multiplier and the streak with the settings that size it under it, set in
+   from it along a rule, so a number is read beside what it pays for. */
+.ws-pays + .ws-pays {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--st-line);
+}
+.ws-sized {
+  margin-left: 12px;
+  padding-left: 8px;
+  border-left: 2px solid var(--st-line);
+}
+.ws-sized:empty {
+  display: none;
+}
+.ws-studio.is-wide .ws-tune .ws-pays > .num-row,
+.ws-studio.is-wide .ws-tune .ws-sized > .num-row:first-child {
+  border-top: 0;
+}
+.ws-studio.is-wide .ws-tune > .tune-actions {
+  align-self: end;
+}

@@ -86,7 +86,7 @@
       "id": "refill",
       "type": "list",
       "description": "how likely a fresh capacitor is to hold 0, 1, 2 or 3 charges, as weights",
-      "group": "scoring",
+      "group": "deal",
       "default": [
         30,
         35,
@@ -100,7 +100,7 @@
       "id": "boosterPermille",
       "type": "whole",
       "description": "chance in a thousand that a fresh capacitor is a booster, passing two charges a neighbour",
-      "group": "scoring",
+      "group": "deal",
       "default": 40,
       "min": 0,
       "max": 500
@@ -109,7 +109,7 @@
       "id": "tapCap",
       "type": "whole",
       "description": "the most taps held at once",
-      "group": "scoring",
+      "group": "deal",
       "default": 5,
       "min": 1,
       "max": 12
@@ -118,7 +118,7 @@
       "id": "startTaps",
       "type": "whole",
       "description": "taps the round opens with",
-      "group": "scoring",
+      "group": "deal",
       "default": 5,
       "min": 0,
       "max": 12
@@ -127,7 +127,7 @@
       "id": "tapRegenTicks",
       "type": "whole",
       "description": "ticks for a tap to come back",
-      "group": "scoring",
+      "group": "tempo",
       "default": 25,
       "min": 1,
       "max": 10000

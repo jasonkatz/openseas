@@ -85,7 +85,7 @@
       "id": "startContacts",
       "type": "whole",
       "description": "contacts in the first sector",
-      "group": "scoring",
+      "group": "deal",
       "default": 3,
       "min": 1,
       "max": 12
@@ -94,7 +94,7 @@
       "id": "growEvery",
       "type": "whole",
       "description": "sectors cleared for each contact more, up to the most",
-      "group": "scoring",
+      "group": "tempo",
       "default": 2,
       "min": 1,
       "max": 100
@@ -103,7 +103,7 @@
       "id": "maxContacts",
       "type": "whole",
       "description": "the most contacts a sector holds",
-      "group": "scoring",
+      "group": "deal",
       "default": 5,
       "min": 1,
       "max": 12
@@ -112,7 +112,7 @@
       "id": "parBase",
       "type": "whole",
       "description": "pings a sector allows, besides its share for each contact",
-      "group": "scoring",
+      "group": "deal",
       "default": 0,
       "min": 0,
       "max": 100
@@ -121,7 +121,7 @@
       "id": "parPerContact",
       "type": "whole",
       "description": "pings a sector allows for each contact in it",
-      "group": "scoring",
+      "group": "deal",
       "default": 2,
       "min": 0,
       "max": 20
@@ -130,7 +130,7 @@
       "id": "openingMin",
       "type": "whole",
       "description": "how far from every contact the opening ping is made, at least; 0 makes none",
-      "group": "scoring",
+      "group": "deal",
       "default": 3,
       "min": 0,
       "max": 6
@@ -139,7 +139,7 @@
       "id": "dealTries",
       "type": "whole",
       "description": "deals tried until the plain arguments can clear one from its opening ping",
-      "group": "scoring",
+      "group": "deal",
       "default": 12,
       "min": 1,
       "max": 50

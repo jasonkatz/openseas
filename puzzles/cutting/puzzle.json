@@ -81,7 +81,7 @@
       "id": "ores",
       "type": "whole",
       "description": "kinds of ore",
-      "group": "scoring",
+      "group": "board",
       "default": 4,
       "min": 2,
       "max": 8
@@ -90,7 +90,7 @@
       "id": "partsLeast",
       "type": "whole",
       "description": "blocks the first slab is dealt from; one more each step of growth",
-      "group": "scoring",
+      "group": "deal",
       "default": 5,
       "min": 2,
       "max": 64
@@ -99,7 +99,7 @@
       "id": "partsMost",
       "type": "whole",
       "description": "the most blocks a slab is dealt from",
-      "group": "scoring",
+      "group": "deal",
       "default": 7,
       "min": 2,
       "max": 64
@@ -108,7 +108,7 @@
       "id": "flawsLeast",
       "type": "whole",
       "description": "flaws on the first slab; one more every two steps of growth",
-      "group": "scoring",
+      "group": "deal",
       "default": 1,
       "min": 0,
       "max": 64
@@ -117,7 +117,7 @@
       "id": "flawsMost",
       "type": "whole",
       "description": "the most flaws on a slab",
-      "group": "scoring",
+      "group": "deal",
       "default": 2,
       "min": 0,
       "max": 64
@@ -126,7 +126,7 @@
       "id": "growEvery",
       "type": "whole",
       "description": "slabs finished between one step of growth and the next",
-      "group": "scoring",
+      "group": "tempo",
       "default": 2,
       "min": 1,
       "max": 1000
@@ -135,7 +135,7 @@
       "id": "maxBlockPercent",
       "type": "whole",
       "description": "the largest block of one ore a slab may hold, as a share of it; a slab with a bigger one is dealt again",
-      "group": "scoring",
+      "group": "deal",
       "default": 45,
       "min": 10,
       "max": 100
@@ -144,7 +144,7 @@
       "id": "budgetPercent",
       "type": "whole",
       "description": "a slab gets the fewest cuts with which the best plan banks this share of what an unlimited torch could",
-      "group": "scoring",
+      "group": "deal",
       "default": 85,
       "min": 1,
       "max": 100
@@ -153,7 +153,7 @@
       "id": "minCuts",
       "type": "whole",
       "description": "the fewest cuts a slab is given",
-      "group": "scoring",
+      "group": "deal",
       "default": 3,
       "min": 1,
       "max": 12
@@ -162,7 +162,7 @@
       "id": "maxCuts",
       "type": "whole",
       "description": "the most cuts a slab is given",
-      "group": "scoring",
+      "group": "deal",
       "default": 6,
       "min": 1,
       "max": 12

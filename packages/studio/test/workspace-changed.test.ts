@@ -12,7 +12,7 @@ const files: Record<string, string> = Object.fromEntries(
     .filter((n) => /\.(json|ts)$/.test(n))
     .map((n) => [n, readFileSync(join(COOLING, n), "utf8")]),
 );
-const doc = JSON.parse(files["puzzle.json"]!) as { settings: { id: string; group: string; default: unknown }[]; payouts: { growth: string }[] };
+const doc = JSON.parse(files["puzzle.json"]!) as { settings: { id: string; group: string; default: unknown }[]; payouts: { growth: string }[]; evaluation?: { tierStarts: Record<string, number>; paceWindowSeconds: number } };
 const withDoc = (change: (d: typeof doc) => void): Record<string, string> => {
   const next = structuredClone(doc);
   change(next);
@@ -26,12 +26,17 @@ describe("the modes that hold a change from what is merged", () => {
     expect([...changedModes(files, null)]).toEqual([]);
   });
 
-  it("marks a setting's mode by its group, and Scoring for a payout", () => {
+  it("marks a setting's mode by its section, Scoring for a payout, and Rating for where a tier starts", () => {
     const of = (group: string): Record<string, string> => withDoc((d) => (d.settings.find((s) => s.group === group && typeof s.default === "number")!.default = 5));
     expect([...changedModes(of("board"), files)]).toEqual(["setup"]);
     expect([...changedModes(of("deal"), files)]).toEqual(["tuning"]);
     expect([...changedModes(of("scoring"), files)]).toEqual(["scoring"]);
     expect([...changedModes(withDoc((d) => (d.payouts[0]!.growth = "flat")), files)]).toEqual(["scoring"]);
+    expect([...changedModes(withDoc((d) => (d.evaluation!.tierStarts.sharp = 600)), files)]).toEqual(["rating"]);
+    expect([...changedModes(withDoc((d) => (d.evaluation!.paceWindowSeconds += 1)), files)]).toEqual(["rating"]);
+    // Tempo is two sections: the round's length is Setup's, its pace Tuning's (ADR 0139).
+    expect([...changedModes(withDoc((d) => (d.settings.find((s) => s.id === "roundSeconds")!.default = 5)), files)]).toEqual(["setup"]);
+    expect([...changedModes(withDoc((d) => (d.settings.find((s) => s.id === "heatRiseMoves")!.default = 5)), files)]).toEqual(["tuning"]);
   });
 
   it("marks Text for a word, Sprites for a drawing, Sounds for a cue, and each file of code its own mode", () => {

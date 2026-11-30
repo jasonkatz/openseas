@@ -72,7 +72,7 @@
       "id": "emitters",
       "type": "whole",
       "description": "emitters on the left edge, spread down it",
-      "group": "scoring",
+      "group": "board",
       "default": 3,
       "min": 1,
       "max": 10
@@ -81,7 +81,7 @@
       "id": "targets",
       "type": "whole",
       "description": "targets on the top, right and bottom edges",
-      "group": "scoring",
+      "group": "board",
       "default": 5,
       "min": 1,
       "max": 8
@@ -90,7 +90,7 @@
       "id": "mirrors",
       "type": "whole",
       "description": "mirrors on the grid at the start, set at random",
-      "group": "scoring",
+      "group": "board",
       "default": 5,
       "min": 0,
       "max": 100
@@ -99,7 +99,7 @@
       "id": "lenses",
       "type": "whole",
       "description": "lenses on the grid at the start, of each kind in turn",
-      "group": "scoring",
+      "group": "board",
       "default": 2,
       "min": 0,
       "max": 100
@@ -108,7 +108,7 @@
       "id": "recipeWeights",
       "type": "list",
       "description": "how often a recipe asks for no lens, one, two and so on, as weights; one entry turns recipes off",
-      "group": "scoring",
+      "group": "deal",
       "default": [
         25,
         45,
@@ -165,14 +165,14 @@
       "id": "spend",
       "type": "flag",
       "description": "mirrors a shot turned at, and lenses a lighting beam passed, leave the grid",
-      "group": "scoring",
+      "group": "board",
       "default": true
     },
     {
       "id": "pieces",
       "type": "whole",
       "description": "pieces the round deals, placed or binned",
-      "group": "scoring",
+      "group": "deal",
       "default": 50,
       "min": 1,
       "max": 1000
@@ -181,7 +181,7 @@
       "id": "queueSize",
       "type": "whole",
       "description": "pieces the queue shows, the next first",
-      "group": "scoring",
+      "group": "deal",
       "default": 3,
       "min": 1,
       "max": 8
@@ -190,7 +190,7 @@
       "id": "lensChance",
       "type": "whole",
       "description": "chance in a hundred that a piece is a lens",
-      "group": "scoring",
+      "group": "deal",
       "default": 22,
       "min": 0,
       "max": 100
@@ -199,7 +199,7 @@
       "id": "splitterChance",
       "type": "whole",
       "description": "chance in a hundred that a piece is a splitter",
-      "group": "scoring",
+      "group": "deal",
       "default": 8,
       "min": 0,
       "max": 100
@@ -208,7 +208,7 @@
       "id": "fireTicks",
       "type": "whole",
       "description": "ticks after a shot before the emitters can fire again",
-      "group": "scoring",
+      "group": "tempo",
       "default": 10,
       "min": 0,
       "max": 10000

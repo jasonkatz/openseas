@@ -71,7 +71,7 @@
       "id": "hotGrade",
       "type": "whole",
       "description": "the grade that is hot: it fuses no more and must go out through a port",
-      "group": "scoring",
+      "group": "board",
       "default": 4,
       "min": 3,
       "max": 9
@@ -80,7 +80,7 @@
       "id": "ports",
       "type": "whole",
       "description": "ports open on the rim at once",
-      "group": "scoring",
+      "group": "board",
       "default": 2,
       "min": 1,
       "max": 8
@@ -89,7 +89,7 @@
       "id": "criticalHot",
       "type": "whole",
       "description": "hot rods in the core at once that make it scram",
-      "group": "scoring",
+      "group": "board",
       "default": 4,
       "min": 2,
       "max": 64
@@ -98,7 +98,7 @@
       "id": "startRods",
       "type": "whole",
       "description": "rods in the core at the start, and after a scram",
-      "group": "scoring",
+      "group": "deal",
       "default": 2,
       "min": 1,
       "max": 63
@@ -107,7 +107,7 @@
       "id": "twoPermille",
       "type": "whole",
       "description": "chance in a thousand that the next rod to enter is grade 2",
-      "group": "scoring",
+      "group": "deal",
       "default": 200,
       "min": 0,
       "max": 1000

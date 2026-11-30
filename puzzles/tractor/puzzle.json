@@ -81,7 +81,7 @@
       "id": "kinds",
       "type": "whole",
       "description": "kinds of loot",
-      "group": "scoring",
+      "group": "board",
       "default": 5,
       "min": 3,
       "max": 8
@@ -90,7 +90,7 @@
       "id": "startCaches",
       "type": "whole",
       "description": "caches on the opening field",
-      "group": "scoring",
+      "group": "deal",
       "default": 1,
       "min": 0,
       "max": 10
@@ -99,7 +99,7 @@
       "id": "cachePermille",
       "type": "whole",
       "description": "chance in a thousand that a piece drifting in is a cache, while too few are out",
-      "group": "scoring",
+      "group": "deal",
       "default": 25,
       "min": 0,
       "max": 500
@@ -108,7 +108,7 @@
       "id": "maxCaches",
       "type": "whole",
       "description": "the most caches out at once",
-      "group": "scoring",
+      "group": "deal",
       "default": 3,
       "min": 0,
       "max": 10
@@ -117,7 +117,7 @@
       "id": "beaconEvery",
       "type": "whole",
       "description": "scoring swaps between one beacon and the next; 0 deals none",
-      "group": "scoring",
+      "group": "deal",
       "default": 5,
       "min": 0,
       "max": 1000

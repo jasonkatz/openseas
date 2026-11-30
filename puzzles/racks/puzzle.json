@@ -81,7 +81,7 @@
       "id": "kinds",
       "type": "whole",
       "description": "kinds of cell",
-      "group": "scoring",
+      "group": "board",
       "default": 4,
       "min": 2,
       "max": 8
@@ -90,7 +90,7 @@
       "id": "startCells",
       "type": "whole",
       "description": "cells dealt onto the racks before the first move",
-      "group": "scoring",
+      "group": "deal",
       "default": 12,
       "min": 0,
       "max": 56
@@ -99,7 +99,7 @@
       "id": "crateLeast",
       "type": "whole",
       "description": "the fewest cells a crate holds",
-      "group": "scoring",
+      "group": "deal",
       "default": 2,
       "min": 1,
       "max": 8
@@ -108,7 +108,7 @@
       "id": "crateMost",
       "type": "whole",
       "description": "the most cells a crate holds",
-      "group": "scoring",
+      "group": "deal",
       "default": 3,
       "min": 1,
       "max": 8
@@ -117,7 +117,7 @@
       "id": "mixPercent",
       "type": "whole",
       "description": "chance in a hundred that each cell of a crate after its first is drawn afresh; else it repeats the one under it",
-      "group": "scoring",
+      "group": "deal",
       "default": 50,
       "min": 0,
       "max": 100
@@ -126,7 +126,7 @@
       "id": "landEvery",
       "type": "whole",
       "description": "moves a crate hangs before it lands by itself",
-      "group": "scoring",
+      "group": "tempo",
       "default": 4,
       "min": 1,
       "max": 20
@@ -135,7 +135,7 @@
       "id": "bagCopies",
       "type": "whole",
       "description": "copies of each kind in the bag crates are drawn from",
-      "group": "scoring",
+      "group": "deal",
       "default": 3,
       "min": 1,
       "max": 8
@@ -144,7 +144,7 @@
       "id": "markRoom",
       "type": "flag",
       "description": "draw the crate's mark from the racks with room for it, while any has",
-      "group": "scoring",
+      "group": "deal",
       "default": false
     },
     {

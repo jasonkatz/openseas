@@ -2,7 +2,7 @@
 // and is no project.
 import { describe, expect, it } from "vitest";
 import type { Composed, Document } from "@openseas/puzzle";
-import { FIRST_TIER_STARTS, STARTER, copyFiles, jsonFile, openProject, readList, settingsIn, withEvaluation, withPayout, withSetting } from "../src/index.js";
+import { FIRST_TIER_STARTS, STARTER, copyFiles, jsonFile, openProject, readList, scoringBy, sectionOf, settingsIn, withEvaluation, withPayout, withSetting } from "../src/index.js";
 import { STARTER_DIR, filesOf } from "../src/node.js";
 
 const files = filesOf(STARTER_DIR);
@@ -81,6 +81,31 @@ describe("the panels a document describes", () => {
     expect(settingsIn(doc, "setup").map((s) => s.id)).toEqual(["width", "height", "kinds", "moves"]);
     expect(settingsIn(doc, "tuning")).toEqual([]);
     expect(settingsIn(doc, "scoring").map((s) => s.id)).toEqual(["lineMin"]);
+  });
+
+  it("cuts tempo in two by what an ending reads: the round's length in Setup, its pace in Tuning (ADR 0139)", () => {
+    const paced: Document = { ...doc, settings: [...doc.settings, { id: "dropEvery", type: "whole", default: 8, min: 1, max: 60, description: "ticks between drops", group: "tempo" }] };
+    expect(sectionOf(paced, paced.settings.find((s) => s.id === "moves")!)).toBe("round");
+    expect(sectionOf(paced, paced.settings.at(-1)!)).toBe("pace");
+    expect(settingsIn(paced, "setup").map((s) => s.id)).toEqual(["width", "height", "kinds", "moves"]);
+    expect(settingsIn(paced, "tuning").map((s) => s.id)).toEqual(["dropEvery"]);
+  });
+
+  it("stands a scoring setting under the payout, multiplier or streak it sizes, once, and leaves the rest (ADR 0139)", () => {
+    const setting = (id: string, group: "scoring" | "deal" = "scoring") => ({ id, type: "whole" as const, default: 1, min: 0, max: 9, description: id, group });
+    const scored: Document = {
+      ...doc,
+      settings: [...doc.settings, setting("clearPoints"), setting("clearCap"), setting("chainPercent"), setting("grace"), setting("dealt", "deal")],
+      payouts: [{ ...doc.payouts[0]!, reads: ["clearPoints", "dealt"], cap: "clearCap" }, { ...doc.payouts[0]!, id: "again", reads: ["clearPoints"] }],
+      multipliers: [{ id: "chain", description: "chain", scales: ["clear"], on: "clear", by: { percent: "chainPercent" } }],
+      streak: { builds: { event: "clear" }, grace: "grace", breaksOn: [] },
+    };
+    const by = scoringBy(scored);
+    expect(by.payouts.clear!.map((s) => s.id)).toEqual(["clearPoints", "clearCap"]);
+    expect(by.payouts.again).toEqual([]);
+    expect(by.multipliers.chain!.map((s) => s.id)).toEqual(["chainPercent"]);
+    expect(by.streak.map((s) => s.id)).toEqual(["grace"]);
+    expect(by.rest.map((s) => s.id)).toEqual(["lineMin"]);
   });
 
   it("changes a value, a payout and the tier starts as data, and nothing else", () => {

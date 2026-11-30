@@ -66,7 +66,7 @@
       "id": "blows",
       "type": "whole",
       "description": "strikes a spot takes before it is set",
-      "group": "scoring",
+      "group": "board",
       "default": 3,
       "min": 1,
       "max": 5
@@ -75,28 +75,28 @@
       "id": "jumps",
       "type": "flag",
       "description": "rails, slants and hooks are dealt; off, steps only",
-      "group": "scoring",
+      "group": "deal",
       "default": true
     },
     {
       "id": "far",
       "type": "flag",
       "description": "steps of four, and stars where jumps are dealt; off, steps of one to three",
-      "group": "scoring",
+      "group": "deal",
       "default": true
     },
     {
       "id": "sparks",
       "type": "flag",
       "description": "the last spot at the plate's highest heat shows a spark",
-      "group": "scoring",
+      "group": "deal",
       "default": true
     },
     {
       "id": "weights",
       "type": "list",
       "description": "how likely each mark is: one, two, three, four, rail, slant, star, hook",
-      "group": "scoring",
+      "group": "deal",
       "default": [
         10,
         10,

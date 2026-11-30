@@ -95,7 +95,7 @@
       "id": "pods",
       "type": "whole",
       "description": "cargo pods in the bay",
-      "group": "scoring",
+      "group": "board",
       "default": 4,
       "min": 2,
       "max": 5
@@ -104,7 +104,7 @@
       "id": "blocks",
       "type": "whole",
       "description": "fixed blocks, off the walls and never touching; fewer are placed if they do not fit",
-      "group": "scoring",
+      "group": "board",
       "default": 5,
       "min": 0,
       "max": 16
@@ -113,7 +113,7 @@
       "id": "startPar",
       "type": "whole",
       "description": "the par of the first clamp, and the lowest any clamp is dealt at",
-      "group": "scoring",
+      "group": "deal",
       "default": 2,
       "min": 1,
       "max": 4
@@ -122,7 +122,7 @@
       "id": "maxPar",
       "type": "whole",
       "description": "the highest par a clamp is dealt at: how deep the search that deals it goes",
-      "group": "scoring",
+      "group": "deal",
       "default": 4,
       "min": 1,
       "max": 4
@@ -131,7 +131,7 @@
       "id": "cleanPerStep",
       "type": "whole",
       "description": "clean deliveries it takes to raise the next par by one; a slow delivery or a skip takes one back",
-      "group": "scoring",
+      "group": "tempo",
       "default": 2,
       "min": 1,
       "max": 20

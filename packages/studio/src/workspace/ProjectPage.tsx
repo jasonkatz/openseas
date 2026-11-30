@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ProjectBoard, t } from "@openseas/boards";
 import { nameOf, type Project } from "@openseas/projects";
 import type { PullRef } from "@openseas/protocol";
@@ -19,7 +19,7 @@ import { Divider, keptWidth } from "./Divider.jsx";
 import { WorkspaceIcon } from "./icons.jsx";
 import { CODE_MODES, FINDS, OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, isCodeMode, type WorkspaceMode } from "./modes.js";
 import { ProjectChat } from "./ProjectChat.jsx";
-import { ReadyPanel, ScoringPanel, SettingsPanel, TextPanel } from "./panels.jsx";
+import { RatingPanel, ReadyPanel, ScoringPanel, SettingsPanel, TextPanel } from "./panels.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
 import { ProjectTransport } from "./Transport.jsx";
 import { useProject, type EditState } from "./useProject.js";
@@ -51,7 +51,7 @@ function Cannot({ testId, children }: { testId?: string; children: ReactNode }) 
  * it, the transport (ADR 0138): a new round, the same round again and a hint, and the clock of a round that
  * runs on one. A held round stands under a veil that takes every press, as on the older page.
  */
-function Stage({ project, seed, stage, onNew }: { project: Project; seed: string; stage: string; onNew(): void }) {
+function Stage({ project, seed, stage, onNew, onOver }: { project: Project; seed: string; stage: string; onNew(): void; onOver(round: string, score: number): void }) {
   const doc = project.document!;
   const [again, setAgain] = useState(0);
   const round = useRound(project.composed, seed, stage, `${hashOf(project.files["puzzle.json"] ?? "")}.${hashOf(project.files["parts.ts"] ?? "")}.${again}`);
@@ -62,6 +62,12 @@ function Stage({ project, seed, stage, onNew }: { project: Project; seed: string
   // The skin is heard as it is seen (ADR 0136): each event sounds the cues the skin names for it.
   useSkinCues(project.skin, `${project.id}/${round.key}`, round.events, now !== null && now.ended !== null);
   const say = (key: string, fallback: string): string => project.words[key] ?? fallback;
+  // A round that ends is told to the page once, for Rating's scale: where play landed against the tiers.
+  const endedScore = now && now.ended !== null ? now.score : null;
+  useEffect(() => {
+    if (endedScore !== null) onOver(round.key, endedScore);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [round.key, endedScore]);
   if (round.problem || !now)
     return (
       <Cannot>
@@ -283,6 +289,10 @@ export function ProjectPage({ id }: { id: string }) {
   const [cue, setCue] = useState<string | null>(null);
   const [wide, setWide] = useState(readWide);
   const [query, setQuery] = useState("");
+  // The rounds finished on the page, by the round's own name, for Rating's scale.
+  const [ended, setEnded] = useState<readonly { round: string; score: number }[]>([]);
+  const onOver = useCallback((round: string, score: number): void => setEnded((all) => (all.some((r) => r.round === round) ? all : [...all, { round, score }])), []);
+  const scores = useMemo(() => ended.map((r) => r.score), [ended]);
   // The edge of a panel opened over the middle stands where it was last dragged to, from the first paint.
   const [width] = useState(keptWidth);
   const [panel, setPanel] = useState<HTMLElement | null>(null);
@@ -338,7 +348,7 @@ export function ProjectPage({ id }: { id: string }) {
   };
 
   const stageView = playable ? (
-    <Stage project={project} seed={seed} stage={shownStage} onNew={() => setSeed(String((Number(seed) || 0) + 1))} />
+    <Stage project={project} seed={seed} stage={shownStage} onNew={() => setSeed(String((Number(seed) || 0) + 1))} onOver={onOver} />
   ) : (
     <Cannot testId="ws-invalid">
       <p className="ws-wrong">{t("workspace.invalid")}</p>
@@ -473,6 +483,7 @@ export function ProjectPage({ id }: { id: string }) {
           {shownMode === "play" && playable && <PlayPanel project={project} seed={seed} stage={shownStage} setSeed={setSeed} setStage={setStage} />}
           {(shownMode === "setup" || shownMode === "tuning") && playable && <SettingsPanel project={project} mode={shownMode} edit={handle.edit} merged={merged} query={q} />}
           {shownMode === "scoring" && playable && <ScoringPanel project={project} edit={handle.edit} merged={merged} query={q} />}
+          <WidePanel.Provider value={widened}>{shownMode === "rating" && playable && <RatingPanel project={project} edit={handle.edit} merged={merged} query={q} scores={scores} />}</WidePanel.Provider>
           {shownMode === "text" && playable && <TextPanel project={project} edit={handle.edit} merged={merged} query={q} />}
           <WidePanel.Provider value={widened}>
             {shownMode === "sprites" && playable && (

@@ -56,7 +56,7 @@
       "id": "glasses",
       "type": "whole",
       "description": "kinds of glass",
-      "group": "scoring",
+      "group": "board",
       "default": 4,
       "min": 2,
       "max": 6
@@ -65,7 +65,7 @@
       "id": "brews",
       "type": "whole",
       "description": "kinds of brew",
-      "group": "scoring",
+      "group": "board",
       "default": 4,
       "min": 2,
       "max": 6
@@ -74,7 +74,7 @@
       "id": "offer",
       "type": "whole",
       "description": "drinks in each pirate's hand",
-      "group": "scoring",
+      "group": "board",
       "default": 2,
       "min": 1,
       "max": 3
@@ -83,7 +83,7 @@
       "id": "rivals",
       "type": "whole",
       "description": "rival pirates at the bar; 0, the player pours alone",
-      "group": "scoring",
+      "group": "board",
       "default": 2,
       "min": 0,
       "max": 3
@@ -92,7 +92,7 @@
       "id": "rivalSkill",
       "type": "whole",
       "description": "percent of a rival's turns on which it takes the pour it rates best",
-      "group": "scoring",
+      "group": "board",
       "default": 70,
       "min": 0,
       "max": 100
@@ -155,7 +155,7 @@
       "id": "tolerance",
       "type": "whole",
       "description": "drinks in a row, without enough pours between, that put a pirate out cold for a turn",
-      "group": "scoring",
+      "group": "tempo",
       "default": 3,
       "min": 1,
       "max": 6
@@ -164,7 +164,7 @@
       "id": "soberAfter",
       "type": "whole",
       "description": "pours that take one drink off a pirate's count",
-      "group": "scoring",
+      "group": "tempo",
       "default": 3,
       "min": 1,
       "max": 10
@@ -173,7 +173,7 @@
       "id": "icePerBag",
       "type": "whole",
       "description": "ice in each bag: it goes on any empty square, and anything stands beside it",
-      "group": "scoring",
+      "group": "deal",
       "default": 2,
       "min": 0,
       "max": 6
@@ -182,7 +182,7 @@
       "id": "ragsPerBag",
       "type": "whole",
       "description": "rags in each bag: each wipes one drink off the bar",
-      "group": "scoring",
+      "group": "deal",
       "default": 2,
       "min": 0,
       "max": 6
@@ -191,7 +191,7 @@
       "id": "lastCall",
       "type": "whole",
       "description": "turns each pirate takes before the round ends",
-      "group": "scoring",
+      "group": "tempo",
       "default": 20,
       "min": 4,
       "max": 60

@@ -726,6 +726,47 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-moves")).toHaveText("20");
     });
 
+    test("stands each scoring number under what it pays for, the pace in Tuning, and rates in a mode of its own (ADR 0139)", async ({ page }) => {
+      await page.goto("/projects/cooling");
+      await settled(page);
+      // Scoring is what pays: a payout, a multiplier and the streak, each with the settings that size it.
+      await page.getByTestId("ws-tab-scoring").click();
+      await expect(page.getByTestId("payout-trim").getByTestId("setting-trimPoints")).toBeVisible();
+      await expect(page.getByTestId("multiplier-cascade").getByTestId("setting-cascadePercent")).toBeVisible();
+      await expect(page.getByTestId("streak").getByTestId("setting-streakGrace")).toBeVisible();
+      await expect(page.getByTestId("group-scoring").getByTestId("setting-lineMin")).toBeVisible();
+      await expect(page.getByTestId("tiers")).toHaveCount(0);
+      // The search finds a setting under what it sizes, and a payout by its own name.
+      await page.getByTestId("ws-find").fill("magnet");
+      await expect(page.getByTestId("payout-wipe").getByTestId("setting-wipePoints")).toBeVisible();
+      await expect(page.getByTestId("payout-trim")).toHaveCount(0);
+      // Tempo is two things: how long a round is, and how fast it moves.
+      await page.getByTestId("ws-tab-setup").click();
+      await expect(page.getByTestId("group-round").getByTestId("setting-roundSeconds")).toBeVisible();
+      await expect(page.getByTestId("setting-heatRiseMoves")).toHaveCount(0);
+      await page.getByTestId("ws-tab-tuning").click();
+      await expect(page.getByTestId("group-pace").getByTestId("setting-heatRiseMoves")).toBeVisible();
+      await expect(page.getByTestId("group-deal").getByTestId("setting-slagPermille")).toBeVisible();
+      // Rating: where each tier starts, on a scale when open wide, marked and put back as any number is.
+      await page.getByTestId("ws-tab-rating").click();
+      await expect(page.getByTestId("tier-scale")).toBeVisible();
+      await expect(page.getByTestId("pace-window")).toHaveValue("10");
+      await page.getByTestId("tier-sharp").fill("600");
+      await expect(page.getByTestId("tier-row-sharp")).toHaveAttribute("data-changed", "1");
+      await expect(page.getByTestId("ws-tab-dot-rating")).toBeVisible();
+      await expect(page.getByTestId("ws-tab-dot-scoring")).toHaveCount(0);
+      await page.getByTestId("reset-tier-sharp").click();
+      await expect(page.getByTestId("tier-sharp")).toHaveValue("585");
+      await expect(page.getByTestId("ws-tab-dot-rating")).toHaveCount(0);
+      // A puzzle that says nowhere where its tiers start is given them from here.
+      await page.goto("/projects/swap");
+      await settled(page);
+      await page.getByTestId("ws-tab-rating").click();
+      await expect(page.getByTestId("unjudged")).toBeVisible();
+      await page.getByTestId("judge").click();
+      await expect(page.getByTestId("tier-steady")).toHaveValue("100");
+    });
+
     test("writes each edit to a working copy, saves it to a pull request, and opens on it again", async ({ page }) => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap");
@@ -992,7 +1033,7 @@ test.describe("the puzzle workspace", () => {
       const beside = (await page.getByTestId("ws-panel-play").boundingBox())!.width;
       // A mode's panel opens wide by default, as on the older page, and the round on the board carries on.
       const round = (await shown(page)).board;
-      for (const mode of ["setup", "tuning", "scoring", "text", "sprites", "sounds"]) {
+      for (const mode of ["setup", "tuning", "scoring", "rating", "text", "sprites", "sounds"]) {
         await page.getByTestId(`ws-tab-${mode}`).click();
         await expect(project).toHaveAttribute("data-wide", "1");
         expect((await page.getByTestId(`ws-panel-${mode}`).boundingBox())!.width).toBeGreaterThan(beside + 60);

@@ -226,7 +226,7 @@
       "id": "cascadePercent",
       "label": "Cascade steps",
       "type": "list",
-      "description": "cascadePercent",
+      "description": "what a clear multiplies by, an entry for each step of the cascade it is in; past the last, the last",
       "group": "scoring",
       "default": [
         100,
@@ -238,7 +238,7 @@
       "id": "streakPercent",
       "label": "Streak steps",
       "type": "list",
-      "description": "streakPercent",
+      "description": "what a move's points multiply by, an entry for each scoring move in a row; past the last, the last",
       "group": "scoring",
       "default": [
         100,

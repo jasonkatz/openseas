@@ -213,7 +213,7 @@ A **setting** is a named number a puzzle is tuned by. Each declares:
 | default | The number the puzzle ships with |
 | min, max | The bounds every host holds it to |
 | description | One plain sentence on what it does |
-| group | Board, deal, tempo or scoring |
+| group | What it decides. Board: the board's size and what stands on it. Deal: what luck brings, and how often. Tempo: how long things last. Scoring: what pays, and how much |
 | unit | What it counts: seconds, ticks, moves, cells, pieces or points. Absent for a plain count, a percent, a permille or a flag |
 | entries | A list only: the least and most entries, or the setting or count that fixes how many, and the bounds of each entry |
 | map | Maps only: the board each map fills and the check every map must pass, such as every port reachable |

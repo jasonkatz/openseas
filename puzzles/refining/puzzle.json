@@ -82,7 +82,7 @@
       "id": "vapourPermille",
       "type": "whole",
       "description": "chance in a thousand that a piece of feed is vapour",
-      "group": "scoring",
+      "group": "deal",
       "default": 450,
       "min": 1,
       "max": 1000
@@ -91,7 +91,7 @@
       "id": "oilPermille",
       "type": "whole",
       "description": "chance in a thousand that a piece of feed is oil; the rest is tar",
-      "group": "scoring",
+      "group": "deal",
       "default": 275,
       "min": 0,
       "max": 1000
@@ -100,7 +100,7 @@
       "id": "catalystPermille",
       "type": "whole",
       "description": "chance in a thousand that a piece of feed is a catalyst instead",
-      "group": "scoring",
+      "group": "deal",
       "default": 30,
       "min": 0,
       "max": 300
@@ -109,7 +109,7 @@
       "id": "pulseTicks",
       "type": "whole",
       "description": "ticks between draws; a draw by hand starts the count again",
-      "group": "scoring",
+      "group": "tempo",
       "default": 80,
       "min": 5,
       "max": 10000
@@ -118,7 +118,7 @@
       "id": "smokeEvery",
       "type": "whole",
       "description": "vapour spilled for each smoke that comes back; 0 makes none",
-      "group": "scoring",
+      "group": "deal",
       "default": 2,
       "min": 0,
       "max": 100
