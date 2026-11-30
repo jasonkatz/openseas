@@ -1,6 +1,6 @@
 # Overload
 
-Status: a project, valid and not ready. A prototype (ADR 0036) whose rules moved into this folder in ADR 0112,
+Status: a project. A prototype (ADR 0036) whose rules moved into this folder in ADR 0112,
 held tick for tick to the example they moved from. In the studio at `/projects/overload`. The prototype's own
 page, engine and board are still at `/play/overload` until this folder replaces them.
 

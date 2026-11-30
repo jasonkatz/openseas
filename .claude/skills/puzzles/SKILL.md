@@ -151,7 +151,7 @@ The puzzle's **design file** is `docs/puzzles/<id>.md` (in the game) or `docs/pr
 
 1. Pitch it against the bar before any code: the verb, the compound move, luck and skill with four
    skills, how it tiers, the roles it could take. A pitch that cannot fill one of those in is not
-   ready. Done when the owner has picked it.
+   a pitch yet. Done when the owner has picked it.
 2. Build it as a prototype (ADR 0036): copy Salvage's files as `docs/prototypes/README.md` lists,
    determinism tests first, feedback with the first playable.
 3. Set the thresholds: a bot ladder for the first guess where it helps, then by hand in the

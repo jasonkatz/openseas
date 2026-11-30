@@ -1,18 +1,18 @@
 // A project, opened (ADR 0102): its folder's files read, its document composed with its parts, and judged
-// valid or ready. Nothing here reads a disk or a network: a host hands in the files and the parts.
+// valid or not (ADR 0142). Nothing here reads a disk or a network: a host hands in the files and the parts.
 import { HOST_MOMENTS, ProjectSkinSchema, ProjectWordsSchema, type ProjectSkin, type ProjectWords } from "@openseas/protocol";
 import { board, stockBoard, type BoardDef, type BoardPart } from "@openseas/board";
-import { read, ready, rules, start, type Composed, type Document, type Part, type Setting, type SettingDecl, type TextDecl, type Witness } from "@openseas/puzzle";
+import { TEXT_FORMS, read, rules, start, witnessProblems, type Composed, type Document, type Part, type Setting, type SettingDecl, type TextDecl, type Witness } from "@openseas/puzzle";
 
 /** The stock starter's id. Every new project is a copy of it or of another project. */
 export const STARTER = "starter";
 
 /**
  * Where a project stands. Invalid: it cannot be played, and says why. Valid: a round can be played,
- * scored and replayed. Ready: it also has all a player is owed. Being dealt is a host's fact, not the
- * project's, and is not said here.
+ * scored and replayed. There is no state past valid (ADR 0142): what a valid project is missing is a list,
+ * and one test holds every folder's to empty. Being dealt is a host's fact, not the project's, and is not said here.
  */
-export type ProjectState = "invalid" | "valid" | "ready";
+export type ProjectState = "invalid" | "valid";
 
 export interface Project {
   readonly id: string;
@@ -33,7 +33,10 @@ export interface Project {
   readonly boardProblem: string | null;
   /** Why it cannot be played. Empty for a valid project. */
   readonly invalid: readonly string[];
-  /** What a valid project still lacks to be ready. */
+  /**
+   * What a valid project is missing or has wrong, that does not stop a round: a drawing, a cue, a text, what a
+   * text key is for, a board file that draws nothing, a witness round that no longer replays. Empty for an invalid one.
+   */
   readonly lacks: readonly string[];
   readonly state: ProjectState;
 }
@@ -122,8 +125,10 @@ export function skinLacks(doc: Document, skin: ProjectSkin): string[] {
     if (!known.has(event)) lacks.push(`its skin voices ${event}, which is no event of the puzzle's`);
     for (const cue of plays.cues) if (!skin.cues?.[cue]) lacks.push(`its skin plays ${cue} for ${event}, and holds no cue of that name`);
   }
-  // A piece whose state is a count shows it by a mark, one for each counted.
-  for (const p of doc.pieces) if (p.states && !Array.isArray(p.states) && skin.pieces[p.id] && !skin.pieces[p.id]!.count) lacks.push(`its piece ${p.id} shows a count, and its drawing has no count mark`);
+  // A piece whose state is a count shows it by a mark, one for each counted, or wears a drawing of its own for each
+  // number it can show, as Deflectors' mirror does for each way it is set.
+  const drawnEach = (id: string, count: unknown): boolean => typeof count === "number" && count > 0 && Array.from({ length: count }, (_, n) => `${id}-${n}`).every((k) => skin.pieces[k]);
+  for (const p of doc.pieces) if (p.states && !Array.isArray(p.states) && skin.pieces[p.id] && !skin.pieces[p.id]!.count && !drawnEach(p.id, p.states.count)) lacks.push(`its piece ${p.id} shows a count, and its drawing has no count mark`);
   const seen = new Map<string, string>();
   for (const k of keys) {
     const d = skin.pieces[k];
@@ -158,6 +163,16 @@ export function wordsLack(doc: Document, words: ProjectWords): string[] {
     const shown = [...text.matchAll(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g)].map((m) => m[1]!);
     const stray = shown.find((name) => !(t.placeholders ?? []).includes(name));
     if (stray) lacks.push(`its text for ${t.key} shows {${stray}}, which ${t.key} does not declare`);
+  }
+  return lacks;
+}
+
+/** What its text keys lack: each says what its text is, for whoever writes it, and whether it is one line or prose (ADR 0140). */
+export function textsLack(doc: Document): string[] {
+  const lacks: string[] = [];
+  for (const text of doc.texts) {
+    if (typeof text.description !== "string" || text.description.trim() === "") lacks.push(`its text key ${text.key} has no description, so nobody writing its words knows what it is`);
+    if (!(TEXT_FORMS as readonly unknown[]).includes(text.form)) lacks.push(`its text key ${text.key} does not say whether it is a line or prose`);
   }
   return lacks;
 }
@@ -232,8 +247,8 @@ export function openProject(id: string, files: Readonly<Record<string, string>>,
   }
   if (invalid.length > 0 || !composed) return { id, files, document, skin, words, witnesses, composed: null, board: drawn, boardProblem, invalid, lacks: [], state: "invalid" };
   document = composed.document;
-  const lacks = [...ready(composed, witnesses), ...skinLacks(document, skin), ...wordsLack(document, words), ...(boardProblem ? [`its board file draws nothing: ${boardProblem}`] : [])];
-  return { id, files, document, skin, words, witnesses, composed, board: drawn, boardProblem, invalid, lacks, state: lacks.length === 0 ? "ready" : "valid" };
+  const lacks = [...witnessProblems(composed, witnesses), ...textsLack(document), ...skinLacks(document, skin), ...wordsLack(document, words), ...(boardProblem ? [`its board file draws nothing: ${boardProblem}`] : [])];
+  return { id, files, document, skin, words, witnesses, composed, board: drawn, boardProblem, invalid, lacks, state: "valid" };
 }
 
 /** A project's name, as its words say it, else its id. */

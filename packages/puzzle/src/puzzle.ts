@@ -95,9 +95,9 @@ interface Common {
   readonly payouts?: Readonly<Record<string, PayoutSpec>>;
   readonly multipliers?: Readonly<Record<string, MultiplierSpec>>;
   readonly streak?: StreakSpec;
-  /** How a round is judged: the score each tier starts at. A puzzle needs it to be ready, never to play. */
+  /** How a round is judged: the score each tier starts at. A puzzle plays without it, and its rounds are then scored and never judged. */
   readonly evaluation?: Evaluation;
-  /** The puzzle's biggest event, which every skin plays its beat on. A puzzle needs it to be ready, never to play. */
+  /** The puzzle's biggest event, which every skin plays its beat on. A puzzle plays without it, and no skin then plays a beat. */
   readonly moment?: Moment;
   /** Asked last, after every part's own. */
   readonly pointsFor?: (event: Event, paid: number) => number;
@@ -231,8 +231,10 @@ function gather<T extends { id: string }>(what: string, sources: readonly (reado
 
 const list = <T>(x: T | readonly T[] | undefined): T[] => (x === undefined ? [] : Array.isArray(x) ? [...x] : [x as T]);
 
-/** What is wrong with the scoring a document declares, or nothing. Every id it names must be one the puzzle has. */
+/** What is wrong with what a document declares, its history and its scoring, or nothing. Every id it names must be one the puzzle has. */
 export function documentProblem(doc: Document): string | null {
+  // A version with no line in the history is a change nobody was told of (ADR 0079).
+  if (!Array.isArray(doc.history) || !doc.history.some((h) => h.version === doc.version)) return `its history has no line for version ${doc.version}`;
   const settings = doc.settings.map((s) => s.id);
   const event = (id: string): EventDecl | undefined => doc.events.find((e) => e.id === id);
   const typed = (id: string, type: SettingDecl["type"]): boolean => doc.settings.find((s) => s.id === id)?.type === type;

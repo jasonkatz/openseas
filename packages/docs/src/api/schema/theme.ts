@@ -155,7 +155,7 @@ export const THEME: RootObject = {
     { title: "Copied by a new skin", note: "A skin copies these when it is made. Changing them changes no skin by itself.", fields: [cues, motion] },
     { title: "Words", fields: [texts] },
   ],
-  ready: {
+  held: {
     intro: "A host checks this before it uses a theme.",
     items: [
       "Every fixed colour is filled, and it has at least eight piece colours.",

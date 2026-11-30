@@ -1,9 +1,10 @@
-// Valid, ready and promoted (ADR 0092, ADR 0096). A valid puzzle plays. A ready one has everything a player is
-// owed. Promotion writes its document out whole, and from then on `rules` builds the puzzle from that document.
+// Witness rounds and promotion (ADR 0092, ADR 0096, ADR 0142). A valid puzzle plays, and there is no state past
+// valid. A witness round holds it to what it was. Promotion writes its document out whole, and from then on
+// `rules` builds the puzzle from that document.
 import { advance, hint, listMoves, play, read, replay, start, type Entry, type Read, type Round } from "./loop.js";
 import { expand } from "./expand.js";
 import { documentProblem, mergeHooks, type Composed, type Part } from "./puzzle.js";
-import { TEXT_FORMS, type AnyMove, type Document, type Event, type Setting } from "./types.js";
+import type { AnyMove, Document, Event, Setting } from "./types.js";
 
 /** A recorded round a puzzle keeps: what it was played with, and the read it must still give. */
 export interface Witness {
@@ -57,33 +58,9 @@ export function witnessProblem(p: Composed, w: Witness): string | null {
   return `${name} no longer gives the read recorded for it: ${moved.join(", ")} changed${"score" in w.read && now.score !== w.read.score ? ` (the score was ${w.read.score} and is ${now.score})` : ""}`;
 }
 
-/**
- * What a puzzle still lacks to be ready, each as one plain line. An empty list is a ready puzzle. It holds what the
- * puzzle and its rules can be held to. A skin and its words are the host's to check, and are not looked at here.
- */
-export function ready(p: Composed, witnesses: readonly Witness[] = []): string[] {
-  const doc = p.document;
-  const lacks: string[] = [];
-  const stages = doc.ladder.length;
-  if (stages < 2 || stages > 4) lacks.push(`its ladder has ${stages === 1 ? "one stage" : `${stages} stages`}: a player meets a puzzle over two to four`);
-  if (doc.ladder.at(-1)?.stage !== "full") lacks.push("its last stage is not the whole puzzle, called full");
-  if (!doc.evaluation) lacks.push("it does not say where its tiers start, so its rounds cannot be judged");
-  if (!doc.moment) lacks.push("it names no moment, so no skin can play its beat");
-  if (!p.rules.onFallback) for (const c of doc.deal.checks) lacks.push(`its check ${c.id} has no fallback: no part answers onFallback`);
-  for (const pay of doc.payouts) if (pay.reads.length === 0) lacks.push(`its payout ${pay.id} is sized by no setting, so nobody can tune it`);
-  if (!doc.history.some((h) => h.version === doc.version)) lacks.push(`its history has no line for version ${doc.version}`);
-  // A text key says what its text is, for whoever writes it, and whether it is one line or prose (ADR 0140).
-  for (const text of doc.texts) {
-    if (typeof text.description !== "string" || text.description.trim() === "") lacks.push(`its text key ${text.key} has no description, so nobody writing its words knows what it is`);
-    if (!(TEXT_FORMS as readonly unknown[]).includes(text.form)) lacks.push(`its text key ${text.key} does not say whether it is a line or prose`);
-  }
-  if (witnesses.length === 0) lacks.push("it keeps no witness rounds");
-  if (witnesses.length > 0 && !witnesses.some((w) => w.stage === "full")) lacks.push("none of its witness rounds is played on the whole puzzle");
-  for (const w of witnesses) {
-    const wrong = witnessProblem(p, w);
-    if (wrong) lacks.push(wrong);
-  }
-  return lacks;
+/** What each witness round a puzzle keeps shows wrong, a plain line for each. An empty list is a puzzle that still plays as it was recorded. */
+export function witnessProblems(p: Composed, witnesses: readonly Witness[]): string[] {
+  return witnesses.map((w) => witnessProblem(p, w)).filter((wrong): wrong is string => wrong !== null);
 }
 
 const DECLARED = ["settings", "pieces", "terrain", "moves", "events", "draws", "checks", "payouts", "multipliers", "gauges", "stats", "tasks"] as const;
@@ -126,12 +103,12 @@ export function rules<const P extends readonly Part<any>[]>(read: object, parts:
   return { document, rules: mergeHooks(parts, opts.pointsFor, layered), parts, ...(opts.pointsFor ? { pointsFor: opts.pointsFor } : {}) } as unknown as Composed<P[number] extends Part<infer M, any> ? M : never>;
 }
 
-/** What promoting a puzzle writes: its document, and the few lines its own file shrinks to. Or what it still lacks. */
+/** What promoting a puzzle writes: its document, and the few lines its own file shrinks to. Or the witness rounds it no longer replays. */
 export type Promotion = { readonly lacks: readonly string[] } | { readonly lacks: null; readonly document: string; readonly file: string };
 
-/** Promotes a puzzle, on paper: nothing is written here. Only a ready puzzle is promoted. */
+/** Promotes a puzzle, on paper: nothing is written here. A puzzle whose witness rounds no longer replay is not promoted. */
 export function promote(p: Composed, witnesses: readonly Witness[]): Promotion {
-  const lacks = ready(p, witnesses);
+  const lacks = witnessProblems(p, witnesses);
   if (lacks.length > 0) return { lacks };
   const id = p.document.id;
   const file = [

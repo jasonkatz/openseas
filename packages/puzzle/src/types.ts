@@ -118,9 +118,9 @@ export interface Document {
   gauges: GaugeDecl[];
   stats: StatDecl[];
   texts: TextDecl[];
-  /** Needed only when a puzzle is ready. Without it a round is scored and never judged. */
+  /** Where its tiers start. Without it a round is scored and never judged. */
   evaluation?: Evaluation;
-  /** Needed only when a puzzle is ready. Without it no skin plays a beat. */
+  /** Its biggest event. Without it no skin plays a beat. */
   moment?: Moment;
   teaching: { preview: boolean; hint: boolean };
 }

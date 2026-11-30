@@ -1,6 +1,6 @@
 # Refining
 
-Status: a project, valid and not ready. A prototype (ADR 0036, ADR 0080) whose rules moved into this folder in
+Status: a project. A prototype (ADR 0036, ADR 0080) whose rules moved into this folder in
 ADR 0122, held tick for tick to the example they moved from. In the studio at `/projects/refining`. The
 prototype's own page, engine and board are still at `/play/refining` until this folder replaces them.
 

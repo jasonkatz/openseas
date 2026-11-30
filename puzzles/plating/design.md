@@ -1,6 +1,6 @@
 # Plating
 
-Status: a project, valid and not ready. One of the game's own puzzles, whose rules were written again on the
+Status: a project. One of the game's own puzzles, whose rules were written again on the
 puzzle engine as an example and moved into this folder in ADR 0130, held plate for plate to that example. In
 the studio at `/projects/plating`. The game still deals Plating from its own engine and board
 (`packages/engine/src/plating/`, `boards/src/plating/`): dealing it from this folder is a promotion, with an

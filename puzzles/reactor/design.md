@@ -1,6 +1,6 @@
 # Reactor
 
-Status: a project, valid and not ready. A prototype (ADR 0036) whose rules moved into this folder in ADR 0113,
+Status: a project. A prototype (ADR 0036) whose rules moved into this folder in ADR 0113,
 held swipe for swipe to the example they moved from. In the studio at `/projects/reactor`. The prototype's own
 page, engine and board are still at `/play/reactor` until this folder replaces them.
 

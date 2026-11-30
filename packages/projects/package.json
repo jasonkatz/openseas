@@ -19,7 +19,7 @@
     "build": "tsc --noEmit",
     "test": "vitest run",
     "lint": "echo no lint",
-    "ready": "tsx scripts/project.mjs ready",
+    "check": "tsx scripts/project.mjs check",
     "witness": "tsx scripts/project.mjs witness"
   },
   "dependencies": {

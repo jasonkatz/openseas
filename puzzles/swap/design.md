@@ -5,8 +5,8 @@ everything else. It is the proof of the workspace (ADR 0102), not a puzzle the g
 
 ## Role
 
-None yet. Swap is valid and not ready: it has one stage, no tier starts and no moment, so its rounds
-are scored and never judged. It could take any role a short solo puzzle can, once it is deepened.
+None yet. Swap has one stage, no tier starts and no moment, so its rounds are scored and never
+judged. It could take any role a short solo puzzle can, once it is deepened.
 
 ## Rules
 

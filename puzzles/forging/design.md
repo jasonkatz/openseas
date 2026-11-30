@@ -1,6 +1,6 @@
 # Forging
 
-Status: a project, valid and not ready. A prototype (ADR 0036, ADR 0083) whose rules moved into this folder in
+Status: a project. A prototype (ADR 0036, ADR 0083) whose rules moved into this folder in
 ADR 0114, held strike for strike to the example they moved from. In the studio at `/projects/forging`. The
 prototype's own page, engine and board are still at `/play/forging` until this folder replaces them.
 

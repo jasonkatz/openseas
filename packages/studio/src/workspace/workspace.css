@@ -30,7 +30,7 @@
 .ws-home .studio-row-main {
   padding: 8px 12px;
 }
-.ws-home .eyebrow.ws-state.is-ready {
+.ws-home .eyebrow.ws-state.is-valid {
   color: var(--st-ok-text);
 }
 .ws-home .eyebrow.ws-state.is-invalid {
@@ -219,7 +219,7 @@
 .chip.ws-state {
   cursor: default;
 }
-.chip.ws-state.is-ready {
+.chip.ws-state.is-valid {
   background: var(--st-accent-soft);
   color: var(--st-accent-text);
 }
@@ -405,7 +405,7 @@
 .ws-state-line .status-dot {
   transform: translateY(-1px);
 }
-.ws-state-line.is-ready {
+.ws-state-line.is-valid {
   color: var(--st-ok-text);
 }
 .ws-state-line.is-invalid {

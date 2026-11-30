@@ -142,11 +142,11 @@ describe("the reference", () => {
 
 /** The lowest rung is held to the same reference as a document written whole. */
 describe("a puzzle of seven lines", () => {
-  it("expands to a document the reference takes: valid, and not yet ready", () => {
+  it("expands to a document the reference takes: valid, with nothing more asked of it", () => {
     const seven = puzzle("swap", { board: grid(6, 7), pieces: 5, parts: [swap(), lines(3), refill()], ends: budget(20) });
     const document = JSON.parse(expand(seven)) as Record<string, unknown>;
     expect(check(document, typeOf(PUZZLE), "swap")).toEqual([]);
-    // What it leaves for later is exactly what ready asks and valid does not.
+    // What it leaves out, a puzzle may: its rounds are unjudged, play no beat and open in one stage.
     expect("moment" in document || "evaluation" in document).toBe(false);
     expect(document.ladder).toHaveLength(1);
   });

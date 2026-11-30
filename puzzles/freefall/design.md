@@ -1,6 +1,6 @@
 # Freefall
 
-Status: a project, valid and not ready. A prototype (ADR 0036, ADR 0081) whose rules moved into this folder in
+Status: a project. A prototype (ADR 0036, ADR 0081) whose rules moved into this folder in
 ADR 0118, held drop for drop to the example they moved from. In the studio at `/projects/freefall`. The
 prototype's own page, engine and board are still at `/play/freefall` until this folder replaces them.
 

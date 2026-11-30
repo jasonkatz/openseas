@@ -1,6 +1,6 @@
 # Engines
 
-Status: a project, valid and not ready. One of the game's own puzzles, whose rules were written again on the
+Status: a project. One of the game's own puzzles, whose rules were written again on the
 puzzle engine as an example and moved into this folder in ADR 0128, held pair for pair to that example. In the
 studio at `/projects/engines`. The game still deals Engines from its own engine and board
 (`packages/engine/src/engines/`, `boards/src/engines/`): dealing it from this folder is a promotion, with an

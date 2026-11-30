@@ -119,7 +119,7 @@ export interface ObjectPage {
   readonly examples: readonly Example[];
 }
 
-/** A top-level object: its own page, the group headings its fields are listed under, and when it is ready. */
+/** A top-level object: its own page, the group headings its fields are listed under, and what it is held to. */
 export interface RootObject {
   readonly root: Root;
   readonly file: string;
@@ -128,7 +128,7 @@ export interface RootObject {
   readonly about: readonly string[];
   /** The fields in the order the file is written, each a field, or a field with a page of its own. */
   readonly groups: readonly { readonly title: string; readonly note?: string; readonly fields: readonly (Field | ObjectPage)[] }[];
-  readonly ready: { readonly intro: string; readonly items: readonly string[]; readonly outro?: string };
+  readonly held: { readonly intro: string; readonly items: readonly string[]; readonly outro?: string };
   readonly example: Example;
 }
 

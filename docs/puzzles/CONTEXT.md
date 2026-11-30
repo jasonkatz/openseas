@@ -605,16 +605,17 @@ _Avoid_: ladder (a ladder is a puzzle's stages), level, step (a step is a cascad
 
 **Valid**:
 A puzzle that can be played: it has a board, a piece, a move and an ending, and rules that answer.
-Its rounds are scored and never judged, and the game cannot deal it.
-_Avoid_: draft, working
+There is no state past valid. Without tier starts its rounds are scored and never judged.
+_Avoid_: draft, working, ready, done, complete, shippable
 
-**Ready**:
-A valid puzzle with everything a player is owed: its stages, tier starts, moment, fallbacks, witness
-rounds and skin. Only a ready puzzle is promoted.
-_Avoid_: done, complete, shippable
+**Missing**:
+What a valid puzzle lacks that stops no round: a drawing, a cue, a text, what a text key is for, a board
+file that draws, a witness round that still replays. Each is one plain line, and every project's list is
+held to empty.
+_Avoid_: not ready, incomplete, warning
 
 **Promotion**:
-The step that lets the game deal a ready puzzle. It writes the puzzle document out whole, and from
+The step that lets the game deal a puzzle. It writes the puzzle document out whole, and from
 then on only that document holds the puzzle's numbers.
 _Avoid_: release, publish, ship
 

@@ -1,6 +1,6 @@
 # Racks
 
-Status: a project, valid and not ready. A prototype (ADR 0036) whose rules moved into this folder in ADR 0123,
+Status: a project. A prototype (ADR 0036) whose rules moved into this folder in ADR 0123,
 held move for move to the example they moved from. In the studio at `/projects/racks`. The prototype's own
 page, engine and board are still at `/play/racks` until this folder replaces them.
 
