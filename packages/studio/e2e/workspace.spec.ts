@@ -6,7 +6,7 @@ import { SERVICE } from "./standin.js";
 
 /**
  * The puzzle workspace (ADR 0102): the home list found by reading the folders, a project's page with the
- * one board drawn from events, panels built from the document, a working copy written as you edit, Save to
+ * each board drawn from events, panels built from the document, a working copy written as you edit, Save to
  * a pull request, New as a copy, and the read-only Rules and Ready modes. The stand-in below answers for
  * the studio's service; packages/studio-server/test/workspace.test.ts holds the real one to the same calls.
  */
@@ -141,7 +141,7 @@ async function centre(page: Page, board: string, [x, y]: [number, number]): Prom
 }
 
 test.describe("the puzzle workspace", () => {
-  test("lists Swap, found by reading the folders, and plays it on the one board by pointer", async ({ page }) => {
+  test("lists Swap, found by reading the folders, and plays it on the stock board by pointer", async ({ page }) => {
     // The studio's home is the list of projects (ADR 0108).
     await page.goto("/");
     await expect(page.getByTestId("ws-card-swap")).toHaveAttribute("data-state", "valid");
@@ -159,7 +159,7 @@ test.describe("the puzzle workspace", () => {
     expect(after.view).not.toBe(before.view);
   });
 
-  test("lists Cooling, the project the game deals, and draws its round on the one board", async ({ page }) => {
+  test("lists Cooling, the project the game deals, and draws its round on its own board", async ({ page }) => {
     await page.goto("/projects");
     await expect(page.getByTestId("ws-card-cooling")).toHaveAttribute("data-state", /valid|ready/);
     await page.getByTestId("ws-card-cooling").getByRole("link").click();
@@ -169,7 +169,7 @@ test.describe("the puzzle workspace", () => {
     expect(dealt.view.split("/")).toHaveLength(12);
   });
 
-  test("plays Gunnery on its clock: pieces roll with no move made, an arrow is laid by tap and by key, and lifted again (ADR 0109)", async ({ page }) => {
+  test("plays Gunnery on its clock: pieces roll with no move made, an arrow is laid by tap and by key, and lifted again (ADR 0111)", async ({ page }) => {
     await page.goto("/projects/gunnery");
     const canvas = page.getByTestId("ws-canvas");
     const ground = async (): Promise<string[][]> => ((await canvas.getAttribute("data-ground")) ?? "").split("/").map((row) => row.split(" "));
@@ -193,14 +193,16 @@ test.describe("the puzzle workspace", () => {
     await page.mouse.click(at(x, y).x, at(x, y).y);
     await expect.poll(() => cellOf(x, y)).toBe(".");
     // By key: the cursor stands where the last tap was. Off the plank and back, Space to pick it, an arrow to point
-    // that way, and Backspace to lift it.
+    // that way, and back on it Space twice to lift it.
     await canvas.focus();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("Space");
     await page.keyboard.press("ArrowRight");
     await expect.poll(() => cellOf(x, y)).toBe("arrow");
-    await page.keyboard.press("Backspace");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Space");
     await expect.poll(() => cellOf(x, y)).toBe(".");
   });
 

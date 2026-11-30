@@ -1,0 +1,26 @@
+{
+  "name": "@openseas/board",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The board SDK (ADR 0109, ADR 0110): what a project's board file is written on. board(document, [parts]) mirrors rules(): a board describes a scene of six kinds of thing and the SDK lays every event on it, plays it by the skin's motion on a clock of its own, recognises gestures and keys, and paints on the plain 2D canvas. No runtime dependencies, no timer, no clock but the one it is handed.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "node ./scripts/check-purity.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@openseas/puzzle": "workspace:*",
+    "@types/node": "^22.18.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

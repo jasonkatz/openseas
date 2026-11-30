@@ -15,6 +15,8 @@ const specials = part({
   name: "specials",
   rule: "a charge swapped clears everything around it, and a magnet swapped clears every piece of the kind it met",
   pieces: [{ id: "charge" }, { id: "magnet" }],
+  // What the board calls out when two, three or four lines clear in one step.
+  texts: ["callout.double", "callout.triple", "callout.quad"],
   events: [
     { id: "burst", description: "a charge cleared everything around it", fields: { at: "place", pieces: "places", together: "number", points: "points" }, changes: ["leave"], step: true },
     { id: "wipe", description: "a magnet cleared every piece of a kind", fields: { at: "place", pieces: "places", together: "number", points: "points" }, changes: ["leave"], step: true },

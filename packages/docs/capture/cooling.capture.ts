@@ -4,7 +4,7 @@ import { listMoves, play, start, type AnyMove, type Cell, type Event, type Round
 import { canvasBox, clip, findSeed, hidePointer, openProject, padded, settled, still, tapAt, type Box } from "./lib.js";
 
 /**
- * Cooling is a project the game deals (ADR 0106), drawn on the one board. Its pictures are taken on its page in
+ * Cooling is a project the game deals (ADR 0106), drawn on its own board (ADR 0110). Its pictures are taken on its page in
  * the studio's workspace, `/projects/cooling`, planned with the same document in Node: deal a seed, try every
  * swap, keep the seed whose swap shows the idea.
  */
@@ -34,13 +34,12 @@ async function region(page: Page): Promise<Box> {
   return padded(box, 12, { x: 0, y: 0, width: page.viewportSize()!.width, height: page.viewportSize()!.height });
 }
 
-/** Tap one piece and then the other, as a thumb would. Rows count from the top, as the board draws them. */
+/** Point at the pair, so the board shows what the swap would clear, and click it. Rows count from the top, as the board draws them. */
 async function swap(page: Page, move: AnyMove): Promise<void> {
   const box = await canvasBox(page, "ws");
-  const at = (c: Cell): [number, number] => [box.x + ((c.x + 0.5) * box.width) / W, box.y + ((c.y + 0.5) * box.height) / H];
-  await tapAt(page, ...at(move.a as Cell));
-  await page.waitForTimeout(160);
-  await tapAt(page, ...at(move.b as Cell));
+  const [a, b] = [move.a as Cell, move.b as Cell];
+  const left = a.x < b.x ? a : b;
+  await tapAt(page, box.x + ((left.x + 0.5) * box.width) / W, box.y + ((left.y + 0.5) * box.height) / H, 320);
 }
 
 async function capture(page: Page, name: string, seed: string, move: AnyMove, tailMs = 1400): Promise<void> {

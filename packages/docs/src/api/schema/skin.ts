@@ -336,6 +336,7 @@ export const MOTION: Type = obj(
       "How each of the four board changes plays.",
     ),
     req("stagger", ms(), "The gap between the places of one event, so a path plays in the order it was drawn. 0 to play them together."),
+    opt("lengths", map("<name>", "A name the puzzle's board file reads a length by.", ms()), "How long the motion a board file plays its own way takes, each length by a name. A board file types no length of its own.", { absent: "The board file plays nothing by a length of its own." }),
     req(
       "beat",
       obj([

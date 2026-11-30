@@ -10,7 +10,7 @@ const Place = z.object({ x: z.int().min(0).max(63), y: z.int().min(0).max(63) })
 const FieldValue = z.union([Place, z.array(Place).max(64), z.string().max(64), z.number(), z.boolean()]);
 
 /**
- * A move, a signal, or time passing alone (a round on a ticking tempo, ADR 0109), at its time in milliseconds
+ * A move, a signal, or time passing alone (a round on a ticking tempo, ADR 0111), at its time in milliseconds
  * from the round's start.
  */
 export const ProjectEntrySchema = z.union([

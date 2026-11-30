@@ -4,7 +4,7 @@ import { canvasBox, canvasOf, clip, findSeed, hidePointer, padded, showPointer, 
 import { composed, H, plan, TICK, W, type Planned, type Timed } from "./gunnery.bot.js";
 
 /**
- * Gunnery is a project the game deals on a ticking tempo (ADR 0109), drawn on the one board at `/projects/gunnery`.
+ * Gunnery is a project the game deals on a ticking tempo (ADR 0111), drawn by its board file at `/projects/gunnery`.
  * Its round runs on the page's clock, so a capture holds that clock in its hand: the page is opened with the clock
  * stopped, the round is dealt at that moment, and the clock is then run on by exactly as much as the plan says. The
  * plan is made first in Node with the same document (a bot gunner, `gunnery.bot.ts`, or a single arrow), every move

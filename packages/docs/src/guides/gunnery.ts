@@ -3,7 +3,7 @@ import { content } from "../content.js";
 import type { Guide } from "./types.js";
 
 /**
- * Gunnery is a project the game deals (ADR 0109): its rules and numbers are its folder's document, and content
+ * Gunnery is a project the game deals (ADR 0111): its rules and numbers are its folder's document, and content
  * derives the round, the par and the thresholds from it.
  */
 const p = content.puzzles.gunnery;
@@ -92,7 +92,7 @@ export const gunnery: Guide = {
     { action: "Lay an arrow", touch: "Drag from a deck tile onto the neighbour it should point at, or tap the tile and then the neighbour", desktop: "Drag, or click the tile and then the neighbour" },
     { action: "Turn an arrow", touch: "Lay another on the same tile, pointing the new way", desktop: "Lay another on the same tile" },
     { action: "Lift an arrow", touch: "Tap the tile twice", desktop: "Click the tile twice" },
-    { action: "Keyboard", touch: "", desktop: "Arrow keys move the cursor. Space picks the tile, then an arrow key points it that way. Backspace lifts it" },
+    { action: "Keyboard", touch: "", desktop: "Arrow keys move the cursor. Space picks the tile, then an arrow key points it that way. Space twice on a tile lifts its arrow" },
   ],
   scoring: [
     `A cell or a sabot going in scores ${stepPoints}. The slug that fills a turret scores ${loadPoints}.`,

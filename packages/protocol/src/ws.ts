@@ -59,7 +59,7 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
      * Any puzzle's move, kept loose on the wire: a union would let the first matching variant strip
      * fields another puzzle needs (a Navigation `wait` carries a tick). The server narrows it to the
      * session's own puzzle schema; a move that fails that check is an illegal move. A project's entry
-     * (ADR 0106) has no type: it is a move, a signal, or time passing alone (ADR 0109), at its time.
+     * (ADR 0106) has no type: it is a move, a signal, or time passing alone (ADR 0111), at its time.
      */
     move: z.union([z.looseObject({ type: z.string().min(1).max(32) }), ProjectEntrySchema]),
     /** Engine state hash after applying the move, for early divergence detection. */

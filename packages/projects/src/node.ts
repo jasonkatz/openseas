@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { PROJECT_FILES } from "@openseas/protocol";
+import type { BoardDef } from "@openseas/board";
 import type { Composed } from "@openseas/puzzle";
 import { STARTER, openProject, type Project } from "./project.js";
 
@@ -35,5 +36,15 @@ export const strayFiles = (files: Readonly<Record<string, string>>): string[] =>
 export async function loadProject(id: string, root = PROJECTS_DIR): Promise<Project> {
   const dir = folderOf(id, root);
   const module = (await import(pathToFileURL(join(dir, "parts.ts")).href)) as { default?: Composed };
-  return openProject(id, filesOf(dir), module.default ?? null);
+  // A folder may hold a board file (ADR 0109). One that will not load says why, and the stock board draws the project.
+  let boardFile: BoardDef | { problem: string } | null = null;
+  if (existsSync(join(dir, "board.ts"))) {
+    try {
+      const made = ((await import(pathToFileURL(join(dir, "board.ts")).href)) as { default?: BoardDef }).default;
+      boardFile = made && Array.isArray(made.parts) ? made : { problem: "the board file must export, as its default, what board() returns" };
+    } catch (e) {
+      boardFile = { problem: `the board file stops: ${(e as Error).message}` };
+    }
+  }
+  return openProject(id, filesOf(dir), module.default ?? null, undefined, boardFile);
 }

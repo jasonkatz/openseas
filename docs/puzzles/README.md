@@ -9,7 +9,7 @@ faithful core in a paragraph and points here.
 | Cooling | Duty: vents the ship's heat | [design.md](../../puzzles/cooling/design.md), in its project folder (ADR 0106) |
 | Engines | Duty: generates movement tokens | [engines.md](./engines.md) |
 | Plating | Duty: repairs hull damage | [plating.md](./plating.md) |
-| Gunnery | Duty: loads turrets | [design.md](../../puzzles/gunnery/design.md), in its project folder (ADR 0109) |
+| Gunnery | Duty: loads turrets | [design.md](../../puzzles/gunnery/design.md), in its project folder (ADR 0111) |
 | Navigation | Duty: token bonuses and space battle advantages | [navigation.md](./navigation.md) |
 | Space Battle | The captain's board against a raider | [battle.md](./battle.md) |
 | Swordfighting | The boarding fight | [swordfight.md](./swordfight.md) |

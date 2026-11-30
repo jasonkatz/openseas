@@ -119,7 +119,7 @@ describe("a project's entries (ADR 0106)", () => {
     expect(parseServerMessage({ type: "duty.heat", sessionId: "abcdefgh12345678", row: 3 })).toEqual({ type: "duty.heat", sessionId: "abcdefgh12345678", row: 3 });
   });
 
-  it("carry time passing alone on a ticking tempo, and nothing else beside it (ADR 0109)", () => {
+  it("carry time passing alone on a ticking tempo, and nothing else beside it (ADR 0111)", () => {
     expect(parseMoveFor("gunnery", { at: 4000 })).toEqual({ at: 4000 });
     expect(parseMoveFor("gunnery", { at: 4000, points: 900 })).toBeNull();
     expect(parseClientMessage({ type: "puzzle.move", sessionId: "abcdefgh12345678", seq: 3, move: { at: 4000 }, hash: "0123abcd" })).toMatchObject({ move: { at: 4000 } });

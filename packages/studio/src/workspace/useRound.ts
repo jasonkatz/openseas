@@ -1,27 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { hint, play, read, start, type AnyMove, type Cell, type Composed, type Event, type Read, type Round } from "@openseas/puzzle";
-import { boardMove, moveOfCells, shownAfter, ticks, type Shown } from "@openseas/projects";
+import { hint, play, preview, read, start, type AnyMove, type Composed, type Event, type Read, type Round } from "@openseas/puzzle";
+import { shownAfter, ticks, type Shown } from "@openseas/projects";
 
-export { boardMove, cellsOf } from "@openseas/projects";
+export { cellsOf } from "@openseas/projects";
 
 export interface Playing {
   readonly round: Round<AnyMove> | null;
   readonly key: string;
   readonly events: readonly Event[];
   readonly now: Read | null;
-  /** True when the round runs on its own clock (a ticking tempo, ADR 0109). */
+  /** True when the round runs on its own clock (a ticking tempo, ADR 0111). */
   readonly live: boolean;
   /** Why the last move was refused, by the key the puzzle's words say it with. */
   readonly refused: string | null;
   readonly problem: string | null;
-  move(cells: readonly Cell[]): void;
+  /** Makes a move the board handed back. */
+  move(move: AnyMove): void;
+  /** What a move would do, tried on a copy of the round: the board asks while a gesture is under way. */
+  preview(move: AnyMove): readonly Event[] | null;
   hint(): AnyMove | null;
 }
 
 /**
  * A round of a project on the workspace's board. It counts for nothing (ADR 0102): it is played here, by
  * the same engine every host runs, from a seed and a stage, and starts again whenever the document changes.
- * A round on a ticking tempo runs on with the page's clock from the moment it is dealt (ADR 0109).
+ * A round on a ticking tempo runs on with the page's clock from the moment it is dealt (ADR 0111).
  */
 export function useRound(composed: Composed | null, seed: string, stage: string, generation: string): Playing {
   const key = `${seed}/${stage}/${generation}`;
@@ -63,20 +66,30 @@ export function useRound(composed: Composed | null, seed: string, stage: string,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, current.key, elapsed]);
 
-  const made = composed ? boardMove(composed.document) : null;
   const move = useCallback(
-    (cells: readonly Cell[]) => {
+    (m: AnyMove) => {
       const round = current.round;
-      const m = composed ? moveOfCells(composed.document, cells) : null;
-      if (!round || !m) return;
+      if (!round) return;
       const next = live ? play(round, m, { at: elapsed() }) : play(round, m);
       if (next.last.refused) return setState({ ...current, refused: next.last.refused });
       setState({ ...current, round: next, shown: shownAfter(current.shown, next as Round), refused: null });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [current, made, composed, live, elapsed],
+    [current, composed, live, elapsed],
   );
+  const tryMove = useCallback((m: AnyMove) => (current.shown ? preview(current.shown.round as Round<AnyMove>, m) : null), [current.shown]);
   const giveHint = useCallback(() => (current.shown ? hint(current.shown.round as Round<AnyMove>) : null), [current.shown]);
   const shownRound = current.shown?.round ?? null;
-  return { round: current.round, key, events: current.shown?.events ?? [], now: shownRound ? read(shownRound, live ? { at: shownRound.state.time } : {}) : null, live, refused: current.refused, problem: first.problem, move, hint: giveHint };
+  return {
+    round: current.round,
+    key,
+    events: current.shown?.events ?? [],
+    now: shownRound ? read(shownRound, live ? { at: shownRound.state.time } : {}) : null,
+    live,
+    refused: current.refused,
+    problem: first.problem,
+    move,
+    preview: tryMove,
+    hint: giveHint,
+  };
 }

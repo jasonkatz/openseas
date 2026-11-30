@@ -120,6 +120,12 @@ export const DOMAIN_GROUPS: readonly DomainGroup[] = [
         sections: ["The skin", "Themes"],
       },
       {
+        slug: "drawing-the-board",
+        title: "Drawing the board",
+        lede: "A board file is the code that puts one puzzle on a screen. It is handed events and hands back moves, and it describes a scene that shared code paints, so a board can look like nothing else and still never change a round.",
+        sections: ["Drawing the board"],
+      },
+      {
         slug: "project",
         title: "The project",
         lede: "A project is the folder a puzzle is written in. A host finds every one by reading the folders, and a person edits one in a working copy that Save turns into a pull request.",

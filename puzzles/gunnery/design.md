@@ -1,6 +1,6 @@
 # Gunnery
 
-Status: in the game, as a project (ADR 0109). Built in M2, redesigned over several playtests under 3.2; restyled to the brand book in M10 (ADR 0061, ADR 0062). Moved into this folder, dealt by the game from it and drawn on the one board, in ADR 0109. In the studio at `/projects/gunnery`.
+Status: in the game, as a project (ADR 0111). Built in M2, redesigned over several playtests under 3.2; restyled to the brand book in M10 (ADR 0061, ADR 0062). Moved into this folder, dealt by the game from it and drawn by its own board file, in ADR 0111. In the studio at `/projects/gunnery`.
 
 ## The puzzle
 
@@ -46,7 +46,7 @@ coolant in a clear turret splashes harmlessly. A cell and a sabot score `stepPoi
 `loadPoints`, and the streak (full loads in a row without a jam) multiplies them by `streakPercent`.
 Once every turret has fired since the last broadside, the ship fires a broadside worth
 `broadsidePoints`, so feeding one handy turret all round leaves the biggest points on the table.
-The round runs on a ticking tempo of 200 ms (ADR 0109): every move carries its time, the host logs
+The round runs on a ticking tempo of 200 ms (ADR 0111): every move carries its time, the host logs
 time passing now and then so loads in flight count, and the server refuses a time ahead of its own
 clock. The round ends on the clock (`roundSeconds`) or `maxMoves`.
 
@@ -55,11 +55,15 @@ unchanged, held to it round for round, and is the owner's call.
 
 ## Input and feedback
 
-Since ADR 0109 the one board draws Gunnery from its skin (`skin.json`), as it draws every project.
-Drag from a deck tile to its neighbour, or tap a tile and then the neighbour, to lay an arrow that
-way; tap a tile twice to lift its arrow. The keyboard moves a cursor with the arrow keys: Space picks
-the tile and an arrow key then lays the arrow, and Backspace lifts it. The round runs on with the
-clock whatever the hand does, and a move is never held back for the board to catch up.
+Its board file draws it (`board.ts`, ADR 0111): the stock grid and two parts of its own, from its skin
+(`skin.json`). Drag from a deck tile toward its neighbour, or tap a tile and then the neighbour, to
+lay an arrow that way; tap a tile twice to lift its arrow. The keyboard moves a cursor with the arrow
+keys: Space or Enter picks the tile and an arrow key then lays the arrow, and Space twice on a tile
+lifts its arrow. The round runs on with the clock whatever the gunner does: each tick's pieces glide a
+cell together, a move is never held back for the board to catch up, and a board that falls behind
+shows the round as it stands at once. A turret is ringed in amber as it takes a piece it wanted and in
+red as it jams, points rise from where they were earned, and a broadside is called out
+(`callout.broadside`).
 
 - **The deck:** walls are full blocks; a crate is a box with a bar cut through it; a hatch three
   bars; the feeder a bar with a chevron dropping from it. A laid arrow is an amber chevron for the way it points.
@@ -70,9 +74,9 @@ clock whatever the hand does, and a move is never held back for the board to cat
 - **A turret** shows its load: an empty ring, a ring with one pip, two pips, a filled disc when it
   is full and waiting to fire, and a ring crossed out, in red, when it is jammed.
 
-What the old board showed that the one board does not yet: the next pieces in the feeder, each
-piece's route into a turret (dots for a load, crosses for a jam), the broadside lamps, and the
-callouts and the beat for a broadside. They return as the one board grows, for every project.
+What the old board showed that this one does not yet: the next pieces in the feeder, each piece's
+route into a turret (dots for a load, crosses for a jam), the broadside lamps, and the beat for a
+broadside.
 Numbers and the decks live in this folder's `puzzle.json`.
 
 ## Engine

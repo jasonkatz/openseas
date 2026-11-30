@@ -42,7 +42,7 @@ describe("Cooling in its folder, beside the puzzle it moved from", () => {
 });
 
 // Gunnery's example was held tick for tick to the engine the game shipped, on every deck it shipped with, until
-// the game dealt Gunnery from its folder (ADR 0109). The folder is held to the example the same way.
+// the game dealt Gunnery from its folder (ADR 0111). The folder is held to the example the same way.
 describe("Gunnery in its folder, beside the puzzle it moved from", () => {
   it("is valid", () => expect(gunnery).not.toBeNull());
 

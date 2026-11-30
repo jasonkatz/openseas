@@ -2,8 +2,8 @@ import { advance, start, type Event, type Round } from "@openseas/puzzle";
 import { playEntry, type ProjectEntry } from "./def.js";
 
 /**
- * What the one board is shown of a round: the round as far as it has run, and every event it has made, in
- * order. On a ticking tempo it runs ahead of the logged round, by time alone (ADR 0109); every other round
+ * What a board is shown of a round: the round as far as it has run, and every event it has made, in
+ * order. On a ticking tempo it runs ahead of the logged round, by time alone (ADR 0111); every other round
  * shows just what its log made.
  */
 export interface Shown {

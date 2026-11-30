@@ -9,15 +9,15 @@ export const ProjectIdSchema = z.string().regex(/^[a-z][a-z0-9-]{1,31}$/, "a low
 export type ProjectId = z.infer<typeof ProjectIdSchema>;
 
 /** The files a project folder may hold, by their fixed names. */
-export const PROJECT_FILES = ["puzzle.json", "parts.ts", "skin.json", "words.json", "witness.json", "design.md"] as const;
+export const PROJECT_FILES = ["puzzle.json", "parts.ts", "board.ts", "skin.json", "words.json", "witness.json", "design.md"] as const;
 export const ProjectFileSchema = z.enum(PROJECT_FILES);
 export type ProjectFile = z.infer<typeof ProjectFileSchema>;
 
 /**
- * The files the workspace writes: the data files its controls write, and the parts file, which its code
- * editor writes (ADR 0105). The design file is prose a person or the agent writes.
+ * The files the workspace writes: the data files its controls write, and the parts file and the board file,
+ * which its code editor writes (ADR 0105, ADR 0109). A project need not hold a board file. The design file is prose a person or the agent writes.
  */
-export const WRITABLE_FILES = ["puzzle.json", "parts.ts", "skin.json", "words.json", "witness.json"] as const satisfies readonly ProjectFile[];
+export const WRITABLE_FILES = ["puzzle.json", "parts.ts", "board.ts", "skin.json", "words.json", "witness.json"] as const satisfies readonly ProjectFile[];
 export const WritableFileSchema = z.enum(WRITABLE_FILES);
 export type WritableFile = z.infer<typeof WritableFileSchema>;
 
@@ -31,17 +31,33 @@ export type WritableFile = z.infer<typeof WritableFileSchema>;
  * in a colour where it meets a cell of other terrain. The board decides how strong the wash is.
  */
 /**
- * A terrain's look (ADR 0107, ADR 0109): a wash of its tint, and what tells it from other ground without colour,
+ * A terrain's look (ADR 0107, ADR 0111): a wash of its tint, and what tells it from other ground without colour,
  * an edge where it meets other ground or a drawing on the cell, under any piece.
  */
 export const TerrainLookSchema = z.object({ tint: z.string().max(24), edge: z.string().max(24).optional(), drawing: DrawingSchema.optional() });
 export type TerrainLook = z.infer<typeof TerrainLookSchema>;
+
+const EaseSchema = z.enum(["linear", "in", "out", "in-out"]);
+const MsSchema = z.number().int().min(0).max(5000);
+/** How one board change plays: how long, how it eases, and, for a piece that leaves, whether it shrinks or fades. */
+export const ChangeMotionSchema = z.object({ ms: MsSchema, ease: EaseSchema.optional(), as: z.enum(["shrink", "fade"]).optional() });
+/**
+ * A skin's motion (DOMAIN.md, "The skin's motion"), as far as a board plays it today (ADR 0110): how each board
+ * change plays, where it differs from the theme's, and the lengths a board file plays its own motion by, each by
+ * a name. A board file types no length.
+ */
+export const SkinMotionSchema = z.object({
+  changes: z.object({ arrive: ChangeMotionSchema, leave: ChangeMotionSchema, travel: ChangeMotionSchema, change: ChangeMotionSchema }).partial().optional(),
+  lengths: z.record(z.string().regex(/^[a-z][a-zA-Z0-9]*$/).max(32), MsSchema).optional(),
+});
+export type SkinMotion = z.infer<typeof SkinMotionSchema>;
 
 export const ProjectSkinSchema = z.object({
   theme: z.string().regex(/^[a-z][a-z0-9-]*$/).max(32),
   pieces: z.record(z.string().regex(/^[a-z][a-zA-Z0-9-]*$/).max(48), DrawingSchema),
   /** Each terrain's look, by the terrain's id, or by `<terrain>-<state>` for a state of its own. */
   terrain: z.record(z.string().regex(/^[a-z][a-zA-Z0-9-]*$/).max(48), TerrainLookSchema).optional(),
+  motion: SkinMotionSchema.optional(),
 });
 export type ProjectSkin = z.infer<typeof ProjectSkinSchema>;
 

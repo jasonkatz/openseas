@@ -1983,6 +1983,9 @@
       "key": "piece.coolant"
     },
     {
+      "key": "callout.broadside"
+    },
+    {
       "key": "reason.round_over"
     },
     {

@@ -10,7 +10,7 @@ const content = loadContent();
 const COOLING_DEF = GAME_PUZZLES.cooling as unknown as PuzzleDef<Round, ProjectEntry, ProjectSettings>;
 const cooling = content.puzzles.cooling.config;
 const gunnery = content.puzzles.gunnery.config;
-/** Gunnery, a project on a ticking tempo (ADR 0109): time passing alone is an entry of its own. */
+/** Gunnery, a project on a ticking tempo (ADR 0111): time passing alone is an entry of its own. */
 const GUNNERY_DEF = GAME_PUZZLES.gunnery as unknown as PuzzleDef<Round, ProjectEntry, ProjectSettings>;
 const createCoolingGame = (seed: string, settings: ProjectSettings): Round => COOLING_DEF.create(seed, settings);
 

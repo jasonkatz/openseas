@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ProjectPuzzleId, PuzzleDef } from "@openseas/engine";
-import { GAME_PROJECTS, GAME_PUZZLES, boardMove, moveOfCells, shownAfter, type ProjectEntry, type ProjectSettings, type Shown } from "@openseas/projects";
+import { GAME_PROJECTS, GAME_PUZZLES, shownAfter, type ProjectEntry, type ProjectSettings, type Shown } from "@openseas/projects";
 import type { PuzzleStarted, ServerMessage } from "@openseas/protocol";
-import { read, type Cell, type Round } from "@openseas/puzzle";
-import { GridBoard, content, sfx, t } from "@openseas/boards";
+import { preview, read, type AnyMove, type Round } from "@openseas/puzzle";
+import { ProjectBoard, content, sfx, t } from "@openseas/boards";
 import { useDuty } from "./useDuty.js";
 import type { DutyProps } from "./DutyBoards.jsx";
 
@@ -16,16 +16,16 @@ const LOG_EVERY_MS = 4000;
 const LAST_LOG_MS = 600;
 
 /**
- * A station whose puzzle the game deals from a project folder (ADR 0106): the one board the workspace plays it
- * on, drawn from the project's skin, its moves made by the gesture its document declares and logged with their
- * time. Nothing here names the puzzle but the id it is given.
+ * A station whose puzzle the game deals from a project folder (ADR 0106): the board the workspace plays it on,
+ * its own or the stock board (ADR 0109), drawn from the project's skin. The board hands back moves, which are
+ * logged with their time, and asks for the cues in step with what it shows. A round on a ticking tempo runs on
+ * with the clock (ADR 0111). Nothing here names the puzzle but the id it is given.
  */
 export function ProjectDuty({ id, active, children }: DutyProps & { id: ProjectPuzzleId }) {
   const project = GAME_PROJECTS[id];
   const doc = project.composed.document;
   const def = GAME_PUZZLES[id] as unknown as PuzzleDef<Round, ProjectEntry, ProjectSettings>;
   const file = content.puzzles[id];
-  const made = useMemo(() => boardMove(doc), [doc]);
   const elapsed = useRef<() => number>(() => 0);
   const tempo = doc.round.tempo;
   const tickMs = tempo.kind === "ticking" ? tempo.tickMs : 0;
@@ -65,43 +65,40 @@ export function ProjectDuty({ id, active, children }: DutyProps & { id: ProjectP
         api.apply({ at }, false);
         return;
       }
-      const before = shown.current.round.state.points;
       shown.current = shownAfter(shown.current, r.state, at);
-      // What the clock set off is heard as a move's clear is: a turret loading, a broadside.
-      if (shown.current.round.state.points > before) sfx.clear(1, 1);
       setTicked((n) => n + 1);
     };
     const id = window.setInterval(step, tickMs);
     return () => window.clearInterval(id);
   }, [api, tickMs]);
   const now = read(shown.current?.round ?? showing.round);
-  const onCells = useCallback(
-    (cells: readonly Cell[]) => {
-      const move = moveOfCells(doc, cells);
-      if (!move) return;
-      const before = api.current()?.state.state.points ?? 0;
+  const onMove = useCallback(
+    (move: AnyMove) => {
       if (!api.apply({ move, at: elapsed.current() })) return;
-      sfx.swap();
-      const after = api.current()?.state;
-      if (after && after.state.points > before) sfx.clear(1, after.last.events.filter((e) => e.changes.some((c) => c.change === "leave")).length);
+      // On a ticking round nothing travels with a move, so the board asks for no cue of its own for it.
+      if (tickMs > 0) sfx.swap();
     },
-    [api, doc],
+    [api, tickMs],
   );
+  const tryMove = useCallback((move: AnyMove) => (shown.current ? preview(shown.current.round as Round<AnyMove>, move) : null), []);
+  // The board asks for each cue as it shows what the cue is for, so sound and picture cannot drift apart.
+  const onCue = useCallback((name: "move" | "clear", detail: { step: number; size: number }) => (name === "move" ? sfx.swap() : sfx.clear(detail.step, detail.size)), []);
   return children({
     api,
     score: now.score,
     combo: now.streak,
     board: (interactive) => (
-      <GridBoard
-        width={now.board[0]?.length ?? 0}
-        height={now.board.length}
+      <ProjectBoard
+        board={project.board}
+        settings={round.settings}
+        skin={project.skin}
+        words={project.words}
         round={`${id}/${round.seed}`}
         events={(shown.current ?? showing).events}
-        live={tickMs > 0}
-        pieces={project.skin.pieces}
-        terrain={project.skin.terrain}
-        gesture={interactive && api.phase === "playing" && !now.ended ? (made?.gesture ?? null) : null}
-        onCells={onCells}
+        interactive={interactive && api.phase === "playing" && !now.ended}
+        onMove={onMove}
+        preview={tryMove}
+        onCue={onCue}
         label={project.words.how_to ?? t(`${id}.title`)}
         testId="duty-board"
       />

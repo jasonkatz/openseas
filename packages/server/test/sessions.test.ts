@@ -138,7 +138,7 @@ describe("PuzzleSessionManager", () => {
     expect(m.move(s, 1, lie, def.hash(def.reduce(s.state, lie)))).toMatchObject({ ok: false, reason: "illegal_move" });
   });
 
-  it("takes time passing alone on a ticking project, scores the ticks it ran, and refuses a time ahead of the wall clock (ADR 0109)", () => {
+  it("takes time passing alone on a ticking project, scores the ticks it ran, and refuses a time ahead of the wall clock (ADR 0111)", () => {
     const now = { t: 0 };
     const m = manager(now);
     const s = m.start("p1", "gunnery");

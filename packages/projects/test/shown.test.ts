@@ -1,4 +1,4 @@
-// What the one board is shown of a round (ADR 0109): on a ticking tempo it runs on by time ahead of the logged round,
+// What the one board is shown of a round (ADR 0111): on a ticking tempo it runs on by time ahead of the logged round,
 // and whatever order the host hands it entries and time in, it shows the round the log makes, every event in order.
 import { describe, expect, it } from "vitest";
 import { advance, play, read, start, type AnyMove, type Round } from "@openseas/puzzle";

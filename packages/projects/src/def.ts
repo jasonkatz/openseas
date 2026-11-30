@@ -5,7 +5,7 @@ import { settingProblem } from "./project.js";
 /**
  * One entry of a project's round as a host logs it (ADR 0106): a move the player made, a signal the host sent
  * in, or, on a ticking tempo, time passing alone, so the server's round has run as far as the board's (ADR
- * 0109). Each is at its time in milliseconds from the round's start. The server replays exactly these.
+ * 0111). Each is at its time in milliseconds from the round's start. The server replays exactly these.
  */
 export type ProjectEntry = { readonly move: AnyMove; readonly at: number } | { readonly signal: AnySignal; readonly at: number } | { readonly at: number };
 

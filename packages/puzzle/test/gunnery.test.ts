@@ -1,5 +1,5 @@
 // Rung 4's ticks are proved by a real puzzle: Gunnery, a ticking puzzle on a deck drawn by hand. It was held tick
-// for tick to the engine the game shipped until the game dealt Gunnery from its project folder (ADR 0109); the folder
+// for tick to the engine the game shipped until the game dealt Gunnery from its project folder (ADR 0111); the folder
 // is held to this example in packages/projects/test/moved.test.ts.
 import { describe, expect, it } from "vitest";
 import gunnery, { deckOf, type ArrowMove, type RemoveMove } from "../examples/gunnery.puzzle.js";

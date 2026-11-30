@@ -112,7 +112,7 @@ right order to load them. Correct loads feed turret readiness. QoL: per-turret l
 indicator, highlight of which drop completes a load. Flagged for possible redesign after
 playtesting.
 
-Design as built: [`puzzles/gunnery/design.md`](../puzzles/gunnery/design.md), in its project folder (ADR 0109).
+Design as built: [`puzzles/gunnery/design.md`](../puzzles/gunnery/design.md), in its project folder (ADR 0111).
 
 **Navigation.** Arrange and shift pieces to reproduce a target constellation. Completed patterns
 grant token bonuses and space battle advantages. QoL: target overlay toggle, progress meter.
@@ -584,7 +584,7 @@ that section 3.14 describes, and the bench's tools are gone. What stands today:
   (ADR 0105). Swap is the first project; the pages below stay until each puzzle moves, listed at
   `/legacy`. Cooling is the first the game deals from its folder (ADR 0106): the server replays its
   rounds with the document, the ship's duty board draws it on the same generic board, and its old page
-  here is gone. Gunnery followed, the first on a ticking tempo (ADR 0109).
+  here is gone. Gunnery followed, the first on a ticking tempo (ADR 0111).
 - **One page a puzzle**, the game's seven and the prototypes alike, around the same board the game
   draws: the board in the middle with its HUD, start card and result card, and the tuning panel
   beside it (3.14). On a phone the page is the puzzle alone.

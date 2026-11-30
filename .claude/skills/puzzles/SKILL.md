@@ -122,7 +122,7 @@ The puzzle's **design file** is `docs/puzzles/<id>.md` (in the game) or `docs/pr
 23. **Its own pieces and sounds.** A puzzle's pieces are pictograms of its own subject, drawings
     in `boards/data/pieces/<id>.json` painted in code by its `pieces.ts` on the shared palette
     (`docs/BRAND.md` section 3, ADR 0062, ADR 0065; Salvage's is the model; a project names its pieces in
-    its skin and the one board draws them, ADR 0106), and each moment item 1
+    its skin and its board draws them, ADR 0106 and ADR 0110), and each moment item 1
     asks to be heard has a synthesized cue: one of those in its own `boards/data/cues/<id>.json` (ADR 0070), with its
     parameters in `boards/src/cues.ts`, in the one key and voice of `docs/BRAND.md` section
     8, played through `sfx`. The beat has one sound on a board, the puzzle's own copy (ADR 0071), and a board plays

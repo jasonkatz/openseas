@@ -90,6 +90,7 @@ const arrows = part<ArrowMove | RemoveMove>({
 const turrets = part<never, { fires: Readonly<Record<string, number>>; fired: readonly string[] }>({
   name: "turrets",
   rule: "a full turret fires by itself, and every turret firing is a broadside",
+  texts: ["callout.broadside"],
   terrain: [{ id: "turret", states: [...TURRET] }],
   events: [
     { id: "fire", description: "a full turret fired", fields: { at: "place" }, changes: ["change"] },

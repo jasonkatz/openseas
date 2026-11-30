@@ -173,7 +173,8 @@ _Avoid_: action, input, command
 
 **Gesture**:
 How a player makes a move by touch, such as a tap on a cell or a path drawn through cells. Keys
-follow from the gesture.
+follow from the gesture. A board part is told a gesture as places: a point, a tap, a swipe, a drag,
+a leave or a cancel.
 _Avoid_: input, interaction
 
 **In hand**:
@@ -579,7 +580,7 @@ A player's ask for less motion. The host passes it on, and each skin answers it 
 ## Teaching
 
 **Preview**:
-What a move would do, told before it is made.
+What a move would do, told before it is made, up to the first piece the deal would bring.
 
 **Hint**:
 A move worth making, offered to a player who is stuck. Never in a round that counts.
@@ -632,6 +633,59 @@ One person's edits to one project, kept as a branch with a commit for each edit,
 pull request or Discard drops it.
 _Avoid_: draft (a draft is a row of numbers laid over a shipped puzzle), fork, sandbox
 
+## Drawing the board
+
+**Board file**:
+The code that puts one puzzle on a screen: its arrangement, how its moves are made by touch, what is in
+hand and how each event plays. It is given events and hands back moves, and never scores or changes a
+round. A project may have one.
+_Avoid_: view, renderer, component
+
+**Board SDK**:
+What every board file is written on. It paints the scene, plays each event into it, recognises
+gestures, and keeps what is the same on every board.
+_Avoid_: framework, engine (the puzzle engine runs rounds)
+
+**Stock board**:
+The board a project without a board file is drawn by: the document's board and its pieces, with a move
+made by a tap or a drag.
+_Avoid_: default board, generic board
+
+**Scene**:
+What a board file describes and the board SDK paints: the field, zones, pieces, marks, readouts and
+canvases on a sheet. It always holds every piece a seat can see.
+_Avoid_: stage (a stage is a ladder's), view
+
+**Sheet**:
+The area a scene is laid out on, measured in cells. The host scales it to fit a screen.
+_Avoid_: canvas, viewport, screen
+
+**Field**:
+A puzzle's board as it stands in a scene: its cells, as a grid or as rings.
+_Avoid_: grid (a grid is one shape)
+
+**Readout**:
+A number or a text in a scene, such as a gauge or a label.
+_Avoid_: HUD, label
+
+**Canvas**:
+A part of a sheet that a board file paints by hand. A piece under it is still in the scene.
+_Avoid_: layer (a layer is a group of rules a stage switches on)
+
+**Playback**:
+What a board part is handed with an event it may play its own way: the event's board changes to play
+by the skin's motion or by a length of its own, a wait the puzzle means, a mark and a callout.
+_Avoid_: stage (a stage is a ladder's), animation, timeline
+
+**Length**:
+How long one motion takes, in milliseconds. A board file's own lengths are the skin's, each by a name.
+_Avoid_: duration, timing, speed
+
+**Board part**:
+One piece of a board file: an object answering some of the four hooks `arrange`, `play`, `touch` and
+`rest`. Stock board parts cover what puzzles share.
+_Avoid_: component, widget, part (alone, a part is the rules')
+
 ## Outside the puzzle
 
 **Host**:
@@ -660,5 +714,5 @@ _Avoid_: timeout, cap (a cap is a payout's)
 
 **Arrangement**:
 Where things sit on a screen and how big they are: the board, its zones, the score. It belongs to
-whatever draws the board, never to the puzzle.
+the board file that draws the board, never to the puzzle.
 _Avoid_: layout

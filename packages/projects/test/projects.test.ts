@@ -3,8 +3,9 @@
 // is showing that the engine or the domain is missing something.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { advance, groundAfter, hint, listMoves, play, read, replay, seenAfter, seenEmpty, start, witnessProblem, type AnyMove, type Composed, type Round, type SeenGround } from "@openseas/puzzle";
-import { STARTER, buildParts, partsProblems, skinLacks, type Project } from "../src/index.js";
+import { drawingKeys, mount, seenOf, settle, type Mounted } from "@openseas/board";
+import { advance, groundAfter, hint, listMoves, play, preview, read, replay, seenAfter, seenEmpty, signal, start, witnessProblem, type AnyMove, type Cell, type Composed, type Entry, type Event, type Round, type Seen, type SeenGround } from "@openseas/puzzle";
+import { STARTER, boardProblems, buildBoard, buildParts, cellsOf, partsProblems, skinLacks, type Project } from "../src/index.js";
 import { filesOf, folderOf, loadProject, projectIds, strayFiles } from "../src/node.js";
 
 const ids = [...projectIds(), STARTER];
@@ -99,6 +100,101 @@ describe.each(ids)("the project %s", (id) => {
     }
   });
 
+  // ---- its board (ADR 0109 decision 8): its own board file's, or the stock board. A scene is data, so it runs with no screen.
+
+  /** The project's board, mounted for a round, with every move it hands back kept. */
+  function seated(round: Round<AnyMove>): { player: Mounted; made: AnyMove[]; now: { round: Round<AnyMove> } } {
+    const p = projects.get(id)!;
+    const made: AnyMove[] = [];
+    const now = { round };
+    const player = mount(p.board!, { settings: round.settings, skin: p.skin, words: p.words, host: { move: (m) => made.push(m), preview: (m) => preview(now.round, m) } });
+    return { player, made, now };
+  }
+  /** The rounds a board is held to: each witness round, entry by entry, and a round played by the puzzle's own hint. */
+  function keptRounds(): { start: Round<AnyMove>; log: readonly Entry<AnyMove>[] }[] {
+    const p = composed(id);
+    const hinted = played(p, "board", p.document.ladder.at(-1)!.stage, 10);
+    return [...projects.get(id)!.witnesses, { seed: hinted.seed, stage: hinted.stage, settings: hinted.settings, log: hinted.log }].map((w) => ({ start: start(p, { seed: w.seed, settings: w.settings, stage: w.stage }) as Round<AnyMove>, log: w.log as readonly Entry<AnyMove>[] }));
+  }
+
+  it("keeps the rules a board file keeps, and builds in the studio to the board it builds with the host", () => {
+    const p = projects.get(id)!;
+    expect(p.boardProblem).toBeNull();
+    expect(p.board).not.toBeNull();
+    const source = p.files["board.ts"];
+    if (source === undefined) return;
+    expect(boardProblems(source)).toEqual([]);
+    const built = buildBoard(source, JSON.parse(p.files["puzzle.json"]!));
+    expect("parts" in built ? built.parts.map((x) => x.name) : built.problem).toEqual(p.board!.parts.map((x) => x.name));
+  });
+
+  it("is drawn on its board from a kept round's events alone: the scene holds what the round holds after every event, each piece in a drawing from the skin", () => {
+    const p = projects.get(id)!;
+    if (p.document!.board.shape !== "grid") return;
+    for (const kept of keptRounds()) {
+      let round = kept.start;
+      const size = read(round).board;
+      const { player, now } = seated(round);
+      let seen: Seen = seenEmpty(size[0]!.length, size.length);
+      let ground: SeenGround = size.map((row) => row.map(() => null));
+      const hold = (events: readonly Event[]): void => {
+        for (const event of events) {
+          player.push([event]);
+          settle(player);
+          seen = seenAfter(seen, event);
+          ground = groundAfter(ground, event);
+          expect(seenOf(player.scene)).toEqual(seen);
+          expect(player.scene.ground).toEqual(ground);
+          for (const piece of player.scene.pieces) expect(drawingKeys(piece).some((k) => k in p.skin.pieces), `a drawing for ${drawingKeys(piece)[0]}`).toBe(true);
+        }
+        expect(seenOf(player.scene)).toEqual(read(round).board);
+        expect(player.scene.ground).toEqual(read(round).ground);
+      };
+      hold(round.last.events);
+      for (const entry of kept.log) {
+        round = "signal" in entry ? signal(round, entry.signal, { at: entry.at }) : play(round, entry.move, { at: entry.at });
+        now.round = round;
+        hold(round.last.events);
+      }
+      expect(player.faults).toEqual([]);
+    }
+  });
+
+  it("can make every move its document declares by keys alone", () => {
+    const p = composed(id);
+    const round = start(p, { seed: "keys" }) as Round<AnyMove>;
+    const listed = [hint(round), ...listMoves(round)].filter((m): m is AnyMove => m !== null);
+    const result = (move: AnyMove): string => JSON.stringify(read(play(round, move)));
+    for (const decl of p.document.moves) {
+      const move = listed.find((m) => m.move === decl.id && !play(round, m).last.refused);
+      // A move the rules cannot list from this deal cannot be tried here.
+      if (!move) continue;
+      const places = cellsOf(move);
+      // The places of a move, in either order: a board may ask for them either way round.
+      const made = [places, [...places].reverse()].some((order) => {
+        const { player, made } = seated(round);
+        player.push(round.last.events);
+        settle(player);
+        const press = (key: string): boolean => {
+          expect(player.key(key), `the board takes ${key}`).toBe(true);
+          player.frame(player.now + 16);
+          return made.length > 0;
+        };
+        const goTo = (to: Cell): boolean => {
+          for (let n = 0; n < 64 && (player.cursor.x !== to.x || player.cursor.y !== to.y); n++) {
+            const c = player.cursor;
+            if (press(c.x < to.x ? "ArrowRight" : c.x > to.x ? "ArrowLeft" : c.y < to.y ? "ArrowDown" : "ArrowUp")) return true;
+          }
+          return false;
+        };
+        for (const place of order) if (goTo(place) || press("Enter")) break;
+        expect(player.faults).toEqual([]);
+        return made.length > 0 && !play(round, made[0]!).last.refused && result(made[0]!) === result(move);
+      });
+      expect(made, `the move ${decl.id} made by the arrow keys and Enter`).toBe(true);
+    }
+  });
+
   it("still gives every witness round its recorded result", () => {
     const p = projects.get(id)!;
     for (const w of p.witnesses) expect(witnessProblem(composed(id), w)).toBeNull();
@@ -120,7 +216,7 @@ describe("a skin's terrain (ADR 0107)", () => {
   });
 
   const mark = (x: number) => ({ layers: [{ kind: "disc" as const, x, y: 12, r: 3 }] });
-  it("takes a drawing in place of an edge (ADR 0109)", () => {
+  it("takes a drawing in place of an edge (ADR 0111)", () => {
     expect(skinLacks(doc, { ...skin, terrain: { hot: { tint: "danger", drawing: mark(12) } } }).filter((l) => l.includes("terrain"))).toEqual([]);
   });
 

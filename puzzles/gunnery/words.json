@@ -7,6 +7,7 @@
   "piece.sabot": "Sabot",
   "piece.slug": "Slug",
   "piece.coolant": "Coolant",
+  "callout.broadside": "Broadside!",
   "reason.round_over": "The round is over.",
   "reason.unknown_move": "That is not a move of this puzzle.",
   "reason.off_board": "That is off the board.",
