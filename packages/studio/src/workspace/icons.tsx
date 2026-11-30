@@ -4,10 +4,15 @@ import type { WorkspaceMode } from "./modes.js";
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-/** The marks of the modes the older page has none for: a book of rules, code, and a tick. */
-const OWN: Readonly<Record<"rules" | "code" | "ready", ReactNode>> = {
+/** The marks of the modes the older page has none for: a book of rules, a piece on its board, and a tick. */
+const OWN: Readonly<Record<"rules" | "board" | "ready", ReactNode>> = {
   rules: <path d="M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2zM6 18a2 2 0 0 1 2-2h11M10 8h5M10 11.5h5" {...stroke} />,
-  code: <path d="M9 7l-5 5 5 5M15 7l5 5-5 5" {...stroke} strokeWidth={2.2} />,
+  board: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3.5" {...stroke} />
+      <path d="M12 8l4 4-4 4-4-4z" {...stroke} />
+    </>
+  ),
   ready: (
     <>
       <circle cx="12" cy="12" r="8" {...stroke} />
@@ -18,7 +23,7 @@ const OWN: Readonly<Record<"rules" | "code" | "ready", ReactNode>> = {
 
 /** A workspace mode's mark on the rail. A mode the older page has too wears that page's mark. */
 export function WorkspaceIcon({ mode, size = 18 }: { mode: WorkspaceMode; size?: number }) {
-  if (mode !== "rules" && mode !== "code" && mode !== "ready") return <ModeIcon mode={mode} size={size} />;
+  if (mode !== "rules" && mode !== "board" && mode !== "ready") return <ModeIcon mode={mode} size={size} />;
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
       {OWN[mode]}
