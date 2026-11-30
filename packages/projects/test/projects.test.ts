@@ -166,9 +166,11 @@ describe.each(ids)("the project %s", (id) => {
     const listed = [hint(round), ...listMoves(round)].filter((m): m is AnyMove => m !== null);
     const result = (move: AnyMove): string => JSON.stringify(read(play(round, move)));
     for (const decl of p.document.moves) {
-      const move = listed.find((m) => m.move === decl.id && !play(round, m).last.refused);
-      // A move the rules cannot list from this deal cannot be tried here.
-      if (!move) continue;
+      // A move the rules cannot list from this deal cannot be tried here. The first few the rules list are tried, the hint first: one
+      // of them made by keys is the move made by keys, since a board may need keys of its own first to take up what another names.
+      const wanted = listed.filter((m) => m.move === decl.id && !play(round, m).last.refused).slice(0, 4);
+      if (wanted.length === 0) continue;
+      const byKeys = (move: AnyMove): boolean => {
       const places = cellsOf(move);
       // The places of a move, in either order: a board may ask for them either way round.
       // Enter is a tap, and Shift with it a hold: a board may ask for either.
@@ -209,7 +211,9 @@ describe.each(ids)("the project %s", (id) => {
         expect(player.faults).toEqual([]);
         return made.some((m) => !play(round, m).last.refused && result(m) === result(move));
       });
-      expect(made, `the move ${decl.id} made by the arrow keys and Enter, with Shift or without`).toBe(true);
+      return made;
+      };
+      expect(wanted.some(byKeys), `the move ${decl.id} made by the arrow keys and Enter, with Shift or without`).toBe(true);
     }
   });
 

@@ -1,0 +1,574 @@
+{
+  "id": "plating",
+  "version": "0.1",
+  "history": [
+    {
+      "version": "0.1",
+      "description": "Plating as a project: its rules and numbers moved from its example, held to it plate for plate"
+    }
+  ],
+  "mechanic": "Weld five-cell plates from a tray over breaches in the hull; a breach is sealed when every cell is covered, and rated by the plates it took",
+  "verb": "place",
+  "round": {
+    "tempo": {
+      "kind": "still"
+    },
+    "ends": [
+      {
+        "id": "clock",
+        "by": "clock",
+        "setting": "roundSeconds"
+      },
+      {
+        "id": "moves",
+        "by": "budget",
+        "setting": "maxMoves"
+      }
+    ],
+    "logLimit": 1000
+  },
+  "board": {
+    "shape": "grid",
+    "width": "width",
+    "height": "height",
+    "touch": 4,
+    "rim": false
+  },
+  "terrain": [
+    {
+      "id": "breach"
+    }
+  ],
+  "zones": [],
+  "settings": [
+    {
+      "id": "width",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "columns on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 9
+    },
+    {
+      "id": "height",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "rows on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 12
+    },
+    {
+      "id": "roundSeconds",
+      "type": "whole",
+      "min": 1,
+      "max": 3600,
+      "description": "seconds in a round",
+      "group": "tempo",
+      "unit": "seconds",
+      "default": 150
+    },
+    {
+      "id": "maxMoves",
+      "type": "whole",
+      "min": 1,
+      "max": 100000,
+      "description": "moves in a round",
+      "group": "tempo",
+      "unit": "moves",
+      "default": 10000
+    },
+    {
+      "id": "metals",
+      "type": "whole",
+      "default": 4,
+      "min": 1,
+      "max": 4,
+      "description": "metals a plate comes in, which change nothing but its look",
+      "group": "deal"
+    },
+    {
+      "id": "breachesAtOnce",
+      "type": "whole",
+      "default": 3,
+      "min": 1,
+      "max": 6,
+      "description": "breaches open at once",
+      "group": "deal",
+      "unit": "breaches"
+    },
+    {
+      "id": "breachLeast",
+      "type": "whole",
+      "default": 1,
+      "min": 1,
+      "max": 6,
+      "description": "the fewest pentominoes a breach is made of",
+      "group": "deal",
+      "unit": "pentominoes"
+    },
+    {
+      "id": "breachMost",
+      "type": "whole",
+      "default": 3,
+      "min": 1,
+      "max": 6,
+      "description": "the most pentominoes a breach is made of",
+      "group": "deal",
+      "unit": "pentominoes"
+    },
+    {
+      "id": "widenAfter",
+      "type": "whole",
+      "default": 6,
+      "min": 1,
+      "max": 100,
+      "description": "plates welded elsewhere before a breach left alone widens by a cell",
+      "group": "tempo",
+      "unit": "plates"
+    },
+    {
+      "id": "basePerCell",
+      "type": "whole",
+      "description": "points for each cell of a sealed breach, before its rating",
+      "group": "scoring",
+      "default": 4,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "flawlessPercent",
+      "type": "whole",
+      "description": "what a flawless seal multiplies by",
+      "group": "scoring",
+      "default": 300,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "solidPercent",
+      "type": "whole",
+      "description": "what a seal one plate over the fewest, or with waste, multiplies by",
+      "group": "scoring",
+      "default": 200,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "holdsPercent",
+      "type": "whole",
+      "description": "what a seal two plates over multiplies by",
+      "group": "scoring",
+      "default": 150,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "tapePercent",
+      "type": "whole",
+      "description": "what a seal three plates over multiplies by",
+      "group": "scoring",
+      "default": 100,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "gumPercent",
+      "type": "whole",
+      "description": "what a seal four or more plates over multiplies by",
+      "group": "scoring",
+      "default": 50,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "acrossPercent",
+      "type": "whole",
+      "description": "what a seal multiplies by when every plate's brushing runs across",
+      "group": "scoring",
+      "default": 125,
+      "min": 100,
+      "max": 1000
+    },
+    {
+      "id": "streakPercent",
+      "type": "list",
+      "description": "what a flawless seal multiplies by, an entry for each in a row",
+      "group": "scoring",
+      "default": [
+        100,
+        125,
+        150,
+        175,
+        200
+      ],
+      "min": 100,
+      "max": 1000
+    }
+  ],
+  "relations": [],
+  "deal": {
+    "draws": [
+      {
+        "id": "hull",
+        "description": "each plate dealt to the tray, where each breach opens and the cell a breach widens into",
+        "gives": "piece",
+        "by": "even",
+        "when": "refill",
+        "reads": [
+          "metals",
+          "breachLeast",
+          "breachMost"
+        ]
+      }
+    ],
+    "checks": [],
+    "bounds": []
+  },
+  "layers": [
+    {
+      "id": "full",
+      "rule": "weld five-cell plates from a tray over breaches in the hull; a breach is sealed when every cell is covered, and rated by the plates it took",
+      "brings": {
+        "draws": [
+          "hull"
+        ],
+        "pieces": [
+          "plate"
+        ],
+        "events": [
+          "breach",
+          "weld",
+          "widen",
+          "flawless",
+          "seal",
+          "offered"
+        ],
+        "settings": [
+          "width",
+          "height",
+          "roundSeconds",
+          "maxMoves",
+          "metals",
+          "breachesAtOnce",
+          "breachLeast",
+          "breachMost",
+          "widenAfter",
+          "basePerCell",
+          "flawlessPercent",
+          "solidPercent",
+          "holdsPercent",
+          "tapePercent",
+          "gumPercent",
+          "acrossPercent",
+          "streakPercent"
+        ],
+        "payouts": [
+          "flawless",
+          "seal"
+        ],
+        "multipliers": [
+          "flawless",
+          "solid",
+          "holds",
+          "tape",
+          "gum",
+          "across",
+          "streak"
+        ]
+      }
+    }
+  ],
+  "ladder": [
+    {
+      "stage": "full",
+      "adds": [
+        "full"
+      ]
+    }
+  ],
+  "signals": {
+    "in": [],
+    "out": []
+  },
+  "pieces": [
+    {
+      "id": "plate"
+    }
+  ],
+  "moves": [
+    {
+      "id": "place",
+      "description": "weld the plate in a slot of the tray, turned and flipped, with the corner of its box at x, y",
+      "gesture": "drag",
+      "fields": {
+        "slot": "number",
+        "rot": "number",
+        "flip": "flag",
+        "x": "number",
+        "y": "number"
+      }
+    }
+  ],
+  "controls": [],
+  "events": [
+    {
+      "id": "breach",
+      "description": "a breach opened in the hull",
+      "fields": {
+        "cells": "places"
+      },
+      "changes": [
+        "change"
+      ]
+    },
+    {
+      "id": "weld",
+      "description": "a plate was welded over a breach, its brushing across or down",
+      "fields": {
+        "cells": "places",
+        "waste": "places",
+        "breach": "number",
+        "across": "flag"
+      },
+      "changes": [
+        "arrive",
+        "change"
+      ]
+    },
+    {
+      "id": "widen",
+      "description": "a breach left alone widened by a cell",
+      "fields": {
+        "at": "place",
+        "breach": "number"
+      },
+      "changes": [
+        "change"
+      ]
+    },
+    {
+      "id": "flawless",
+      "description": "a breach was sealed with the fewest plates it could take, and nothing wasted",
+      "fields": {
+        "cells": "places",
+        "across": "flag",
+        "points": "points"
+      },
+      "changes": [
+        "leave",
+        "change"
+      ]
+    },
+    {
+      "id": "seal",
+      "description": "a breach was sealed with plates to spare",
+      "fields": {
+        "cells": "places",
+        "rating": "number",
+        "across": "flag",
+        "points": "points"
+      },
+      "changes": [
+        "leave",
+        "change"
+      ]
+    },
+    {
+      "id": "offered",
+      "description": "a plate was dealt to a slot of the tray: its metal, whether its brushing runs across, and its five cells from the corner of its box",
+      "fields": {
+        "slot": "number",
+        "kind": "number",
+        "across": "flag",
+        "cells": "places"
+      }
+    }
+  ],
+  "payouts": [
+    {
+      "id": "flawless",
+      "description": "flawless",
+      "on": [
+        "flawless"
+      ],
+      "counts": "cells",
+      "growth": "linear",
+      "reads": [
+        "basePerCell"
+      ]
+    },
+    {
+      "id": "seal",
+      "description": "seal",
+      "on": [
+        "seal"
+      ],
+      "counts": "cells",
+      "growth": "linear",
+      "reads": [
+        "basePerCell"
+      ]
+    }
+  ],
+  "multipliers": [
+    {
+      "id": "flawless",
+      "description": "flawless",
+      "scales": [
+        "flawless"
+      ],
+      "on": "flawless",
+      "by": {
+        "percent": "flawlessPercent"
+      }
+    },
+    {
+      "id": "solid",
+      "description": "solid",
+      "scales": [
+        "seal"
+      ],
+      "on": "seal when rating == 1",
+      "by": {
+        "percent": "solidPercent"
+      }
+    },
+    {
+      "id": "holds",
+      "description": "holds",
+      "scales": [
+        "seal"
+      ],
+      "on": "seal when rating == 2",
+      "by": {
+        "percent": "holdsPercent"
+      }
+    },
+    {
+      "id": "tape",
+      "description": "tape",
+      "scales": [
+        "seal"
+      ],
+      "on": "seal when rating == 3",
+      "by": {
+        "percent": "tapePercent"
+      }
+    },
+    {
+      "id": "gum",
+      "description": "gum",
+      "scales": [
+        "seal"
+      ],
+      "on": "seal when rating == 4",
+      "by": {
+        "percent": "gumPercent"
+      }
+    },
+    {
+      "id": "across",
+      "description": "across",
+      "scales": [
+        "flawless",
+        "seal"
+      ],
+      "on": "flawless or seal when across == 1",
+      "by": {
+        "percent": "acrossPercent"
+      }
+    },
+    {
+      "id": "streak",
+      "description": "streak",
+      "scales": [
+        "flawless"
+      ],
+      "on": "flawless",
+      "by": {
+        "table": "streakPercent",
+        "index": "streak"
+      }
+    }
+  ],
+  "streak": {
+    "builds": {
+      "event": "flawless"
+    },
+    "counts": "events",
+    "grace": 0,
+    "breaksOn": [
+      "seal"
+    ]
+  },
+  "tasks": [],
+  "gauges": [],
+  "stats": [
+    {
+      "id": "sealed",
+      "description": "breaches sealed"
+    },
+    {
+      "id": "plates",
+      "description": "plates welded"
+    }
+  ],
+  "texts": [
+    {
+      "key": "name"
+    },
+    {
+      "key": "how_to"
+    },
+    {
+      "key": "stage.full"
+    },
+    {
+      "key": "stage.full_intro"
+    },
+    {
+      "key": "piece.plate"
+    },
+    {
+      "key": "reason.round_over"
+    },
+    {
+      "key": "reason.unknown_move"
+    },
+    {
+      "key": "reason.off_board"
+    },
+    {
+      "key": "reason.no_slot"
+    },
+    {
+      "key": "reason.no_breach"
+    },
+    {
+      "key": "callout.flawless"
+    },
+    {
+      "key": "callout.solid"
+    },
+    {
+      "key": "callout.holds"
+    },
+    {
+      "key": "callout.tape"
+    },
+    {
+      "key": "callout.gum"
+    },
+    {
+      "key": "callout.widen"
+    }
+  ],
+  "teaching": {
+    "preview": false,
+    "hint": true
+  }
+}

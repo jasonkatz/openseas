@@ -1,0 +1,18 @@
+{
+  "name": "Plating",
+  "how_to": "Three plates wait in the tray under the hull. Tap one to take it up, and tap it again to turn it; the arrows beside the tray flip it. Point at the hull to see where it would lie, and tap to weld it down, or drag it from the tray onto the hull and tap there. Cover every cell of a breach to seal it. A breach sealed with the fewest plates it could take and nothing wasted is flawless, and flawless seals in a row are worth more each time. A plate laid over sound hull, over a plate or off the hull's edge wastes those cells, and every plate beyond the fewest lowers the rating. A breach left alone while others are worked widens by a cell, and a widened breach cannot be filled without waste. The mark cut in a plate lies along its brushing: seal a breach with every plate brushed across for a bonus. With keys: arrows move, Space or Enter welds the plate at the cursor, Shift with Enter turns it, the down arrow past the hull's foot takes up the next plate, and the left or right arrow past its side flips it.",
+  "stage.full": "Plating",
+  "stage.full_intro": "Read a breach for the plates that fill it whole before the first weld.",
+  "piece.plate": "Plate",
+  "callout.flawless": "Flawless",
+  "callout.solid": "Solid work",
+  "callout.holds": "It'll hold",
+  "callout.tape": "Duct tape",
+  "callout.gum": "Chewing gum and hope",
+  "callout.widen": "A breach widened",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the hull.",
+  "reason.no_slot": "There is no plate in that slot.",
+  "reason.no_breach": "The plate covers no open breach there."
+}

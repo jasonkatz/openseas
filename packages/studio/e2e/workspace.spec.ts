@@ -672,6 +672,40 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(async () => /[1-9]/.test((await view())[0]![0]!)).toBe(true);
   });
 
+  test("plays Plating on its board file: a plate welded by a click and by key (ADR 0130)", async ({ page }) => {
+    await page.goto("/projects/plating");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    /** The open cells of every breach: breached ground with no plate on it. */
+    const open = async (): Promise<[number, number][]> => {
+      const pieces = ((await canvas.getAttribute("data-view")) ?? "").split("/");
+      const ground = ((await canvas.getAttribute("data-ground")) ?? "").split("/");
+      return ground.flatMap((row, y) => row.split(" ").flatMap((g, x): [number, number][] => (g === "breach" && pieces[y]![x] === "0" ? [[x, y]] : [])));
+    };
+    const before = await moves();
+    const box = (await canvas.boundingBox())!;
+    // The sheet is the hull's nine cells across and its twelve rows over the tray.
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 0.5) * box.width) / 9, box.y + ((y + 0.5) * box.height) / 14.2];
+    // A click on a breach aims the plate in hand there and welds it, where it covers an open cell. Not every cell is under the plate, so try each.
+    for (const cell of await open()) {
+      if ((await moves()) !== before) break;
+      await page.mouse.click(...at(...cell));
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBe(before - 1);
+    // By key: the cursor is on the cell clicked. Shift with Enter turns the next plate, and Enter welds it where the cursor comes to an open cell it covers.
+    await canvas.focus();
+    await page.keyboard.press("Shift+Enter");
+    for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowLeft", "ArrowUp", "ArrowUp", "ArrowRight", "ArrowRight"]) {
+      if ((await moves()) !== before - 1) break;
+      await page.keyboard.press("Enter");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      if ((await moves()) === before - 1) await page.keyboard.press(key);
+    }
+    await expect.poll(moves).toBe(before - 2);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 

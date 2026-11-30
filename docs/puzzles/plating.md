@@ -1,6 +1,8 @@
 # Plating
 
 Status: in the game. Built in M2; restyled to the brand book in M10 (ADR 0061, ADR 0062). In the studio at `/plating`.
+Also a project, `puzzles/plating/`, with a board file of its own on the board SDK, at `/projects/plating`
+(ADR 0130): the same rules, held to the same example. The game does not deal it from there yet.
 
 ## The puzzle
 
