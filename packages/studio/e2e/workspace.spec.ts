@@ -475,6 +475,32 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(async () => (await view()).join("").replace(/0/g, "").length).not.toBe(cells);
   });
 
+  test("plays Cutting on its board file: a cut by two taps and by key, and the slab given up (ADR 0124)", async ({ page }) => {
+    await page.goto("/projects/cutting");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    const box = (await canvas.boundingBox())!;
+    // The sheet is the slab's six cells across and seven rows: the strip, and the slab's six.
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 0.5) * box.width) / 6, box.y + ((y + 1.5) * box.height) / 7];
+    // A tap on a cell and a tap on the one beside it cuts between the two, the whole way down the slab.
+    await page.mouse.click(...at(0, 0));
+    await page.mouse.click(...at(1, 0));
+    await expect.poll(moves).toBe(before - 1);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    // Shift with Enter gives the slab up as it stands: every cell is dealt again.
+    await canvas.focus();
+    await page.keyboard.press("Shift+Enter");
+    await expect.poll(moves).toBe(before - 2);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    // By key: Enter holds the cell under the cursor, and Enter on the cell beside it cuts between the two.
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect.poll(moves).toBe(before - 3);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 
