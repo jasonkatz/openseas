@@ -11,7 +11,8 @@ import { CODE_FILES, lineOf, type CodeFile, type CodeProblem } from "./files.js"
  * as the page lives, with a model for each of a project's code files. The rules file is typed against the puzzle
  * engine and the board file against the board SDK, each as built into this studio. It is large, so it is loaded
  * apart from the page, and made ready before Code is first opened: opening Code only stands the editor in its
- * panel, and each file comes back where it was left.
+ * panel, and each file comes back where it was left. What is typed is checked as it is typed, and built only when
+ * the file is saved.
  */
 
 (self as unknown as { MonacoEnvironment: monaco.Environment }).MonacoEnvironment = {
@@ -132,14 +133,11 @@ function theme(): void {
 }
 theme();
 
-/** How long the typing rests before what was typed is built and played. */
-const REST_MS = 280;
-
 export interface BenchListener {
-  /** A key was pressed in a file: what it holds is not yet what the board plays. */
+  /** A file's text changed in the editor: it may no longer be what was last saved. */
   touched?(file: CodeFile): void;
-  /** What a file holds, once the typing rests. */
-  typed?(file: CodeFile, text: string): void;
+  /** A file was saved: what it holds, to be built and played. */
+  saved?(file: CodeFile, text: string): void;
   /** What is wrong in a file changed. */
   marked?(file: CodeFile, problems: readonly CodeProblem[]): void;
   /** The cursor moved. */
@@ -153,23 +151,12 @@ const models = new Map<CodeFile, monaco.editor.ITextModel>();
 const views = new Map<CodeFile, monaco.editor.ICodeEditorViewState | null>();
 /** Each file's text as the page last had it from here, or gave it: a change that is neither came from elsewhere. */
 const synced = new Map<CodeFile, string | undefined>();
-const timers = new Map<CodeFile, number>();
 const listeners = new Set<BenchListener>();
 let editor: monaco.editor.IStandaloneCodeEditor | null = null;
 let shown: CodeFile | null = null;
 let project: string | null = null;
 let outside = false;
 let documentLib: { text: string; lib: monaco.IDisposable } | null = null;
-
-function settle(file: CodeFile): void {
-  const timer = timers.get(file);
-  if (timer === undefined) return;
-  window.clearTimeout(timer);
-  timers.delete(file);
-  const text = models.get(file)!.getValue();
-  synced.set(file, text);
-  for (const l of listeners) l.typed?.(file, text);
-}
 
 function modelOf(file: CodeFile): monaco.editor.ITextModel {
   let model = models.get(file);
@@ -178,13 +165,25 @@ function modelOf(file: CodeFile): monaco.editor.ITextModel {
   model.updateOptions({ tabSize: 2, insertSpaces: true });
   models.set(file, model);
   model.onDidChangeContent(() => {
-    if (outside) return;
-    const timer = timers.get(file);
-    if (timer !== undefined) window.clearTimeout(timer);
-    timers.set(file, window.setTimeout(() => settle(file), REST_MS));
-    for (const l of listeners) l.touched?.(file);
+    if (!outside) for (const l of listeners) l.touched?.(file);
   });
   return model;
+}
+
+/** Whether a file holds text that was typed and not yet saved. */
+export function unsaved(file: CodeFile): boolean {
+  return (models.get(file)?.getValue() ?? "") !== (synced.get(file) ?? "");
+}
+
+/**
+ * Save a file (ADR 0135): hand over what it holds, to be built and played. Nothing typed reaches the board before
+ * this. The keys for it are the ones every editor saves by.
+ */
+export function save(file: CodeFile): void {
+  if (!unsaved(file)) return;
+  const text = models.get(file)!.getValue();
+  synced.set(file, text);
+  for (const l of listeners) l.saved?.(file, text);
 }
 
 /** What is wrong in a file, as the checker and the build have marked it, top to bottom. */
@@ -204,15 +203,13 @@ monaco.editor.onDidChangeMarkers((uris) => {
 });
 
 /**
- * Give the bench a project's code files and its document as they stand. Text that came from here is left alone,
- * so a slow echo never undoes a key pressed since. Text from elsewhere (a discard, the agent) replaces what a file
- * shows, as one step that can be undone.
+ * Give the bench a project's code files and its document as they stand. Text that was saved from here is left
+ * alone, so what is typed since stays. Text from elsewhere (a discard, the agent) replaces what a file shows, as
+ * one step that can be undone.
  */
 export function load(id: string, texts: Readonly<Record<CodeFile, string | undefined>>, doc: string): void {
   const fresh = project !== id;
   if (fresh) {
-    for (const timer of timers.values()) window.clearTimeout(timer);
-    timers.clear();
     views.clear();
     project = id;
   }
@@ -290,8 +287,8 @@ function made(): monaco.editor.IStandaloneCodeEditor {
     if (e.height < height && at && editor!.hasTextFocus()) editor!.revealPosition(at);
     height = e.height;
   });
-  // Save builds what is typed now, without waiting for the typing to rest. The browser's own dialog never opens.
-  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, flush);
+  // Save's keys save the file that is shown. The browser's own dialog never opens.
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => shown && save(shown));
   // The studio's typeface arrives after the page: the editor measures again once it has.
   void document.fonts?.ready.then(() => monaco.editor.remeasureFonts());
   return editor;
@@ -313,16 +310,10 @@ export function show(host: HTMLElement, file: CodeFile): void {
   if (at) for (const l of listeners) l.moved?.(at.line, at.column);
 }
 
-/** Take the editor out of its panel. It keeps every file as it was, and what was typed is handed over first. */
+/** Take the editor out of its panel. It keeps every file as it was, with what was typed and not saved. */
 export function hide(): void {
-  flush();
   if (editor && shown) views.set(shown, editor.saveViewState());
   root.remove();
-}
-
-/** Hand over what was typed in every file now. */
-export function flush(): void {
-  for (const file of CODE_FILES) settle(file);
 }
 
 /** Mark where a build stopped, when it names a line: the checker's marks stand beside it. */
@@ -352,6 +343,15 @@ export function where(): { line: number; column: number } | null {
 
 export function focus(): void {
   editor?.focus();
+}
+
+/** Go to the first place the shown file holds a text, when it holds it. */
+export function find(text: string): void {
+  const at = editor?.getModel()?.findMatches(text, false, false, true, null, false, 1)[0];
+  if (!editor || !at) return;
+  editor.setSelection(at.range);
+  editor.revealRangeInCenterIfOutsideViewport(at.range);
+  editor.focus();
 }
 
 /** Lay the shown file out the way the checker would. */

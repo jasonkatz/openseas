@@ -93,11 +93,11 @@
     "rail panel stage"
     "status status status";
 }
-/* Code: the panel takes the middle to hold the code, as wide as it was last dragged, and the board stands beside it. */
+/* Rules and Board: the panel takes the middle to hold the code, as wide as it was last dragged, and the board stands beside it. */
 .studio.ws-studio.is-code {
   grid-template-columns: 48px minmax(380px, min(var(--ws-code-w, 61%), calc(100% - 388px))) minmax(0, 1fr);
 }
-/* Sprites and Sounds, wide (ADR 0136): as Code, the panel takes the middle and the board stands beside it.
+/* Sprites and Sounds, wide (ADR 0136): as Rules and Board, the panel takes the middle and the board stands beside it.
    The older page's wide grid has a chat's column and a banner's row this page has not. */
 .studio.ws-studio.is-wide {
   grid-template-columns: 48px minmax(0, 1.25fr) minmax(300px, 0.75fr);
@@ -126,7 +126,7 @@
     "rail panel rest"
     "status status status";
 }
-/* With the chat, Code keeps the edge that is dragged: the board and the chat share the column beside it. */
+/* With the chat, Rules and Board keep the edge that is dragged: the board and the chat share the column beside it. */
 .studio.ws-studio.has-chat.is-code {
   grid-template-columns: 48px minmax(380px, min(var(--ws-code-w, calc(100% - 424px)), calc(100% - 388px))) minmax(0, 1fr);
 }
@@ -393,14 +393,15 @@
   color: var(--st-danger);
 }
 
-/* ---- Code: one editor over the project's files of code, filling its panel */
+/* ---- Rules and Board: the editor over one of the project's files of code, and its preview, filling the panel */
 .panel-body.ws-code-body {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   scrollbar-gutter: auto;
 }
-/* The panel says what Code is in one line: the room is the editor's. */
+/* The panel says what the mode is in one line: the room is the editor's. */
 .ws-studio.is-code .panel-head {
   padding-bottom: 10px;
 }
@@ -418,68 +419,46 @@
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
+}
+.ws-code-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
   flex-direction: column;
 }
-/* The files, as the tabs of the Sounds panel are drawn, and what is done to the one that is open. */
+/* The file that is open, and what is done to it. */
 .ws-code-bar {
   flex: none;
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 8px 0 6px;
+  min-height: 38px;
+  padding: 0 8px 0 16px;
   border-bottom: 1px solid var(--st-line);
 }
-.ws-code-tabs {
-  display: flex;
-  gap: 2px;
-  margin-bottom: -1px;
-}
-.ws-code-tab {
+.ws-code-file {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 10px 8px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--st-muted);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-  transition: color 120ms ease;
-}
-.ws-code-tab:hover {
-  color: var(--st-fg);
-}
-.ws-code-tab[aria-selected="true"] {
-  border-bottom-color: var(--st-accent);
-  color: var(--st-fg);
-}
-.ws-code-tab:focus-visible {
-  outline-offset: -2px;
+  gap: 8px;
+  min-width: 0;
 }
 .ws-code-name {
+  color: var(--st-fg);
+  font-size: 12px;
+}
+.ws-code-tag {
   color: var(--st-faint);
   font-size: 11px;
-  font-weight: 400;
-}
-.ws-code-badge {
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--st-danger) 18%, transparent);
-  color: var(--st-danger);
-  font-family: var(--st-mono);
-  font-size: 10.5px;
-  font-style: normal;
-  line-height: 16px;
-  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ws-code-dot {
-  width: 6px;
-  height: 6px;
+  flex: none;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--st-mark);
 }
@@ -488,12 +467,24 @@
   align-items: center;
   gap: 2px;
 }
-.ws-code-tools .btn {
+.ws-code-tools .btn-sq {
   border-color: transparent;
   color: var(--st-muted);
 }
-.ws-code-tools .btn:hover:not(:disabled) {
+.ws-code-tools .btn-sq:hover:not(:disabled),
+.ws-code-tools .btn-sq[aria-pressed="true"] {
   color: var(--st-fg);
+}
+.ws-code-tools .btn-sq[aria-pressed="true"] {
+  background: var(--st-well);
+}
+.ws-code-save {
+  gap: 7px;
+  margin-left: 6px;
+}
+.ws-code-save kbd {
+  font-size: 10.5px;
+  opacity: 0.75;
 }
 .ws-code-host {
   position: relative;
@@ -623,8 +614,154 @@ button.ws-code-problem:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ws-code-build.is-waiting {
+.ws-code-build.is-unsaved,
+.ws-code-build.is-building {
   color: var(--st-mark-text);
+}
+/* The preview: what the file makes, as last built, in a column beside the editor. */
+.ws-code-preview {
+  flex: none;
+  width: clamp(220px, 32%, 300px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 14px 16px;
+  overflow-y: auto;
+  border-left: 1px solid var(--st-line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--st-line-strong) transparent;
+}
+.ws-code-preview-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  margin: 0 -14px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--st-line);
+  background: var(--st-surface);
+}
+.ws-code-preview-head .panel-cap {
+  margin: 0;
+  padding: 0;
+}
+.ws-code-preview-says {
+  color: var(--st-faint);
+  font-size: 11px;
+}
+.ws-code-preview-says.is-stale {
+  color: var(--st-mark-text);
+}
+.ws-code-preview[data-stale] > section {
+  opacity: 0.6;
+}
+.ws-code-preview h4 {
+  margin: 0 0 8px;
+  color: var(--st-muted);
+  font-family: var(--st-ui);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.ws-code-preview-none {
+  margin: 0;
+  color: var(--st-muted);
+  line-height: 1.5;
+}
+.ws-outline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 9px;
+}
+.ws-outline li {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+}
+.ws-outline li > span {
+  color: var(--st-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ws-outline-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--st-accent-text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ws-outline-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ws-outline-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ws-outline-chips i {
+  padding: 1px 6px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--st-line);
+  color: var(--st-faint);
+  font-size: 10.5px;
+  font-style: normal;
+  opacity: 0.55;
+}
+.ws-outline-chips i.is-on {
+  background: var(--st-accent-soft);
+  box-shadow: none;
+  color: var(--st-accent-text);
+  opacity: 1;
+}
+.ws-outline-hooks {
+  margin: 0;
+  display: grid;
+  gap: 7px;
+}
+.ws-outline-hooks > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.ws-outline-hooks dt {
+  color: var(--st-muted);
+  font-size: 11.5px;
+}
+.ws-outline-hooks dd {
+  margin: 0;
+  display: grid;
+  gap: 1px;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+.ws-outline-hooks dd em {
+  color: var(--st-faint);
+  font-family: var(--st-ui);
+  font-size: 11px;
+  font-style: normal;
+}
+/* A narrow panel stands the preview under the editor. */
+@container (max-width: 640px) {
+  .ws-coder {
+    flex-direction: column;
+  }
+  .ws-code-preview {
+    width: auto;
+    max-height: 38%;
+    border-left: 0;
+    border-top: 1px solid var(--st-line);
+  }
 }
 .ws-code-at {
   flex: none;
@@ -705,7 +842,6 @@ button.ws-code-problem:focus-visible {
   box-shadow: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ws-code-tab,
   .ws-code-divider::after {
     transition: none;
   }

@@ -13,9 +13,9 @@ import { BUNDLED } from "./bundle.js";
 import { CodePanel, useWarmCode } from "./code/CodePanel.jsx";
 import { useCopies } from "./copies.js";
 import { HintIcon, WorkspaceIcon } from "./icons.jsx";
-import { OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, type WorkspaceMode } from "./modes.js";
+import { CODE_MODES, OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, isCodeMode, type WorkspaceMode } from "./modes.js";
 import { ProjectChat } from "./ProjectChat.jsx";
-import { ReadyPanel, RulesPanel, ScoringPanel, SettingsPanel, TextPanel } from "./panels.jsx";
+import { ReadyPanel, ScoringPanel, SettingsPanel, TextPanel } from "./panels.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
 import { useProject, type EditState } from "./useProject.js";
 import { cellsOf, useRound } from "./useRound.js";
@@ -274,7 +274,7 @@ function ProjectMenu({ id, name }: { id: string; name: string }) {
  * A project's page (ADR 0102), laid out and drawn as the older page for a puzzle is (ADR 0108, DESIGN.md
  * 3.14): a bar across the top that says where the page is and what becomes of the edits, a rail of modes
  * down the left edge with that mode's panel beside it, built from the project's own files, the board in
- * the middle in every mode with the transport under it, and a status line under it all. Code opens its
+ * the middle in every mode with the transport under it, and a status line under it all. Rules and Board open their
  * panel wide, with the board beside it. On a phone it is the board alone.
  */
 export function ProjectPage({ id }: { id: string }) {
@@ -296,7 +296,7 @@ export function ProjectPage({ id }: { id: string }) {
   const [wide, setWide] = useState(readWide);
   const project = handle.project;
   const fullStage = useMemo(() => project?.document?.ladder.at(-1)?.stage ?? "full", [project]);
-  // The code editor is large: it is made ready while the page is idle, so Code opens at once.
+  // The code editor is large: it is made ready while the page is idle, so Rules and Board open at once.
   useWarmCode(desktop ? project : null);
 
   if (handle.found === false)
@@ -349,7 +349,7 @@ export function ProjectPage({ id }: { id: string }) {
     );
 
   return (
-    <main className={`studio ws-studio${shownMode === "code" ? " is-code" : ""}${widened ? " is-wide" : ""}${chats ? " has-chat" : ""}`} data-testid="ws-project" data-project={id} data-state={project.state} data-mode={shownMode} data-edit={handle.state} data-wide={widened ? "1" : "0"}>
+    <main className={`studio ws-studio${isCodeMode(shownMode) ? " is-code" : ""}${widened ? " is-wide" : ""}${chats ? " has-chat" : ""}`} data-testid="ws-project" data-project={id} data-state={project.state} data-mode={shownMode} data-edit={handle.state} data-wide={widened ? "1" : "0"}>
       <header className="studio-top st">
         <div className="top-side">
           <Link to="/" className="btn btn-mini btn-quiet btn-sq" aria-label={t("workspace.back")} title={t("workspace.back")} data-testid="ws-back">
@@ -426,7 +426,7 @@ export function ProjectPage({ id }: { id: string }) {
             )}
           </div>
         </header>
-        <div className={`panel-body${shownMode === "code" ? " ws-code-body" : ""}${widened ? " is-split" : ""}`}>
+        <div className={`panel-body${isCodeMode(shownMode) ? " ws-code-body" : ""}${widened ? " is-split" : ""}`}>
           {shownMode === "play" && playable && <PlayPanel project={project} seed={seed} stage={shownStage} setSeed={setSeed} setStage={setStage} />}
           {(shownMode === "setup" || shownMode === "tuning") && playable && <SettingsPanel project={project} mode={shownMode} edit={handle.edit} />}
           {shownMode === "scoring" && playable && <ScoringPanel project={project} edit={handle.edit} />}
@@ -443,8 +443,7 @@ export function ProjectPage({ id }: { id: string }) {
               </div>
             )}
           </WidePanel.Provider>
-          {shownMode === "rules" && <RulesPanel project={project} />}
-          {shownMode === "code" && <CodePanel project={project} files={handle.files ?? project.files} merged={BUNDLED.get(id)?.files ?? null} edit={handle.edit} />}
+          {isCodeMode(shownMode) && <CodePanel project={project} file={CODE_MODES[shownMode]} files={handle.files ?? project.files} merged={BUNDLED.get(id)?.files ?? null} edit={handle.edit} />}
           {shownMode === "ready" && <ReadyPanel project={project} edit={handle.edit} />}
         </div>
       </aside>
