@@ -1,0 +1,576 @@
+{
+  "id": "deflectors",
+  "version": "0.1",
+  "history": [
+    {
+      "version": "0.1",
+      "description": "Deflectors as a project: its rules and numbers moved from the prototype's engine, held to its example tick for tick. An emitter and a target say where they stand, and a shot says the way each beam went"
+    }
+  ],
+  "mechanic": "Put the next piece on any cell, turning a mirror first, or bin it; fire every emitter when the grid is worth it",
+  "verb": "place",
+  "round": {
+    "tempo": {
+      "kind": "ticking",
+      "tickMs": 100
+    },
+    "ends": [
+      {
+        "id": "clock",
+        "by": "clock",
+        "setting": "roundSeconds"
+      },
+      {
+        "id": "moves",
+        "by": "budget",
+        "setting": "maxMoves"
+      }
+    ],
+    "logLimit": 1000
+  },
+  "board": {
+    "shape": "grid",
+    "width": "size",
+    "height": "size",
+    "touch": 4,
+    "rim": false
+  },
+  "terrain": [],
+  "zones": [],
+  "settings": [
+    {
+      "id": "size",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "cells on a side of the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 6
+    },
+    {
+      "id": "roundSeconds",
+      "type": "whole",
+      "min": 1,
+      "max": 3600,
+      "description": "seconds in a round",
+      "group": "tempo",
+      "unit": "seconds",
+      "default": 180
+    },
+    {
+      "id": "maxMoves",
+      "type": "whole",
+      "min": 1,
+      "max": 100000,
+      "description": "moves in a round",
+      "group": "tempo",
+      "unit": "moves",
+      "default": 4000
+    },
+    {
+      "id": "emitters",
+      "type": "whole",
+      "description": "emitters on the left edge, spread down it",
+      "group": "scoring",
+      "default": 3,
+      "min": 1,
+      "max": 10
+    },
+    {
+      "id": "targets",
+      "type": "whole",
+      "description": "targets on the top, right and bottom edges",
+      "group": "scoring",
+      "default": 5,
+      "min": 1,
+      "max": 8
+    },
+    {
+      "id": "mirrors",
+      "type": "whole",
+      "description": "mirrors on the grid at the start, set at random",
+      "group": "scoring",
+      "default": 5,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "lenses",
+      "type": "whole",
+      "description": "lenses on the grid at the start, of each kind in turn",
+      "group": "scoring",
+      "default": 2,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "recipeWeights",
+      "type": "list",
+      "description": "how often a recipe asks for no lens, one, two and so on, as weights; one entry turns recipes off",
+      "group": "scoring",
+      "default": [
+        25,
+        45,
+        30
+      ],
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "lensPercent",
+      "type": "list",
+      "description": "what a beam multiplies by for a recipe of one lens, two and three",
+      "group": "scoring",
+      "default": [
+        150,
+        200,
+        250
+      ],
+      "min": 100,
+      "max": 10000
+    },
+    {
+      "id": "bouncePoints",
+      "type": "whole",
+      "description": "points for a lighting beam, times its legs squared",
+      "group": "scoring",
+      "default": 1,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "legCap",
+      "type": "whole",
+      "description": "the legs past which a beam pays no more",
+      "group": "scoring",
+      "default": 17,
+      "min": 2,
+      "max": 65
+    },
+    {
+      "id": "litPercent",
+      "type": "list",
+      "description": "what a shot multiplies by for lighting one target, two, three and so on; past the last, the last",
+      "group": "scoring",
+      "default": [
+        100,
+        200,
+        400
+      ],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "id": "spend",
+      "type": "flag",
+      "description": "mirrors a shot turned at, and lenses a lighting beam passed, leave the grid",
+      "group": "scoring",
+      "default": true
+    },
+    {
+      "id": "pieces",
+      "type": "whole",
+      "description": "pieces the round deals, placed or binned",
+      "group": "scoring",
+      "default": 50,
+      "min": 1,
+      "max": 1000
+    },
+    {
+      "id": "queueSize",
+      "type": "whole",
+      "description": "pieces the queue shows, the next first",
+      "group": "scoring",
+      "default": 3,
+      "min": 1,
+      "max": 8
+    },
+    {
+      "id": "lensChance",
+      "type": "whole",
+      "description": "chance in a hundred that a piece is a lens",
+      "group": "scoring",
+      "default": 22,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "splitterChance",
+      "type": "whole",
+      "description": "chance in a hundred that a piece is a splitter",
+      "group": "scoring",
+      "default": 8,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "fireTicks",
+      "type": "whole",
+      "description": "ticks after a shot before the emitters can fire again",
+      "group": "scoring",
+      "default": 10,
+      "min": 0,
+      "max": 10000
+    }
+  ],
+  "relations": [],
+  "deal": {
+    "draws": [
+      {
+        "id": "range",
+        "description": "the opening grid, the targets' ports, every recipe and every piece of the supply",
+        "gives": "piece",
+        "by": "weighted",
+        "when": "refill",
+        "reads": [
+          "recipeWeights",
+          "lensChance",
+          "splitterChance"
+        ]
+      }
+    ],
+    "checks": [],
+    "bounds": []
+  },
+  "layers": [
+    {
+      "id": "full",
+      "rule": "put the next piece on any cell, turning a mirror first, or bin it; fire every emitter when the grid is worth it",
+      "brings": {
+        "draws": [
+          "range"
+        ],
+        "pieces": [
+          "mirror",
+          "lens",
+          "splitter"
+        ],
+        "events": [
+          "deal",
+          "emitter",
+          "target",
+          "piece",
+          "place",
+          "turn",
+          "bin",
+          "fire",
+          "ray",
+          "beam",
+          "spend"
+        ],
+        "settings": [
+          "size",
+          "roundSeconds",
+          "maxMoves",
+          "emitters",
+          "targets",
+          "mirrors",
+          "lenses",
+          "recipeWeights",
+          "lensPercent",
+          "bouncePoints",
+          "legCap",
+          "litPercent",
+          "spend",
+          "pieces",
+          "queueSize",
+          "lensChance",
+          "splitterChance",
+          "fireTicks"
+        ],
+        "payouts": [
+          "beam"
+        ],
+        "multipliers": [
+          "lenses",
+          "lit"
+        ]
+      }
+    }
+  ],
+  "ladder": [
+    {
+      "stage": "full",
+      "adds": [
+        "full"
+      ]
+    }
+  ],
+  "signals": {
+    "in": [],
+    "out": []
+  },
+  "pieces": [
+    {
+      "id": "mirror",
+      "states": {
+        "count": 2
+      }
+    },
+    {
+      "id": "lens",
+      "states": {
+        "count": 3
+      }
+    },
+    {
+      "id": "splitter"
+    }
+  ],
+  "moves": [
+    {
+      "id": "place",
+      "description": "put the next piece on a cell, in place of whatever is there",
+      "gesture": "tap",
+      "fields": {
+        "at": "place"
+      }
+    },
+    {
+      "id": "turn",
+      "description": "turn the next piece, a mirror, between / and \\",
+      "gesture": "tap",
+      "fields": {}
+    },
+    {
+      "id": "bin",
+      "description": "bin the next piece, using it up",
+      "gesture": "tap",
+      "fields": {}
+    },
+    {
+      "id": "fire",
+      "description": "fire every emitter",
+      "gesture": "tap",
+      "fields": {}
+    }
+  ],
+  "controls": [],
+  "events": [
+    {
+      "id": "deal",
+      "description": "the grid was dealt its mirrors and lenses",
+      "fields": {
+        "count": "number"
+      },
+      "changes": [
+        "arrive"
+      ]
+    },
+    {
+      "id": "emitter",
+      "description": "an emitter stands outside a cell of the left edge, and fires the way it heads",
+      "fields": {
+        "id": "number",
+        "at": "place",
+        "heading": "direction"
+      }
+    },
+    {
+      "id": "target",
+      "description": "a target asks for a recipe: the lens kinds a beam must pass, as a mask. It stands outside a cell, on that side of the grid",
+      "fields": {
+        "id": "number",
+        "port": "number",
+        "recipe": "number",
+        "at": "place",
+        "side": "direction"
+      }
+    },
+    {
+      "id": "piece",
+      "description": "a piece came into the queue from the supply: a mirror set as / (1) or \\ (2), a lens of the first, second or third kind (3 to 5), or a splitter (6)",
+      "fields": {
+        "kind": "number"
+      }
+    },
+    {
+      "id": "place",
+      "description": "the next piece went on a cell",
+      "fields": {
+        "at": "place",
+        "kind": "number"
+      },
+      "changes": [
+        "arrive",
+        "leave"
+      ]
+    },
+    {
+      "id": "turn",
+      "description": "the next piece, a mirror, was turned",
+      "fields": {}
+    },
+    {
+      "id": "bin",
+      "description": "the next piece was binned",
+      "fields": {
+        "kind": "number"
+      }
+    },
+    {
+      "id": "fire",
+      "description": "every emitter fired",
+      "fields": {
+        "beams": "number",
+        "lit": "number"
+      }
+    },
+    {
+      "id": "ray",
+      "description": "one branch of a shot's beam: the cells it went through in order, the way it was heading at the end, whether it lit a target, whether it began at a splitter, and whether it stopped on the grid",
+      "fields": {
+        "cells": "places",
+        "heading": "direction",
+        "lit": "flag",
+        "split": "flag",
+        "stopped": "flag"
+      }
+    },
+    {
+      "id": "beam",
+      "description": "a beam lit a target, after so many legs, past the lenses its recipe asked for, in a shot that lit so many",
+      "fields": {
+        "port": "number",
+        "legs": "number",
+        "lenses": "number",
+        "lit": "number",
+        "points": "points"
+      }
+    },
+    {
+      "id": "spend",
+      "description": "the mirrors the shot turned at and the lenses its lighting beams passed left the grid",
+      "fields": {
+        "count": "number"
+      },
+      "changes": [
+        "leave"
+      ]
+    }
+  ],
+  "payouts": [
+    {
+      "id": "beam",
+      "description": "beam",
+      "on": [
+        "beam"
+      ],
+      "counts": "legs",
+      "growth": "superlinear",
+      "cap": "legCap",
+      "reads": [
+        "bouncePoints"
+      ]
+    }
+  ],
+  "multipliers": [
+    {
+      "id": "lenses",
+      "description": "lenses",
+      "scales": [
+        "beam"
+      ],
+      "on": "beam",
+      "by": {
+        "table": "lensPercent",
+        "index": "field",
+        "field": "lenses"
+      }
+    },
+    {
+      "id": "lit",
+      "description": "lit",
+      "scales": [
+        "beam"
+      ],
+      "on": "beam",
+      "by": {
+        "table": "litPercent",
+        "index": "field",
+        "field": "lit"
+      }
+    }
+  ],
+  "tasks": [],
+  "gauges": [],
+  "stats": [
+    {
+      "id": "placed",
+      "description": "pieces put down"
+    },
+    {
+      "id": "binned",
+      "description": "pieces binned"
+    },
+    {
+      "id": "shots",
+      "description": "shots fired"
+    },
+    {
+      "id": "lit",
+      "description": "targets lit"
+    },
+    {
+      "id": "spent",
+      "description": "cells spent"
+    },
+    {
+      "id": "bestLit",
+      "description": "the most targets one shot lit"
+    },
+    {
+      "id": "longest",
+      "description": "the most turns a lighting beam made"
+    }
+  ],
+  "texts": [
+    {
+      "key": "name"
+    },
+    {
+      "key": "how_to"
+    },
+    {
+      "key": "stage.full"
+    },
+    {
+      "key": "stage.full_intro"
+    },
+    {
+      "key": "piece.mirror"
+    },
+    {
+      "key": "piece.lens"
+    },
+    {
+      "key": "piece.splitter"
+    },
+    {
+      "key": "reason.round_over"
+    },
+    {
+      "key": "reason.unknown_move"
+    },
+    {
+      "key": "reason.off_board"
+    },
+    {
+      "key": "reason.no_piece"
+    },
+    {
+      "key": "reason.no_mirror"
+    },
+    {
+      "key": "reason.not_ready"
+    },
+    {
+      "key": "callout.volley"
+    }
+  ],
+  "teaching": {
+    "preview": false,
+    "hint": true
+  }
+}

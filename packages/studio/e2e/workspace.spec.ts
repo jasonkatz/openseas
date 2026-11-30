@@ -501,6 +501,31 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBe(before - 3);
   });
 
+  test("plays Deflectors on its board file: a piece put down by tap and by key, and a shot fired (ADR 0125)", async ({ page }) => {
+    await page.goto("/projects/deflectors");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const left = async (): Promise<number> => Number(await page.getByTestId("ws-board").getAttribute("data-moves-left"));
+    const before = await left();
+    const box = (await canvas.boundingBox())!;
+    // The sheet is eight cells across and 9.2 rows: the grid's six in a ring a cell wide, and the tray under it.
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 1.5) * box.width) / 8, box.y + ((y + 1.5) * box.height) / 9.2];
+    // A tap on a cell puts the next piece there.
+    await page.mouse.click(...at(2, 2));
+    await expect.poll(left).toBe(before - 1);
+    // A tap on the bin, under the ring, bins the next.
+    await page.mouse.click(box.x + (1.5 * box.width) / 8, box.y + (8.6 * box.height) / 9.2);
+    await expect.poll(left).toBe(before - 2);
+    // By key: the cursor stands on the cell that was tapped. Enter on the cell beside it puts a piece there too.
+    await canvas.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect.poll(left).toBe(before - 3);
+    // The left arrow past the grid's left side fires.
+    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowLeft");
+    await expect.poll(left).toBe(before - 4);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 
