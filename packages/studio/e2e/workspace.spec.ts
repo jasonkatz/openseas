@@ -283,6 +283,79 @@ test.describe("the puzzle workspace", () => {
       // Dropping the part that deals again leaves a board that cannot be dealt, and says so in the engine's words.
       await type(swap.replace("lines(), refill()", "lines()").replace("lines, refill, rules", "lines, rules"));
       await expect(page.getByTestId("ws-invalid")).toContainText("no onFallback");
+      // The page stands through every build: the editor that was typed in is the one still there.
+      await expect(page.getByTestId("code-build")).toHaveAttribute("data-build", "refused");
+      await expect(page.getByTestId("code-problem-list")).toContainText("no onFallback");
+    });
+
+    test("Code holds the board file beside the rules: a project with none is offered the stock board written out, typed against the board SDK", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap");
+      await settled(page);
+      await page.getByTestId("ws-tab-code").click();
+      await expect(page.getByTestId("code-tab-parts")).toHaveAttribute("aria-selected", "true");
+      const editor = page.getByTestId("code-editor");
+      await expect(editor.locator(".view-lines")).toContainText("rules(document, [swap(), lines(), refill()])");
+
+      // Swap brings no board file: the stock board draws it, and Code says so and offers one.
+      await page.getByTestId("code-tab-board").click();
+      await expect(page.getByTestId("code-no-board")).toContainText("stock board");
+      await page.getByTestId("code-start-board").click();
+      await expect(editor.locator(".view-lines")).toContainText('board(document, [grid(), drag("swap")])');
+      await expect(page.getByTestId("code-build")).toHaveAttribute("data-build", "built");
+      await expect(page.getByTestId("code-problems")).toHaveAttribute("data-count", "0");
+      await expect(page.getByTestId("ws-edit")).toHaveClass(/is-saved/);
+      expect(s.copies.get("swap")!.files["board.ts"]).toContain("@openseas/board");
+      const board = s.copies.get("swap")!.files["board.ts"]!;
+      const type = async (text: string): Promise<void> => {
+        await editor.locator(".view-lines").click();
+        await page.keyboard.press("ControlOrMeta+A");
+        await page.keyboard.insertText(text);
+      };
+
+      // The board file is checked against the board SDK's own types, and the problem is counted on its tab.
+      await type(board.replace('drag("swap")', "drag(5)"));
+      await expect(page.getByTestId("code-problems")).toHaveAttribute("data-count", "1", { timeout: 15_000 });
+      await expect(page.getByTestId("code-tab-board")).toContainText("1");
+
+      // A board may name no clock: it is not built, the stock board draws the puzzle meanwhile, and the round plays on.
+      await type(`${board}const now = Date.now();\n`);
+      await expect(page.getByTestId("code-build")).toHaveAttribute("data-build", "refused");
+      await expect(page.getByTestId("code-problem-list")).toContainText("names Date");
+      await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "valid");
+      await expect(page.getByTestId("ws-canvas")).toBeVisible();
+
+      // Each file comes back as it was left, and the tab last open is the one Code opens on.
+      await page.getByTestId("code-tab-parts").click();
+      await expect(editor.locator(".view-lines")).toContainText("rules(document");
+      await page.getByTestId("ws-tab-play").click();
+      await page.getByTestId("ws-tab-code").click();
+      await expect(page.getByTestId("code-tab-parts")).toHaveAttribute("aria-selected", "true");
+      await page.getByTestId("code-tab-board").click();
+      await expect(editor.locator(".view-lines")).toContainText("Date.now()");
+
+      // Put right, it is built again, and written to the working copy.
+      await type(board);
+      await expect(page.getByTestId("code-build")).toHaveAttribute("data-build", "built");
+      await expect(page.getByTestId("code-problems")).toHaveAttribute("data-count", "0");
+      expect(s.writes.at(-1)).toMatchObject({ file: "board.ts" });
+    });
+
+    test("the edge between the code and the board is dragged, and moved by the arrow keys", async ({ page }) => {
+      await page.goto("/projects/swap");
+      await settled(page);
+      await page.getByTestId("ws-tab-code").click();
+      const panel = page.getByTestId("ws-panel-code");
+      const before = (await panel.boundingBox())!.width;
+      const divider = page.getByTestId("code-divider");
+      await divider.focus();
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("ArrowLeft");
+      await expect.poll(async () => (await panel.boundingBox())!.width).toBeLessThan(before - 40);
+      // The board keeps its room however far the edge is pushed.
+      for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowRight");
+      const stage = (await page.locator(".studio-stage").boundingBox())!.width;
+      expect(stage).toBeGreaterThan(250);
     });
 
     test("is laid out as the older page is: the bar, the rail of modes, the panel, the board's device and its transport", async ({ page }) => {

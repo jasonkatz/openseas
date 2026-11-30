@@ -93,9 +93,9 @@
     "rail panel stage"
     "status status status";
 }
-/* Code: the panel takes the middle to hold the parts file, and the board stands beside it. */
+/* Code: the panel takes the middle to hold the code, as wide as it was last dragged, and the board stands beside it. */
 .studio.ws-studio.is-code {
-  grid-template-columns: 48px minmax(0, 1.25fr) minmax(300px, 0.75fr);
+  grid-template-columns: 48px minmax(380px, min(var(--ws-code-w, 61%), calc(100% - 388px))) minmax(0, 1fr);
 }
 .rail-btn:disabled {
   opacity: 0.35;
@@ -307,54 +307,322 @@
   color: var(--st-danger);
 }
 
-/* ---- Code: the editor fills its panel */
+/* ---- Code: one editor over the project's files of code, filling its panel */
 .panel-body.ws-code-body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
   scrollbar-gutter: auto;
 }
-.ws-code-editor {
+/* The panel says what Code is in one line: the room is the editor's. */
+.ws-studio.is-code .panel-head {
+  padding-bottom: 10px;
+}
+.ws-studio.is-code .panel-head p {
+  min-height: 0;
+}
+.ws-studio.is-code .studio-panel {
+  position: relative;
+  overflow: visible;
+}
+.ws-studio.is-code .studio-panel > .panel-body {
+  border-radius: 0 0 var(--st-r-panel) var(--st-r-panel);
+}
+.ws-coder {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
+/* The files, as the tabs of the Sounds panel are drawn, and what is done to the one that is open. */
+.ws-code-bar {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 0 6px;
+  border-bottom: 1px solid var(--st-line);
+}
+.ws-code-tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: -1px;
+}
+.ws-code-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 10px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--st-muted);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+.ws-code-tab:hover {
+  color: var(--st-fg);
+}
+.ws-code-tab[aria-selected="true"] {
+  border-bottom-color: var(--st-accent);
+  color: var(--st-fg);
+}
+.ws-code-tab:focus-visible {
+  outline-offset: -2px;
+}
+.ws-code-name {
+  color: var(--st-faint);
+  font-size: 11px;
+  font-weight: 400;
+}
+.ws-code-badge {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--st-danger) 18%, transparent);
+  color: var(--st-danger);
+  font-family: var(--st-mono);
+  font-size: 10.5px;
+  font-style: normal;
+  line-height: 16px;
+  text-align: center;
+}
+.ws-code-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--st-mark);
+}
+.ws-code-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.ws-code-tools .btn {
+  border-color: transparent;
+  color: var(--st-muted);
+}
+.ws-code-tools .btn:hover:not(:disabled) {
+  color: var(--st-fg);
+}
 .ws-code-host {
+  position: relative;
   flex: 1 1 auto;
-  min-height: 240px;
+  min-height: 200px;
   overflow: hidden;
+}
+.ws-code-root {
+  position: absolute;
+  inset: 0;
+}
+/* The file, plain, standing where the editor will show it: the same face, size, lines and margin. */
+.ws-code-plain {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 12px 38px 12px 50px;
+  overflow: hidden;
+  color: var(--st-fg);
+  font-size: 12.5px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* A project with no board file: what draws it, and the way to give it one. */
+.ws-code-none {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  max-width: 46ch;
+  margin: 0 auto;
+  padding: 24px;
+}
+.ws-code-none h3 {
+  margin: 0;
+  font-family: var(--st-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ws-code-none p {
+  margin: 0 0 6px;
+  color: var(--st-muted);
+  line-height: 1.5;
+}
+.ws-code-problems {
+  flex: none;
+  max-height: 28%;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--st-line);
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--st-line-strong) transparent;
+}
+.ws-code-problem {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 14px;
+  border: 0;
+  background: none;
+  color: var(--st-fg);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
+button.ws-code-problem {
+  cursor: pointer;
+}
+button.ws-code-problem:hover {
+  background: var(--st-hover);
+}
+button.ws-code-problem:focus-visible {
+  outline-offset: -2px;
+}
+.ws-code-where {
+  flex: none;
+  min-width: 5ch;
+  color: var(--st-danger);
+  font-size: 11px;
 }
 .ws-code-foot {
   flex: none;
-  max-height: 34%;
-  overflow: auto;
-  display: grid;
-  gap: 6px;
-  padding: 9px 16px 11px;
-  border-top: 1px solid var(--st-line);
-}
-.ws-code-says {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 14px;
+  min-height: 32px;
+  padding: 0 14px 0 8px;
+  border-top: 1px solid var(--st-line);
   color: var(--st-muted);
-}
-.ws-code-says.is-wrong {
-  color: var(--st-danger);
-}
-.ws-code-problems {
   font-size: 12px;
 }
-.ws-linkish {
-  padding: 0;
+.ws-code-count {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+  padding: 0 8px;
   border: 0;
+  border-radius: var(--st-r);
   background: none;
-  color: var(--st-accent-text);
+  color: inherit;
   font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+}
+.ws-code-count:not(:disabled) {
   cursor: pointer;
+}
+.ws-code-count:not(:disabled):hover {
+  background: var(--st-hover);
+}
+.ws-code-count.is-wrong {
+  color: var(--st-danger);
+}
+.ws-code-build {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-code-build.is-waiting {
+  color: var(--st-mark-text);
+}
+.ws-code-at {
+  flex: none;
+  color: var(--st-faint);
+  font-size: 11px;
+}
+/* The edge between the code and the board, in the gap between the two: dragged to give either more room. */
+.ws-code-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -11px;
+  z-index: 2;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.ws-code-divider::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 22px);
+  left: 4px;
+  width: 4px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--st-line-strong);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.ws-code-divider:hover::after,
+.ws-code-divider:active::after,
+.ws-code-divider:focus-visible::after {
+  opacity: 1;
+}
+.ws-code-divider:active::after {
+  background: var(--st-accent);
+}
+.ws-code-divider:focus-visible {
+  outline: none;
+}
+.ws-code-divider:focus-visible::after {
+  background: var(--st-accent);
+}
+/* The editor's own lists, hovers and search, in the studio's shape and type. */
+.ws-code-root .monaco-editor,
+.ws-code-root .monaco-editor .overflow-guard {
+  outline: none;
+}
+.ws-code-root .monaco-editor .monaco-hover,
+.ws-code-root .monaco-editor .suggest-widget,
+.ws-code-root .monaco-editor .suggest-details,
+.ws-code-root .monaco-editor .parameter-hints-widget,
+.ws-code-root .monaco-editor .find-widget,
+.ws-code-root .monaco-editor .rename-box,
+.ws-code-root .monaco-menu-container,
+.ws-code-root .context-view .monaco-menu {
+  border-radius: var(--st-r-btn);
+  box-shadow: var(--st-pop);
+  overflow: hidden;
+}
+.ws-code-root .monaco-editor .monaco-hover,
+.ws-code-root .monaco-editor .suggest-widget,
+.ws-code-root .monaco-editor .find-widget,
+.ws-code-root .monaco-menu {
+  font-family: var(--st-ui);
+}
+.ws-code-root .monaco-editor .monaco-hover code,
+.ws-code-root .monaco-editor .suggest-widget .monaco-list-row {
+  font-family: var(--st-mono);
+}
+.ws-code-root .monaco-editor .find-widget {
+  top: 6px;
+  right: 18px;
+  border-radius: var(--st-r-btn);
+}
+.ws-code-root .monaco-editor .sticky-widget {
+  border-bottom: 1px solid var(--st-line);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-code-tab,
+  .ws-code-divider::after {
+    transition: none;
+  }
 }
 
 /* ---- a phone: the board alone, under one line that says which project it is */

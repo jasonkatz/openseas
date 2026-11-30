@@ -580,8 +580,10 @@ that section 3.14 describes, and the bench's tools are gone. What stands today:
   folders (ADR 0108). Each opens at `/projects/<id>` on the same generic board, on a page laid out and
   drawn as the older page for a puzzle is, with its panels built from its document. Edits land in a
   working copy (a branch, one commit an edit), Save opens a pull request, and New copies the stock
-  starter or any project. Code edits the parts file, typed against the engine and built in the page
-  (ADR 0105). Swap is the first project; the pages below stay until each puzzle moves, listed at
+  starter or any project. Code edits the project's two files of code in one editor, each in a tab:
+  the rules, typed against the engine, and the board, typed against the board SDK, each built in the
+  page as it is typed (ADR 0105, ADR 0135). A project with no board file is offered the stock board
+  written out. Swap is the first project; the pages below stay until each puzzle moves, listed at
   `/legacy`. Cooling is the first the game deals from its folder (ADR 0106): the server replays its
   rounds with the document, the ship's duty board draws it on the same generic board, and its old page
   here is gone.

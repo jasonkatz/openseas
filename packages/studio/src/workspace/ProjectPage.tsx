@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { ProjectBoard, t } from "@openseas/boards";
 import { nameOf, type Project } from "@openseas/projects";
 import type { PullRef } from "@openseas/protocol";
@@ -8,6 +8,7 @@ import { useMediaQuery } from "../practice/PracticeShell.jsx";
 import { Caret, Tool } from "../studio/icons.jsx";
 import { Menu, MenuButton, useMenu } from "../studio/Menu.jsx";
 import { BUNDLED } from "./bundle.js";
+import { CodePanel, useWarmCode } from "./code/CodePanel.jsx";
 import { useCopies } from "./copies.js";
 import { HintIcon, WorkspaceIcon } from "./icons.jsx";
 import { OPEN_WHEN_INVALID, WORKSPACE_RAIL, type WorkspaceMode } from "./modes.js";
@@ -15,8 +16,6 @@ import { ReadyPanel, RulesPanel, ScoringPanel, SettingsPanel, TextPanel } from "
 import { useProject, type EditState } from "./useProject.js";
 import { cellsOf, useRound } from "./useRound.js";
 
-/** The code editor is large, and loaded only when Code is opened. */
-const CodeEditor = lazy(() => import("./CodeEditor.jsx"));
 
 /** A short, stable name for a text: the round on the board starts again when the document changes. */
 function hashOf(text: string): string {
@@ -274,6 +273,8 @@ export function ProjectPage({ id }: { id: string }) {
   const [confirming, setConfirming] = useState(false);
   const project = handle.project;
   const fullStage = useMemo(() => project?.document?.ladder.at(-1)?.stage ?? "full", [project]);
+  // The code editor is large: it is made ready while the page is idle, so Code opens at once.
+  useWarmCode(desktop ? project : null);
 
   if (handle.found === false)
     return (
@@ -391,11 +392,7 @@ export function ProjectPage({ id }: { id: string }) {
           {shownMode === "scoring" && playable && <ScoringPanel project={project} edit={handle.edit} />}
           {shownMode === "text" && playable && <TextPanel project={project} edit={handle.edit} />}
           {shownMode === "rules" && <RulesPanel project={project} />}
-          {shownMode === "code" && (
-            <Suspense fallback={<p className="panel-empty">{t("app.loading")}</p>}>
-              <CodeEditor source={project.files["parts.ts"] ?? ""} document={project.files["puzzle.json"] ?? ""} onChange={(text) => text !== project.files["parts.ts"] && handle.edit("parts.ts", text, "parts.ts edited in the code editor")} />
-            </Suspense>
-          )}
+          {shownMode === "code" && <CodePanel project={project} files={handle.files ?? project.files} merged={BUNDLED.get(id)?.files ?? null} edit={handle.edit} />}
           {shownMode === "ready" && <ReadyPanel project={project} edit={handle.edit} />}
         </div>
       </aside>

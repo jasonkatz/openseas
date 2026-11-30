@@ -34,8 +34,13 @@ function writeHere(id: string, files: Record<string, string>): void {
 }
 
 export interface ProjectHandle {
-  /** The project as it stands with every edit, or null while its parts load, or when there is no such project. */
+  /**
+   * The project as it stands with every edit, or null while its parts first load, or when there is no such project.
+   * While an edit to its code is built it stays as it last stood, so the page never empties under a hand that is typing.
+   */
   readonly project: Project | null;
+  /** Its files with every edit, a moment ahead of the project while its code is built. */
+  readonly files: Readonly<Record<string, string>> | null;
   readonly found: boolean | "loading";
   readonly state: EditState;
   /** Whether the person can keep a working copy at all. */
@@ -87,6 +92,9 @@ export function useProject(id: string): ProjectHandle {
     () => (files && parts && parts.source === source && parts.doc === doc && parts.boardSource === boardSource ? openProject(id, files, "parts" in parts.built ? parts.built : null, "problem" in parts.built ? parts.built.problem : undefined, parts.board) : null),
     [id, files, parts, source, doc, boardSource],
   );
+  // The last project that was built stands in for the one being built.
+  const stood = useRef<Project | null>(null);
+  if (project) stood.current = project;
   const found: boolean | "loading" = base ? true : copies.state === "loading" ? "loading" : false;
 
   // Once the working copy is known, edits kept in this browser go to it.
@@ -185,5 +193,5 @@ export function useProject(id: string): ProjectHandle {
   }, [copy, id]);
 
   const shown: EditState = state === "merged" && copy ? "saved" : state;
-  return { project, found, state: shown, canCopy, pull: copy?.pull ?? null, unsaved: copy?.unsaved ?? 0, edit, save, discard };
+  return { project: project ?? (files ? stood.current : null), files, found, state: shown, canCopy, pull: copy?.pull ?? null, unsaved: copy?.unsaved ?? 0, edit, save, discard };
 }
