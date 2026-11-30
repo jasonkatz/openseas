@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { createSdkMcpServer, query, tool, type CanUseTool, type HookCallback, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import type { Logger } from "../log.js";
-import { STUDIO_PROMPT, type AgentEvent, type AgentRunner, type AgentTurn, type TurnRequest, type TurnResult } from "./runner.js";
+import { PROJECT_PROMPT, STUDIO_PROMPT, type AgentEvent, type AgentRunner, type AgentTurn, type TurnRequest, type TurnResult } from "./runner.js";
 
 /** The unix user the agent's processes run as, when the service can become it (chat/agentUser). */
 export interface AgentIdentity {
@@ -139,7 +139,9 @@ export function createSdkRunner(o: SdkRunnerOptions): AgentRunner {
       };
 
       const refuse = (path: string): string =>
-        `The studio refused this write: ${path} is not one of the ${r.puzzle} puzzle's own files. Do not work around it. Tell the owner which path you need and why; they can allow it for this draft.`;
+        r.project
+          ? `The studio refused this write: ${path} is not in the ${r.puzzle} project's folder. Do not work around it. Tell the owner which path you need and why; they can allow it for this working copy.`
+          : `The studio refused this write: ${path} is not one of the ${r.puzzle} puzzle's own files. Do not work around it. Tell the owner which path you need and why; they can allow it for this draft.`;
       // Asked before a tool runs, whatever the worktree's own settings allow.
       const guard: HookCallback = async (hook) => {
         if (hook.hook_event_name !== "PreToolUse" || !WRITERS.has(hook.tool_name)) return {};
@@ -181,8 +183,9 @@ export function createSdkRunner(o: SdkRunnerOptions): AgentRunner {
             // CLAUDE.md and the skills come from the worktree; nothing from a home directory or a machine.
             settingSources: ["project"],
             skills: SKILLS,
-            systemPrompt: { type: "preset", preset: "claude_code", append: STUDIO_PROMPT(r.puzzle) },
-            mcpServers: { studio },
+            systemPrompt: { type: "preset", preset: "claude_code", append: r.project ? PROJECT_PROMPT(r.puzzle) : STUDIO_PROMPT(r.puzzle) },
+            // A project's numbers are in its document, which the agent edits: it has no draft of numbers to set.
+            ...(r.project ? {} : { mcpServers: { studio } }),
             // No allowedTools: a bare entry would approve a tool before canUseTool is asked (and the SDK
             // warns on every turn). canUseTool allows the studio's own tools, which write no file.
             disallowedTools: NOT_HERE,

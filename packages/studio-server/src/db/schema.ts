@@ -29,6 +29,13 @@ export const draft = studio.table(
   {
     id: text().primaryKey(),
     puzzle: text().notNull(),
+    /**
+     * What the row stands for. `draft`: an owner's numbers for a puzzle of the older stack. `copy`: an owner's
+     * working copy of a project (ADR 0137), whose `puzzle` is the project's id: the working copy itself is its
+     * branch and nothing else (ADR 0104), and this row is where its chats' turns, allowed paths and spend are
+     * counted. Its numbers are empty and it is never saved as a draft is.
+     */
+    kind: text().$type<"draft" | "copy">().notNull().default("draft"),
     /** The owner's GitHub login, lower-cased. */
     owner: text().notNull(),
     numbers: jsonb().$type<DraftNumbers>().notNull(),
@@ -56,7 +63,7 @@ export const draft = studio.table(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("draft_owner_puzzle").on(t.owner, t.puzzle)],
+  (t) => [uniqueIndex("draft_owner_puzzle").on(t.owner, t.puzzle, t.kind)],
 );
 
 /**

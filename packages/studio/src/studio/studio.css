@@ -124,6 +124,32 @@
   width: 28px;
   padding: 0;
 }
+/* A button that is only a mark says its name on hover and on focus, over itself and held to its right edge. */
+.st .tip[data-tip] {
+  position: relative;
+}
+.st .tip[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  padding: 3px 8px;
+  border-radius: var(--st-r);
+  background: var(--st-surface);
+  box-shadow: var(--st-float);
+  color: var(--st-fg);
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+.st .tip[data-tip]:hover::after,
+.st .tip[data-tip]:focus-visible::after {
+  opacity: 1;
+}
 .st input[type="text"],
 .st input[type="number"],
 .st input[type="search"],
