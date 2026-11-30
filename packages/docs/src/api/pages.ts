@@ -2,6 +2,7 @@ import type { Token } from "marked";
 import overview from "../../content/api/overview.md?raw";
 import write from "../../content/api/write-a-puzzle.md?raw";
 import rules from "../../content/api/rules.md?raw";
+import boardGuide from "../../content/api/board.md?raw";
 import quickstart from "../../content/api/rungs/quickstart.md?raw";
 import tune from "../../content/api/rungs/tune.md?raw";
 import ownRule from "../../content/api/rungs/own-rule.md?raw";
@@ -17,8 +18,8 @@ import { lex, withIds, type Heading } from "../md/parse.js";
  * The site's pages of prose about the API: one Markdown file a page, in `content/api/`. Most are
  * Guides, the how-tos read in order: getting started, then the rungs (the API from a puzzle of seven
  * lines up, a page a rung, each adding a few ideas to the one before), then writing rules and a whole
- * example. One is the front page of Reference, which says how to read it. The reference itself is
- * not prose: it is data, in `schema/` and `sdk/`, and `site.ts` lists its pages after that one.
+ * example, with drawing the board between them. One is the front page of Reference, which says how to read it. The reference itself is
+ * not prose: it is data, in `schema/`, `sdk/` and `board/`, and `site.ts` lists its pages after that one.
  */
 export type ProseArea = "guides" | "reference";
 
@@ -28,6 +29,8 @@ export interface ApiPage {
   readonly title: string;
   readonly lede: string;
   readonly source: string;
+  /** True for a page written after the API area was split in two: it never had an address under `/api`. */
+  readonly newer?: boolean;
 }
 
 export interface ApiGroup {
@@ -69,6 +72,9 @@ export const GUIDE_GROUPS: readonly ApiGroup[] = [
   inArea("guides", "Rules", [
     { slug: "rules", title: "Writing rules", lede: "The one file of code in a puzzle: what it exports, the loop that runs it, and what it must never do.", source: rules },
   ]),
+  inArea("guides", "Board", [
+    { slug: "board", title: "Drawing the board", lede: "The other file of code in a puzzle: a board file, written in parts on the board SDK. What the stock board gives, and how to play an event, take a touch and lay out more than a grid.", source: boardGuide, newer: true },
+  ]),
   inArea("guides", "Examples", [{ slug: "paths", title: "Paths, in full", lede: "A whole puzzle and its skin, to read beside the reference.", source: paths }]),
 ];
 
@@ -77,7 +83,7 @@ export const REFERENCE_INTRO: ApiPage = {
   area: "reference",
   slug: "",
   title: "Reference",
-  lede: "Every key of the puzzle, skin and theme documents, and every hook, view and context of the rules SDK: what each one is, and how to read its page.",
+  lede: "Every key of the puzzle, skin and theme documents, every hook, view and context of the rules SDK, and every hook of a board part in the board SDK: what each one is, and how to read its page.",
   source: reference,
 };
 

@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, createContext, useContext, type ReactNode } from "react";
+import { BOARD_DTS, BOARD_FUNCTIONS, BOARD_NAMED, BOARD_TYPES_PATH, BOARD_TYPE_GROUPS, boardDefinitionOf } from "../api/board/index.js";
 import {
   ENGINE_DTS,
   FIELD_MAP,
@@ -30,11 +31,15 @@ import { Pager } from "../Shell.jsx";
 import { useTitle } from "./DocPage.jsx";
 import { Crumbs, NeedTag, Toc, groupAnchor } from "./Reference.jsx";
 
+/** Which SDK a page is of: the names in its signatures lead to that SDK's own pages. */
+const BoardSdk = createContext(false);
+
 /** A piece of TypeScript with every name it uses linked to where that name is defined. */
 function Ts({ text }: { text: string }) {
+  const board = useContext(BoardSdk);
   return (
     <>
-      {linked(text).map((run, i) => (run.path ? <Link key={i} to={run.path}>{run.text}</Link> : <Fragment key={i}>{run.text}</Fragment>))}
+      {linked(text, board ? BOARD_NAMED : undefined).map((run, i) => (run.path ? <Link key={i} to={run.path}>{run.text}</Link> : <Fragment key={i}>{run.text}</Fragment>))}
     </>
   );
 }
@@ -143,7 +148,7 @@ function Refused({ items }: { items: readonly string[] }) {
   );
 }
 
-const kindOf = (member: Member): string => (member.kind === "hook" ? t(member.given === "context" ? "docs.sdk.kind.hook_on" : "docs.sdk.kind.hook_ask") : t(`docs.sdk.kind.${member.kind}`));
+const kindOf = (member: Member): string => (member.kind === "hook" ? t(member.given === "board" ? "docs.board.kind.hook" : member.given === "context" ? "docs.sdk.kind.hook_on" : "docs.sdk.kind.hook_ask") : t(`docs.sdk.kind.${member.kind}`));
 
 /** A member defined inside another's section: a draw's `even`, an event builder's `arrive`, a board's `at`. */
 function Inner({ member, owner }: { member: Member; owner: string }) {
@@ -245,10 +250,10 @@ function MemberSection({ root, member }: { root: SdkRoot; member: Member }) {
           <>
             <h4>{t("docs.sdk.asked")}</h4>
             <dl className="asked">
-              <div>
+              {member.given !== "board" && <div>
                 <dt>{t("docs.sdk.stage")}</dt>
                 <dd data-testid="sdk-stage">{member.stages?.length ? member.stages.map((s) => <Link key={s} to="/guides/rules#the-loop" className="stage">{s}</Link>) : t("docs.sdk.stage_none")}</dd>
-              </div>
+              </div>}
               <div>
                 <dt>{t("docs.sdk.how_often")}</dt>
                 <dd><Line text={member.asked ?? ""} /></dd>
@@ -297,7 +302,7 @@ function MemberSection({ root, member }: { root: SdkRoot; member: Member }) {
         {member.refused && (
           <>
             <h4>{t("docs.sdk.refused")}</h4>
-            <p className="muted">{t("docs.sdk.refused_blurb")}</p>
+            <p className="muted">{t(root.sdk === "board" ? "docs.board.refused_blurb" : "docs.sdk.refused_blurb")}</p>
             <Refused items={member.refused} />
           </>
         )}
@@ -363,19 +368,21 @@ function runsOf(members: readonly Member[]): (Member[] | Member)[] {
 /** The page of the rules object, a view or a context: every member it has, each written out in full. */
 export function SdkRootPage({ root }: { root: SdkRoot }) {
   useTitle(root.title);
+  const board = root.sdk === "board";
   return (
+    <BoardSdk.Provider value={board}>
     <div className="ref-page" data-testid={`sdk-${root.root}`}>
       <div className="ref">
         <article className="prose ref-main">
           <header className="doc-head">
-            <Crumbs items={[{ title: t("docs.area.reference"), path: "/reference" }, { title: t("docs.sdk.group") }]} />
+            <Crumbs items={[{ title: t("docs.area.reference"), path: "/reference" }, { title: t(board ? "docs.board.group" : "docs.sdk.group") }]} />
             <h1>{root.title}</h1>
             <p className="ref-type">
-              <span className="type"><span className="type-name">{root.name}{"<P, S>"}</span><span className="type-fact"><code>@openseas/puzzle</code></span></span>
+              <span className="type"><span className="type-name">{root.name}{root.generic ?? "<P, S>"}</span><span className="type-fact"><code>{board ? "@openseas/board" : "@openseas/puzzle"}</code></span></span>
             </p>
             <p className="lede"><Line text={root.lede} /></p>
           </header>
-          <Preview />
+          {!board && <Preview />}
           {root.about.map((p, i) => (
             <p key={i}><Line text={p} /></p>
           ))}
@@ -427,10 +434,12 @@ export function SdkRootPage({ root }: { root: SdkRoot }) {
         </div>
       </div>
     </div>
+    </BoardSdk.Provider>
   );
 }
 
 function TypeRow({ def }: { def: TypeDef }) {
+  const board = useContext(BoardSdk);
   const anchor = typeAnchor(def.name);
   return (
     <li className="field member" id={anchor} data-testid="sdk-type">
@@ -438,7 +447,7 @@ function TypeRow({ def }: { def: TypeDef }) {
         <a className="field-name" href={`#${anchor}`}><code>{def.name}</code></a>
       </p>
       <p className="field-text"><Line text={def.description} /></p>
-      <Sig text={definitionOf(def)} label={t("docs.sdk.declared")} />
+      <Sig text={board ? boardDefinitionOf(def.name) : definitionOf(def)} label={t("docs.sdk.declared")} />
       {def.detail?.map((d, i) => (
         <p key={i} className="field-text"><Line text={d} /></p>
       ))}
@@ -498,6 +507,84 @@ function MapTable({ rows }: { rows: readonly (readonly [string, string, string])
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** One function of an SDK, whole: its signature, its parameters, what it gives back and an example. */
+function FunctionRow({ fn }: { fn: Member }) {
+  return (
+    <li className="field member" id={typeAnchor(fn.name)} data-testid="sdk-function">
+      <p className="field-head">
+        <a className="field-name" href={`#${typeAnchor(fn.name)}`}><code>{fn.name}</code></a>
+        <span className="type"><span className="type-fact">{kindOf(fn)}</span></span>
+      </p>
+      <Sig text={fn.signature} />
+      <p className="field-text"><Line text={fn.description} /></p>
+      {fn.about?.map((p, i) => (
+        <p key={i} className="field-text"><Line text={p} /></p>
+      ))}
+      {fn.params && fn.params.length > 0 && (
+        <details className="children" open>
+          <summary>{t("docs.sdk.params")}</summary>
+          <Params params={fn.params} />
+        </details>
+      )}
+      {fn.returns && (
+        <div className="returns">
+          <p className="values-title">{t("docs.sdk.returns")}</p>
+          <p className="field-head"><TypeTag text={fn.returns.type} /></p>
+          <p className="field-text"><Line text={fn.returns.description} /></p>
+        </div>
+      )}
+      {fn.refused && (
+        <div className="values">
+          <p className="values-title">{t("docs.sdk.refused")}</p>
+          <Refused items={fn.refused} />
+        </div>
+      )}
+      {fn.examples?.map((e) => (
+        <Code key={e.title} code={e.code} lang="ts" title={e.title} />
+      ))}
+    </li>
+  );
+}
+
+/** The board SDK's functions and every type it names, and its declarations whole. */
+export function BoardTypesPage() {
+  useTitle(t("docs.board.types_title"));
+  return (
+    <BoardSdk.Provider value={true}>
+      <div className="doc" data-testid="board-types">
+        <article className="prose">
+          <header className="doc-head">
+            <Crumbs items={[{ title: t("docs.area.reference"), path: "/reference" }, { title: t("docs.board.group") }]} />
+            <h1>{t("docs.board.types_title")}</h1>
+            <p className="lede">{t("docs.board.types_lede")}</p>
+          </header>
+          <h2 id="functions">{t("docs.sdk.functions")}</h2>
+          <ul className="fields">
+            {BOARD_FUNCTIONS.map((fn) => (
+              <FunctionRow key={fn.name} fn={fn} />
+            ))}
+          </ul>
+          {BOARD_TYPE_GROUPS.map((group) => (
+            <section key={group.title} className="ref-group">
+              <h2 id={groupAnchor(group.title)}>{group.title}</h2>
+              {group.note && <p><Line text={group.note} /></p>}
+              <ul className="fields">
+                {group.types.map((def) => (
+                  <TypeRow key={def.name} def={def} />
+                ))}
+              </ul>
+            </section>
+          ))}
+          <h2 id="the-whole-surface">{t("docs.sdk.surface")}</h2>
+          <p><Line text={t("docs.board.surface_blurb")} /></p>
+          <Code code={BOARD_DTS.trim()} lang="ts" title="board.d.ts" tall />
+          <Pager area="reference" path={BOARD_TYPES_PATH} />
+        </article>
+      </div>
+    </BoardSdk.Provider>
   );
 }
 

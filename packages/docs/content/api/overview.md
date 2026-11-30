@@ -34,7 +34,7 @@ You can stop on any rung with a puzzle that plays. What the game asks before it 
 
 ## The four files
 
-This is what a puzzle is made of once it is whole. A puzzle on a lower rung has all of it too: its parts and the defaults make the document and the rules, and a stock skin dresses it.
+This is what a puzzle is made of once it is whole. A puzzle on a lower rung has all of it too: its parts and the defaults make the document and the rules, and a stock skin dresses it. A fifth file is optional: a [board file](/guides/board), for a puzzle the stock board cannot draw the way it should be played.
 
 | File | What it is | What it holds |
 |---|---|---|
@@ -42,6 +42,7 @@ This is what a puzzle is made of once it is whole. A puzzle on a lower rung has 
 | `<id>.rules.ts` | The [rules](/guides/rules) | The only code. A plain object of hooks that say what happens when a round starts, a move is made or a tick passes |
 | `<id>.skin.json` | A [skin document](/reference/skin) | How one puzzle looks and sounds in one theme: a drawing for every piece, its cues, its motion and its words |
 | `<theme>.theme.json` | A [theme document](/reference/theme) | What every skin of one look shares: a palette, type, a sound frame, and the cues and motion a new skin starts from |
+| `board.ts` | A [board file](/guides/board), if the puzzle brings one | Presentation code, in parts: how the sheet is laid out, how an event plays and how a touch becomes a move. It computes nothing the rules decide |
 
 A puzzle has one document and one rules file. It has one skin for each theme it is dressed in, and its default skin is the one in the default theme.
 
@@ -52,6 +53,7 @@ The split between the files is strict, and it is what makes a puzzle safe to cha
 - **Only the puzzle document holds numbers.** A skin never sets one, not even how many kinds of piece a board deals.
 - **Only the rules decide what a move does.** They change a round in one way: by reporting events.
 - **Only the skin and its theme say how anything looks, sounds or reads.** Nothing in them reaches the rules, so no look can change a round.
+- **A board file only presents.** It is told events and hands back moves. It types no colour, no length and no word: those are the theme's and the skin's, by name.
 - **The engine keeps everything puzzles share.** The log, time, seats, turns, phases, points, the streak, endings and what each seat may see are never written by hand.
 
 ## Where to start
@@ -59,7 +61,8 @@ The split between the files is strict, and it is what makes a puzzle safe to cha
 - To make something that plays: the [quickstart](/guides/quickstart). It needs nothing read first.
 - To know the words: [What a puzzle is](/domain) takes five minutes and gives every word used here.
 - To see everything working together: [The whole thing](/guides/write-a-puzzle) builds a small puzzle from an empty file with nothing left to a default.
-- To look something up: the [reference](/reference) has every key of the three documents and every hook of the rules, or search for one by name.
+- To give a puzzle a board of its own: [Drawing the board](/guides/board) writes one a part at a time.
+- To look something up: the [reference](/reference) has every key of the three documents, every hook of the rules and every hook of a board part, or search for one by name.
 - To see a whole puzzle as shipped: [Paths, in full](/guides/paths) shows both of its documents.
 
 > [!PREVIEW]

@@ -6,8 +6,8 @@ server and no boards of its own. It has four areas.
 | Area | Address | What it holds | Written in |
 |---|---|---|---|
 | Domain | `/domain` | What a puzzle is, apart from any world, a page for each idea, and the glossary | `docs/puzzles/DOMAIN.md` and `docs/puzzles/CONTEXT.md`, read at build time |
-| Guides | `/guides` | The how-tos, read in order: getting started, the quickstart, the climb a rung at a time, writing rules, and Paths in full | `content/api/*.md` and `content/api/rungs/*.md`, listed in `src/api/pages.ts` |
-| Reference | `/reference` | Only what drives the engine: the puzzle, skin and theme objects field by field, their types, and the rules SDK, after one page on how to read them | `src/api/schema/*.ts` for the objects, `src/api/sdk/*.ts` and `content/api/sdk/engine.d.ts` for the rules SDK, `content/api/reference.md` for its front page |
+| Guides | `/guides` | The how-tos, read in order: getting started, the quickstart, the climb a rung at a time, writing rules, drawing the board, and Paths in full | `content/api/*.md` and `content/api/rungs/*.md`, listed in `src/api/pages.ts` |
+| Reference | `/reference` | Only what a puzzle is written in: the puzzle, skin and theme objects field by field, their types, the rules SDK and the board SDK, after one page on how to read them | `src/api/schema/*.ts` for the objects, `src/api/sdk/*.ts` and `content/api/sdk/engine.d.ts` for the rules SDK, `src/api/board/index.ts` and `content/api/sdk/board.d.ts` for the board SDK, `content/api/reference.md` for its front page |
 | Puzzles | `/puzzles` | One page per puzzle that takes a player from a first round to expert play | `src/guides/<id>.ts`, with pictures captured from the real boards on the studio's `/play` pages (ADR 0042) |
 
 The site stands on its own: a reader needs nothing from this repository. No page in Domain, Guides or Reference names
@@ -23,6 +23,7 @@ pnpm --filter @openseas/docs capture    # re-take every guide's pictures (needs 
 pnpm --filter @openseas/docs capture cooling   # one puzzle's
 pnpm --filter @openseas/docs test       # every guide's shape, and its media on disk
 pnpm --filter @openseas/docs test:smoke # Playwright: every page renders
+pnpm --filter @openseas/docs board-dts  # cut the board SDK's declarations from its source again
 ```
 
 ## The domain pages
@@ -178,3 +179,23 @@ contact sheet.
 
 Re-run a puzzle's capture when its board's art or rules change. The pictures are committed, so
 the site builds without a browser.
+
+## The board SDK reference
+
+The board SDK (`@openseas/board`, ADR 0109 and ADR 0110) is described the same way, as data in `src/api/board/index.ts`,
+and drawn by the same page, `src/pages/Sdk.tsx`.
+
+| Address | Shows |
+|---|---|
+| `/reference/board` | A board part: its name, its state and its four hooks, each a section. What a hook is handed is defined inside its section: the sheet in `arrange`, the playback in `play`, the moves in `touch` |
+| `/reference/board-context` | What every hook is handed last: the document, the settings, the skin, the scene, and the part's own state and marks |
+| `/reference/board-sdk` | The functions a board file calls, every type down to plain values, and the declarations whole |
+
+- **The declarations are cut from the SDK's source.** `scripts/board-dts.mjs` reads `packages/board/src/types.ts` and
+  the few shapes of `packages/puzzle/src/types.ts` a board reads, and writes `content/api/sdk/board.d.ts`. Run it after
+  the SDK changes. `test/board.test.ts` fails while the file is behind, and when a member or a type is declared and
+  not documented, or a signature on a page differs from its declaration.
+- **Every board file the game has is compiled against them,** and so is every example on the pages, as the board
+  file it would stand in.
+- A hook says how often it is asked, what happened before and what happens after, and what it must keep. It names
+  no stage of the rules' loop: a board is asked outside it.

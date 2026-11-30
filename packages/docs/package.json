@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:smoke": "playwright test",
     "capture": "playwright test --config playwright.capture.config.ts",
-    "lint": "echo no lint"
+    "lint": "echo no lint",
+    "board-dts": "node scripts/board-dts.mjs"
   },
   "dependencies": {
     "@openseas/content": "workspace:*",
@@ -21,6 +22,7 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@openseas/board": "workspace:*",
     "@openseas/projects": "workspace:*",
     "@openseas/puzzle": "workspace:*",
     "@playwright/test": "^1.56.0",
