@@ -1,0 +1,207 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test, type Page } from "@playwright/test";
+import { SERVICE } from "./standin.js";
+
+/**
+ * The Sprites and Sounds modes of a project's page (ADR 0136): the older page's editors, on the project's
+ * skin file. A piece redrawn is written to the working copy and drawn on the board at once. A cue is copied
+ * from the theme, named for an event, and heard when the board plays that event. workspace.spec.ts holds
+ * the rest of the page.
+ */
+
+const SWAP = join(fileURLToPath(import.meta.url), "../../../../puzzles/swap");
+const swapFiles = (): Record<string, string> => Object.fromEntries(readdirSync(SWAP).map((n) => [n, readFileSync(join(SWAP, n), "utf8")]));
+
+/** A stand-in service that keeps one working copy of Swap and every write made to it. */
+async function service(page: Page): Promise<{ writes: Array<{ file: string; text: string; summary?: string }> }> {
+  const s = { writes: [] as Array<{ file: string; text: string; summary?: string }> };
+  const copy = { project: "swap", branch: "workspace/octo/swap", files: swapFiles(), from: null, pull: null, unsaved: 0 };
+  let made = false;
+  await page.route(`${SERVICE}/**`, async (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const cors = { "Access-Control-Allow-Origin": req.headers().origin ?? "*", "Access-Control-Allow-Credentials": "true" };
+    const json = (status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { ...cors, "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS" } });
+    if (path === "/auth/me") return json(200, { login: "octo", signIn: true, dev: false, save: true, chat: false, words: true, look: true, workspace: true });
+    if (path === "/workspace" && req.method() === "GET") return json(200, { copies: made ? [copy] : [] });
+    if (path === "/workspace" && req.method() === "POST") {
+      made = true;
+      return json(201, copy);
+    }
+    const file = /^\/workspace\/swap\/files\/([^/]+)$/.exec(path);
+    if (file && req.method() === "PUT") {
+      const { text, summary } = req.postDataJSON() as { text: string; summary?: string };
+      s.writes.push({ file: file[1]!, text, ...(summary ? { summary } : {}) });
+      copy.files = { ...copy.files, [file[1]!]: text };
+      copy.unsaved += 1;
+      return json(200, copy);
+    }
+    return json(404, { error: "not_found" });
+  });
+  return s;
+}
+
+interface Shown {
+  board: string;
+  view: string;
+  busy: boolean;
+}
+/** Once the board has played out, what the events drew is what the round holds. */
+async function settled(page: Page): Promise<Shown> {
+  let last!: Shown;
+  await expect(async () => {
+    last = await page.evaluate(() => {
+      const hud = document.querySelector<HTMLElement>('[data-testid="ws-board"]')!;
+      const canvas = document.querySelector<HTMLElement>('[data-testid="ws-canvas"]')!;
+      return { board: hud.dataset.board!, view: canvas.dataset.view!, busy: canvas.dataset.busy === "1" };
+    });
+    expect(last.busy).toBe(false);
+    expect(last.view).toBe(last.board);
+  }).toPass({ timeout: 15_000 });
+  return last;
+}
+
+/** A swap that lines up three, found on the board as the page shows it. */
+function scoringSwap(board: string): { a: [number, number]; b: [number, number] } {
+  const g = board.split("/").map((row) => [...row].map(Number));
+  const lines = (h: number[][]): boolean => {
+    for (let y = 0; y < h.length; y++)
+      for (let x = 0; x < h[0]!.length; x++) {
+        const k = h[y]![x]!;
+        if (x + 2 < h[0]!.length && h[y]![x + 1] === k && h[y]![x + 2] === k) return true;
+        if (y + 2 < h.length && h[y + 1]![x] === k && h[y + 2]![x] === k) return true;
+      }
+    return false;
+  };
+  for (let y = 0; y < g.length; y++)
+    for (let x = 0; x < g[0]!.length; x++)
+      for (const [dx, dy] of [
+        [1, 0],
+        [0, 1],
+      ] as const) {
+        const [bx, by] = [x + dx, y + dy];
+        if (by >= g.length || bx >= g[0]!.length || g[y]![x] === g[by]![bx]) continue;
+        const h = g.map((row) => [...row]);
+        [h[y]![x], h[by]![bx]] = [h[by]![bx]!, h[y]![x]!];
+        if (lines(h)) return { a: [x, y], b: [bx, by] };
+      }
+  throw new Error("the board has no scoring swap");
+}
+
+/** A hash of the board's pixels: it changes when a piece is drawn another way. */
+const inked = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>('[data-testid="ws-canvas"]')!;
+    const data = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+    let h = 0;
+    for (let i = 0; i < data.length; i += 16) h = (Math.imul(h, 31) + data[i]!) | 0;
+    return h;
+  });
+
+test.describe("a project's skin in the workspace", () => {
+  test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
+
+  test("redraws a piece in Sprites: written to the working copy's skin file, drawn on the board at once, and put back", async ({ page }) => {
+    const s = await service(page);
+    await page.goto("/projects/swap");
+    await settled(page);
+    const before = await inked(page);
+    await page.getByTestId("ws-tab-sprites").click();
+    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-mode", "sprites");
+    // Every drawing in the skin, the older page's editor for one, and the board still beside it.
+    await expect(page.locator("[data-testid^=piece-kind-]")).toHaveCount(8);
+    await expect(page.getByTestId("sprite-editor")).toBeVisible();
+    await expect(page.getByTestId("ws-canvas")).toBeVisible();
+    await expect(page.getByTestId("ws-undrawn")).toHaveCount(0);
+    await page.getByTestId("piece-kind-1").click();
+    await page.getByTestId("layer-add-rect").click();
+    await expect(page.getByTestId("piece-dot-kind-1")).toBeVisible();
+    await expect(page.getByTestId("ws-edit")).toHaveClass(/is-saved/);
+    expect(s.writes.map((w) => [w.file, w.summary])).toEqual([["skin.json", "piece kind-1: redrawn"]]);
+    const skin = JSON.parse(s.writes[0]!.text) as { theme: string; pieces: Record<string, { layers: unknown[] }> };
+    const merged = JSON.parse(swapFiles()["skin.json"]!) as typeof skin;
+    expect(skin.pieces["kind-1"]!.layers).toHaveLength(merged.pieces["kind-1"]!.layers.length + 1);
+    expect({ ...skin.pieces, "kind-1": null }).toEqual({ ...merged.pieces, "kind-1": null });
+    await expect.poll(() => inked(page)).not.toBe(before);
+    // Reset: the piece as it is merged, and the board as it was.
+    await page.getByTestId("sprite-reset").click();
+    await expect(page.getByTestId("piece-dot-kind-1")).toHaveCount(0);
+    await expect.poll(() => s.writes.at(-1)?.summary).toBe("piece kind-1: reset");
+    expect(JSON.parse(s.writes.at(-1)!.text)).toEqual(merged);
+    await expect.poll(() => inked(page)).toBe(before);
+    // The panel closes from wide to beside the board, and stays so.
+    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "1");
+    await page.getByTestId("ws-panel-wide").click();
+    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "0");
+    await page.getByTestId("ws-tab-sounds").click();
+    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "0");
+  });
+
+  test("copies a cue from the theme in Sounds, names it for an event, and the board sounds it when that event plays", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
+    // Count the tones the page asks the browser for: a cue played is at least one.
+    await page.addInitScript(() => {
+      const w = window as unknown as { tones: number };
+      w.tones = 0;
+      const make = AudioContext.prototype.createOscillator;
+      AudioContext.prototype.createOscillator = function (this: AudioContext) {
+        w.tones++;
+        return make.call(this);
+      };
+    });
+    const tones = (): Promise<number> => page.evaluate(() => (window as unknown as { tones: number }).tones);
+    await page.goto("/projects/swap");
+    const dealt = await settled(page);
+    await page.getByTestId("ws-tab-sounds").click();
+    // A skin starts silent: no cue, and every event of the puzzle and the host's two moments to voice.
+    await expect(page.getByTestId("ws-cues-none")).toBeVisible();
+    await expect(page.getByTestId("cue-editor")).toHaveCount(0);
+    for (const moment of ["swap", "clear", "fill", "rise", "reshuffle", "start", "end"]) await expect(page.getByTestId(`voiced-${moment}`)).toBeVisible();
+    await page.getByTestId("ws-cue-pick").selectOption("clear");
+    await page.getByTestId("ws-cue-add").click();
+    await expect(page.getByTestId("cue-clear")).toBeVisible();
+    await expect(page.getByTestId("ws-cues-none")).toHaveCount(0);
+    // The older page's editor, on the skin's own copy, with the two things an event says of itself.
+    await expect(page.getByTestId("cue-editor")).toContainText("Swap's own copy");
+    await expect(page.getByTestId("probe-0")).toContainText("step 1, size 3");
+    await expect(page.getByTestId("cue-problems")).toHaveCount(0);
+    let before = await tones();
+    await page.getByTestId("cue-play-clear").click();
+    await expect.poll(tones, "the cue plays from the list").toBeGreaterThan(before);
+    // Held by no event, it is not heard on the board.
+    const first = scoringSwap(dealt.view);
+    const tap = async (board: string, [x, y]: [number, number]): Promise<void> => {
+      const box = (await page.getByTestId("ws-canvas").boundingBox())!;
+      const g = board.split("/");
+      await page.mouse.click(box.x + ((x + 0.5) * box.width) / g[0]!.length, box.y + ((y + 0.5) * box.height) / g.length);
+    };
+    before = await tones();
+    await tap(dealt.view, first.a);
+    await tap(dealt.view, first.b);
+    const played = await settled(page);
+    expect(played.view).not.toBe(dealt.view);
+    expect(await tones()).toBe(before);
+    // Named for the clear, it sounds when a line clears.
+    await page.getByTestId("voiced-add-clear").selectOption("clear");
+    await expect(page.getByTestId("voiced-clear-clear")).toBeVisible();
+    await expect(page.getByTestId("ws-edit")).toHaveClass(/is-here/);
+    const again = await settled(page);
+    const next = scoringSwap(again.view);
+    before = await tones();
+    await tap(again.view, next.a);
+    await tap(again.view, next.b);
+    await expect.poll(tones, "the clear sounds its cue").toBeGreaterThan(before);
+    await settled(page);
+    // A voice moved breaks no rule and is the skin's; the cue removed is played by no event.
+    await page.getByTestId("voice-add-tone").click();
+    await expect(page.getByTestId("cue-problems")).toHaveCount(0);
+    await page.getByTestId("cue-remove-clear").click();
+    await expect(page.getByTestId("ws-cues-none")).toBeVisible();
+    await expect(page.getByTestId("voiced-clear-clear")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+});

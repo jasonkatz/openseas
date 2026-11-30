@@ -27,13 +27,19 @@ export const toSummary = (r: ChatRow, running: boolean): ChatSummary => ({
 
 const ownerKey = (login: string): string => login.toLowerCase();
 
-/** An owner's chats on a puzzle, those of its open draft and those whose draft is gone, the one last spoken in first (ADR 0060). */
-export async function chatRows(db: Db, login: string, puzzle: string): Promise<ChatRow[]> {
-  return db
+/**
+ * An owner's chats on a puzzle, those of its open draft and those whose draft is gone, the one last spoken in first
+ * (ADR 0060). A puzzle of the older stack and a project may share an id while the one moves to the other: `home`
+ * names the row whose chats these are, a draft's or a working copy's (ADR 0137), and `other` the other's, whose
+ * chats are left out. A chat with no home is both pages' to read and carry on.
+ */
+export async function chatRows(db: Db, login: string, puzzle: string, other: string | null = null): Promise<ChatRow[]> {
+  const rows = await db
     .select()
     .from(schema.chat)
     .where(and(eq(schema.chat.owner, ownerKey(login)), eq(schema.chat.puzzle, puzzle)))
     .orderBy(desc(schema.chat.updatedAt), desc(schema.chat.createdAt));
+  return other === null ? rows : rows.filter((r) => r.draftId !== other);
 }
 
 /** One of an owner's chats, or null. */

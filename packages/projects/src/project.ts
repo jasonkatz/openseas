@@ -1,6 +1,6 @@
 // A project, opened (ADR 0102): its folder's files read, its document composed with its parts, and judged
 // valid or ready. Nothing here reads a disk or a network: a host hands in the files and the parts.
-import { ProjectSkinSchema, ProjectWordsSchema, type ProjectSkin, type ProjectWords } from "@openseas/protocol";
+import { HOST_MOMENTS, ProjectSkinSchema, ProjectWordsSchema, type ProjectSkin, type ProjectWords } from "@openseas/protocol";
 import { board, stockBoard, type BoardDef, type BoardPart } from "@openseas/board";
 import { read, ready, rules, start, type Composed, type Document, type Part, type Setting, type SettingDecl, type Witness } from "@openseas/puzzle";
 
@@ -116,6 +116,12 @@ export function skinLacks(doc: Document, skin: ProjectSkin): string[] {
   }
   const keys = drawingsNeeded(doc);
   for (const k of keys) if (!skin.pieces[k]) lacks.push(`its skin has no drawing for ${k}`);
+  // An event may name only a cue the skin holds, and only an event the puzzle reports or a moment its host plays.
+  const known = new Set<string>([...doc.events.map((e) => e.id), ...HOST_MOMENTS]);
+  for (const [event, plays] of Object.entries(skin.events ?? {})) {
+    if (!known.has(event)) lacks.push(`its skin voices ${event}, which is no event of the puzzle's`);
+    for (const cue of plays.cues) if (!skin.cues?.[cue]) lacks.push(`its skin plays ${cue} for ${event}, and holds no cue of that name`);
+  }
   // A piece whose state is a count shows it by a mark, one for each counted.
   for (const p of doc.pieces) if (p.states && !Array.isArray(p.states) && skin.pieces[p.id] && !skin.pieces[p.id]!.count) lacks.push(`its piece ${p.id} shows a count, and its drawing has no count mark`);
   const seen = new Map<string, string>();
