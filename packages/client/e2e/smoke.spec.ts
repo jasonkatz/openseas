@@ -8,7 +8,7 @@ import { listMoves, type Round } from "@openseas/puzzle";
  * The server is stood in for by a fake that answers over the same wire: sign-in, the pirate, the
  * ship room and a dealt board. The boards themselves are smoked in the studio, which drives the
  * same board code (ADR 0019); here one swap on a dealt Cooling board proves the embedding: Cooling is a
- * project the game deals (ADR 0106), played on the one board, and its move goes out as an entry.
+ * project the game deals (ADR 0106), played on its own board (ADR 0110), and its move goes out as an entry.
  */
 
 /** Cooling as content deals it: its project's settings at their defaults, its round as long as its clock. */
@@ -420,14 +420,15 @@ test("from the chart to an outpost, aboard, into flight, to a board and back on 
   const board = page.getByTestId("duty-board");
   await expect(board).toBeVisible();
   await expect(board).toHaveAttribute("data-busy", "0");
-  // A swap the dealt board takes, made from the keyboard: to its first cell, pick it, and the arrow to the second.
+  // A swap the dealt board takes, made from the keyboard on Cooling's own board (ADR 0110): the cursor to the left
+  // piece of the pair, and Enter swaps it with the piece to its right.
   const dealt = cooling.create(`smoke-${server.ship()!.sessions}`, content.config) as Round;
-  const swap = listMoves(dealt)[0] as unknown as { a: { x: number; y: number }; b: { x: number; y: number } };
+  const listed = listMoves(dealt)[0] as unknown as { a: { x: number; y: number }; b: { x: number; y: number } };
+  const swap = listed.a.x < listed.b.x ? listed : { a: listed.b, b: listed.a };
   await board.focus();
   for (let i = 0; i < swap.a.x; i++) await page.keyboard.press("ArrowRight");
   for (let i = 0; i < swap.a.y; i++) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await page.keyboard.press(swap.b.x > swap.a.x ? "ArrowRight" : swap.b.x < swap.a.x ? "ArrowLeft" : swap.b.y > swap.a.y ? "ArrowDown" : "ArrowUp");
   await expect.poll(() => server.ship()?.entries.length ?? 0).toBeGreaterThan(0);
   expect(server.ship()!.entries[0]).toMatchObject({ move: { move: "swap", a: swap.a, b: swap.b } });
 

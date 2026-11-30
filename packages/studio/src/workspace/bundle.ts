@@ -1,5 +1,6 @@
 import type { Composed } from "@openseas/puzzle";
-import { STARTER, buildParts, type Built } from "@openseas/projects";
+import type { BoardDef } from "@openseas/board";
+import { STARTER, buildBoard, buildParts, type Built, type BuiltBoard } from "@openseas/projects";
 
 /**
  * Every merged project, found by reading the folders at build time (ADR 0102): each folder in `puzzles/`,
@@ -12,6 +13,7 @@ const texts = import.meta.glob<string>(["../../../../puzzles/*/*.json", "../../.
   eager: true,
 });
 const modules = import.meta.glob<{ default?: Composed }>(["../../../../puzzles/*/parts.ts", "../../../projects/starter/parts.ts"]);
+const boards = import.meta.glob<{ default?: BoardDef }>(["../../../../puzzles/*/board.ts", "../../../projects/starter/board.ts"]);
 
 /** A folder's id and a file's name, from where the glob found it. */
 function placeOf(path: string): { id: string; file: string } {
@@ -75,3 +77,32 @@ export async function partsFor(source: string | undefined, documentText: string 
 
 /** Whether a parts file's text is one the build has. */
 export const isBuilt = (source: string | undefined): boolean => source !== undefined && built.has(source);
+
+/** Each built board file, by its text. */
+const builtBoards = new Map<string, () => Promise<{ default?: BoardDef }>>();
+for (const [path, load] of Object.entries(boards)) {
+  const { id } = placeOf(path);
+  const source = folders.get(id)?.["board.ts"];
+  if (source !== undefined && !builtBoards.has(source)) builtBoards.set(source, load);
+}
+
+/**
+ * The parts a board file composes (ADR 0109), had the way a parts file's are: one whose text is a built file's is
+ * the board built with the studio, and any other is built here in the page. Null for a project with no board file,
+ * which the stock board draws.
+ */
+export async function boardFor(source: string | undefined, documentText: string | undefined): Promise<BuiltBoard | null> {
+  if (source === undefined) return null;
+  const load = builtBoards.get(source);
+  if (load) {
+    const made = (await load()).default;
+    return made?.parts ? made : { problem: "the board file must export, as its default, what board() returns" };
+  }
+  let document: unknown;
+  try {
+    document = JSON.parse(documentText ?? "");
+  } catch {
+    return { problem: "its board cannot be built until its puzzle.json is JSON" };
+  }
+  return buildBoard(source, document);
+}

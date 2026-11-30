@@ -11,6 +11,7 @@
     "lint": "echo no lint"
   },
   "dependencies": {
+    "@openseas/board": "workspace:*",
     "@openseas/puzzle": "workspace:*"
   },
   "devDependencies": {

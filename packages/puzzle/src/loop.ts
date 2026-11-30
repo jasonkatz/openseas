@@ -668,6 +668,18 @@ export function play<M extends AnyMove>(round: Round<M>, move: NoInfer<M>, when:
 }
 
 /**
+ * What a move would do, asked without making it (DOMAIN.md, "What a player sees"): the events it would report,
+ * up to the first that brings a piece onto the board, since what the deal brings next may still be luck. Null
+ * when the move would be refused. Asking changes nothing.
+ */
+export function preview<M extends AnyMove>(round: Round<M>, move: NoInfer<M>): Event[] | null {
+  const tried = play(round, move);
+  if (tried.last.refused) return null;
+  const luck = tried.last.events.findIndex((e) => e.changes.some((c) => c.change === "arrive"));
+  return luck < 0 ? [...tried.last.events] : tried.last.events.slice(0, luck);
+}
+
+/**
  * Lets time pass with no move: every tick due by `at` runs. It writes nothing in the log, since the ticks between
  * two moves are worked out again from the moves' own times. A host calls it to show a ticking round moving, and
  * once more at the round's end.

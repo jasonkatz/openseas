@@ -340,5 +340,12 @@
       "tint": "danger",
       "edge": "danger"
     }
+  },
+  "motion": {
+    "lengths": {
+      "slow": 520,
+      "rise": 105,
+      "heat": 600
+    }
   }
 }

@@ -1,9 +1,9 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useRef } from "react";
 import type { ProjectPuzzleId, PuzzleDef } from "@openseas/engine";
-import { GAME_PROJECTS, GAME_PUZZLES, boardMove, moveOfCells, type ProjectEntry, type ProjectSettings } from "@openseas/projects";
+import { GAME_PROJECTS, GAME_PUZZLES, type ProjectEntry, type ProjectSettings } from "@openseas/projects";
 import type { PuzzleStarted, ServerMessage } from "@openseas/protocol";
-import { play, read, signal, start, type Cell, type Event, type Round } from "@openseas/puzzle";
-import { GridBoard, content, sfx, t } from "@openseas/boards";
+import { play, preview, read, signal, start, type AnyMove, type Event, type Round } from "@openseas/puzzle";
+import { ProjectBoard, content, sfx, t } from "@openseas/boards";
 import { useDuty } from "./useDuty.js";
 import type { DutyProps } from "./DutyBoards.jsx";
 
@@ -11,7 +11,7 @@ import type { DutyProps } from "./DutyBoards.jsx";
 const level = (row: number, at: number): ProjectEntry => ({ signal: { signal: "level", value: row }, at });
 
 /**
- * Every event a round has made, in order, for the one board to play. Kept as the round grows an entry at a
+ * Every event a round has made, in order, for the board to play. Kept as the round grows an entry at a
  * time; a round that changed any other way (a new deal, a board handed back) is played again from its log.
  */
 function eventsOf(round: Round, seen: { seed: string; log: number; events: Event[] }): Event[] {
@@ -27,16 +27,15 @@ function eventsOf(round: Round, seen: { seed: string; log: number; events: Event
 }
 
 /**
- * A station whose puzzle the game deals from a project folder (ADR 0106): the one board the workspace plays it
- * on, drawn from the project's skin, its moves made by the gesture its document declares and logged with their
- * time. Nothing here names the puzzle but the id it is given.
+ * A station whose puzzle the game deals from a project folder (ADR 0106): the board the workspace plays it on,
+ * its own or the stock board (ADR 0109), drawn from the project's skin. The board hands back moves, which are
+ * logged with their time, and asks for the cues in step with what it shows. Nothing here names the puzzle but the
+ * id it is given.
  */
 export function ProjectDuty({ id, active, children }: DutyProps & { id: ProjectPuzzleId }) {
   const project = GAME_PROJECTS[id];
-  const doc = project.composed.document;
   const def = GAME_PUZZLES[id] as unknown as PuzzleDef<Round, ProjectEntry, ProjectSettings>;
   const file = content.puzzles[id];
-  const made = useMemo(() => boardMove(doc), [doc]);
   const elapsed = useRef<() => number>(() => 0);
   const api = useDuty<Round, ProjectEntry, ProjectSettings>({
     puzzle: id,
@@ -57,32 +56,32 @@ export function ProjectDuty({ id, active, children }: DutyProps & { id: ProjectP
   const seen = useRef<{ seed: string; log: number; events: Event[] }>({ seed: "", log: -1, events: [] });
   if (seen.current.seed !== round.seed || seen.current.log !== round.log.length) seen.current = { seed: round.seed, log: round.log.length, events: eventsOf(round, seen.current) };
   const now = read(round);
-  const onCells = useCallback(
-    (cells: readonly Cell[]) => {
-      const move = moveOfCells(doc, cells);
-      if (!move) return;
-      const before = api.current()?.state.state.points ?? 0;
-      if (!api.apply({ move, at: elapsed.current() })) return;
-      sfx.swap();
-      const after = api.current()?.state;
-      if (after && after.state.points > before) sfx.clear(1, after.last.events.filter((e) => e.changes.some((c) => c.change === "leave")).length);
+  const onMove = useCallback((move: AnyMove) => void api.apply({ move, at: elapsed.current() }), [api]);
+  const tryMove = useCallback(
+    (move: AnyMove) => {
+      const r = api.current()?.state;
+      return r ? preview(r as Round<AnyMove>, move) : null;
     },
-    [api, doc],
+    [api],
   );
+  // The board asks for each cue as it shows what the cue is for, so sound and picture cannot drift apart.
+  const onCue = useCallback((name: "move" | "clear", detail: { step: number; size: number }) => (name === "move" ? sfx.swap() : sfx.clear(detail.step, detail.size)), []);
   return children({
     api,
     score: now.score,
     combo: now.streak,
     board: (interactive) => (
-      <GridBoard
-        width={now.board[0]?.length ?? 0}
-        height={now.board.length}
+      <ProjectBoard
+        board={project.board}
+        settings={round.settings}
+        skin={project.skin}
+        words={project.words}
         round={`${id}/${round.seed}`}
         events={seen.current.events}
-        pieces={project.skin.pieces}
-        terrain={project.skin.terrain}
-        gesture={interactive && api.phase === "playing" && !now.ended ? (made?.gesture ?? null) : null}
-        onCells={onCells}
+        interactive={interactive && api.phase === "playing" && !now.ended}
+        onMove={onMove}
+        preview={tryMove}
+        onCue={onCue}
         label={project.words.how_to ?? t(`${id}.title`)}
         testId="duty-board"
       />
