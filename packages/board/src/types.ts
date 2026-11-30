@@ -232,7 +232,7 @@ export interface BoardPart<S = any> {
   readonly state?: () => S;
   arrange?(sheet: Sheet, ctx: Ctx<S>): void;
   play?(event: Event, playback: Playback, ctx: Ctx<S>): boolean | void;
-  touch?(gesture: Gesture, hand: Moves, ctx: Ctx<S>): boolean | void;
+  touch?(gesture: Gesture, moves: Moves, ctx: Ctx<S>): boolean | void;
   rest?(time: number, ctx: Ctx<S>): void;
 }
 

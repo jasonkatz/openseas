@@ -14,6 +14,7 @@ const PROSE_PAGES = [
   { path: "/guides/ship", title: "Ship it" },
   { path: "/guides/paths", title: "Paths, in full" },
   { path: "/guides/rules", title: "Writing rules" },
+  { path: "/guides/board", title: "Drawing the board" },
 ];
 import { DOMAIN_PAGES, domainPath } from "../src/domain/pages.js";
 
@@ -146,6 +147,9 @@ const SDK = [
   { root: "hooks", sections: 22 },
   { root: "view", sections: 7 },
   { root: "context", sections: 2 },
+  // The board SDK: a part's four hooks, and the four members of its context written out in full.
+  { root: "board", sections: 4 },
+  { root: "board-context", sections: 5 },
 ];
 
 for (const o of SDK) {
@@ -276,4 +280,35 @@ test("an address with no page says so", async ({ page }) => {
   await expect(page.getByTestId("not-found")).toBeVisible();
   await page.goto("/domain/nope");
   await expect(page.getByTestId("not-found")).toBeVisible();
+});
+
+test("a board hook's section defines what it is handed, and a name in it leads to the board SDK's own types", async ({ page }) => {
+  await page.goto("/reference/board#play");
+  const hook = page.getByTestId("sdk-board-play");
+  await expect(hook).toBeInViewport();
+  await expect(hook.getByTestId("sdk-params")).toContainText("Playback");
+  for (const value of ["boolean", "void"]) await expect(hook.getByTestId("sdk-returns").locator(".values")).toContainText(value);
+  // A board hook is asked outside the rules' loop, so it names no stage of it.
+  await expect(hook.getByTestId("sdk-stage")).toHaveCount(0);
+  expect(await hook.getByTestId("sdk-inner").count()).toBe(7);
+  await page.goto("/reference/board#playback-changes");
+  await expect(page.locator("#playback-changes")).toBeInViewport();
+  // An event is the board SDK's own shape, not the rules SDK's.
+  await page.goto("/reference/board#play");
+  await hook.locator(".sig").first().getByRole("link", { name: "Event", exact: true }).click();
+  await expect(page).toHaveURL(/\/reference\/board-sdk#event$/);
+  await expect(page.locator("#event")).toBeInViewport();
+  await expect(page.getByTestId("board-types")).toBeVisible();
+  expect(await page.getByTestId("sdk-function").count()).toBe(7);
+  expect(await page.getByTestId("sdk-type").count()).toBeGreaterThan(25);
+  expect(await fits(page)).toBe(true);
+});
+
+test("the board guide leads into the board SDK's reference", async ({ page }) => {
+  await page.goto("/guides/board");
+  await expect(page.getByRole("heading", { level: 1, name: "Drawing the board" })).toBeVisible();
+  await page.getByRole("link", { name: "arrange", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/reference\/board#arrange$/);
+  await expect(page.getByTestId("sdk-board-arrange")).toBeInViewport();
+  expect(await fits(page)).toBe(true);
 });
