@@ -268,6 +268,33 @@ describe("what the SDK keeps on every board", () => {
     expect(heard).toEqual([{ gesture: "hold", at: { x: 2, y: 2 }, by: "keys" }]);
   });
 
+  it("says a press on a zone's spot is a pick, or a carry when it is let go on a place, and hands rest the moves", () => {
+    const heard: Gesture[] = [];
+    let asked = 0;
+    const hand = part({
+      name: "hand",
+      arrange(sheet) {
+        const field = sheet.field();
+        sheet.size(field.width, field.height + 1);
+        sheet.zone("hand", { x: 1, y: field.height, spots: 2 });
+      },
+      touch: (g) => (heard.push(g), true),
+      rest: (_time, _ctx, moves) => void (moves.preview({ move: "swap", a: { x: 0, y: 0 }, b: { x: 0, y: 1 } }), asked++),
+    });
+    const { player } = seated(board(doc, [hand]), { preview: () => [] });
+    settle(player);
+    expect(asked).toBeGreaterThan(0);
+    const foot = player.scene.field!.height + 0.5;
+    player.pointer("down", 2.5, foot, "touch");
+    player.pointer("up", 2.5, foot, "touch");
+    player.pointer("down", 1.5, foot, "touch");
+    player.pointer("up", 3.5, 2.5, "touch");
+    // Let go on neither the spot nor a place, the press is broken off.
+    player.pointer("down", 1.5, foot, "touch");
+    player.pointer("up", 4.5, foot, "touch");
+    expect(heard).toEqual([{ gesture: "pick", zone: "hand", spot: 1, by: "touch" }, { gesture: "carry", zone: "hand", spot: 0, to: { x: 3, y: 2 }, by: "touch" }, { gesture: "cancel" }]);
+  });
+
   it("glides a tick's travel over one tick, and a tick never holds the board", () => {
     const g = gunnery.document;
     const tickMs = g.round.tempo.kind === "ticking" ? g.round.tempo.tickMs : 0;

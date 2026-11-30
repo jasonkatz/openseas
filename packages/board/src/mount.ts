@@ -440,6 +440,15 @@ export function mount(def: BoardDef, given: Given): Mounted {
   // ---- gestures
 
   let press: { from: Cell; x: number; y: number; by: By; at: number; held: boolean; long: boolean; swiped: Direction | null } | null = null;
+  /** A press that began on a zone's spot. */
+  let lifted: { zone: string; spot: number; by: By } | null = null;
+  const spotAt = (x: number, y: number): { zone: string; spot: number } | null => {
+    for (const z of scene.zones) {
+      const [along, across] = z.across ? [x - z.x, y - z.y] : [y - z.y, x - z.x];
+      if (across >= 0 && across < 1 && along >= 0 && along < z.spots) return { zone: z.id, spot: Math.floor(along) };
+    }
+    return null;
+  };
   let hover: Cell | null = null;
   const cellAt = (x: number, y: number, clamp: boolean): Cell | null => {
     const c = { x: Math.floor(x - field.x), y: Math.floor(y - field.y) };
@@ -555,7 +564,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
         for (const part of def.parts) {
           if (!part.rest) continue;
           try {
-            part.rest(now, ctxs.get(part)!);
+            part.rest(now, ctxs.get(part)!, moves);
           } catch (e) {
             fault(part.name, "rest", e);
           }
@@ -565,17 +574,21 @@ export function mount(def: BoardDef, given: Given): Mounted {
     },
     pointer(kind, x, y, by = "mouse") {
       if (kind === "leave") {
-        if (press) say({ gesture: "cancel" });
-        press = null;
+        if (press || lifted) say({ gesture: "cancel" });
+        press = lifted = null;
         if (hover) say({ gesture: "leave" });
         hover = null;
         return;
       }
       if (!mounted.interactive) {
-        press = null;
+        press = lifted = null;
         return;
       }
       if (kind === "down") {
+        // A press on a zone's spot lifts what is there: let go on the spot it is a pick, and on a place a carry.
+        const spot = spotAt(x, y);
+        lifted = spot && !mounted.busy ? { ...spot, by } : null;
+        if (spot) return;
         const from = cellAt(x, y, false);
         // Until a board settles it takes no touch: a touch is dropped.
         if (!from || mounted.busy) return;
@@ -600,6 +613,18 @@ export function mount(def: BoardDef, given: Given): Mounted {
           }
         }
       } else {
+        const l = lifted;
+        lifted = null;
+        if (l && !mounted.busy) {
+          const to = cellAt(x, y, false);
+          const spot = spotAt(x, y);
+          if (to) {
+            cursor = to;
+            say({ gesture: "carry", zone: l.zone, spot: l.spot, to, by: l.by });
+          } else if (spot && spot.zone === l.zone && spot.spot === l.spot) say({ gesture: "pick", zone: l.zone, spot: l.spot, by: l.by });
+          else say({ gesture: "cancel" });
+          return;
+        }
         const p = press;
         press = null;
         if (!p || mounted.busy) return;
