@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { ChatAllowSchema, ChatIdSchema, ChatRevertSchema, CreateDraftSchema, RenameChatSchema, CreateTesterLinkSchema, SendChatSchema, DraftIdSchema, PuzzleIdSchema, SaveDraftSchema, SaveRequestSchema, TakeHashSchema, TesterLinkIdSchema, WritableFileSchema, OpenWorkingCopySchema, PROJECT_FILE_MAX, WriteProjectFileSchema, type ChatEvent, type ChatSent, type ChatState, type ChatStatus, type StudioErrorCode, type StudioMe } from "@openseas/protocol";
+import { ChatAllowSchema, ChatIdSchema, ChatRevertSchema, CreateDraftSchema, RenameChatSchema, CreateTesterLinkSchema, SendChatSchema, DraftIdSchema, ProjectIdSchema, PuzzleIdSchema, SaveDraftSchema, SaveRequestSchema, TakeHashSchema, TesterLinkIdSchema, WritableFileSchema, OpenWorkingCopySchema, PROJECT_FILE_MAX, WriteProjectFileSchema, type ChatEvent, type ChatSent, type ChatState, type ChatStatus, type StudioErrorCode, type StudioMe } from "@openseas/protocol";
 import type { Chat, ChatSignal } from "./chat/chat.js";
 import { chatRow, chatRows, deleteChat, renameChat, toSummary, type ChatRow } from "./chat/chats.js";
 import type { Db } from "./db/index.js";
-import { createDraft, discardDraft, draftRow, draftRows, saveDraft, toDraft } from "./drafts.js";
+import { copyRow, createDraft, discardDraft, draftRow, draftRows, dropCopyRow, ensureCopyRow, saveDraft, toDraft } from "./drafts.js";
 import type { Env } from "./env.js";
 import type { GitHub } from "./github.js";
 import { sentNumbers, createLink, findLink, listLinks, withdrawLink } from "./links.js";
@@ -12,7 +12,7 @@ import type { Logger } from "./log.js";
 import type { Saver } from "./save/saver.js";
 import { cookie, readCookie, seal, unseal } from "./session.js";
 import type { Takes } from "./takes/takes.js";
-import { WorkspaceRefused, type Workspace } from "./workspace/workspace.js";
+import { WorkspaceRefused, branchOf, type Workspace } from "./workspace/workspace.js";
 
 export interface HttpDeps {
   env: Env;
@@ -94,6 +94,8 @@ async function readJson(req: IncomingMessage, limit = 32 * 1024): Promise<unknow
  *   PUT    /workspace/:project/files/:file  one control's edit: a file's new text, committed at once (owner)
  *   POST   /workspace/:project/save         push it and open its draft pull request, or bring the open one up to date (owner)
  *   DELETE /workspace/:project              discard it: its pull request closed, its branch deleted (owner)
+ *   GET    /workspace/:project/chats        the owner's chats on a project, its working copy's and those with none (owner, ADR 0137)
+ *   POST   /workspace/:project/chat         a message to the agent on the working copy, made if there is none (owner)
  *
  * An owner is a signed-in GitHub login on the allowlist. Whatever changes something must also
  * come from one of the studio site's own origins: the cookie alone is not enough.
@@ -145,15 +147,55 @@ export function createHttpHandler(deps: HttpDeps) {
         if (!open.success) return fail(res, 400, "bad_request");
         return json(res, 201, await workspace.open(login, open.data.project, open.data.from));
       }
+      // The chat's agent on a working copy (ADR 0137). The row that stands for the copy is its chats' home.
+      if (project !== undefined && act === "chats" && req.method === "GET") {
+        if (!chat) return fail(res, 503, "unavailable");
+        if (!ProjectIdSchema.safeParse(project).success) return fail(res, 400, "bad_request");
+        const home = await copyRow(db, login, project);
+        // A draft of the same name, of a puzzle not yet moved into its folder, keeps its own chats.
+        const draft = (await draftRows(db, login, project))[0] ?? null;
+        const rows = await chatRows(db, login, project, draft?.id ?? null);
+        return json(res, 200, { chats: rows.map((r) => toSummary(r, chat.running(r.id))), cap: { spentUsd: await chat.spent(), capUsd: chat.capUsd }, home: home?.id ?? null });
+      }
+      if (project !== undefined && act === "chat" && req.method === "POST") {
+        if (!chat) return fail(res, 503, "unavailable");
+        const message = SendChatSchema.safeParse(input);
+        if (!message.success) return fail(res, 400, "bad_request");
+        // The working copy is made at the first message, as at the first edit. A project in no folder is refused here.
+        await workspace.open(login, project);
+        const row = await ensureCopyRow(db, login, project, branchOf(login, project));
+        const to = message.data.chat ? await chatRow(db, login, message.data.chat) : null;
+        if (message.data.chat && !to) return fail(res, 404, "not_found");
+        if (to && (to.puzzle !== row.puzzle || (to.draftId !== null && to.draftId !== row.id))) return fail(res, 409, "conflict");
+        const steering = to !== null && chat.running(to.id);
+        if (!steering && chat.busy(row.id)) return fail(res, 409, "busy");
+        if (!steering && (await chat.spent()) >= chat.capUsd) return fail(res, 409, "capped");
+        const sent = await chat.send(row, to, message.data);
+        if (sent === "busy") return fail(res, 409, "busy");
+        const answer: ChatSent = { chat: sent };
+        return json(res, 202, answer);
+      }
+      // The worktree is one writer's at a time: an edit, a Save or a discard waits while a turn runs on it.
+      const turning = async (): Promise<boolean> => {
+        if (!chat || project === undefined) return false;
+        const home = await copyRow(db, login, project);
+        return home !== null && chat.busy(home.id);
+      };
       if (project !== undefined && act === "files" && file !== undefined && req.method === "PUT") {
         const name = WritableFileSchema.safeParse(file);
         const edit = WriteProjectFileSchema.safeParse(input);
         if (!name.success || !edit.success) return fail(res, 400, "bad_request");
+        if (await turning()) return fail(res, 409, "busy");
         return json(res, 200, await workspace.write(login, project, name.data, edit.data.text, edit.data.summary));
       }
-      if (project !== undefined && act === "save" && req.method === "POST") return json(res, 200, { pull: await workspace.save(login, project) });
+      if (project !== undefined && act === "save" && req.method === "POST") {
+        if (await turning()) return fail(res, 409, "busy");
+        return json(res, 200, { pull: await workspace.save(login, project) });
+      }
       if (project !== undefined && act === undefined && req.method === "DELETE") {
+        if (await turning()) return fail(res, 409, "busy");
         await workspace.discard(login, project);
+        if (ProjectIdSchema.safeParse(project).success) await dropCopyRow(db, login, project);
         return json(res, 200, { ok: true });
       }
       return fail(res, 404, "not_found");
@@ -176,7 +218,7 @@ export function createHttpHandler(deps: HttpDeps) {
     const draftId = draftPath?.[1];
     const draftAct = draftPath?.[2];
     const takeHash = /^\/takes\/([^/]+)$/.exec(path)?.[1];
-    const workspacePath = /^\/workspace(?:\/([^/]+)(?:\/(save|files)(?:\/([^/]+))?)?)?$/.exec(path);
+    const workspacePath = /^\/workspace(?:\/([^/]+)(?:\/(save|files|chats|chat)(?:\/([^/]+))?)?)?$/.exec(path);
 
     // The studio site may send its cookie. Anyone else may read a link or a take, and nothing more.
     res.setHeader("Vary", "Origin");
@@ -291,7 +333,8 @@ export function createHttpHandler(deps: HttpDeps) {
       if (path === "/chats" && req.method === "GET" && chat) {
         const puzzle = PuzzleIdSchema.safeParse(url.searchParams.get("puzzle"));
         if (!puzzle.success) return fail(res, 400, "bad_request");
-        const rows = await chatRows(db, login, puzzle.data);
+        // A working copy of a project of the same name keeps its own chats (ADR 0137).
+        const rows = await chatRows(db, login, puzzle.data, (await copyRow(db, login, puzzle.data))?.id ?? null);
         return json(res, 200, { chats: rows.map((r) => toSummary(r, chat.running(r.id))), cap: { spentUsd: await chat.spent(), capUsd: chat.capUsd } });
       }
       /** The chat the address names, if it is the owner's. */
@@ -305,7 +348,7 @@ export function createHttpHandler(deps: HttpDeps) {
           if (!now) return null;
           const draft = now.draftId ? await draftRow(db, login, now.draftId) : null;
           const running = chat.running(now.id);
-          return { chat: toSummary(now, running), busy: !running && draft !== null && chat.busy(draft.id), cap: { spentUsd: await chat.spent(), capUsd: chat.capUsd }, draft: draft ? toDraft(draft) : null };
+          return { chat: toSummary(now, running), busy: !running && now.draftId !== null && chat.busy(now.draftId), cap: { spentUsd: await chat.spent(), capUsd: chat.capUsd }, draft: draft ? toDraft(draft) : null };
         };
         if (chatAct === undefined) {
           const after = Number(url.searchParams.get("after") ?? 0);

@@ -142,7 +142,7 @@ function ChangedChip({ sections, texts, onGoto }: { sections: readonly NumberSec
                   <span className="change-name">{t("studio.category")}</span>
                   <b>{t(`studio.category.${words.category}`)}</b>
                 </button>
-                <button type="button" className="num-reset" onClick={() => setCategory(null)} aria-label={t("studio.put_back")} title={t("studio.put_back")}>
+                <button type="button" className="num-reset" onClick={() => setCategory(null)} aria-label={t("studio.reset")} title={t("studio.reset")}>
                   <ResetIcon />
                 </button>
               </li>
@@ -154,7 +154,7 @@ function ChangedChip({ sections, texts, onGoto }: { sections: readonly NumberSec
                   <span className="change-name">{texts.find((e) => e.key === key)?.label ?? key}</span>
                   <b className="change-words">{text}</b>
                 </button>
-                <button type="button" className="num-reset" onClick={() => setText(key, null)} aria-label={t("studio.put_back")} title={t("studio.put_back")}>
+                <button type="button" className="num-reset" onClick={() => setText(key, null)} aria-label={t("studio.reset")} title={t("studio.reset")}>
                   <ResetIcon />
                 </button>
               </li>
@@ -165,7 +165,7 @@ function ChangedChip({ sections, texts, onGoto }: { sections: readonly NumberSec
                   <ModeIcon mode="sprites" size={15} />
                   <span className="change-name">{t("studio.sprites.changed", { piece: name })}</span>
                 </button>
-                <button type="button" className="num-reset" onClick={() => setPiece(name, null)} aria-label={t("studio.put_back")} title={t("studio.put_back")}>
+                <button type="button" className="num-reset" onClick={() => setPiece(name, null)} aria-label={t("studio.reset")} title={t("studio.reset")}>
                   <ResetIcon />
                 </button>
               </li>
@@ -176,7 +176,7 @@ function ChangedChip({ sections, texts, onGoto }: { sections: readonly NumberSec
                   <ModeIcon mode="sounds" size={15} />
                   <span className="change-name">{t("studio.sounds.changed", { cue: name })}</span>
                 </button>
-                <button type="button" className="num-reset" onClick={() => setCue(name, null)} aria-label={t("studio.put_back")} title={t("studio.put_back")}>
+                <button type="button" className="num-reset" onClick={() => setCue(name, null)} aria-label={t("studio.reset")} title={t("studio.reset")}>
                   <ResetIcon />
                 </button>
               </li>
