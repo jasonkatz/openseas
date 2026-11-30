@@ -164,13 +164,13 @@ const PLAYBACK: readonly Member[] = [
     name: "together",
     kind: "property",
     signature: "readonly together: readonly Event[]",
-    description: "Every event of the same cascade step, this one among them. They play together.",
+    description: "Every event that plays with this one, this one among them: the events of one cascade step, or a run of one event in a row, such as a board dealt a cell at a time.",
     about: ["A part reads it to play one event by what came with it: two lines that clear in one step are a double, and a fresh piece after a chain swells in behind it."],
   },
   {
     name: "changes",
     kind: "method",
-    signature: "changes(how?: { travel?: number | ((cells: number) => number); arrive?: number | ((cells: number) => number); leave?: number; ease?: Ease }): number",
+    signature: "changes(how?: { travel?: number | ((cells: number) => number); arrive?: number | ((cells: number) => number); leave?: number; ease?: Ease; after?: (place: Cell) => number }): number",
     description: "Plays the event's board changes by the skin's motion, with any length or easing put in its place.",
     about: [
       "An event's changes are what it did to the board: pieces that arrived, left, travelled or changed. Played, each piece moves in the scene over the length the skin's [motion](/reference/skin#motion) gives that change.",
@@ -179,7 +179,7 @@ const PLAYBACK: readonly Member[] = [
     params: [
       {
         name: "how",
-        type: "{ travel?: number | ((cells: number) => number); arrive?: number | ((cells: number) => number); leave?: number; ease?: Ease }",
+        type: "{ travel?: number | ((cells: number) => number); arrive?: number | ((cells: number) => number); leave?: number; ease?: Ease; after?: (place: Cell) => number }",
         optional: true,
         description: "A length, in milliseconds, or an easing, in place of the skin's.",
         absent: "Every change plays as the skin's motion has it.",
@@ -188,6 +188,7 @@ const PLAYBACK: readonly Member[] = [
           { name: "arrive", type: "number | ((cells: number) => number)", optional: true, description: "How long a piece takes to arrive.", absent: "The skin's length for an arrival.", values: [{ value: "number", description: "One length for every piece." }, { value: "((cells: number) => number)", description: "A length worked out from how many cells the piece comes in over." }] },
           { name: "leave", type: "number", optional: true, description: "How long a piece takes to leave.", absent: "The skin's length for a leave." },
           { ...ease, description: "How every change eases.", absent: "As the skin's motion eases each change." },
+          { name: "after", type: "(place: Cell) => number", optional: true, description: "How long a change is held back, in milliseconds, by the place it happens at: the cell a piece leaves, arrives on or travels to. A chain goes off one burst at a time this way.", absent: "Every change starts at once." },
         ],
         rules: [must("Take a length from `ctx.length(name)`, where the skin holds it. A board file types no length.")],
       },

@@ -34,15 +34,17 @@ function fresh(ctx: Ctx<Hand>): { piece: string; state: number } {
 /**
  * A chain run to its end on charges that already hold the tap. Every live capacitor at four or more bursts together:
  * it is spent, and passes one charge (two from a booster) to each live neighbour, wave after wave. A capacitor bursts
- * once, so charge passed to a spent one is lost.
+ * once, so charge passed to a spent one is lost. `order` is every burst in the order it went, wave after wave.
  */
-export function chainOf(board: Board, charges: readonly number[]): { size: number; spent: boolean[]; settled: number[] } {
+export function chainOf(board: Board, charges: readonly number[]): { size: number; spent: boolean[]; settled: number[]; order: number[] } {
   const settled = charges.slice();
   const spent = settled.map(() => false);
   let size = 0;
+  const order: number[] = [];
   for (;;) {
     const bursts = settled.flatMap((c, i) => (!spent[i] && c >= FULL ? [i] : []));
-    if (bursts.length === 0) return { size, spent, settled };
+    if (bursts.length === 0) return { size, spent, settled, order };
+    order.push(...bursts);
     for (const i of bursts) (spent[i] = true), (settled[i] = 0);
     for (const i of bursts) for (const nb of neighbours(board, i)) if (!spent[nb]) settled[nb] = settled[nb]! + (board.at(cell(board, i))!.piece === "booster" ? 2 : 1);
     size += bursts.length;
@@ -62,8 +64,8 @@ const bank = part<TapMove, Hand>({
   events: [
     { id: "fresh", description: "a fresh capacitor was swapped in", fields: { at: "place", charge: "number" }, changes: ["arrive"] },
     { id: "tap", description: "a tap charged a capacitor", fields: { at: "place", charge: "number" }, changes: ["change"] },
-    { id: "chain", description: "a tap set off a chain long enough to build the streak", fields: { at: "place", size: "number", reach: "number", points: "points" }, changes: ["leave", "change"] },
-    { id: "short", description: "a tap set off a chain too short to build the streak", fields: { at: "place", size: "number", reach: "number", points: "points" }, changes: ["leave", "change"] },
+    { id: "chain", description: "a tap set off a chain long enough to build the streak", fields: { at: "place", size: "number", reach: "number", order: "places", points: "points" }, changes: ["leave", "change"] },
+    { id: "short", description: "a tap set off a chain too short to build the streak", fields: { at: "place", size: "number", reach: "number", order: "places", points: "points" }, changes: ["leave", "change"] },
     { id: "back", description: "a tap came back, with time or from a long chain", fields: { taps: "number" } },
   ],
   draws: [{ id: "bank", description: "each fresh capacitor's charge, by the refill weights, and whether it is a booster", gives: "piece", by: "weighted", when: "refill", reads: ["refill", "boosterPermille"] }],
@@ -108,7 +110,7 @@ const bank = part<TapMove, Hand>({
         const chain = chainOf(board, charges);
         const reach = chain.size * Math.min(chain.size, n.chainCap!);
         const refund = Math.min(n.refundEvery! > 0 ? Math.floor(chain.size / n.refundEvery!) : 0, n.tapCap! - (held - 1));
-        ctx.emit(chain.size >= n.streakMin! ? "chain" : "short", { at: move.at, size: chain.size, reach }, (e) => {
+        ctx.emit(chain.size >= n.streakMin! ? "chain" : "short", { at: move.at, size: chain.size, reach, order: chain.order.map((k) => cell(board, k)) }, (e) => {
           chain.settled.forEach((c, k) => (chain.spent[k] ? e.leave(cell(board, k)) : e.change(cell(board, k), { state: Math.min(FULL - 1, c) })));
           e.set("chains", ctx.value("chains") + 1).set("bursts", ctx.value("bursts") + chain.size);
           if (refund > 0) e.set("refunds", ctx.value("refunds") + refund);

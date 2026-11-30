@@ -1,10 +1,14 @@
 {
   "id": "overload",
-  "version": "0.1",
+  "version": "0.2",
   "history": [
     {
       "version": "0.1",
       "description": "Overload as a project: its rules and numbers moved from the prototype's engine, held to its example tick for tick"
+    },
+    {
+      "version": "0.2",
+      "description": "A chain says the order its capacitors burst in, so a board sets them off one at a time. No round changes"
     }
   ],
   "mechanic": "Tap a capacitor to charge it; one that reaches four bursts into its neighbours, and everything one tap sets off is one chain",
@@ -313,6 +317,7 @@
         "at": "place",
         "size": "number",
         "reach": "number",
+        "order": "places",
         "points": "points"
       },
       "changes": [
@@ -327,6 +332,7 @@
         "at": "place",
         "size": "number",
         "reach": "number",
+        "order": "places",
         "points": "points"
       },
       "changes": [

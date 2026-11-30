@@ -20,11 +20,14 @@ Its board file draws it (`board.ts`): the stock grid, the stock gauge, the stock
   disc with four lugs, so the two read apart without colour, and shows its charge the same way.
 - **The taps held** are a row of pips above the bank: a filled pip for each held, a hollow one for each spent.
 - **A tap** on a capacitor charges it. By the keys: arrows move the cursor, and Space or Enter taps.
-- **A chain** bursts every capacitor it spent at once, ringed in amber, and the fresh ones swell in behind them.
-  Points rise from the chain. A chain long enough to build the streak is called out (`callout.chain`), and one of
-  ten bursts or more by its own name (`callout.overload`).
+- **A chain** goes off one burst at a time, in the order its capacitors burst (the chain's `order`), each ringed
+  in amber as it goes. Bursts are a `spark` apart, and closer in a long chain, so no chain takes longer than the
+  skin's `chain` length. The fresh capacitors swell in together behind it. Points rise from the chain. A chain
+  long enough to build the streak is called out (`callout.chain`), and one of ten bursts or more by its own name
+  (`callout.overload`).
+- **The opening bank** comes in as one, not a capacitor after a capacitor.
 - The round runs on with the clock: a tap is never held back for the board to catch up.
 
-Not here yet, and in the prototype's board: the chain playing wave by wave, the tap that is coming back filling
-as it comes, and the idle hint's plus on a capacitor worth charging. A chain is one event, so its waves are not
-in what the board is told.
+Not here yet, and in the prototype's board: the dot of charge that runs from a burst to each neighbour, the tap
+that is coming back filling as it comes, and the idle hint's plus on a capacitor worth charging. A neighbour's
+new charge shows as the chain starts, not as the burst beside it goes.
