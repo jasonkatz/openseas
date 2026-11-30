@@ -1,6 +1,6 @@
 // A project, opened (ADR 0102): its folder's files read, its document composed with its parts, and judged
 // valid or ready. Nothing here reads a disk or a network: a host hands in the files and the parts.
-import { ProjectSkinSchema, ProjectWordsSchema, type ProjectSkin, type ProjectWords } from "@openseas/protocol";
+import { HOST_MOMENTS, ProjectSkinSchema, ProjectWordsSchema, type ProjectSkin, type ProjectWords } from "@openseas/protocol";
 import { read, ready, rules, start, type Composed, type Document, type Part, type Setting, type SettingDecl, type Witness } from "@openseas/puzzle";
 
 /** The stock starter's id. Every new project is a copy of it or of another project. */
@@ -91,6 +91,12 @@ export function skinLacks(doc: Document, skin: ProjectSkin): string[] {
   }
   const keys = drawingsNeeded(doc);
   for (const k of keys) if (!skin.pieces[k]) lacks.push(`its skin has no drawing for ${k}`);
+  // An event may name only a cue the skin holds, and only an event the puzzle reports or a moment its host plays.
+  const known = new Set<string>([...doc.events.map((e) => e.id), ...HOST_MOMENTS]);
+  for (const [event, plays] of Object.entries(skin.events ?? {})) {
+    if (!known.has(event)) lacks.push(`its skin voices ${event}, which is no event of the puzzle's`);
+    for (const cue of plays.cues) if (!skin.cues?.[cue]) lacks.push(`its skin plays ${cue} for ${event}, and holds no cue of that name`);
+  }
   const seen = new Map<string, string>();
   for (const k of keys) {
     const d = skin.pieces[k];

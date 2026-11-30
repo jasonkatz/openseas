@@ -8,7 +8,7 @@ copying, renaming or deleting a puzzle changes nothing outside its folder.
 |---|---|---|
 | `puzzle.json` | The puzzle document: every number and every declared thing | The workspace's controls |
 | `parts.ts` | The author's own hooks, and the stock parts the puzzle uses. No number | The agent, your editor |
-| `skin.json` | The theme it reads, and each piece's drawing | The workspace |
+| `skin.json` | The theme it reads, each piece's drawing, and its cues and which each event plays (ADR 0122) | The workspace |
 | `words.json` | Every string the puzzle says to a player, by the keys its document declares | The workspace's Text mode |
 | `witness.json` | Recorded rounds the puzzle must always replay to the same result. Absent until one is recorded | The workspace's Ready mode |
 | `design.md` | Its role, rules, scoring, luck and skill, in prose | A person or the agent |

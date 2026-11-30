@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { EnginePuzzleId } from "@openseas/engine";
-import { CUE_PARAMS, LIMITS, NOTES, PROBES, auditionCue, auditionData, cueFrom, cueProblems, shippedCueOf, t, type CueName, type CueParam } from "@openseas/boards";
+import { CUE_PARAMS, LIMITS, NOTES, PROBES, auditionCue, auditionData, cueFrom, cueProblemsWith, playCueData, shippedCueOf, t, type CueName, type CueParam } from "@openseas/boards";
 import { CueDataSchema, type CueData, type VoiceData, type When } from "@openseas/protocol";
 import { useFrame } from "../frame/RoundFrame.jsx";
 import { useBodyHeight, useBox } from "../studio/useBox.js";
@@ -62,7 +62,7 @@ export function SoundPanel({ puzzle, focus, onFocus }: { puzzle: EnginePuzzleId;
           ))}
         </div>
       </section>
-      {name && <CueEditor key={name} name={name} />}
+      {name && <OwnCueEditor key={name} name={name} />}
       <p className="panel-note panel-foot">{t("studio.sounds.note")}</p>
     </div>
   );
@@ -76,7 +76,47 @@ const ROLL_MIN = 420;
 const ROLL_CHROME = 330;
 const voiceEnd = (v: VoiceData): number => v.at + v.attack + v.release;
 
-function CueEditor({ name }: { name: CueName }) {
+/** A puzzle's own copy of one of the game's cues (ADR 0070), in the draft: a change here is heard on its board and no other. */
+function OwnCueEditor({ name }: { name: CueName }) {
+  const { look, setCue, puzzle } = useFrame();
+  const own = puzzle.id as EnginePuzzleId;
+  return (
+    <CueEditor
+      name={name}
+      data={look.cues[name] ?? shippedCueOf(own, name)}
+      shipped={shippedCueOf(own, name)}
+      params={CUE_PARAMS[name]}
+      probes={PROBES[name] as readonly (readonly unknown[])[]}
+      limit={name === "beat" ? LIMITS.beat : LIMITS.cue}
+      note={t("studio.sounds.own_copy", { puzzle: t(`${own}.title`) })}
+      onChange={(d) => setCue(name, d)}
+    />
+  );
+}
+
+export interface CueEditorProps {
+  readonly name: string;
+  /** The cue as it now stands. */
+  readonly data: CueData;
+  /** The cue as it was before any change here: what "put back" restores. Null when it was not there at all. */
+  readonly shipped: CueData | null;
+  /** What a board may pass the cue, and the rows it is listened to and measured with. */
+  readonly params: readonly CueParam[];
+  readonly probes: readonly (readonly unknown[])[];
+  /** The longest it may last, in seconds. */
+  readonly limit: number;
+  /** One line under its name: whose cue this is. */
+  readonly note: string;
+  /** The cue changed, or put back as it was (null). */
+  onChange(data: CueData | null): void;
+}
+
+/**
+ * One cue's editor (ADR 0065): its voices on a roll of the one key's notes, the rows to hear it with, and
+ * its rules. It reads and writes through its props, so a draft's cue and a project's skin's cue (ADR 0122)
+ * are edited by the same hands.
+ */
+export function CueEditor({ name, data, shipped, params, probes, limit, note, onChange }: CueEditorProps) {
   const wide = useWidePanel();
   const room = useRef<HTMLElement>(null);
   const box = useBox(room, wide);
@@ -88,20 +128,13 @@ function CueEditor({ name }: { name: CueName }) {
   const [tab, setTab] = useState<"voice" | "cue" | "rules">("voice");
   const { W, ROW, AIR, TOP } = geo;
   const H = TOP + 16 * ROW + 6 + AIR + 4;
-  const { look, setCue, puzzle } = useFrame();
-  // The puzzle's own copy of the cue (ADR 0070): a change here is heard on its board and no other.
-  const own = puzzle.id as EnginePuzzleId;
-  const shipped = shippedCueOf(own, name);
-  const data = look.cues[name] ?? shipped;
-  const params: readonly CueParam[] = CUE_PARAMS[name];
-  const probes = PROBES[name] as readonly (readonly unknown[])[];
+  const hear = (d: CueData, row: readonly unknown[]): void => playCueData(cueFrom(d, params, row));
   const [probe, setProbe] = useState(0);
   const [sel, setSel] = useState(0);
   const [held, setHeld] = useState<CueData | null>(null);
   const [past, setPast] = useState<CueData[]>([]);
   const shown = held ?? data;
   const voice = shown.voices[Math.min(sel, shown.voices.length - 1)];
-  const limit = name === "beat" ? LIMITS.beat : LIMITS.cue;
   const span = limit * 1.15;
   const x = (s: number): number => (s / span) * W;
   const y = (note: number): number => TOP + (15 - note) * ROW;
@@ -109,23 +142,23 @@ function CueEditor({ name }: { name: CueName }) {
   const drag = useRef<{ edge: boolean; start: VoiceData; ox: number; oy: number } | null>(null);
   const args = probes[probe] ?? [];
   const heard = useMemo(() => cueFrom(shown, params, args), [shown, params, args]);
-  const problems = useMemo(() => cueProblems(name, shown).map((p) => t(p.key, p.vars)), [name, shown]);
-  const changed = JSON.stringify(data) !== JSON.stringify(shipped);
+  const problems = useMemo(() => cueProblemsWith(shown, params, probes, limit).map((p) => t(p.key, p.vars)), [shown, params, probes, limit]);
+  const changed = shipped !== null && JSON.stringify(data) !== JSON.stringify(shipped);
 
   const commit = (next: CueData): void => {
     const ok = CueDataSchema.safeParse(next);
     if (!ok.success) return;
     setPast((p) => [...p.slice(-49), data]);
-    setCue(name, ok.data);
+    onChange(ok.data);
   };
   const setVoice = (i: number, v: VoiceData): void => commit({ ...data, voices: data.voices.map((w, k) => (k === i ? v : w)) });
   const undo = (): void => {
     const last = past[past.length - 1];
     if (!last) return;
     setPast(past.slice(0, -1));
-    setCue(name, last);
+    onChange(last);
   };
-  const play = (row = probe): void => auditionData(name, shown, probes[row] ?? []);
+  const play = (row = probe): void => hear(shown, probes[row] ?? []);
 
   const at = (e: { clientX: number; clientY: number }): [number, number] => {
     const box = svg.current!.getBoundingClientRect();
@@ -158,7 +191,7 @@ function CueEditor({ name }: { name: CueName }) {
     drag.current = null;
     if (held) {
       commit(held);
-      auditionData(name, held, args);
+      hear(held, args);
     }
     setHeld(null);
   };
@@ -190,7 +223,7 @@ function CueEditor({ name }: { name: CueName }) {
         <button type="button" className="btn btn-mini" disabled={past.length === 0} onClick={undo} data-testid="cue-undo">
           {t("studio.sprites.undo")}
         </button>
-        <button type="button" className="btn btn-mini" disabled={!changed} onClick={() => setCue(name, null)} data-testid="cue-reset">
+        <button type="button" className="btn btn-mini" disabled={!changed} onClick={() => onChange(null)} data-testid="cue-reset">
           {t("studio.put_back")}
         </button>
       </div>
@@ -278,7 +311,7 @@ function CueEditor({ name }: { name: CueName }) {
       <section ref={room} className="panel-sec cue-stage" data-testid="cue-editor">
         {head}
         <div className="cue-stage-sub">
-          <p className="panel-note small" data-testid="cue-shared">{t("studio.sounds.own_copy", { puzzle: t(`${own}.title`) })}</p>
+          <p className="panel-note small" data-testid="cue-shared">{note}</p>
           {probeRow}
         </div>
         {roll}
@@ -305,7 +338,7 @@ function CueEditor({ name }: { name: CueName }) {
     <>
       <section ref={room} className="panel-sec" data-testid="cue-editor">
         {head}
-        <p className="panel-note small" data-testid="cue-shared">{t("studio.sounds.own_copy", { puzzle: t(`${own}.title`) })}</p>
+        <p className="panel-note small" data-testid="cue-shared">{note}</p>
         {probeRow}
         {roll}
         <p className="panel-note small">{t("studio.sounds.roll_hint")}</p>

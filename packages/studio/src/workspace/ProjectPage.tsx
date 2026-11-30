@@ -7,13 +7,16 @@ import { Link } from "../router.jsx";
 import { useMediaQuery } from "../practice/PracticeShell.jsx";
 import { Caret, Tool } from "../studio/icons.jsx";
 import { Menu, MenuButton, useMenu } from "../studio/Menu.jsx";
+import { WidePanel, readWide, writeWide } from "../studio/wide.js";
 import { BUNDLED } from "./bundle.js";
 import { useCopies } from "./copies.js";
 import { HintIcon, WorkspaceIcon } from "./icons.jsx";
-import { OPEN_WHEN_INVALID, WORKSPACE_RAIL, type WorkspaceMode } from "./modes.js";
+import { OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, type WorkspaceMode } from "./modes.js";
 import { ReadyPanel, RulesPanel, ScoringPanel, SettingsPanel, TextPanel } from "./panels.jsx";
+import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
 import { useProject, type EditState } from "./useProject.js";
 import { boardMove, cellsOf, useRound } from "./useRound.js";
+import { useSkinCues } from "./useSkinCues.js";
 
 /** The code editor is large, and loaded only when Code is opened. */
 const CodeEditor = lazy(() => import("./CodeEditor.jsx"));
@@ -44,10 +47,12 @@ function Cannot({ testId, children }: { testId?: string; children: ReactNode }) 
 function Stage({ project, seed, stage, onNew }: { project: Project; seed: string; stage: string; onNew(): void }) {
   const doc = project.document!;
   const [again, setAgain] = useState(0);
-  const round = useRound(project.composed, seed, stage, `${hashOf(project.files["puzzle.json"] ?? "")}.${again}`);
+  const round = useRound(project.composed, seed, stage, `${hashOf(project.files["puzzle.json"] ?? "")}.${hashOf(project.files["parts.ts"] ?? "")}.${again}`);
   const [hinted, setHinted] = useState<{ key: string; cells: readonly Cell[] } | null>(null);
   const move = boardMove(doc);
   const now = round.now;
+  // The skin is heard as it is seen (ADR 0122): each event sounds the cues the skin names for it.
+  useSkinCues(project.skin, `${project.id}/${round.key}`, round.events, now !== null && now.ended !== null);
   const say = (key: string, fallback: string): string => project.words[key] ?? fallback;
   if (round.problem || !now)
     return (
@@ -270,6 +275,10 @@ export function ProjectPage({ id }: { id: string }) {
   const [saving, setSaving] = useState(false);
   // Discarding takes two presses: it closes a pull request and deletes a branch.
   const [confirming, setConfirming] = useState(false);
+  // The piece and the cue open in their editors, kept while another mode shows.
+  const [piece, setPiece] = useState<string | null>(null);
+  const [cue, setCue] = useState<string | null>(null);
+  const [wide, setWide] = useState(readWide);
   const project = handle.project;
   const fullStage = useMemo(() => project?.document?.ladder.at(-1)?.stage ?? "full", [project]);
 
@@ -287,6 +296,7 @@ export function ProjectPage({ id }: { id: string }) {
   // An invalid project cannot be played or tuned: its page opens on what is wrong with it.
   const shownMode: WorkspaceMode = playable || OPEN_WHEN_INVALID.includes(mode) ? mode : "ready";
   const shownStage = stage ?? fullStage;
+  const widened = wide && WIDENS.includes(shownMode);
   const pull = saved && "pull" in saved ? saved.pull : handle.pull;
   const save = async (): Promise<void> => {
     setSaving(true);
@@ -322,7 +332,7 @@ export function ProjectPage({ id }: { id: string }) {
     );
 
   return (
-    <main className={`studio ws-studio${shownMode === "code" ? " is-code" : ""}`} data-testid="ws-project" data-project={id} data-state={project.state} data-mode={shownMode} data-edit={handle.state}>
+    <main className={`studio ws-studio${shownMode === "code" ? " is-code" : ""}${widened ? " is-wide" : ""}`} data-testid="ws-project" data-project={id} data-state={project.state} data-mode={shownMode} data-edit={handle.state} data-wide={widened ? "1" : "0"}>
       <header className="studio-top st">
         <div className="top-side">
           <Link to="/" className="btn btn-mini btn-quiet btn-sq" aria-label={t("workspace.back")} title={t("workspace.back")} data-testid="ws-back">
@@ -381,13 +391,41 @@ export function ProjectPage({ id }: { id: string }) {
               <h2>{t(`workspace.mode.${shownMode}`)}</h2>
               <p>{t(`workspace.mode_hint.${shownMode}`)}</p>
             </div>
+            {WIDENS.includes(shownMode) && (
+              <button
+                type="button"
+                className="btn btn-mini btn-sq btn-quiet"
+                aria-pressed={widened}
+                aria-label={widened ? t("workspace.wide.close") : t("workspace.wide.open")}
+                title={widened ? t("workspace.wide.close") : t("workspace.wide.open")}
+                onClick={() => {
+                  setWide(!wide);
+                  writeWide(!wide);
+                }}
+                data-testid="ws-panel-wide"
+              >
+                <Tool icon={widened ? "collapse" : "expand"} />
+              </button>
+            )}
           </div>
         </header>
-        <div className={`panel-body${shownMode === "code" ? " ws-code-body" : ""}`}>
+        <div className={`panel-body${shownMode === "code" ? " ws-code-body" : ""}${widened ? " is-split" : ""}`}>
           {shownMode === "play" && playable && <PlayPanel project={project} seed={seed} stage={shownStage} setSeed={setSeed} setStage={setStage} />}
           {(shownMode === "setup" || shownMode === "tuning") && playable && <SettingsPanel project={project} mode={shownMode} edit={handle.edit} />}
           {shownMode === "scoring" && playable && <ScoringPanel project={project} edit={handle.edit} />}
           {shownMode === "text" && playable && <TextPanel project={project} edit={handle.edit} />}
+          <WidePanel.Provider value={widened}>
+            {shownMode === "sprites" && playable && (
+              <div data-mode-panel="sprites">
+                <SpritesPanel project={project} edit={handle.edit} focus={piece} onFocus={setPiece} />
+              </div>
+            )}
+            {shownMode === "sounds" && playable && (
+              <div data-mode-panel="sounds">
+                <SoundsPanel project={project} edit={handle.edit} focus={cue} onFocus={setCue} />
+              </div>
+            )}
+          </WidePanel.Provider>
           {shownMode === "rules" && <RulesPanel project={project} />}
           {shownMode === "code" && (
             <Suspense fallback={<p className="panel-empty">{t("app.loading")}</p>}>

@@ -34,6 +34,10 @@
       "types": "./src/kit/drawing.ts",
       "default": "./src/kit/drawing.ts"
     },
+    "./skin-cues": {
+      "types": "./src/project/cues.ts",
+      "default": "./src/project/cues.ts"
+    },
     "./stock": {
       "types": "./src/look/stock.ts",
       "default": "./src/look/stock.ts"

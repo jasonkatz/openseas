@@ -97,6 +97,69 @@
 .studio.ws-studio.is-code {
   grid-template-columns: 48px minmax(0, 1.25fr) minmax(300px, 0.75fr);
 }
+/* Sprites and Sounds, wide (ADR 0122): as Code, the panel takes the middle and the board stands beside it.
+   The older page's wide grid has a chat's column and a banner's row this page has not. */
+.studio.ws-studio.is-wide {
+  grid-template-columns: 48px minmax(0, 1.25fr) minmax(300px, 0.75fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "top top top"
+    "rail panel stage"
+    "status status status";
+}
+/* The cues and what each event plays, one column that scrolls on its own beside the open cue. */
+.ws-sounds > .cue-list-sec > .panel-sec:last-child {
+  border-bottom: 0;
+}
+.cue-head.ws-cue-head {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+}
+.ws-cue-add {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+.ws-cue-add select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ws-voiced {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ws-voiced li {
+  display: grid;
+  grid-template-columns: minmax(72px, 0.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.ws-voiced-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--st-fg);
+}
+.ws-voiced-cues {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.ws-voiced-cues select {
+  width: auto;
+  max-width: 96px;
+  font-size: 11px;
+}
+.ws-voiced-cues .chip {
+  border: 0;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
 .rail-btn:disabled {
   opacity: 0.35;
   cursor: default;

@@ -1252,7 +1252,9 @@ board deals.
   states has one for each; a count is drawn by repeating one layer of the drawing. A family needs a
   drawing for every kind its setting allows.
 - **Cues.** The skin holds its own copy of every **cue** it plays, each a short synthesized sound in the
-  scale of its theme's sound frame. A new skin starts from a copy of its theme's cues.
+  scale of its theme's sound frame. A new skin starts from a copy of its theme's cues. A cue's rules may
+  read two things every event says of itself: its `step` of a cascade, and its `size`, how many places
+  it touched.
 - **Terrain.** Every terrain the puzzle declares has a **look**: a tint, washed lightly over its
   cells, and an **edge**, a line drawn where it meets other ground. The edge is what tells it from plain
   ground without colour, so a look without one is refused. Plain ground has no look.

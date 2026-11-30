@@ -30,9 +30,10 @@ export function useRound(composed: Composed | null, seed: string, stage: string,
     } catch (e) {
       return { round: null, problem: (e as Error).message };
     }
-    // The key names the round: a new document, seed or stage deals a new one.
+    // The key names the round: a new document, parts file, seed or stage deals a new one. A project opened again
+    // with the same two (its skin redrawn, a word rewritten) composes anew and is the same puzzle: the round goes on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [composed, key]);
+  }, [composed === null, key]);
   const [state, setState] = useState<{ key: string; base: Round<AnyMove> | null; round: Round<AnyMove> | null; events: readonly Event[]; refused: string | null }>({ key: "", base: null, round: null, events: [], refused: null });
   const current = state.base === first.round && state.key === key ? state : { key, base: first.round, round: first.round, events: first.round?.last.events ?? [], refused: null };
   if (current !== state) setState(current);
