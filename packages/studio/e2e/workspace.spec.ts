@@ -303,6 +303,33 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBe(before - 2);
   });
 
+  test("plays Scanner on its board file: a ping by key and a lock by a press held (ADR 0117)", async ({ page }) => {
+    await page.goto("/projects/scanner");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    // By key: Enter pings the cell under the cursor. A cell that holds a number only lights its ring, so try along the row.
+    await canvas.focus();
+    for (let i = 0; i < 6 && (await moves()) === before; i++) {
+      await page.keyboard.press("Enter");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      if ((await moves()) === before) await page.keyboard.press("ArrowRight");
+    }
+    await expect.poll(moves).toBe(before - 1);
+    // By pointer: a press held on a cell locks it. A cell the numbers prove empty refuses, so try each cell of the far column.
+    const box = (await canvas.boundingBox())!;
+    const after = await moves();
+    for (let y = 5; y >= 0 && (await moves()) === after; y--) {
+      await page.mouse.move(box.x + (5.5 * box.width) / 6, box.y + ((y + 1.5) * box.height) / 7);
+      await page.mouse.down();
+      await page.waitForTimeout(600);
+      await page.mouse.up();
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBe(after - 1);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 

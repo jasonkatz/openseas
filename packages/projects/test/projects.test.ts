@@ -171,12 +171,13 @@ describe.each(ids)("the project %s", (id) => {
       if (!move) continue;
       const places = cellsOf(move);
       // The places of a move, in either order: a board may ask for them either way round.
-      const made = [places, [...places].reverse()].some((order) => {
+      // Enter is a tap, and Shift with it a hold: a board may ask for either.
+      const made = [places, [...places].reverse()].flatMap((order) => [{ order, shift: false }, { order, shift: true }]).some(({ order, shift }) => {
         const { player, made } = seated(round);
         player.push(round.last.events);
         settle(player);
         const press = (key: string): boolean => {
-          expect(player.key(key), `the board takes ${key}`).toBe(true);
+          expect(player.key(key, shift && key === "Enter"), `the board takes ${key}`).toBe(true);
           player.frame(player.now + 16);
           return made.length > 0;
         };
@@ -193,7 +194,7 @@ describe.each(ids)("the project %s", (id) => {
         expect(player.faults).toEqual([]);
         return made.some((m) => !play(round, m).last.refused && result(m) === result(move));
       });
-      expect(made, `the move ${decl.id} made by the arrow keys and Enter`).toBe(true);
+      expect(made, `the move ${decl.id} made by the arrow keys and Enter, with Shift or without`).toBe(true);
     }
   });
 

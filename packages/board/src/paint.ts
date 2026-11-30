@@ -149,7 +149,7 @@ export function paintScene(ctx: Pen, scene: Scene, look: Look, time = 0): void {
       ctx.rect(0, 0, c.width, c.height);
       ctx.clip();
       try {
-        c.paint(ctx, { time, width: c.width, height: c.height, tone: look.tone });
+        c.paint(ctx, { time, width: c.width, height: c.height, tone: look.tone, face: (face) => look.font[face] });
       } catch {
         // A canvas that fails paints nothing this frame. The scene under it is whole.
       }

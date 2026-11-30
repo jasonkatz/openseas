@@ -394,7 +394,7 @@ const touch: Member = {
   signature: "touch(gesture: Gesture, moves: Moves, ctx: Ctx<S>): boolean | void",
   description: "Takes a gesture, and makes a move of it or declines it.",
   about: [
-    "A gesture is what a pointer, a finger or the keys said, in places and never in points on a screen. There are five, and the keys make the same ones: arrows move a cursor and point, and Enter or Space taps. See [`Gesture`](/reference/board-sdk#gesture).",
+    "A gesture is what a pointer, a finger or the keys said, in places and never in points on a screen. There are six, and the keys make the same ones: arrows move a cursor and point, Enter or Space taps, and Shift with either holds. See [`Gesture`](/reference/board-sdk#gesture).",
     "Each gesture goes to the parts in order, and the first to give back `true` has claimed it. An arrow key no part claims as a point is offered again as a swipe that way, so a move that names no place is made by keys.",
   ],
   absent: "The part takes no touch. A board with no part that does plays its round and takes no move.",
@@ -742,6 +742,7 @@ export const BOARD_TYPE_GROUPS: readonly BoardTypeGroup[] = [
           { label: "tap", type: '{ gesture: "tap"; at: Cell; by: By }', description: "A place was pressed and let go. By the keys: Enter or Space at the cursor." },
           { label: "swipe", type: '{ gesture: "swipe"; from: Cell; direction: Direction; by: By }', description: "A press has moved most of a cell one way and is still down. A part that claims it ends the press. An arrow key no part claimed as a point is a swipe from the cursor." },
           { label: "drag", type: '{ gesture: "drag"; from: Cell; to: Cell; by: By }', description: "A press began on one place and was let go on another." },
+          { label: "hold", type: '{ gesture: "hold"; at: Cell; by: By }', description: "A press has stayed on one place a while and is still down. A part that claims it ends the press, and one no part claims is still a tap when it is let go. By the keys: Shift with Enter or Space." },
           { label: "leave", type: '{ gesture: "leave" }', description: "The pointer left the board." },
           { label: "cancel", type: '{ gesture: "cancel" }', description: "Escape, or a press that was broken off. A part drops what the player had picked." },
         ],
@@ -827,12 +828,13 @@ export const BOARD_TYPE_GROUPS: readonly BoardTypeGroup[] = [
           F("paint", "(pen: Pen, frame: Frame) => void", "Paints it, every frame."),
         ],
       }),
-      def("Frame", "What a canvas is painted with: the frame's time, its own size, and the theme's colours.", {
+      def("Frame", "What a canvas is painted with: the frame's time, its own size, and the theme's colours and type.", {
         fields: [
           F("time", "number", "The time the host handed the board for this frame, in milliseconds."),
           F("width", "number", "The canvas's width, in cells."),
           F("height", "number", "The canvas's height, in cells."),
           F("tone", "(token: string) => string", "One of the theme's colours by its name, as a colour the pen takes."),
+          F("face", '(face: "body" | "mono") => string', "The theme's type by its face, as a font family the pen's `font` takes. A board file names no typeface."),
         ],
       }),
       def("Pen", "The pen a canvas paints with: as much of the plain 2D canvas as a board uses. A browser's own 2D context is one.", {

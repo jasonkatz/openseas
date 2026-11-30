@@ -112,7 +112,7 @@ To ask what a move would do before it is made, a part asks for a [preview](/refe
 
 ## Take a touch
 
-A gesture is what the player did, in places. There are five, and a finger, a mouse and the keys all make the same ones.
+A gesture is what the player did, in places. There are six, and a finger, a mouse and the keys all make the same ones.
 
 | Gesture | Is |
 |---|---|
@@ -120,6 +120,7 @@ A gesture is what the player did, in places. There are five, and a finger, a mou
 | `tap` | A place was pressed and let go. Enter or Space at the cursor |
 | `swipe` | A press has moved most of a cell one way. An arrow key no part claimed as a point |
 | `drag` | A press began on one place and was let go on another |
+| `hold` | A press has stayed on one place a while. Shift with Enter or Space |
 | `leave`, `cancel` | The pointer left the board. Escape |
 
 ```ts

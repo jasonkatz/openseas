@@ -121,7 +121,7 @@ export function ProjectBoard(p: ProjectBoardProps) {
     made.pointer(kind, ((e.clientX - box.left) / box.width) * made.scene.sheet.width, ((e.clientY - box.top) / box.height) * made.scene.sheet.height, e.pointerType === "mouse" ? "mouse" : "touch");
   };
   const onKey = (e: KeyboardEvent<HTMLCanvasElement>): void => {
-    if (player.current?.key(e.key)) e.preventDefault();
+    if (player.current?.key(e.key, e.shiftKey)) e.preventDefault();
   };
 
   return (

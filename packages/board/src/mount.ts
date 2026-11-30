@@ -10,6 +10,8 @@ import { THEME_MOTION, type BoardDef, type BoardPart, type By, type CanvasItem, 
 export const CEILING = 1000;
 /** How long a finger rests on a place before it points at it. */
 export const HOLD = 220;
+/** How long a press stays on a place before it is a hold. */
+export const LONG = 420;
 /** How far a press moves, in cells, before it is a swipe. */
 export const SWIPE = 0.45;
 
@@ -62,7 +64,8 @@ export interface Mounted {
   /** A pointer, at a point of the sheet in cells. */
   pointer(kind: "down" | "move" | "up" | "leave", x: number, y: number, by?: "mouse" | "touch"): void;
   /** A key. Gives back whether the board took it. */
-  key(key: string): boolean;
+  /** A key pressed. `shift` says Shift was down with it: Enter or Space is then a hold. */
+  key(key: string, shift?: boolean): boolean;
   /** The places a hint points at, or null. */
   hint(places: readonly Cell[] | null): void;
 }
@@ -433,7 +436,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
 
   // ---- gestures
 
-  let press: { from: Cell; x: number; y: number; by: By; at: number; held: boolean; swiped: Direction | null } | null = null;
+  let press: { from: Cell; x: number; y: number; by: By; at: number; held: boolean; long: boolean; swiped: Direction | null } | null = null;
   let hover: Cell | null = null;
   const cellAt = (x: number, y: number, clamp: boolean): Cell | null => {
     const c = { x: Math.floor(x - field.x), y: Math.floor(y - field.y) };
@@ -537,6 +540,11 @@ export function mount(def: BoardDef, given: Given): Mounted {
         press.held = true;
         if (!mounted.busy) say({ gesture: "point", at: press.from, by: "touch" });
       }
+      // A press that stays on its place is a hold, and a part that claims it ends the press.
+      if (press && !press.long && press.swiped === null && now - press.at >= LONG) {
+        press.long = true;
+        if (!mounted.busy && say({ gesture: "hold", at: press.from, by: press.by })) press = null;
+      }
       if (!current) {
         resting = true;
         for (const part of def.parts) {
@@ -566,7 +574,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
         const from = cellAt(x, y, false);
         // Until a board settles it takes no touch: a touch is dropped.
         if (!from || mounted.busy) return;
-        press = { from, x, y, by, at: now, held: false, swiped: null };
+        press = { from, x, y, by, at: now, held: false, long: false, swiped: null };
         cursor = from;
       } else if (kind === "move") {
         if (press) {
@@ -595,7 +603,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
         say(same(p.from, to) ? { gesture: "tap", at: to, by: p.by } : { gesture: "drag", from: p.from, to, by: p.by });
       }
     },
-    key(key) {
+    key(key, shift = false) {
       if (!mounted.interactive) return false;
       const step = STEPS[key];
       if (step) {
@@ -612,7 +620,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
         return true;
       }
       if (key === " " || key === "Enter") {
-        if (!mounted.busy) say({ gesture: "tap", at: cursor, by: "keys" });
+        if (!mounted.busy) say({ gesture: shift ? "hold" : "tap", at: cursor, by: "keys" });
         return true;
       }
       if (key === "Escape") {

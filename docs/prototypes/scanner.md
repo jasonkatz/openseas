@@ -1,6 +1,8 @@
 # Scanner
 
 Status: built. Prototype (ADR 0036), in the studio at `/scanner`. Untimed moves; a 120 second round.
+Also a project, `puzzles/scanner/`, with a board file of its own on the board SDK, at
+`/projects/scanner` (ADR 0117): the same rules, held to the same example.
 
 ## The puzzle
 
