@@ -178,13 +178,15 @@ describe.each(ids)("the project %s", (id) => {
       // Or by Enter on a cell and then an arrow, as a flick of the piece that stands there is.
       const cells = read(round).board.flatMap((row, y) => row.map((_, x): Cell => ({ x, y })));
       const flicks = places.length > 0 ? [] : cells.flatMap((c) => ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"].map((then) => ({ order: [c], shift: false, then })));
-      const tries: { order: Cell[]; shift: boolean; then?: string }[] = [...orders.flatMap((order) => [{ order, shift: false }, { order, shift: true }]), ...flicks];
-      const made = tries.some(({ order, shift, then }) => {
+      // Or by turning what is in hand first, with Shift and Enter, up to three times, and then Enter on its place.
+      const turned = places.length > 0 ? [1, 2, 3].map((turns) => ({ order: places, shift: false, turns })) : [];
+      const tries: { order: Cell[]; shift: boolean; then?: string; turns?: number }[] = [...orders.flatMap((order) => [{ order, shift: false }, { order, shift: true }]), ...flicks, ...turned];
+      const made = tries.some(({ order, shift, then, turns }) => {
         const { player, made } = seated(round);
         player.push(round.last.events);
         settle(player);
-        const press = (key: string): boolean => {
-          expect(player.key(key, shift && key === "Enter"), `the board takes ${key}`).toBe(true);
+        const press = (key: string, shifted = shift): boolean => {
+          expect(player.key(key, shifted && key === "Enter"), `the board takes ${key}`).toBe(true);
           player.frame(player.now + 16);
           return made.length > 0;
         };
@@ -195,6 +197,7 @@ describe.each(ids)("the project %s", (id) => {
           }
           return false;
         };
+        for (let n = 0; n < (turns ?? 0); n++) press("Enter", true);
         for (const place of order) if (goTo(place) || press("Enter")) break;
         if (then && made.length === 0) press(then);
         // A move that names no place is made by an arrow alone, or by Enter where it stands.
