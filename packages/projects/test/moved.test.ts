@@ -14,6 +14,7 @@ import pouringExample from "@openseas/puzzle/examples/pouring";
 import assemblyExample from "@openseas/puzzle/examples/assembly";
 import refiningExample from "@openseas/puzzle/examples/refining";
 import racksExample from "@openseas/puzzle/examples/racks";
+import cuttingExample from "@openseas/puzzle/examples/cutting";
 import overloadExample from "@openseas/puzzle/examples/overload";
 import reactorExample from "@openseas/puzzle/examples/reactor";
 import { loadProject } from "../src/node.js";
@@ -137,3 +138,4 @@ heldToExample("assembly", assemblyExample as Composed, 0, listed);
 heldToExample("refining", refiningExample as Composed, 300, listed);
 // Racks lists no moves: a shift between any two racks, some of them refused, and now and then a call.
 heldToExample("racks", racksExample as Composed, 0, (_r, pick) => (pick(7) === 0 ? { move: "call" } : { move: "shift", from: pick(5), to: pick(5) }));
+heldToExample("cutting", cuttingExample as Composed, 0, listed);

@@ -1,0 +1,16 @@
+{
+  "name": "Cutting",
+  "how_to": "Cut the slab into pieces of one ore. A cut runs the whole way across the piece it is made in and splits it in two. A piece that is all one ore banks at once, for its area times itself, so one big piece is worth far more than the same cells in bits. Swipe from a cell onto the one beside it to cut between the two, or tap one and then the other: the line shows where the cut will run. Each slab has only so many cuts, shown over it. When they are spent, or nothing more can be banked, the slab is graded against the best that could be made of it and the next is dealt. Tap the tray to give a slab up as it stands. With keys: arrows move, Space or Enter holds a cell and then cuts between it and the cell under the cursor, Escape lets go, and Shift with Enter gives the slab up.",
+  "stage.full": "Cutting",
+  "stage.full_intro": "Plan the cuts before the first: a clean or flawless slab pays a bonus, and more for each in a row.",
+  "piece.ore": "Ore",
+  "callout.flawless": "Flawless",
+  "callout.clean": "Clean",
+  "callout.rough": "Rough",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the slab.",
+  "reason.no_cuts": "This slab has no cuts left.",
+  "reason.no_piece": "There is no piece there to cut.",
+  "reason.not_inside": "A cut runs along a line inside the piece."
+}

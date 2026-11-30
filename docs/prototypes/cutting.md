@@ -1,6 +1,8 @@
 # Cutting
 
 Status: built. Prototype (ADR 0036), in the studio at `/cutting`. Untimed moves; a 120 second round.
+Also a project, `puzzles/cutting/`, with a board file of its own on the board SDK, at
+`/projects/cutting` (ADR 0124): the same rules, held to the same example.
 
 ## The puzzle
 
