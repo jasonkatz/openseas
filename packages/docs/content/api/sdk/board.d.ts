@@ -71,14 +71,14 @@ export interface Sheet {
 
 /** How a part plays an event it claims. Everything it asks for runs on the SDK's clock. */
 export interface Playback {
-  /** Every event of the same cascade step, which play together, this one among them. */
+  /** Every event that plays with this one, this one among them: the events of one cascade step, or a run of one event in a row. */
   readonly together: readonly Event[];
   /**
    * Plays the event's board changes as the skin's motion has them, with any of these in their place. A length may
-   * be worked out from how many cells a piece goes. A part that claims an event and never asks for this has its
+   * be worked out from how many cells a piece goes, and `after` holds a change back by the place it happens at, in milliseconds. A part that claims an event and never asks for this has its
    * changes made at once. Gives back how long they take.
    */
-  changes(how?: { travel?: number | ((cells: number) => number); arrive?: number | ((cells: number) => number); leave?: number; ease?: Ease }): number;
+  changes(how?: { travel?: number | ((cells: number) => number); arrive?: number | ((cells: number) => number); leave?: number; ease?: Ease; after?: (place: Cell) => number }): number;
   /** Runs `step` every frame for `ms`, with how far through it is, from 0 to 1, eased. The board is held meanwhile. */
   tween(ms: number, step: (t: number) => void, ease?: Ease): void;
   /** As `tween`, and never holds the board: the next event plays, and touches are taken, while it runs. */

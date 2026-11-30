@@ -69,7 +69,9 @@
   "motion": {
     "lengths": {
       "burst": 140,
-      "fresh": 320
+      "spark": 70,
+      "chain": 560,
+      "fresh": 240
     }
   }
 }

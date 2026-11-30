@@ -192,7 +192,8 @@ const shaft = part<Shaft>({
         // What lands shrinks into its berth.
         playback.tween(ctx.length("land"), (t) => {
           s.side = side;
-          s.pods = t >= 1 ? [] : [{ x: lane + 0.5, y: 2 + rows + 0.3 * t, scale: 1 - 0.6 * t }];
+          // Landings of one drop play together, each in its own lane.
+          s.pods = [...s.pods.filter((p) => p.x !== lane + 0.5), ...(t >= 1 ? [] : [{ x: lane + 0.5, y: 2 + rows + 0.3 * t, scale: 1 - 0.6 * t }])];
         });
         if (side === 0 && pods >= 2) playback.callout("callout.cluster", pods);
         return true;

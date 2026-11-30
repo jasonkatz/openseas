@@ -292,6 +292,36 @@ describe("what the SDK keeps on every board", () => {
     expect(player.scene.pieces[0]).toMatchObject({ x: 1.5, y: 0.5 });
   });
 
+  it("plays a run of one event in an entry together, and holds a change back by its place when a part asks", () => {
+    const starts: string[] = [];
+    const watch = part({
+      name: "watch",
+      play(e, playback) {
+        starts.push(`${e.event}:${playback.together.length}`);
+        if (e.event !== "burst") return;
+        // One burst at a time: each piece leaves 100 ms after the one to its left.
+        expect(playback.changes({ leave: 100, after: (place) => place.x * 100 })).toBe(300);
+        return true;
+      },
+    });
+    const player = mount(board(doc, [grid(), watch]), { settings: {}, skin, host: { move: () => undefined } });
+    const at = (x: number): Cell => ({ x, y: 0 });
+    // A board dealt a cell at a time comes in as one.
+    player.push([0, 1, 2].map((x) => ({ event: "fresh", fields: {}, changes: [{ change: "arrive" as const, at: at(x), piece: { id: x, piece: "kind", kind: 1 }, from: "place" }] })));
+    player.frame(0);
+    expect(starts).toEqual(["fresh:3", "fresh:3", "fresh:3"]);
+    settle(player);
+    const t0 = player.now;
+    player.push([{ event: "burst", fields: {}, changes: [0, 1, 2].map((x) => ({ change: "leave" as const, at: at(x) })) }]);
+    player.frame(t0);
+    player.frame(t0 + 150);
+    expect(player.scene.pieces.map((p) => p.scale)).toEqual([0, 0.5, 1]);
+    player.frame(t0 + 250);
+    expect(player.scene.pieces.map((p) => p.scale)).toEqual([0, 0, 0.5]);
+    settle(player);
+    expect(player.scene.pieces).toEqual([]);
+  });
+
   it("plays what one tick set off together, and makes a backlog of ticks at once", () => {
     const g = gunnery.document;
     const tickMs = g.round.tempo.kind === "ticking" ? g.round.tempo.tickMs : 0;

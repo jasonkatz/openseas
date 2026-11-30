@@ -74,7 +74,7 @@ interface Track { readonly piece?: number; readonly delay: number; readonly ms: 
 interface Batch { readonly held: boolean; born: number | null; rank: number; moved: boolean }
 interface Group { readonly held: boolean; readonly batch: Batch; readonly start: number; end: number; tracks: Track[]; marks: string[]; leaving: ScenePiece[] }
 interface Fx { readonly id?: string; readonly start: number; readonly ms: number; readonly ease: Ease; step(t: number): void; done?(): void }
-type Motion = { readonly kind: "travel"; readonly piece: ScenePiece; readonly x: number; readonly y: number } | { readonly kind: "arrive"; readonly piece: ScenePiece; readonly from: string } | { readonly kind: "leave"; readonly piece: ScenePiece };
+type Motion = { readonly kind: "travel"; readonly piece: ScenePiece; readonly x: number; readonly y: number } | { readonly kind: "arrive"; readonly piece: ScenePiece; readonly from: string } | { readonly kind: "leave"; readonly piece: ScenePiece; readonly from: Cell };
 
 const same = (a: Cell | null | undefined, b: Cell | null | undefined): boolean => Boolean(a && b && a.x === b.x && a.y === b.y);
 const isCell = (v: unknown): v is Cell => typeof v === "object" && v !== null && typeof (v as Cell).x === "number" && typeof (v as Cell).y === "number";
@@ -203,13 +203,13 @@ export function mount(def: BoardDef, given: Given): Mounted {
 
   function lay(event: Event): Motion[] {
     const motions: Motion[] = [];
-    const leaves = event.changes.flatMap((c) => (c.change === "leave" ? [pieceAt(c.at)] : []));
+    const leaves = event.changes.flatMap((c) => (c.change === "leave" ? [{ p: pieceAt(c.at), from: c.at }] : []));
     const travels = event.changes.flatMap((c) => (c.change === "travel" ? [{ piece: pieceAt(c.from), to: c.to }] : []));
-    for (const p of leaves) {
+    for (const { p, from } of leaves) {
       if (!p) continue;
       p.at = null;
       p.leaving = true;
-      motions.push({ kind: "leave", piece: p });
+      motions.push({ kind: "leave", piece: p, from });
     }
     for (const { piece, to } of travels) {
       if (!piece) continue;
@@ -314,12 +314,14 @@ export function mount(def: BoardDef, given: Given): Mounted {
             let longest = 0;
             for (const m of motions) {
               const p = m.piece;
+              // A change may wait its turn, by where it happens: a chain that goes off one burst at a time.
+              const delay = quick || !how.after ? 0 : Math.max(0, how.after(m.kind === "leave" ? m.from : p.at!));
               if (m.kind === "travel") {
                 const [x0, y0] = [p.x, p.y];
                 const ms = lengthOf(how.travel, motion.travel.ms, Math.max(Math.abs(m.x - x0), Math.abs(m.y - y0)));
                 // A tick's travel takes one tick at one speed, so a piece glides.
-                tracks.push({ piece: p.id, delay: 0, ms, ease: tickMs > 0 && !batch.held ? "linear" : (ease ?? motion.travel.ease ?? "out"), step: (t) => ((p.x = x0 + (m.x - x0) * t), (p.y = y0 + (m.y - y0) * t)) });
-                longest = Math.max(longest, ms);
+                tracks.push({ piece: p.id, delay, ms, ease: tickMs > 0 && !batch.held ? "linear" : (ease ?? motion.travel.ease ?? "out"), step: (t) => ((p.x = x0 + (m.x - x0) * t), (p.y = y0 + (m.y - y0) * t)) });
+                longest = Math.max(longest, delay + ms);
               } else if (m.kind === "arrive") {
                 const to = centre(p.at!);
                 const dir = ({ above: [0, -1], below: [0, 1], left: [-1, 0], right: [1, 0] } as Record<string, readonly [number, number]>)[m.from];
@@ -335,13 +337,13 @@ export function mount(def: BoardDef, given: Given): Mounted {
                       p.scale = t;
                       p.alpha = t;
                     };
-                tracks.push({ piece: p.id, delay: 0, ms, ease: ease ?? motion.arrive.ease ?? "out", step });
-                longest = Math.max(longest, ms);
+                tracks.push({ piece: p.id, delay, ms, ease: ease ?? motion.arrive.ease ?? "out", step });
+                longest = Math.max(longest, delay + ms);
               } else {
                 const ms = quick ? 0 : (how.leave ?? motion.leave.ms);
                 const fade = motion.leave.as === "fade";
-                tracks.push({ piece: p.id, delay: 0, ms, ease: "linear", step: (t) => ((p.alpha = 1 - t), (p.scale = fade ? 1 : 1 - t)) });
-                longest = Math.max(longest, ms);
+                tracks.push({ piece: p.id, delay, ms, ease: "linear", step: (t) => ((p.alpha = 1 - t), (p.scale = fade ? 1 : 1 - t)) });
+                longest = Math.max(longest, delay + ms);
               }
             }
             return longest;
@@ -483,8 +485,10 @@ export function mount(def: BoardDef, given: Given): Mounted {
       if (events.length === 0) return;
       const batch: Batch = { held: cause === "entry", born: null, rank: 0, moved: false };
       // Everything in one cascade step plays together, and the next step starts once it is done. Everything one
-      // tick set off plays together too, within that tick.
-      const together = (a: Event, b: Event): boolean => (a.step !== undefined && a.step === b.step) || (!batch.held && a.tick !== undefined && a.tick === b.tick);
+      // tick set off plays together too, within that tick. So does a run of one event in an entry, outside any step: a board
+      // dealt a cell at a time comes in as one, and never a piece after a piece.
+      const together = (a: Event, b: Event): boolean =>
+        (a.step !== undefined && a.step === b.step) || (!batch.held && a.tick !== undefined && a.tick === b.tick) || (batch.held && a.step === undefined && b.step === undefined && a.event === b.event);
       const groups: Event[][] = [];
       for (const e of events) {
         const group = groups.at(-1);
