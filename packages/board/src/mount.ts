@@ -156,7 +156,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
     if (!scene.field) {
       const b = document.board;
       const [width, height] = b.shape === "grid" ? [whole(b.width), whole(b.height)] : [whole(b.sectors), whole(b.rings)];
-      scene.field = { shape: "grid", x: 0, y: 0, width, height, terrain: true };
+      scene.field = { shape: "grid", x: 0, y: 0, width, height, terrain: true, pieces: true };
       scene.ground = Array.from({ length: height }, () => Array.from({ length: width }, () => null));
     }
     return scene.field;
@@ -172,6 +172,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
       if (at.x !== undefined) f.x = at.x;
       if (at.y !== undefined) f.y = at.y;
       if (at.terrain !== undefined) f.terrain = at.terrain;
+      if (at.pieces !== undefined) f.pieces = at.pieces;
       return f;
     },
     zone(id, at) {

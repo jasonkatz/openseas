@@ -1,0 +1,16 @@
+{
+  "name": "Freefall",
+  "how_to": "Drop a pod down one of the lanes at the top of the shaft, each marked by a dot. A rocker spans two lanes: a pod that falls into an empty cradle rests there, one that falls onto a full cradle rolls on down the arm's lane, and one that strikes an arm flips the rocker and tosses whatever lay in its cradle. Pods that meet on the way down fall as a cluster, and a cluster pays its berth's number for every pod, times the pods again. A rival drops after you. A leg ends one drop after either side reaches its quota, and the score is your lead after five legs. With keys: left and right pick the lane, and Space or Enter drops.",
+  "stage.full": "Freefall",
+  "stage.full_intro": "Load the cradles, then tip them into the rich berths together.",
+  "piece.cradle": "Cradle",
+  "piece.arm": "Arm",
+  "callout.cluster": "Cluster",
+  "callout.leg_won": "Leg won",
+  "callout.leg_lost": "Leg lost",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the board.",
+  "reason.no_lane": "A pod is dropped down one of the marked lanes.",
+  "reason.round_done": "All five legs are done."
+}

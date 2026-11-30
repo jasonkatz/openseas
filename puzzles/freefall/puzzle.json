@@ -1,0 +1,419 @@
+{
+  "id": "freefall",
+  "version": "0.1",
+  "history": [
+    {
+      "version": "0.1",
+      "description": "Freefall as a project: its rules and numbers moved from the prototype's engine, held to its example drop for drop. A drop says every cell something fell through, and a landing where it came down"
+    }
+  ],
+  "mechanic": "Drop a pod down an entry lane; the rival drops after you, and a leg ends a drop after either side reaches its quota",
+  "verb": "drop",
+  "round": {
+    "tempo": {
+      "kind": "still"
+    },
+    "ends": [
+      {
+        "id": "moves",
+        "by": "budget",
+        "setting": "maxMoves"
+      }
+    ],
+    "logLimit": 1000
+  },
+  "board": {
+    "shape": "grid",
+    "width": "width",
+    "height": "rows",
+    "touch": 4,
+    "rim": false
+  },
+  "terrain": [],
+  "zones": [],
+  "settings": [
+    {
+      "id": "width",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "columns on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 8
+    },
+    {
+      "id": "rows",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "rows on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 7
+    },
+    {
+      "id": "maxMoves",
+      "type": "whole",
+      "min": 1,
+      "max": 100000,
+      "description": "moves in a round",
+      "group": "tempo",
+      "unit": "moves",
+      "default": 100
+    },
+    {
+      "id": "entry",
+      "type": "whole",
+      "description": "lanes across the top, the middle of the width, that a pod is dropped down",
+      "group": "scoring",
+      "default": 4,
+      "min": 2,
+      "max": 20
+    },
+    {
+      "id": "gapPermille",
+      "type": "whole",
+      "description": "chance in a thousand that a rocker's place is left open",
+      "group": "scoring",
+      "default": 60,
+      "min": 0,
+      "max": 600
+    },
+    {
+      "id": "quotas",
+      "type": "list",
+      "description": "points a side must reach within each leg to end it, one entry a leg",
+      "group": "scoring",
+      "default": [
+        12,
+        40,
+        24,
+        70,
+        90
+      ],
+      "min": 1,
+      "max": 100000
+    },
+    {
+      "id": "berths1",
+      "type": "list",
+      "description": "the first leg's berth values, from the middle lane outward",
+      "group": "scoring",
+      "default": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "id": "berths2",
+      "type": "list",
+      "description": "the second leg's berth values, from the middle lane outward",
+      "group": "scoring",
+      "default": [
+        1,
+        2,
+        5,
+        12
+      ],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "id": "berths3",
+      "type": "list",
+      "description": "the third leg's berth values, from the middle lane outward",
+      "group": "scoring",
+      "default": [
+        1,
+        3,
+        5,
+        8
+      ],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "id": "berths4",
+      "type": "list",
+      "description": "the fourth leg's berth values, from the middle lane outward",
+      "group": "scoring",
+      "default": [
+        1,
+        4,
+        10,
+        20
+      ],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "id": "berths5",
+      "type": "list",
+      "description": "the fifth leg's berth values, from the middle lane outward",
+      "group": "scoring",
+      "default": [
+        2,
+        5,
+        10,
+        25
+      ],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "id": "squareClusters",
+      "type": "flag",
+      "description": "a cluster of n brings its berth n times n times; off, n times",
+      "group": "scoring",
+      "default": true
+    },
+    {
+      "id": "rival",
+      "type": "flag",
+      "description": "a rival drops after every drop of the player's",
+      "group": "scoring",
+      "default": true
+    },
+    {
+      "id": "rivalSkill",
+      "type": "whole",
+      "description": "percent of the rival's drops that are the drop worth most at once",
+      "group": "scoring",
+      "default": 70,
+      "min": 0,
+      "max": 100
+    }
+  ],
+  "relations": [],
+  "deal": {
+    "draws": [
+      {
+        "id": "shaft",
+        "description": "each rocker's place in the deal, open or not, and its cradle's side; then the rival's every pick",
+        "gives": "piece",
+        "by": "even",
+        "when": "start",
+        "reads": [
+          "gapPermille",
+          "rivalSkill"
+        ]
+      }
+    ],
+    "checks": [],
+    "bounds": []
+  },
+  "layers": [
+    {
+      "id": "full",
+      "rule": "drop a pod down an entry lane; the rival drops after you, and a leg ends a drop after either side reaches its quota",
+      "brings": {
+        "draws": [
+          "shaft"
+        ],
+        "pieces": [
+          "cradle",
+          "arm"
+        ],
+        "events": [
+          "deal",
+          "drop",
+          "land",
+          "quota",
+          "leg"
+        ],
+        "settings": [
+          "width",
+          "rows",
+          "maxMoves",
+          "entry",
+          "gapPermille",
+          "quotas",
+          "berths1",
+          "berths2",
+          "berths3",
+          "berths4",
+          "berths5",
+          "squareClusters",
+          "rival",
+          "rivalSkill"
+        ],
+        "payouts": [
+          "landing"
+        ]
+      }
+    }
+  ],
+  "ladder": [
+    {
+      "stage": "full",
+      "adds": [
+        "full"
+      ]
+    }
+  ],
+  "signals": {
+    "in": [],
+    "out": []
+  },
+  "pieces": [
+    {
+      "id": "cradle",
+      "states": {
+        "count": 2
+      }
+    },
+    {
+      "id": "arm"
+    }
+  ],
+  "moves": [
+    {
+      "id": "drop",
+      "description": "drop a pod down one of the entry lanes, counted across the foot",
+      "gesture": "tap",
+      "fields": {
+        "lane": "number"
+      }
+    }
+  ],
+  "controls": [],
+  "events": [
+    {
+      "id": "deal",
+      "description": "the shaft was dealt its rockers",
+      "fields": {
+        "count": "number"
+      },
+      "changes": [
+        "arrive"
+      ]
+    },
+    {
+      "id": "drop",
+      "description": "a side dropped a pod, and the shaft settled",
+      "fields": {
+        "side": "number",
+        "lane": "number",
+        "pods": "number",
+        "path": "places"
+      },
+      "changes": [
+        "change"
+      ]
+    },
+    {
+      "id": "land",
+      "description": "pods reached a berth, bringing its value times their count, squared when clusters are; the score moves by the lead it moves",
+      "fields": {
+        "side": "number",
+        "lane": "number",
+        "at": "place",
+        "pods": "number",
+        "worth": "number",
+        "lead": "number",
+        "points": "points"
+      }
+    },
+    {
+      "id": "quota",
+      "description": "a side reached the leg's quota",
+      "fields": {
+        "side": "number",
+        "leg": "number"
+      }
+    },
+    {
+      "id": "leg",
+      "description": "a leg ended",
+      "fields": {
+        "leg": "number"
+      }
+    }
+  ],
+  "payouts": [
+    {
+      "id": "landing",
+      "description": "landing",
+      "on": [
+        "land"
+      ],
+      "counts": "worth",
+      "growth": "linear",
+      "reads": []
+    }
+  ],
+  "multipliers": [],
+  "tasks": [],
+  "gauges": [],
+  "stats": [
+    {
+      "id": "legsWon",
+      "description": "legs the player reached the quota of first"
+    },
+    {
+      "id": "rivalDrops",
+      "description": "the rival's drops"
+    },
+    {
+      "id": "bestCombo",
+      "description": "the most pods one of the player's drops brought down"
+    },
+    {
+      "id": "bestCluster",
+      "description": "the largest cluster the player landed"
+    }
+  ],
+  "texts": [
+    {
+      "key": "name"
+    },
+    {
+      "key": "how_to"
+    },
+    {
+      "key": "stage.full"
+    },
+    {
+      "key": "stage.full_intro"
+    },
+    {
+      "key": "piece.cradle"
+    },
+    {
+      "key": "piece.arm"
+    },
+    {
+      "key": "reason.round_over"
+    },
+    {
+      "key": "reason.unknown_move"
+    },
+    {
+      "key": "reason.off_board"
+    },
+    {
+      "key": "reason.no_lane"
+    },
+    {
+      "key": "reason.round_done"
+    },
+    {
+      "key": "callout.cluster"
+    },
+    {
+      "key": "callout.leg_won"
+    },
+    {
+      "key": "callout.leg_lost"
+    }
+  ],
+  "teaching": {
+    "preview": false,
+    "hint": true
+  }
+}

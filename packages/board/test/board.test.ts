@@ -4,7 +4,7 @@ import { hint, play, read, start, type AnyMove, type Cell, type Event, type Roun
 import swap from "@openseas/puzzle/examples/swap";
 import gunnery from "@openseas/puzzle/examples/gunnery";
 import overload from "@openseas/puzzle/examples/overload";
-import { CEILING, HOLD, LONG, board, drag, drawingKeys, gauge, grid, mount, paintDrawing, part, seenOf, settle, stockBoard, type BoardDef, type Gesture, type Mounted, type Skin } from "../src/index.js";
+import { CEILING, HOLD, LONG, board, drag, drawingKeys, gauge, grid, mount, paintDrawing, paintScene, part, seenOf, settle, stockBoard, type BoardDef, type Gesture, type Mounted, type Skin } from "../src/index.js";
 import { impure } from "../scripts/check-purity.mjs";
 
 const skin: Skin = { theme: "space", pieces: {} };
@@ -347,6 +347,34 @@ describe("an arrow key", () => {
   });
 });
 
+describe("a board that paints its own pieces", () => {
+  it("turns the SDK's painting of pieces off, and paints the skin's drawings on a canvas where it puts them", () => {
+    const own = part({
+      name: "own",
+      arrange(sheet) {
+        sheet.field({ pieces: false });
+        sheet.canvas("own", { paint: (pen, frame) => frame.draw(pen, "pod", { x: 1.5, y: 2.5, flip: true, count: 2 }) });
+      },
+    });
+    const worn: string[] = [];
+    const scaled: number[] = [];
+    const pen = new Proxy({ canvas: { width: 240, height: 240 } }, { get: (t, k) => (k === "canvas" ? t.canvas : k === "scale" ? (x: number) => scaled.push(Math.sign(x)) : () => undefined), set: () => true });
+    const look = { tone: (t: string) => t, worn: (p: { piece: string }) => (worn.push(p.piece), { drawing: { layers: [] }, tone: "cream" }), terrain: () => null, font: { body: "b", mono: "m" } };
+    for (const parts of [[grid()], [grid(), own]]) {
+      const { player } = seated(board(doc, parts));
+      settle(player);
+      worn.length = scaled.length = 0;
+      paintScene(pen as never, player.scene, look as never);
+      if (parts.length === 1) expect(worn.length).toBe(player.scene.pieces.length);
+      else {
+        // Only the drawing the canvas asked for is painted, mirrored.
+        expect(worn).toEqual(["pod"]);
+        expect(scaled).toContain(-1);
+      }
+    }
+  });
+});
+
 describe("the stock gauge", () => {
   it("takes a row of its own above the board, and follows the gauge from what each event sets", () => {
     const round = start(overload, { seed: "gauge" }) as Round<AnyMove>;
@@ -359,7 +387,7 @@ describe("the stock gauge", () => {
     // The pips are painted by hand: a filled one for each tap held, of as many as the document's setting allows.
     const pips = { filled: 0, hollow: 0 };
     const pen = new Proxy({}, { get: (_t, k) => (k === "fill" ? () => pips.filled++ : k === "stroke" ? () => pips.hollow++ : () => undefined), set: () => true });
-    const paint = (): void => player.scene.canvases.find((c) => c.id === "gauge-taps")!.paint(pen as never, { time: 0, width: size[0]!.length, height: 1, tone: (t) => t, face: (f) => f });
+    const paint = (): void => player.scene.canvases.find((c) => c.id === "gauge-taps")!.paint(pen as never, { time: 0, width: size[0]!.length, height: 1, tone: (t) => t, face: (f) => f, draw: () => undefined });
     paint();
     expect(pips).toEqual({ filled: read(round).gauges.taps, hollow: 0 });
     const next = play(round, hint(round)!, { at: 0 });

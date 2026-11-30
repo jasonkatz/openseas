@@ -62,7 +62,7 @@ export interface Sheet {
   /** The sheet's size, in cells. */
   size(width: number, height: number): void;
   /** Places the puzzle's board on the sheet. */
-  field(at?: { x?: number; y?: number; terrain?: boolean }): Field;
+  field(at?: { x?: number; y?: number; terrain?: boolean; pieces?: boolean }): Field;
   zone(id: string, at: { x: number; y: number; spots: number; across?: boolean }): void;
   readout(id: string, at: { x: number; y: number; text?: string; size?: number; tone?: string; face?: "body" | "mono" }): void;
   /** A part of the sheet painted by hand. Left without a place, it covers the field. */
@@ -136,7 +136,7 @@ export interface Scene {
 }
 
 /** The puzzle's board on the sheet: its cells, as a grid. `x` and `y` are its top left corner, in cells. */
-export interface Field { readonly shape: "grid"; x: number; y: number; readonly width: number; readonly height: number; /** Whether the SDK paints each cell's terrain by the skin's look. A board that paints its own ground turns it off. */ terrain: boolean }
+export interface Field { readonly shape: "grid"; x: number; y: number; readonly width: number; readonly height: number; /** Whether the SDK paints each cell's terrain by the skin's look. A board that paints its own ground turns it off. */ terrain: boolean; /** Whether the SDK paints the pieces by the skin's drawings. A board that paints its own, on a canvas, turns it off. */ pieces: boolean }
 
 /** One of the puzzle's zones, as a strip of spots. */
 export interface Zone { readonly id: string; x: number; y: number; spots: number; across: boolean }
@@ -163,7 +163,7 @@ export interface Readout { x: number; y: number; text: string; size: number; ton
 export interface CanvasItem { readonly id: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly under: boolean; paint(pen: Pen, frame: Frame): void }
 
 /** What a canvas is painted with: the frame's time, the theme's colours, and its own size in cells. */
-export interface Frame { readonly time: number; readonly width: number; readonly height: number; tone(token: string): string; /** The theme's type by its face, as a font family a pen's `font` takes. */ face(face: "body" | "mono"): string }
+export interface Frame { readonly time: number; readonly width: number; readonly height: number; tone(token: string): string; /** The theme's type by its face, as a font family a pen's `font` takes. */ face(face: "body" | "mono"): string; /** Paints one of the skin's drawings, a cell in size, centred on `x`, `y` in the canvas's cells. `turn` is in quarter turns, clockwise. Left without a tone it wears its own tint. */ draw(pen: Pen, drawing: string, at: { x: number; y: number; size?: number; turn?: number; flip?: boolean; count?: number; tone?: string; alpha?: number }): void }
 
 /**
  * The pen a board paints with: as much of the plain 2D canvas as a board uses, so the SDK needs no browser to be
