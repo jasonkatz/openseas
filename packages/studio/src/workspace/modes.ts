@@ -8,8 +8,14 @@ export const WORKSPACE_RAIL: readonly (WorkspaceMode | null)[] = ["play", null, 
 /** The modes an invalid project still opens: what is wrong with it, and its two files of code, where it is put right. */
 export const OPEN_WHEN_INVALID: readonly WorkspaceMode[] = ["rules", "board", "ready"];
 
-/** The modes whose panel can open wide over the middle, the board beside it, as the older page's do (ADR 0068): the two with a stage of their own. */
-export const WIDENS: readonly WorkspaceMode[] = ["sprites", "sounds"];
+/**
+ * The modes whose panel can open wide over the middle, the board beside it, as the older page's do (ADR 0068, ADR 0138):
+ * every mode but Play and Ready, whose panels are short, and the two that hold code, which are always over the middle.
+ */
+export const WIDENS: readonly WorkspaceMode[] = ["setup", "tuning", "scoring", "sprites", "sounds", "text"];
+
+/** The modes whose panel has a search: the ones that are a list of numbers or of words. */
+export const FINDS: readonly WorkspaceMode[] = ["setup", "tuning", "scoring", "text"];
 
 /** The modes that are an editor over one of the project's files of code, with a preview of what it makes (ADR 0135). */
 export const CODE_MODES = { rules: "parts.ts", board: "board.ts" } as const satisfies Partial<Record<WorkspaceMode, string>>;

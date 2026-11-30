@@ -944,6 +944,118 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-projects")).toBeVisible();
     });
 
+    test("the transport holds a round on a clock under a veil, steps it on a tick and runs it at a speed, by button and by key (ADR 0138)", async ({ page }) => {
+      await page.goto("/projects/gunnery");
+      const bar = page.getByTestId("ws-transport");
+      const time = async (): Promise<number> => Number(await page.getByTestId("ws-time").textContent());
+      await expect(bar).toHaveAttribute("data-paused", "0");
+      await expect(page.getByTestId("ws-step")).toBeDisabled();
+      // Held: the board is under a veil that takes every press, and the clock stands still.
+      await page.getByTestId("ws-play").click();
+      await expect(bar).toHaveAttribute("data-paused", "1");
+      await expect(page.getByTestId("ws-held")).toBeVisible();
+      const held = await time();
+      await page.waitForTimeout(1500);
+      expect(await time()).toBe(held);
+      // A step moves the held clock on a tick, and no further.
+      for (let i = 0; i < 12; i++) await page.getByTestId("ws-step").click();
+      await expect.poll(time).toBeLessThan(held);
+      const stepped = await time();
+      await page.waitForTimeout(1200);
+      expect(await time()).toBe(stepped);
+      // The veil lets the round go on; Alt P holds it again, and the speed sticks.
+      await page.getByTestId("ws-held").click();
+      await expect(bar).toHaveAttribute("data-paused", "0");
+      await page.getByTestId("ws-speed-2").click();
+      await expect(page.getByTestId("ws-speed-2")).toHaveAttribute("aria-checked", "true");
+      await expect.poll(time, { timeout: 10_000 }).toBeLessThan(stepped);
+      await page.keyboard.press("Alt+KeyP");
+      await expect(bar).toHaveAttribute("data-paused", "1");
+      // A new round starts running, at the speed the last one had.
+      await page.keyboard.press("Alt+KeyN");
+      await expect(page.getByTestId("ws-status")).toContainText("Seed 2");
+      await expect(bar).toHaveAttribute("data-paused", "0");
+      await expect(page.getByTestId("ws-speed-2")).toHaveAttribute("aria-checked", "true");
+      // A round that waits on its moves has no clock to hold.
+      await page.goto("/projects/swap");
+      await settled(page);
+      await expect(page.getByTestId("ws-new-round")).toBeVisible();
+      await expect(page.getByTestId("ws-play")).toHaveCount(0);
+      await expect(page.getByTestId("ws-speed-1")).toHaveCount(0);
+    });
+
+    test("any mode but Play and Ready opens wide over the middle, by button and by key, and the board stands still beside the code (ADR 0138)", async ({ page }) => {
+      await page.goto("/projects/swap");
+      await settled(page);
+      const project = page.getByTestId("ws-project");
+      await expect(page.getByTestId("ws-panel-wide")).toHaveCount(0);
+      const beside = (await page.getByTestId("ws-panel-play").boundingBox())!.width;
+      // A mode's panel opens wide by default, as on the older page, and the round on the board carries on.
+      const round = (await shown(page)).board;
+      for (const mode of ["setup", "tuning", "scoring", "text", "sprites", "sounds"]) {
+        await page.getByTestId(`ws-tab-${mode}`).click();
+        await expect(project).toHaveAttribute("data-wide", "1");
+        expect((await page.getByTestId(`ws-panel-${mode}`).boundingBox())!.width).toBeGreaterThan(beside + 60);
+      }
+      expect((await shown(page)).board).toBe(round);
+      // The board is where it is beside the code: the rail is turned without it moving.
+      const canvas = page.getByTestId("ws-canvas");
+      await page.getByTestId("ws-tab-setup").click();
+      const wide = (await canvas.boundingBox())!;
+      await page.getByTestId("ws-tab-rules").click();
+      await expect(project).toHaveAttribute("data-mode", "rules");
+      const coded = (await canvas.boundingBox())!;
+      expect(Math.abs(coded.x - wide.x)).toBeLessThan(2);
+      expect(Math.abs(coded.width - wide.width)).toBeLessThan(2);
+      // Shut by key, it stays shut in every mode; Ready and Play never open.
+      await page.getByTestId("ws-tab-setup").click();
+      await expect(page.getByTestId("code-divider")).toBeVisible();
+      await page.keyboard.press("Alt+Backslash");
+      await expect(project).toHaveAttribute("data-wide", "0");
+      await expect(page.getByTestId("code-divider")).toHaveCount(0);
+      await expect.poll(async () => (await page.getByTestId("ws-panel-setup").boundingBox())!.width).toBeLessThan(beside + 2);
+      await page.getByTestId("ws-tab-text").click();
+      await expect(project).toHaveAttribute("data-wide", "0");
+      await page.getByTestId("ws-tab-ready").click();
+      await expect(page.getByTestId("ws-panel-wide")).toHaveCount(0);
+      await page.getByTestId("ws-tab-text").click();
+      await page.getByTestId("ws-panel-wide").click();
+      await expect(project).toHaveAttribute("data-wide", "1");
+    });
+
+    test("marks what is changed from merged on its row and on the rail, puts one value back, and finds a setting by a word (ADR 0138)", async ({ page }) => {
+      await page.goto("/projects/swap");
+      await settled(page);
+      await page.getByTestId("ws-tab-setup").click();
+      await expect(page.getByTestId("ws-tab-dot-setup")).toHaveCount(0);
+      await page.getByTestId("more-moves").click();
+      await expect(page.getByTestId("ws-moves")).toHaveText("21");
+      await expect(page.getByTestId("setting-moves")).toHaveAttribute("data-changed", "1");
+      await expect(page.getByTestId("ws-tab-dot-setup")).toBeVisible();
+      await expect(page.getByTestId("ws-tab-dot-scoring")).toHaveCount(0);
+      // The search keeps the rows that say the word, by name or by what they do.
+      await page.getByTestId("ws-find").fill("kinds");
+      await expect(page.getByTestId("setting-kinds")).toBeVisible();
+      await expect(page.getByTestId("setting-moves")).toHaveCount(0);
+      await page.getByTestId("ws-find").fill("no such thing");
+      await expect(page.getByTestId("ws-find-none")).toContainText("no such thing");
+      await page.getByTestId("ws-find").fill("");
+      // One value put back as merged: the mark and the dot go with it.
+      await page.getByTestId("reset-moves").click();
+      await expect(page.getByTestId("ws-moves")).toHaveText("20");
+      await expect(page.getByTestId("reset-moves")).toHaveCount(0);
+      await expect(page.getByTestId("ws-tab-dot-setup")).toHaveCount(0);
+      // A word rewritten is Text's, and is put back the same way.
+      await page.getByTestId("ws-tab-text").click();
+      await page.getByTestId("input-text-name").fill("Trade");
+      await expect(page.getByTestId("ws-tab-dot-text")).toBeVisible();
+      await page.getByTestId("reset-text-name").click();
+      await expect(page.getByTestId("input-text-name")).toHaveValue("Swap");
+      await expect(page.getByTestId("ws-tab-dot-text")).toHaveCount(0);
+      await page.getByTestId("ws-discard").click();
+      await page.getByTestId("ws-discard").click();
+    });
+
     test("says a project that is in no folder is not there", async ({ page }) => {
       await page.goto("/projects/nothing-here");
       await expect(page.getByTestId("ws-unknown")).toBeVisible();

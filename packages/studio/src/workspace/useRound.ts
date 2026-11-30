@@ -19,12 +19,26 @@ export interface Playing {
   /** What a move would do, tried on a copy of the round: the board asks while a gesture is under way. */
   preview(move: AnyMove): readonly Event[] | null;
   hint(): AnyMove | null;
+  /** The clock of a round that runs on one, for the transport under the board; null for a round that waits on its moves. */
+  readonly clock: RoundClock | null;
+}
+
+/** A ticking round's clock, as the transport drives it: held, stepped on a tick while held, and run slower or faster. */
+export interface RoundClock {
+  readonly paused: boolean;
+  readonly speed: number;
+  pause(): void;
+  resume(): void;
+  step(): void;
+  setSpeed(speed: number): void;
 }
 
 /**
  * A round of a project on the workspace's board. It counts for nothing (ADR 0102): it is played here, by
  * the same engine every host runs, from a seed and a stage, and starts again whenever the document changes.
- * A round on a ticking tempo runs on with the page's clock from the moment it is dealt (ADR 0111).
+ * A round on a ticking tempo runs on with the page's clock from the moment it is dealt (ADR 0111). That clock
+ * is the page's to hold, step and speed (ADR 0138): the round's time is what the clock has run, so a held
+ * round takes no tick and a move made on it lands at the moment it was held.
  */
 export function useRound(composed: Composed | null, seed: string, stage: string, generation: string): Playing {
   const key = `${seed}/${stage}/${generation}`;
@@ -47,25 +61,75 @@ export function useRound(composed: Composed | null, seed: string, stage: string,
   if (current !== state) setState(current);
   const live = current.round !== null && ticks(current.round as Round);
 
-  // The round's own time: milliseconds since it was dealt, never before what has been shown.
+  // The round's own time: what its clock has run since it was dealt, never before what has been shown. The
+  // clock runs at a speed and can be held; a new round starts it again, running, at the speed it had.
   const latest = useRef(current);
   latest.current = current;
-  const elapsed = useCallback((): number => Math.max(latest.current.shown?.round.state.time ?? 0, Math.floor(performance.now() - first.at)), [first.at]);
+  const time = useRef({ of: first, base: 0, anchor: first.at, rate: 1, paused: false });
+  const [paused, setPaused] = useState(false);
+  const [speed, setSpeedState] = useState(1);
+  if (time.current.of !== first) {
+    time.current = { of: first, base: 0, anchor: first.at, rate: time.current.rate, paused: false };
+    if (paused) setPaused(false);
+  }
+  const run = useCallback((): number => {
+    const c = time.current;
+    return c.paused ? c.base : c.base + (performance.now() - c.anchor) * c.rate;
+  }, []);
+  const settle = useCallback((): void => {
+    time.current.base = run();
+    time.current.anchor = performance.now();
+  }, [run]);
+  const elapsed = useCallback((): number => Math.max(latest.current.shown?.round.state.time ?? 0, Math.floor(run())), [run]);
+  /** Show the round as far as its clock has run. */
+  const advanceShown = useCallback(
+    (): void =>
+      setState((s) => {
+        if (!s.round || !s.shown || s !== latest.current || read(s.shown.round, { at: s.shown.round.state.time }).ended !== null) return s;
+        return { ...s, shown: shownAfter(s.shown, s.round as Round, elapsed()) };
+      }),
+    [elapsed],
+  );
+  const tempo = live ? current.round!.puzzle.document.round.tempo : null;
+  const tickMs = tempo && tempo.kind === "ticking" ? tempo.tickMs : 1000;
 
   useEffect(() => {
-    if (!live) return;
-    const tempo = current.round!.puzzle.document.round.tempo;
-    const id = window.setInterval(
-      () =>
-        setState((s) => {
-          if (!s.round || !s.shown || s !== latest.current || read(s.shown.round, { at: s.shown.round.state.time }).ended !== null) return s;
-          return { ...s, shown: shownAfter(s.shown, s.round as Round, elapsed()) };
-        }),
-      tempo.kind === "ticking" ? tempo.tickMs : 1000,
-    );
+    if (!live || paused) return;
+    const id = window.setInterval(advanceShown, tickMs / speed);
     return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live, current.key, elapsed]);
+  }, [live, current.key, advanceShown, tickMs, paused, speed]);
+
+  const clock = useMemo<RoundClock | null>(
+    () =>
+      live
+        ? {
+            paused,
+            speed,
+            pause: () => {
+              settle();
+              time.current.paused = true;
+              setPaused(true);
+            },
+            resume: () => {
+              time.current.anchor = performance.now();
+              time.current.paused = false;
+              setPaused(false);
+            },
+            step: () => {
+              settle();
+              time.current.base += tickMs;
+              advanceShown();
+            },
+            setSpeed: (next) => {
+              if (!(next > 0)) return;
+              settle();
+              time.current.rate = next;
+              setSpeedState(next);
+            },
+          }
+        : null,
+    [live, paused, speed, settle, advanceShown, tickMs],
+  );
 
   const move = useCallback(
     (m: AnyMove) => {
@@ -92,5 +156,6 @@ export function useRound(composed: Composed | null, seed: string, stage: string,
     move,
     preview: tryMove,
     hint: giveHint,
+    clock,
   };
 }

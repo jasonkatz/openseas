@@ -1,0 +1,67 @@
+import { t } from "@openseas/boards";
+import { Tool } from "../studio/icons.jsx";
+import { SPEEDS } from "../studio/roundClock.js";
+import { useAltKey } from "../studio/Transport.jsx";
+import { HintIcon } from "./icons.jsx";
+import type { RoundClock } from "./useRound.js";
+
+const speedLabel = (s: number): string => (s === 0.5 ? "½×" : `${s}×`);
+
+/**
+ * The transport bar under a project's board (ADR 0138), the older page's bar (ADR 0068) for a project's
+ * round: a new round, the same round again and a hint for every puzzle, and for one that runs on a clock
+ * the clock too, held, stepped on a tick while held, and run at half or twice its speed. Each key the older
+ * bar has does here what it does there. It deals rounds and drives time: no move is made or taken back here.
+ */
+export function ProjectTransport({ clock, over, canHint, onNew, onAgain, onHint }: { clock: RoundClock | null; over: boolean; canHint: boolean; onNew(): void; onAgain(): void; onHint(): void }) {
+  const held = clock !== null && clock.paused && !over;
+  const toggle = (): void => {
+    if (!clock || over) return;
+    if (clock.paused) clock.resume();
+    else clock.pause();
+  };
+  useAltKey("KeyP", toggle);
+  useAltKey("KeyR", onAgain);
+  useAltKey("KeyN", onNew);
+  useAltKey("KeyH", () => canHint && onHint());
+
+  const playLabel = held ? t("studio.transport.resume") : t("studio.transport.pause");
+  return (
+    // A press does not take focus, as on the older page: the board reads the keys.
+    <div className="transport st" role="toolbar" onMouseDown={(e) => e.preventDefault()} aria-label={t("workspace.transport")} data-testid="ws-transport" data-paused={held ? "1" : "0"}>
+      {clock && (
+        <>
+          <button type="button" className="tp-btn tp-main" disabled={over} onClick={toggle} aria-label={playLabel} data-tip={`${playLabel} · Alt P`} data-testid="ws-play">
+            <Tool icon={held || over ? "play" : "pause"} />
+          </button>
+          <button type="button" className="tp-btn" disabled={!held} onClick={() => clock.step()} aria-label={t("studio.transport.step")} data-tip={t("studio.transport.step")} data-testid="ws-step">
+            <Tool icon="step" />
+          </button>
+          <span className="tp-gap" aria-hidden="true" />
+        </>
+      )}
+      <button type="button" className={`tp-btn${clock ? "" : " tp-main"}`} onClick={onNew} aria-label={t("workspace.new_round")} data-tip={`${t("workspace.new_round")} · Alt N`} data-testid="ws-new-round">
+        <Tool icon="deal" />
+      </button>
+      <button type="button" className="tp-btn" onClick={onAgain} aria-label={t("workspace.same_round")} data-tip={`${t("workspace.same_round")} · Alt R`} data-testid="ws-restart">
+        <Tool icon="restart" />
+      </button>
+      <span className="tp-gap" aria-hidden="true" />
+      <button type="button" className="tp-btn" disabled={!canHint} onClick={onHint} aria-label={t("workspace.hint")} data-tip={`${t("workspace.hint")} · Alt H`} data-testid="ws-hint">
+        <HintIcon />
+      </button>
+      {clock && (
+        <>
+          <span className="tp-gap" aria-hidden="true" />
+          <div className="tp-speed" role="radiogroup" aria-label={t("studio.transport.speed")}>
+            {SPEEDS.map((s) => (
+              <button key={s} type="button" role="radio" className="tp-seg mono" aria-checked={clock.speed === s} onClick={() => clock.setSpeed(s)} data-testid={`ws-speed-${s}`}>
+                {speedLabel(s)}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

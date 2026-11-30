@@ -6,7 +6,7 @@ const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 interface Boxes {
   panel: DOMRect;
   stage: DOMRect;
-  rest: DOMRect;
+  rest: DOMRect | null;
 }
 
 /**
@@ -15,13 +15,14 @@ interface Boxes {
  * The board, with the bar under it, flies and scales between the middle and the top of the right
  * column; the chat slides between that column's top and its lower half; the panel's edge sweeps
  * open over the middle. Only transforms and a clip move, so the board keeps playing on the way.
- * Nothing moves for someone who asked for less motion.
+ * Nothing moves for someone who asked for less motion. `wide` names the layout: a project's page, which
+ * has more than two, passes a word for each, and its chat's column may not be there (ADR 0138).
  */
-export function useWideMotion(wide: boolean, panel: RefObject<HTMLElement | null>, stage: RefObject<HTMLElement | null>, rest: RefObject<HTMLElement | null>): void {
+export function useWideMotion(wide: boolean | string, panel: RefObject<HTMLElement | null>, stage: RefObject<HTMLElement | null>, rest: RefObject<HTMLElement | null>): void {
   const last = useRef<Boxes | null>(null);
   const was = useRef(wide);
 
-  const measure = (): Boxes | null => (panel.current && stage.current && rest.current ? { panel: panel.current.getBoundingClientRect(), stage: stage.current.getBoundingClientRect(), rest: rest.current.getBoundingClientRect() } : null);
+  const measure = (): Boxes | null => (panel.current && stage.current ? { panel: panel.current.getBoundingClientRect(), stage: stage.current.getBoundingClientRect(), rest: rest.current?.getBoundingClientRect() ?? null } : null);
 
   // The page's own resize moves every box without a render: keep the last boxes true to it.
   useEffect(() => {
@@ -54,7 +55,7 @@ export function useWideMotion(wide: boolean, panel: RefObject<HTMLElement | null
     // The board passes over the chat on its way: it stays on top until it lands.
     stage.current?.animate([{ zIndex: 5, position: "relative" }, { zIndex: 5, position: "relative" }], { duration: MS });
     fly(stage.current, before.stage, now.stage, true);
-    fly(rest.current, before.rest, now.rest, false);
+    if (before.rest && now.rest) fly(rest.current, before.rest, now.rest, false);
     // Opening, the panel's edge sweeps across the middle; shutting, the board landing there covers it.
     const grew = now.panel.width - before.panel.width;
     if (grew > 0) panel.current?.animate([{ clipPath: `inset(0 ${grew}px 0 0 round 13px)` }, { clipPath: "inset(0 0 0 0 round 13px)" }], { duration: MS, easing: EASE });
