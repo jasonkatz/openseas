@@ -353,6 +353,37 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBe(before - 2);
   });
 
+  test("plays Pouring on its board file: a drink carried from the hand, poured by key and downed (ADR 0120)", async ({ page }) => {
+    await page.goto("/projects/pouring");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    const box = (await canvas.boundingBox())!;
+    // The sheet is six squares across and 8.2 rows: a strip, the six rows of the bar, and the hand, two slots in the middle.
+    const at = (x: number, y: number): [number, number] => [box.x + (x * box.width) / 6, box.y + (y * box.height) / 8.2];
+    // A drag from the first slot onto an empty square of an empty bar pours it.
+    await page.mouse.move(...at(2.5, 7.6));
+    await page.mouse.down();
+    await page.mouse.move(...at(3.5, 4.5), { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(moves).toBe(before - 1);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    // A tap on the slot in hand downs its drink.
+    await page.mouse.click(...at(2.5, 7.6));
+    await expect.poll(moves).toBe(before - 2);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    // By key: Enter pours the slot in hand on the square under the cursor. A square that does not suit refuses, so try along the last row.
+    await canvas.focus();
+    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
+    for (let i = 0; i < 6 && (await moves()) === before - 2; i++) {
+      await page.keyboard.press("Enter");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      if ((await moves()) === before - 2) await page.keyboard.press("ArrowRight");
+    }
+    await expect.poll(moves).toBe(before - 3);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 

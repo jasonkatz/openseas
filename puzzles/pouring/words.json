@@ -1,0 +1,19 @@
+{
+  "name": "Pouring",
+  "how_to": "You and the other pirates take turns at one bar. Tap a drink in your hand to pick it, then tap a square to set it down, or drag it there. A drink goes down only where it suits every drink beside it: the same glass or the same brew. A dot marks each square the picked drink suits. Fill a row or a column and it is served, and two lines at once pay four times one. A square's first ring pays too, and a drink is worth more the longer it waited in your hand. Ice goes anywhere, and a rag wipes one drink off. Tap the picked drink again to down it for its points, but three in a row put you out cold for a turn. With keys: arrows move, Space or Enter pours, Shift with either downs the drink, and the down arrow past the bar's foot picks the next drink.",
+  "stage.full": "Pouring",
+  "stage.full_intro": "Fill a line yourself, and leave the next pirate no gap to fill.",
+  "piece.drink": "Drink",
+  "piece.ice": "Ice",
+  "callout.served": "Served",
+  "callout.clean": "Clean serve",
+  "callout.out_cold": "Out cold",
+  "callout.last_call": "Last call",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the bar.",
+  "reason.no_slot": "There is no drink in that hand.",
+  "reason.no_suit": "That drink does not suit the drinks beside it.",
+  "reason.rag_wipes": "A rag goes on a drink, to wipe it off.",
+  "reason.last_call": "Last call has been and gone."
+}

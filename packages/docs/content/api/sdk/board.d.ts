@@ -31,7 +31,7 @@ export interface BoardPart<S = any> {
   arrange?(sheet: Sheet, ctx: Ctx<S>): void;
   play?(event: Event, playback: Playback, ctx: Ctx<S>): boolean | void;
   touch?(gesture: Gesture, moves: Moves, ctx: Ctx<S>): boolean | void;
-  rest?(time: number, ctx: Ctx<S>): void;
+  rest?(time: number, ctx: Ctx<S>, moves: Moves): void;
 }
 
 /** What a board file exports: the document it draws, and its parts in order. */
@@ -107,6 +107,8 @@ export interface Moves {
  * - `swipe`: a press has moved most of a cell one way and is still down. A part that claims it ends the press.
  * - `drag`: a press began on one place and was let go on another.
  * - `hold`: a press has stayed on one place a while and is still down. A part that claims it ends the press. By the keys: Shift with Enter or Space.
+ * - `pick`: a spot of a zone was pressed and let go.
+ * - `carry`: a press began on a zone's spot and was let go on a place.
  * - `leave`: the pointer left the board.
  * - `cancel`: Escape, or a press that was broken off.
  */
@@ -116,6 +118,8 @@ export type Gesture =
   | { readonly gesture: "swipe"; readonly from: Cell; readonly direction: Direction; readonly by: By }
   | { readonly gesture: "drag"; readonly from: Cell; readonly to: Cell; readonly by: By }
   | { readonly gesture: "hold"; readonly at: Cell; readonly by: By }
+  | { readonly gesture: "pick"; readonly zone: string; readonly spot: number; readonly by: By }
+  | { readonly gesture: "carry"; readonly zone: string; readonly spot: number; readonly to: Cell; readonly by: By }
   | { readonly gesture: "leave" }
   | { readonly gesture: "cancel" };
 

@@ -1,0 +1,539 @@
+{
+  "id": "pouring",
+  "version": "0.1",
+  "history": [
+    {
+      "version": "0.1",
+      "description": "Pouring as a project: its rules and numbers moved from the prototype's engine, held to its example move for move. The player's hand is said as it is dealt"
+    }
+  ],
+  "mechanic": "Set a drink down where it suits every drink beside it, or down it; a row or column that fills is served",
+  "verb": "pour",
+  "round": {
+    "tempo": {
+      "kind": "still"
+    },
+    "ends": [
+      {
+        "id": "moves",
+        "by": "budget",
+        "setting": "maxMoves"
+      }
+    ],
+    "logLimit": 1000
+  },
+  "board": {
+    "shape": "grid",
+    "width": "size",
+    "height": "size",
+    "touch": 4,
+    "rim": false
+  },
+  "terrain": [],
+  "zones": [],
+  "settings": [
+    {
+      "id": "size",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "cells on a side of the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 6
+    },
+    {
+      "id": "maxMoves",
+      "type": "whole",
+      "min": 1,
+      "max": 100000,
+      "description": "moves in a round",
+      "group": "tempo",
+      "unit": "moves",
+      "default": 100
+    },
+    {
+      "id": "glasses",
+      "type": "whole",
+      "description": "kinds of glass",
+      "group": "scoring",
+      "default": 4,
+      "min": 2,
+      "max": 6
+    },
+    {
+      "id": "brews",
+      "type": "whole",
+      "description": "kinds of brew",
+      "group": "scoring",
+      "default": 4,
+      "min": 2,
+      "max": 6
+    },
+    {
+      "id": "offer",
+      "type": "whole",
+      "description": "drinks in each pirate's hand",
+      "group": "scoring",
+      "default": 2,
+      "min": 1,
+      "max": 3
+    },
+    {
+      "id": "rivals",
+      "type": "whole",
+      "description": "rival pirates at the bar; 0, the player pours alone",
+      "group": "scoring",
+      "default": 2,
+      "min": 0,
+      "max": 3
+    },
+    {
+      "id": "rivalSkill",
+      "type": "whole",
+      "description": "percent of a rival's turns on which it takes the pour it rates best",
+      "group": "scoring",
+      "default": 70,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "pourPoints",
+      "type": "whole",
+      "description": "points for every drink, poured or drunk",
+      "group": "scoring",
+      "default": 5,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "agePoints",
+      "type": "whole",
+      "description": "points a drink gains for each turn it waits in a hand",
+      "group": "scoring",
+      "default": 5,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "ageMax",
+      "type": "whole",
+      "description": "the most turns of waiting that count",
+      "group": "scoring",
+      "default": 4,
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "ringPoints",
+      "type": "whole",
+      "description": "points for a clean square's first ring",
+      "group": "scoring",
+      "default": 20,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "linePoints",
+      "type": "whole",
+      "description": "points for lines served by one pour, times their count squared",
+      "group": "scoring",
+      "default": 100,
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "id": "cleanPercent",
+      "type": "whole",
+      "description": "what lines served by a pour onto a clean square multiply by",
+      "group": "scoring",
+      "default": 200,
+      "min": 100,
+      "max": 400
+    },
+    {
+      "id": "tolerance",
+      "type": "whole",
+      "description": "drinks in a row, without enough pours between, that put a pirate out cold for a turn",
+      "group": "scoring",
+      "default": 3,
+      "min": 1,
+      "max": 6
+    },
+    {
+      "id": "soberAfter",
+      "type": "whole",
+      "description": "pours that take one drink off a pirate's count",
+      "group": "scoring",
+      "default": 3,
+      "min": 1,
+      "max": 10
+    },
+    {
+      "id": "icePerBag",
+      "type": "whole",
+      "description": "ice in each bag: it goes on any empty square, and anything stands beside it",
+      "group": "scoring",
+      "default": 2,
+      "min": 0,
+      "max": 6
+    },
+    {
+      "id": "ragsPerBag",
+      "type": "whole",
+      "description": "rags in each bag: each wipes one drink off the bar",
+      "group": "scoring",
+      "default": 2,
+      "min": 0,
+      "max": 6
+    },
+    {
+      "id": "lastCall",
+      "type": "whole",
+      "description": "turns each pirate takes before the round ends",
+      "group": "scoring",
+      "default": 20,
+      "min": 4,
+      "max": 60
+    }
+  ],
+  "relations": [],
+  "deal": {
+    "draws": [
+      {
+        "id": "bag",
+        "description": "the order of every bag, then each rival's careful or careless turn and its careless pick",
+        "gives": "piece",
+        "by": "bag",
+        "when": "refill",
+        "reads": [
+          "glasses",
+          "brews",
+          "icePerBag",
+          "ragsPerBag",
+          "rivalSkill"
+        ]
+      }
+    ],
+    "checks": [],
+    "bounds": []
+  },
+  "layers": [
+    {
+      "id": "full",
+      "rule": "set a drink down where it suits every drink beside it, or down it; a row or column that fills is served",
+      "brings": {
+        "draws": [
+          "bag"
+        ],
+        "pieces": [
+          "drink",
+          "ice"
+        ],
+        "events": [
+          "deal",
+          "pour",
+          "ring",
+          "serve",
+          "wipe",
+          "drink",
+          "toss",
+          "sleep",
+          "hand"
+        ],
+        "settings": [
+          "size",
+          "maxMoves",
+          "glasses",
+          "brews",
+          "offer",
+          "rivals",
+          "rivalSkill",
+          "pourPoints",
+          "agePoints",
+          "ageMax",
+          "ringPoints",
+          "linePoints",
+          "cleanPercent",
+          "tolerance",
+          "soberAfter",
+          "icePerBag",
+          "ragsPerBag",
+          "lastCall"
+        ],
+        "payouts": [
+          "drink",
+          "age",
+          "ring",
+          "lines"
+        ],
+        "multipliers": [
+          "clean"
+        ]
+      }
+    }
+  ],
+  "ladder": [
+    {
+      "stage": "full",
+      "adds": [
+        "full"
+      ]
+    }
+  ],
+  "signals": {
+    "in": [],
+    "out": []
+  },
+  "pieces": [
+    {
+      "id": "drink",
+      "states": {
+        "count": 36
+      }
+    },
+    {
+      "id": "ice"
+    }
+  ],
+  "moves": [
+    {
+      "id": "pour",
+      "description": "set the piece in a hand slot down on a square: a drink or ice on an empty one, a rag on a drink to wipe it",
+      "gesture": "drag",
+      "fields": {
+        "slot": "number",
+        "at": "place"
+      }
+    },
+    {
+      "id": "drink",
+      "description": "down the drink in a hand slot, or toss a rag",
+      "gesture": "tap",
+      "fields": {
+        "slot": "number"
+      }
+    }
+  ],
+  "controls": [],
+  "events": [
+    {
+      "id": "deal",
+      "description": "every pirate was dealt a hand",
+      "fields": {
+        "seats": "number"
+      }
+    },
+    {
+      "id": "pour",
+      "description": "a pirate set a drink or ice down; its value grows with the turns it waited",
+      "fields": {
+        "seat": "number",
+        "at": "place",
+        "age": "number",
+        "points": "points"
+      },
+      "changes": [
+        "arrive"
+      ]
+    },
+    {
+      "id": "ring",
+      "description": "a drink rang a clean square for the first time",
+      "fields": {
+        "seat": "number",
+        "at": "place",
+        "points": "points"
+      }
+    },
+    {
+      "id": "serve",
+      "description": "lines filled and were served, the drinks in them taken away",
+      "fields": {
+        "seat": "number",
+        "lines": "number",
+        "clean": "flag",
+        "points": "points"
+      },
+      "changes": [
+        "leave"
+      ]
+    },
+    {
+      "id": "wipe",
+      "description": "a rag wiped a drink off the bar; its ring stays",
+      "fields": {
+        "seat": "number",
+        "at": "place"
+      },
+      "changes": [
+        "leave"
+      ]
+    },
+    {
+      "id": "drink",
+      "description": "a pirate downed a drink, maybe passing out",
+      "fields": {
+        "seat": "number",
+        "age": "number",
+        "out": "flag",
+        "points": "points"
+      }
+    },
+    {
+      "id": "toss",
+      "description": "a rag was tossed away",
+      "fields": {
+        "seat": "number"
+      }
+    },
+    {
+      "id": "sleep",
+      "description": "a turn was lost out cold",
+      "fields": {
+        "seat": "number"
+      }
+    },
+    {
+      "id": "hand",
+      "description": "a slot of the player's hand was dealt: a drink (0), ice (1) or a rag (2), with the turns the player has taken and the drinks they have downed",
+      "fields": {
+        "slot": "number",
+        "kind": "number",
+        "glass": "number",
+        "brew": "number",
+        "turns": "number",
+        "drunk": "number"
+      }
+    }
+  ],
+  "payouts": [
+    {
+      "id": "drink",
+      "description": "drink",
+      "on": [
+        "pour",
+        "drink"
+      ],
+      "growth": "flat",
+      "reads": [
+        "pourPoints"
+      ]
+    },
+    {
+      "id": "age",
+      "description": "age",
+      "on": [
+        "pour",
+        "drink"
+      ],
+      "counts": "age",
+      "growth": "linear",
+      "cap": "ageMax",
+      "reads": [
+        "agePoints"
+      ]
+    },
+    {
+      "id": "ring",
+      "description": "ring",
+      "on": [
+        "ring"
+      ],
+      "growth": "flat",
+      "reads": [
+        "ringPoints"
+      ]
+    },
+    {
+      "id": "lines",
+      "description": "lines",
+      "on": [
+        "serve"
+      ],
+      "counts": "lines",
+      "growth": "superlinear",
+      "reads": [
+        "linePoints"
+      ]
+    }
+  ],
+  "multipliers": [
+    {
+      "id": "clean",
+      "description": "clean",
+      "scales": [
+        "lines"
+      ],
+      "on": "serve when clean == 1",
+      "by": {
+        "percent": "cleanPercent"
+      }
+    }
+  ],
+  "tasks": [],
+  "gauges": [],
+  "stats": [
+    {
+      "id": "bestCombo",
+      "description": "the most lines one of the player's pours served"
+    }
+  ],
+  "texts": [
+    {
+      "key": "name"
+    },
+    {
+      "key": "how_to"
+    },
+    {
+      "key": "stage.full"
+    },
+    {
+      "key": "stage.full_intro"
+    },
+    {
+      "key": "piece.drink"
+    },
+    {
+      "key": "piece.ice"
+    },
+    {
+      "key": "reason.round_over"
+    },
+    {
+      "key": "reason.unknown_move"
+    },
+    {
+      "key": "reason.off_board"
+    },
+    {
+      "key": "reason.no_slot"
+    },
+    {
+      "key": "reason.no_suit"
+    },
+    {
+      "key": "reason.rag_wipes"
+    },
+    {
+      "key": "reason.last_call"
+    },
+    {
+      "key": "callout.served"
+    },
+    {
+      "key": "callout.clean"
+    },
+    {
+      "key": "callout.out_cold"
+    },
+    {
+      "key": "callout.last_call"
+    }
+  ],
+  "teaching": {
+    "preview": false,
+    "hint": true
+  }
+}
