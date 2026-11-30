@@ -60,9 +60,9 @@ export const PieceDrawingSchema = DrawingSchema.extend({ count: z.object({ layer
 
 export const ProjectSkinSchema = z.object({
   theme: z.string().regex(/^[a-z][a-z0-9-]*$/).max(32),
-  pieces: z.record(z.string().regex(/^[a-z][a-zA-Z0-9-]*$/).max(48), PieceDrawingSchema),
-  /** Each terrain's look, by the terrain's id, or by `<terrain>-<state>` for a state of its own. */
-  terrain: z.record(z.string().regex(/^[a-z][a-zA-Z0-9-]*$/).max(48), TerrainLookSchema).optional(),
+  pieces: z.record(z.string().regex(/^[a-z][a-zA-Z0-9_-]*$/).max(48), PieceDrawingSchema),
+  /** Each terrain's look, by the terrain's id, or by `<terrain>-<state>` for a state of its own. A state's id may hold an underscore, so a key may. */
+  terrain: z.record(z.string().regex(/^[a-z][a-zA-Z0-9_-]*$/).max(48), TerrainLookSchema).optional(),
   motion: SkinMotionSchema.optional(),
 });
 export type ProjectSkin = z.infer<typeof ProjectSkinSchema>;

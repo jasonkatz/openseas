@@ -1,0 +1,14 @@
+{
+  "name": "Tug",
+  "how_to": "Bring the pod the lit clamp asks for to rest on it. Swipe a pod to flick it: it slides until a wall, a block or another pod stops it, so use the others as stops. Or tap a pod to pick it, which shows where each flick would carry it, and tap one of those cells. The pips over the bay are the clamp's par, the fewest flicks that could deliver it. Deliver at par for double, and more for each clean delivery in a row. A few flicks over par still pays in full, and slower pays half. Tap the skip arrow to give a clamp up, for a small cost. With keys: arrows move, Space or Enter picks the pod under the cursor and the next arrow flicks it, Escape lets go, and Shift with Enter skips.",
+  "stage.full": "Tug",
+  "stage.full_intro": "Read the route before the first flick: a clean delivery raises the next par.",
+  "piece.pod": "Pod",
+  "callout.clean": "Clean",
+  "callout.slow": "Slow",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the bay.",
+  "reason.no_pod": "There is no pod there.",
+  "reason.no_way": "The pod cannot move that way."
+}

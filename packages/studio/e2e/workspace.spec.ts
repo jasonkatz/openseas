@@ -526,6 +526,46 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(left).toBe(before - 4);
   });
 
+  test("plays Tug on its board file: a pod flicked by a swipe and by key (ADR 0126)", async ({ page }) => {
+    await page.goto("/projects/tug");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const view = async (): Promise<string[]> => ((await canvas.getAttribute("data-view")) ?? "").split("/");
+    const before = await moves();
+    const box = (await canvas.boundingBox())!;
+    // The sheet is the bay's seven cells across and eight rows: the strip, and the bay's seven.
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 0.5) * box.width) / 7, box.y + ((y + 1.5) * box.height) / 8];
+    const pod = async (): Promise<{ x: number; y: number }> => {
+      const rows = await view();
+      const y = rows.findIndex((row) => /[1-9]/.test(row));
+      return { x: rows[y]!.search(/[1-9]/), y };
+    };
+    // A swipe on a pod flicks it. Not every way is open, so try each until one goes.
+    const first = await pod();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      if ((await moves()) !== before) break;
+      await page.mouse.move(...at(first.x, first.y));
+      await page.mouse.down();
+      await page.mouse.move(...at(first.x + dx, first.y + dy), { steps: 5 });
+      await page.mouse.up();
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBe(before - 1);
+    // By key: a tap on a pod leaves the cursor on it and picks it. Escape lets go, Enter picks it again, and an arrow flicks it.
+    const next = await pod();
+    await page.mouse.click(...at(next.x, next.y));
+    await canvas.focus();
+    await page.keyboard.press("Escape");
+    for (const key of ["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp"]) {
+      if ((await moves()) !== before - 1) break;
+      await page.keyboard.press("Enter");
+      await page.keyboard.press(key);
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBe(before - 2);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 
