@@ -519,52 +519,84 @@
   ],
   "texts": [
     {
-      "key": "name"
+      "key": "name",
+      "description": "The puzzle's name, wherever it is listed or titled.",
+      "form": "line"
     },
     {
-      "key": "how_to"
+      "key": "how_to",
+      "description": "How to play, in a few sentences, read beside the board before a first round.",
+      "form": "prose"
     },
     {
-      "key": "stage.full"
+      "key": "stage.full",
+      "description": "The name of the whole puzzle, its last stage, on the board's bar and in the list of stages.",
+      "form": "line"
     },
     {
-      "key": "stage.full_intro"
+      "key": "stage.full_intro",
+      "description": "The one-line card a player reads on meeting the whole puzzle, its last stage.",
+      "form": "line"
     },
     {
-      "key": "piece.plate"
+      "key": "piece.plate",
+      "description": "The name of the piece plate.",
+      "form": "line"
     },
     {
-      "key": "reason.round_over"
+      "key": "reason.round_over",
+      "description": "Said when a move is made after the round has ended.",
+      "form": "line"
     },
     {
-      "key": "reason.unknown_move"
+      "key": "reason.unknown_move",
+      "description": "Said when the board is sent a move the puzzle does not have.",
+      "form": "line"
     },
     {
-      "key": "reason.off_board"
+      "key": "reason.off_board",
+      "description": "Said when a move names a place that is not on the board.",
+      "form": "line"
     },
     {
-      "key": "reason.no_slot"
+      "key": "reason.no_slot",
+      "description": "Said when a move is refused because the tray slot picked holds no plate.",
+      "form": "line"
     },
     {
-      "key": "reason.no_breach"
+      "key": "reason.no_breach",
+      "description": "Said when a move is refused because the plate would cover no open breach where it was put.",
+      "form": "line"
     },
     {
-      "key": "callout.flawless"
+      "key": "callout.flawless",
+      "description": "Called out over the board when a breach is sealed with the fewest plates and nothing wasted.",
+      "form": "line"
     },
     {
-      "key": "callout.solid"
+      "key": "callout.solid",
+      "description": "Called out over the board when a breach is sealed one plate over the fewest, or with waste.",
+      "form": "line"
     },
     {
-      "key": "callout.holds"
+      "key": "callout.holds",
+      "description": "Called out over the board when a breach is sealed two plates over the fewest.",
+      "form": "line"
     },
     {
-      "key": "callout.tape"
+      "key": "callout.tape",
+      "description": "Called out over the board when a breach is sealed three plates over the fewest.",
+      "form": "line"
     },
     {
-      "key": "callout.gum"
+      "key": "callout.gum",
+      "description": "Called out over the board when a breach is sealed four or more plates over the fewest.",
+      "form": "line"
     },
     {
-      "key": "callout.widen"
+      "key": "callout.widen",
+      "description": "Called out over the board when a breach left alone widens by a cell.",
+      "form": "line"
     }
   ],
   "teaching": {

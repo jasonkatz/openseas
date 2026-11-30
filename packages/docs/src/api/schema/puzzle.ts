@@ -1227,7 +1227,7 @@ const tasks = page({
 const texts = page({
   key: "texts",
   title: "texts",
-  lede: "The keys a skin must give a text for, and the values each text may show.",
+  lede: "The keys a skin must give a text for: what each is for, its form, and the values it may show.",
   about: ["The puzzle declares the keys and their placeholders. The words themselves are the skin's, so the same puzzle reads as salvage in one theme and as something else in another."],
   ideas: { title: "The skin", path: "/domain/skins-and-themes#the-skin" },
   need: "required",
@@ -1235,6 +1235,8 @@ const texts = page({
     obj(
       [
         req("key", str("a text key", "^[a-z][a-z_]*(\\.[A-Za-z0-9_]+)?$"), "The key. Either one of the two plain keys, `name` and `how_to`, a key of the puzzle's own, or a kind and an id joined by a dot."),
+        req("description", sentence, "What the text is and where a player reads it. The studio shows this beside the key, to whoever writes its words.", { never: "Name anything from a theme. It says a callout is for a closed path, not what the path is called." }),
+        req("form", en(["line", "A name, a label, a callout or a refusal, read at a glance. Its text never breaks over lines."], ["prose", "Running text, such as how to play. Its text may break over lines."]), "Whether its text is one line or prose. An editor gives a line one line to type on."),
         opt("placeholders", arr(name, { min: 1, noun: "names" }), "The values a text for this key may show, each written in the text in braces. For an event's callout they are fields of the event.", { absent: "The text shows no value." }),
       ],
       "text key",
@@ -1248,8 +1250,9 @@ const texts = page({
     "It declares `stat.<id>`, `gauge.<id>` and `control.<id>` for every stat, gauge and control.",
     "It declares `event.<id>` for each event that has a callout. An event with none has no key.",
     "It may declare more keys of its own.",
+    "Only running text is prose. A name, a label, a callout and a refusal are each a line.",
   ],
-  examples: [{ title: "Paths", value: { texts: [{ key: "name" }, { key: "how_to" }, { key: "stage.full" }, { key: "stage.full_intro" }, { key: "piece.kind_1" }, { key: "piece.prize" }, { key: "event.loop", placeholders: ["prizes"] }, { key: "gauge.prizes", placeholders: ["count", "max"] }, { key: "stat.longest" }] } }],
+  examples: [fromPaths("texts", ["name", "how_to", "stage.full", "stage.full_intro", "piece.kind_1", "piece.prize", "event.loop", "gauge.prizes", "stat.longest"], "key")],
 });
 
 const teaching = page({
@@ -1358,7 +1361,10 @@ export const PUZZLE: RootObject = {
       layers: [(PATHS.layers as unknown[])[0]],
       ladder: [(PATHS.ladder as unknown[])[0], (PATHS.ladder as unknown[])[3]],
       evaluation: PATHS.evaluation,
-      texts: [{ key: "name" }, { key: "how_to" }],
+      texts: [
+        { key: "name", description: "The puzzle's name, wherever it is listed or titled.", form: "line" },
+        { key: "how_to", description: "How to play, in a few sentences, read beside the board before a first round.", form: "prose" },
+      ],
       teaching: PATHS.teaching,
     },
   },

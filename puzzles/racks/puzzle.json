@@ -81,7 +81,7 @@
       "id": "kinds",
       "type": "whole",
       "description": "kinds of cell",
-      "group": "scoring",
+      "group": "board",
       "default": 4,
       "min": 2,
       "max": 8
@@ -90,7 +90,7 @@
       "id": "startCells",
       "type": "whole",
       "description": "cells dealt onto the racks before the first move",
-      "group": "scoring",
+      "group": "deal",
       "default": 12,
       "min": 0,
       "max": 56
@@ -99,7 +99,7 @@
       "id": "crateLeast",
       "type": "whole",
       "description": "the fewest cells a crate holds",
-      "group": "scoring",
+      "group": "deal",
       "default": 2,
       "min": 1,
       "max": 8
@@ -108,7 +108,7 @@
       "id": "crateMost",
       "type": "whole",
       "description": "the most cells a crate holds",
-      "group": "scoring",
+      "group": "deal",
       "default": 3,
       "min": 1,
       "max": 8
@@ -117,7 +117,7 @@
       "id": "mixPercent",
       "type": "whole",
       "description": "chance in a hundred that each cell of a crate after its first is drawn afresh; else it repeats the one under it",
-      "group": "scoring",
+      "group": "deal",
       "default": 50,
       "min": 0,
       "max": 100
@@ -126,7 +126,7 @@
       "id": "landEvery",
       "type": "whole",
       "description": "moves a crate hangs before it lands by itself",
-      "group": "scoring",
+      "group": "tempo",
       "default": 4,
       "min": 1,
       "max": 20
@@ -135,7 +135,7 @@
       "id": "bagCopies",
       "type": "whole",
       "description": "copies of each kind in the bag crates are drawn from",
-      "group": "scoring",
+      "group": "deal",
       "default": 3,
       "min": 1,
       "max": 8
@@ -144,7 +144,7 @@
       "id": "markRoom",
       "type": "flag",
       "description": "draw the crate's mark from the racks with room for it, while any has",
-      "group": "scoring",
+      "group": "deal",
       "default": false
     },
     {
@@ -451,46 +451,74 @@
   ],
   "texts": [
     {
-      "key": "name"
+      "key": "name",
+      "description": "The puzzle's name, wherever it is listed or titled.",
+      "form": "line"
     },
     {
-      "key": "how_to"
+      "key": "how_to",
+      "description": "How to play, in a few sentences, read beside the board before a first round.",
+      "form": "prose"
     },
     {
-      "key": "stage.full"
+      "key": "stage.full",
+      "description": "The name of the whole puzzle, its last stage, on the board's bar and in the list of stages.",
+      "form": "line"
     },
     {
-      "key": "stage.full_intro"
+      "key": "stage.full_intro",
+      "description": "The one-line card a player reads on meeting the whole puzzle, its last stage.",
+      "form": "line"
     },
     {
-      "key": "piece.cell"
+      "key": "piece.cell",
+      "description": "The name of the piece cell.",
+      "form": "line"
     },
     {
-      "key": "reason.round_over"
+      "key": "reason.round_over",
+      "description": "Said when a move is made after the round has ended.",
+      "form": "line"
     },
     {
-      "key": "reason.unknown_move"
+      "key": "reason.unknown_move",
+      "description": "Said when the board is sent a move the puzzle does not have.",
+      "form": "line"
     },
     {
-      "key": "reason.off_board"
+      "key": "reason.off_board",
+      "description": "Said when a move names a place that is not on the board.",
+      "form": "line"
     },
     {
-      "key": "reason.no_rack"
+      "key": "reason.no_rack",
+      "description": "Said when a move is refused because the same rack was picked twice: a shift goes between two racks.",
+      "form": "line"
     },
     {
-      "key": "reason.empty"
+      "key": "reason.empty",
+      "description": "Said when a move is refused because the rack to take from is empty.",
+      "form": "line"
     },
     {
-      "key": "reason.no_room"
+      "key": "reason.no_room",
+      "description": "Said when a move is refused because the rack to put onto is full.",
+      "form": "line"
     },
     {
-      "key": "callout.ship"
+      "key": "callout.ship",
+      "description": "Called out over the board when a rack ships and starts a chain.",
+      "form": "line"
     },
     {
-      "key": "callout.chain"
+      "key": "callout.chain",
+      "description": "Called out over the board when a rack ships and carries the chain on.",
+      "form": "line"
     },
     {
-      "key": "callout.smashed"
+      "key": "callout.smashed",
+      "description": "Called out over the board when a crate finds too little room and its rack is dumped.",
+      "form": "line"
     }
   ],
   "teaching": {

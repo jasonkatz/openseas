@@ -95,7 +95,7 @@
       "id": "pods",
       "type": "whole",
       "description": "cargo pods in the bay",
-      "group": "scoring",
+      "group": "board",
       "default": 4,
       "min": 2,
       "max": 5
@@ -104,7 +104,7 @@
       "id": "blocks",
       "type": "whole",
       "description": "fixed blocks, off the walls and never touching; fewer are placed if they do not fit",
-      "group": "scoring",
+      "group": "board",
       "default": 5,
       "min": 0,
       "max": 16
@@ -113,7 +113,7 @@
       "id": "startPar",
       "type": "whole",
       "description": "the par of the first clamp, and the lowest any clamp is dealt at",
-      "group": "scoring",
+      "group": "deal",
       "default": 2,
       "min": 1,
       "max": 4
@@ -122,7 +122,7 @@
       "id": "maxPar",
       "type": "whole",
       "description": "the highest par a clamp is dealt at: how deep the search that deals it goes",
-      "group": "scoring",
+      "group": "deal",
       "default": 4,
       "min": 1,
       "max": 4
@@ -131,7 +131,7 @@
       "id": "cleanPerStep",
       "type": "whole",
       "description": "clean deliveries it takes to raise the next par by one; a slow delivery or a skip takes one back",
-      "group": "scoring",
+      "group": "tempo",
       "default": 2,
       "min": 1,
       "max": 20
@@ -478,40 +478,64 @@
   ],
   "texts": [
     {
-      "key": "name"
+      "key": "name",
+      "description": "The puzzle's name, wherever it is listed or titled.",
+      "form": "line"
     },
     {
-      "key": "how_to"
+      "key": "how_to",
+      "description": "How to play, in a few sentences, read beside the board before a first round.",
+      "form": "prose"
     },
     {
-      "key": "stage.full"
+      "key": "stage.full",
+      "description": "The name of the whole puzzle, its last stage, on the board's bar and in the list of stages.",
+      "form": "line"
     },
     {
-      "key": "stage.full_intro"
+      "key": "stage.full_intro",
+      "description": "The one-line card a player reads on meeting the whole puzzle, its last stage.",
+      "form": "line"
     },
     {
-      "key": "piece.pod"
+      "key": "piece.pod",
+      "description": "The name of the piece pod.",
+      "form": "line"
     },
     {
-      "key": "reason.round_over"
+      "key": "reason.round_over",
+      "description": "Said when a move is made after the round has ended.",
+      "form": "line"
     },
     {
-      "key": "reason.unknown_move"
+      "key": "reason.unknown_move",
+      "description": "Said when the board is sent a move the puzzle does not have.",
+      "form": "line"
     },
     {
-      "key": "reason.off_board"
+      "key": "reason.off_board",
+      "description": "Said when a move names a place that is not on the board.",
+      "form": "line"
     },
     {
-      "key": "reason.no_pod"
+      "key": "reason.no_pod",
+      "description": "Said when a move is refused because the place picked holds no pod.",
+      "form": "line"
     },
     {
-      "key": "reason.no_way"
+      "key": "reason.no_way",
+      "description": "Said when a move is refused because the pod picked cannot move the way it was flicked.",
+      "form": "line"
     },
     {
-      "key": "callout.clean"
+      "key": "callout.clean",
+      "description": "Called out over the board when the wanted pod is delivered at par.",
+      "form": "line"
     },
     {
-      "key": "callout.slow"
+      "key": "callout.slow",
+      "description": "Called out over the board when the wanted pod is delivered slower than the slack allows.",
+      "form": "line"
     }
   ],
   "teaching": {

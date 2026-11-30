@@ -63,7 +63,8 @@ describe("a voyage flies as the server would fly it", () => {
       }),
       { numRuns: 12 },
     );
-  });
+    // Twelve voyages flown twice and proven: seconds on a busy CI runner, past the default five.
+  }, 60_000);
 
   it("boots up bots up to the class's minimum crew", () => {
     const sim = startVoyage(setup({ crew: [pirate("navigation")], world: CLEAR }));

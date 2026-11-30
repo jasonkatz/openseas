@@ -66,7 +66,7 @@
       "id": "blows",
       "type": "whole",
       "description": "strikes a spot takes before it is set",
-      "group": "scoring",
+      "group": "board",
       "default": 3,
       "min": 1,
       "max": 5
@@ -75,28 +75,28 @@
       "id": "jumps",
       "type": "flag",
       "description": "rails, slants and hooks are dealt; off, steps only",
-      "group": "scoring",
+      "group": "deal",
       "default": true
     },
     {
       "id": "far",
       "type": "flag",
       "description": "steps of four, and stars where jumps are dealt; off, steps of one to three",
-      "group": "scoring",
+      "group": "deal",
       "default": true
     },
     {
       "id": "sparks",
       "type": "flag",
       "description": "the last spot at the plate's highest heat shows a spark",
-      "group": "scoring",
+      "group": "deal",
       "default": true
     },
     {
       "id": "weights",
       "type": "list",
       "description": "how likely each mark is: one, two, three, four, rail, slant, star, hook",
-      "group": "scoring",
+      "group": "deal",
       "default": [
         10,
         10,
@@ -460,70 +460,114 @@
   ],
   "texts": [
     {
-      "key": "name"
+      "key": "name",
+      "description": "The puzzle's name, wherever it is listed or titled.",
+      "form": "line"
     },
     {
-      "key": "how_to"
+      "key": "how_to",
+      "description": "How to play, in a few sentences, read beside the board before a first round.",
+      "form": "prose"
     },
     {
-      "key": "stage.full"
+      "key": "stage.full",
+      "description": "The name of the whole puzzle, its last stage, on the board's bar and in the list of stages.",
+      "form": "line"
     },
     {
-      "key": "stage.full_intro"
+      "key": "stage.full_intro",
+      "description": "The one-line card a player reads on meeting the whole puzzle, its last stage.",
+      "form": "line"
     },
     {
-      "key": "piece.one"
+      "key": "piece.one",
+      "description": "The name of the piece one.",
+      "form": "line"
     },
     {
-      "key": "piece.two"
+      "key": "piece.two",
+      "description": "The name of the piece two.",
+      "form": "line"
     },
     {
-      "key": "piece.three"
+      "key": "piece.three",
+      "description": "The name of the piece three.",
+      "form": "line"
     },
     {
-      "key": "piece.four"
+      "key": "piece.four",
+      "description": "The name of the piece four.",
+      "form": "line"
     },
     {
-      "key": "piece.rail"
+      "key": "piece.rail",
+      "description": "The name of the piece rail.",
+      "form": "line"
     },
     {
-      "key": "piece.slant"
+      "key": "piece.slant",
+      "description": "The name of the piece slant.",
+      "form": "line"
     },
     {
-      "key": "piece.star"
+      "key": "piece.star",
+      "description": "The name of the piece star.",
+      "form": "line"
     },
     {
-      "key": "piece.hook"
+      "key": "piece.hook",
+      "description": "The name of the piece hook.",
+      "form": "line"
     },
     {
-      "key": "piece.spark"
+      "key": "piece.spark",
+      "description": "The name of the piece spark.",
+      "form": "line"
     },
     {
-      "key": "callout.count"
+      "key": "callout.count",
+      "description": "Called out over the board when four strikes hold each step once and make a set.",
+      "form": "line"
     },
     {
-      "key": "callout.span"
+      "key": "callout.span",
+      "description": "Called out over the board when four strikes hold a rail, a slant, a star and a hook and make a set.",
+      "form": "line"
     },
     {
-      "key": "callout.spark"
+      "key": "callout.spark",
+      "description": "Called out over the board when a strike lands on the spot that shows a spark.",
+      "form": "line"
     },
     {
-      "key": "callout.plate"
+      "key": "callout.plate",
+      "description": "Called out over the board when every spot is set and the plate is done.",
+      "form": "line"
     },
     {
-      "key": "callout.stall"
+      "key": "callout.stall",
+      "description": "Called out over the board when the press has nowhere left to land.",
+      "form": "line"
     },
     {
-      "key": "reason.round_over"
+      "key": "reason.round_over",
+      "description": "Said when a move is made after the round has ended.",
+      "form": "line"
     },
     {
-      "key": "reason.unknown_move"
+      "key": "reason.unknown_move",
+      "description": "Said when the board is sent a move the puzzle does not have.",
+      "form": "line"
     },
     {
-      "key": "reason.off_board"
+      "key": "reason.off_board",
+      "description": "Said when a move names a place that is not on the board.",
+      "form": "line"
     },
     {
-      "key": "reason.out_of_reach"
+      "key": "reason.out_of_reach",
+      "description": "Said when a move is refused because the press cannot reach the spot picked from where it stands.",
+      "form": "line"
     }
   ],
   "teaching": {

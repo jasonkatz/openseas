@@ -726,6 +726,73 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-moves")).toHaveText("20");
     });
 
+    test("stands each scoring number under what it pays for, the pace in Tuning, and rates in a mode of its own (ADR 0139)", async ({ page }) => {
+      await page.goto("/projects/cooling");
+      await settled(page);
+      // Scoring is what pays: a payout, a multiplier and the streak, each with the settings that size it.
+      await page.getByTestId("ws-tab-scoring").click();
+      await expect(page.getByTestId("payout-trim").getByTestId("setting-trimPoints")).toBeVisible();
+      await expect(page.getByTestId("multiplier-cascade").getByTestId("setting-cascadePercent")).toBeVisible();
+      await expect(page.getByTestId("streak").getByTestId("setting-streakGrace")).toBeVisible();
+      await expect(page.getByTestId("group-scoring").getByTestId("setting-lineMin")).toBeVisible();
+      await expect(page.getByTestId("tiers")).toHaveCount(0);
+      // The search finds a setting under what it sizes, and a payout by its own name.
+      await page.getByTestId("ws-find").fill("magnet");
+      await expect(page.getByTestId("payout-wipe").getByTestId("setting-wipePoints")).toBeVisible();
+      await expect(page.getByTestId("payout-trim")).toHaveCount(0);
+      // Tempo is two things: how long a round is, and how fast it moves.
+      await page.getByTestId("ws-tab-setup").click();
+      await expect(page.getByTestId("group-round").getByTestId("setting-roundSeconds")).toBeVisible();
+      await expect(page.getByTestId("setting-heatRiseMoves")).toHaveCount(0);
+      await page.getByTestId("ws-tab-tuning").click();
+      await expect(page.getByTestId("group-pace").getByTestId("setting-heatRiseMoves")).toBeVisible();
+      await expect(page.getByTestId("group-deal").getByTestId("setting-slagPermille")).toBeVisible();
+      // Rating: where each tier starts, on a scale when open wide, marked and put back as any number is.
+      await page.getByTestId("ws-tab-rating").click();
+      await expect(page.getByTestId("tier-scale")).toBeVisible();
+      await expect(page.getByTestId("pace-window")).toHaveValue("10");
+      await page.getByTestId("tier-sharp").fill("600");
+      await expect(page.getByTestId("tier-row-sharp")).toHaveAttribute("data-changed", "1");
+      await expect(page.getByTestId("ws-tab-dot-rating")).toBeVisible();
+      await expect(page.getByTestId("ws-tab-dot-scoring")).toHaveCount(0);
+      await page.getByTestId("reset-tier-sharp").click();
+      await expect(page.getByTestId("tier-sharp")).toHaveValue("585");
+      await expect(page.getByTestId("ws-tab-dot-rating")).toHaveCount(0);
+      // A puzzle that says nowhere where its tiers start is given them from here.
+      await page.goto("/projects/swap");
+      await settled(page);
+      await page.getByTestId("ws-tab-rating").click();
+      await expect(page.getByTestId("unjudged")).toBeVisible();
+      await page.getByTestId("judge").click();
+      await expect(page.getByTestId("tier-steady")).toHaveValue("100");
+    });
+
+    test("Text says what each key is for, types a line on one line and gives only prose room for more (ADR 0140)", async ({ page }) => {
+      await page.goto("/projects/cooling");
+      await settled(page);
+      await page.getByTestId("ws-tab-text").click();
+      // A card for each kind of key, and under each key what its text is for.
+      await expect(page.getByTestId("texts-puzzle").getByTestId("text-name")).toBeVisible();
+      await expect(page.getByTestId("texts-callout").getByTestId("says-text-callout.quad")).toContainText("four or more lines clear in one step");
+      await expect(page.getByTestId("texts-reason").getByTestId("text-reason.along_row")).toBeVisible();
+      // A line is a one-line field, which holds no break. Only how to play is prose.
+      const name = page.getByTestId("input-text-name");
+      expect(await name.evaluate((el) => el.tagName)).toBe("INPUT");
+      await expect(page.getByTestId("text-name")).toHaveAttribute("data-form", "line");
+      await name.fill("Cooling down");
+      await expect(name).toHaveValue("Cooling down");
+      await expect(page.locator(".ws-name")).toHaveText("Cooling down");
+      const how = page.getByTestId("input-text-how_to");
+      expect(await how.evaluate((el) => el.tagName)).toBe("TEXTAREA");
+      await expect(page.getByTestId("text-how_to")).toHaveAttribute("data-form", "prose");
+      // The search finds a key by what it is for.
+      await page.getByTestId("ws-find").fill("magnet");
+      await expect(page.getByTestId("text-piece.magnet")).toBeVisible();
+      await page.getByTestId("ws-find").fill("three lines clear");
+      await expect(page.getByTestId("text-callout.triple")).toBeVisible();
+      await expect(page.getByTestId("text-name")).toHaveCount(0);
+    });
+
     test("writes each edit to a working copy, saves it to a pull request, and opens on it again", async ({ page }) => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap");
@@ -984,15 +1051,70 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-speed-1")).toHaveCount(0);
     });
 
+    test("Play is the board alone: no panel, the stage and the seed on the transport, and what the round paid beside it (ADR 0141)", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/projects/reactor");
+      const project = page.getByTestId("ws-project");
+      const canvas = page.getByTestId("ws-canvas");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      await expect(project).toHaveAttribute("data-mode", "play");
+      await expect(page.locator(".studio-panel")).toHaveCount(0);
+      // The board stands in the middle of what the rail leaves.
+      const stage = (await page.locator(".studio-stage").boundingBox())!;
+      const box = (await canvas.boundingBox())!;
+      expect(Math.abs(box.x + box.width / 2 - (stage.x + stage.width / 2))).toBeLessThan(2);
+      // A ladder of one stage has no stage to pick.
+      await expect(page.getByTestId("ws-stage")).toHaveCount(0);
+      // The seed is on the transport: entered, it deals that round and gives the focus back.
+      const seed = page.getByTestId("ws-transport").getByTestId("ws-seed");
+      await seed.fill("9");
+      await expect(page.getByTestId("ws-status")).toContainText("Seed 9");
+      await seed.press("Enter");
+      await expect(seed).not.toBeFocused();
+      await page.getByTestId("ws-new-round").click();
+      await expect(seed).toHaveValue("10");
+      // What the round paid is read beside the board, a line each time the score moves, and takes no press.
+      await expect(page.getByTestId("ws-bench-line")).toHaveCount(0);
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      await canvas.focus();
+      for (let i = 0; i < 6 && Number(await page.getByTestId("ws-score").textContent()) === 0; i++)
+        for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+          await page.keyboard.press(key);
+          await expect(canvas).toHaveAttribute("data-busy", "0");
+        }
+      await expect(page.getByTestId("ws-bench-line").first()).toContainText("+");
+      await expect(canvas).toBeFocused();
+      await expect(page.getByTestId("ws-bench-paid")).toHaveCSS("pointer-events", "none");
+      // In any other mode the panel is back, the bench is gone, and the transport keeps the seed.
+      await page.getByTestId("ws-tab-setup").click();
+      await expect(page.getByTestId("ws-panel-setup")).toBeVisible();
+      await expect(page.getByTestId("ws-bench-paid")).toHaveCount(0);
+      await expect(page.getByTestId("ws-seed")).toHaveValue("10");
+
+      // A ladder of several stages is picked from on the transport, and picking hands the focus back.
+      await page.goto("/projects/salvage");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      const pick = page.getByTestId("ws-stage");
+      const full = await pick.inputValue();
+      const first = await pick.locator("option").first().getAttribute("value");
+      expect(first).not.toBe(full);
+      await pick.selectOption(first!);
+      await expect(pick).toHaveValue(first!);
+      await expect(pick).not.toBeFocused();
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    });
+
     test("any mode but Play and Ready opens wide over the middle, by button and by key, and the board stands still beside the code (ADR 0138)", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);
       const project = page.getByTestId("ws-project");
       await expect(page.getByTestId("ws-panel-wide")).toHaveCount(0);
-      const beside = (await page.getByTestId("ws-panel-play").boundingBox())!.width;
+      // Play has no panel (ADR 0141); a panel beside the board is never wider than this.
+      await expect(page.locator(".studio-panel")).toHaveCount(0);
+      const beside = 320;
       // A mode's panel opens wide by default, as on the older page, and the round on the board carries on.
       const round = (await shown(page)).board;
-      for (const mode of ["setup", "tuning", "scoring", "text", "sprites", "sounds"]) {
+      for (const mode of ["setup", "tuning", "scoring", "rating", "text", "sprites", "sounds"]) {
         await page.getByTestId(`ws-tab-${mode}`).click();
         await expect(project).toHaveAttribute("data-wide", "1");
         expect((await page.getByTestId(`ws-panel-${mode}`).boundingBox())!.width).toBeGreaterThan(beside + 60);

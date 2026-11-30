@@ -5,7 +5,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { drawingKeys, mount, seenOf, settle, type Mounted } from "@openseas/board";
 import { advance, groundAfter, hint, listMoves, play, preview, read, replay, seenAfter, seenEmpty, signal, start, witnessProblem, type AnyMove, type Cell, type Composed, type Entry, type Event, type Round, type Seen, type SeenGround } from "@openseas/puzzle";
-import { STARTER, boardProblems, buildBoard, buildParts, cellsOf, partsProblems, skinLacks, type Project } from "../src/index.js";
+import { STARTER, boardProblems, buildBoard, buildParts, cellsOf, partsProblems, skinLacks, wordsLack, type Project } from "../src/index.js";
 import { filesOf, folderOf, loadProject, projectIds, strayFiles } from "../src/node.js";
 
 const ids = [...projectIds(), STARTER];
@@ -41,6 +41,17 @@ describe.each(ids)("the project %s", (id) => {
     expect(strayFiles(files)).toEqual([]);
     expect(Object.keys(files)).toEqual(expect.arrayContaining(["puzzle.json", "parts.ts", "skin.json", "words.json"]));
     expect(JSON.parse(files["puzzle.json"]!).id).toBe(id);
+  });
+
+  it("says what every text is for and whether it is a line or prose, and keeps every line on one line (ADR 0140)", () => {
+    const project = projects.get(id)!;
+    for (const text of project.document!.texts) {
+      expect(text.description?.trim().length ?? 0, `${text.key} has no description`).toBeGreaterThan(20);
+      expect(text.description, `${text.key} is described by its own text: a description names nothing from a theme`).not.toBe(project.words[text.key]);
+      expect(["line", "prose"], `${text.key} says no form`).toContain(text.form);
+    }
+    expect(project.document!.texts.find((x) => x.key === "how_to")?.form).toBe("prose");
+    expect(wordsLack(project.document!, project.words)).toEqual([]);
   });
 
   it("is valid: its document and parts compose, its settings keep their bounds, and a round starts", () => {

@@ -1,4 +1,4 @@
-import { MODE_OF_GROUP } from "@openseas/projects";
+import { modeOfSetting } from "@openseas/projects";
 import type { ProjectSkin } from "@openseas/protocol";
 import type { Document } from "@openseas/puzzle";
 import type { WorkspaceMode } from "./modes.js";
@@ -26,7 +26,7 @@ export const mergedOf = (files: Files | null): Merged => ({ document: parsed<Doc
 /**
  * The modes that hold a change from what is merged (ADR 0138): each wears a dot on the rail, as a mode of the
  * older page does for a draft's. A setting's change is its mode's; any other change to the document's scoring
- * is Scoring's; a word is Text's, a drawing Sprites', a cue or what an event plays Sounds', and each file of
+ * is Scoring's; where its tiers start and its pace window are Rating's (ADR 0139); a word is Text's, a drawing Sprites', a cue or what an event plays Sounds', and each file of
  * code its own mode's. A project with nothing merged, a copy not yet saved, marks nothing.
  */
 export function changedModes(files: Files | null, merged: Files | null): ReadonlySet<WorkspaceMode> {
@@ -36,8 +36,9 @@ export function changedModes(files: Files | null, merged: Files | null): Readonl
     const now = parsed<Document>(files["puzzle.json"]);
     const was = parsed<Document>(merged["puzzle.json"]);
     if (now && was) {
-      for (const s of now.settings ?? []) if (!same(s.default, was.settings?.find((w) => w.id === s.id)?.default)) out.add(MODE_OF_GROUP[s.group] ?? "tuning");
-      if (!same([now.payouts, now.streak, now.evaluation], [was.payouts, was.streak, was.evaluation])) out.add("scoring");
+      for (const s of now.settings ?? []) if (!same(s.default, was.settings?.find((w) => w.id === s.id)?.default)) out.add(modeOfSetting(now, s));
+      if (!same([now.payouts, now.streak], [was.payouts, was.streak])) out.add("scoring");
+      if (!same(now.evaluation, was.evaluation)) out.add("rating");
     }
   }
   if (files["words.json"] !== merged["words.json"]) out.add("text");

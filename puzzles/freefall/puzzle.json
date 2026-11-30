@@ -66,7 +66,7 @@
       "id": "entry",
       "type": "whole",
       "description": "lanes across the top, the middle of the width, that a pod is dropped down",
-      "group": "scoring",
+      "group": "board",
       "default": 4,
       "min": 2,
       "max": 20
@@ -75,7 +75,7 @@
       "id": "gapPermille",
       "type": "whole",
       "description": "chance in a thousand that a rocker's place is left open",
-      "group": "scoring",
+      "group": "deal",
       "default": 60,
       "min": 0,
       "max": 600
@@ -176,14 +176,14 @@
       "id": "rival",
       "type": "flag",
       "description": "a rival drops after every drop of the player's",
-      "group": "scoring",
+      "group": "deal",
       "default": true
     },
     {
       "id": "rivalSkill",
       "type": "whole",
       "description": "percent of the rival's drops that are the drop worth most at once",
-      "group": "scoring",
+      "group": "deal",
       "default": 70,
       "min": 0,
       "max": 100
@@ -370,46 +370,74 @@
   ],
   "texts": [
     {
-      "key": "name"
+      "key": "name",
+      "description": "The puzzle's name, wherever it is listed or titled.",
+      "form": "line"
     },
     {
-      "key": "how_to"
+      "key": "how_to",
+      "description": "How to play, in a few sentences, read beside the board before a first round.",
+      "form": "prose"
     },
     {
-      "key": "stage.full"
+      "key": "stage.full",
+      "description": "The name of the whole puzzle, its last stage, on the board's bar and in the list of stages.",
+      "form": "line"
     },
     {
-      "key": "stage.full_intro"
+      "key": "stage.full_intro",
+      "description": "The one-line card a player reads on meeting the whole puzzle, its last stage.",
+      "form": "line"
     },
     {
-      "key": "piece.cradle"
+      "key": "piece.cradle",
+      "description": "The name of the piece cradle.",
+      "form": "line"
     },
     {
-      "key": "piece.arm"
+      "key": "piece.arm",
+      "description": "The name of the piece arm.",
+      "form": "line"
     },
     {
-      "key": "reason.round_over"
+      "key": "reason.round_over",
+      "description": "Said when a move is made after the round has ended.",
+      "form": "line"
     },
     {
-      "key": "reason.unknown_move"
+      "key": "reason.unknown_move",
+      "description": "Said when the board is sent a move the puzzle does not have.",
+      "form": "line"
     },
     {
-      "key": "reason.off_board"
+      "key": "reason.off_board",
+      "description": "Said when a move names a place that is not on the board.",
+      "form": "line"
     },
     {
-      "key": "reason.no_lane"
+      "key": "reason.no_lane",
+      "description": "Said when a move is refused because the lane picked is not one of the marked lanes a pod is dropped down.",
+      "form": "line"
     },
     {
-      "key": "reason.round_done"
+      "key": "reason.round_done",
+      "description": "Said when a move is refused because every leg of the round is already done.",
+      "form": "line"
     },
     {
-      "key": "callout.cluster"
+      "key": "callout.cluster",
+      "description": "Called out over the board when two or more of the player's pods reach a berth together.",
+      "form": "line"
     },
     {
-      "key": "callout.leg_won"
+      "key": "callout.leg_won",
+      "description": "Called out over the board when the player takes a leg.",
+      "form": "line"
     },
     {
-      "key": "callout.leg_lost"
+      "key": "callout.leg_lost",
+      "description": "Called out over the board when the rival takes a leg.",
+      "form": "line"
     }
   ],
   "teaching": {

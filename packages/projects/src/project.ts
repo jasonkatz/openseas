@@ -2,7 +2,7 @@
 // valid or ready. Nothing here reads a disk or a network: a host hands in the files and the parts.
 import { HOST_MOMENTS, ProjectSkinSchema, ProjectWordsSchema, type ProjectSkin, type ProjectWords } from "@openseas/protocol";
 import { board, stockBoard, type BoardDef, type BoardPart } from "@openseas/board";
-import { read, ready, rules, start, type Composed, type Document, type Part, type Setting, type SettingDecl, type Witness } from "@openseas/puzzle";
+import { read, ready, rules, start, type Composed, type Document, type Part, type Setting, type SettingDecl, type TextDecl, type Witness } from "@openseas/puzzle";
 
 /** The stock starter's id. Every new project is a copy of it or of another project. */
 export const STARTER = "starter";
@@ -136,8 +136,31 @@ export function skinLacks(doc: Document, skin: ProjectSkin): string[] {
   return lacks;
 }
 
-/** What its words lack: a text for every key its document declares. */
-export const wordsLack = (doc: Document, words: ProjectWords): string[] => doc.texts.filter((t) => !(t.key in words)).map((t) => `its words have no text for ${t.key}`);
+/** Whether a text key is one line: every key but one whose form is prose. A key that says no form is a line. */
+export const isLine = (text: Pick<TextDecl, "form">): boolean => text.form !== "prose";
+
+/** A text as a one-line key holds it: its line breaks are spaces, as when it is typed or pasted into the workspace. */
+export const asLine = (text: string): string => text.replace(/\s*[\r\n]+\s*/g, " ");
+
+/**
+ * What its words lack: a text for every key its document declares, on one line where the key is a line
+ * (ADR 0140), showing no value the key does not declare.
+ */
+export function wordsLack(doc: Document, words: ProjectWords): string[] {
+  const lacks: string[] = [];
+  for (const t of doc.texts) {
+    const text = words[t.key];
+    if (text === undefined) {
+      lacks.push(`its words have no text for ${t.key}`);
+      continue;
+    }
+    if (isLine(t) && /[\r\n]/.test(text)) lacks.push(`its text for ${t.key} runs over more than one line, and ${t.key} is a line`);
+    const shown = [...text.matchAll(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g)].map((m) => m[1]!);
+    const stray = shown.find((name) => !(t.placeholders ?? []).includes(name));
+    if (stray) lacks.push(`its text for ${t.key} shows {${stray}}, which ${t.key} does not declare`);
+  }
+  return lacks;
+}
 
 /** What a parts file exports, as a project is opened with it: its parts, and the puzzle's own last word on points. */
 export type Composition = Pick<Composed, "parts" | "pointsFor">;

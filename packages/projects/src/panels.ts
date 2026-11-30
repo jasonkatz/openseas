@@ -1,16 +1,54 @@
 // The panels a document describes (ADR 0102). Each setting carries its label, its line of description, its
-// bounds and its group, so the workspace builds Setup, Tuning and Scoring from the document alone, and an
+// bounds and its group, so the workspace builds Setup, Tuning, Scoring and Rating from the document alone, and an
 // edit is a new document. Nothing here names a puzzle.
 import { TIERS, type Amount, type Document, type Evaluation, type PayoutDecl, type Setting, type SettingDecl, type StreakDecl, type Tier } from "@openseas/puzzle";
 
 /** The workspace's modes that are built from settings. */
 export type PanelMode = "setup" | "tuning" | "scoring";
 
-/** Which mode a setting's group sits in: the board and the round's length in Setup, the deal in Tuning, what pays in Scoring. */
-export const MODE_OF_GROUP: Readonly<Record<SettingDecl["group"], PanelMode>> = { board: "setup", tempo: "setup", deal: "tuning", scoring: "scoring" };
+/**
+ * The sections a panel cuts its settings into (ADR 0139). A setting's group names its section, but for tempo,
+ * which is two things: the round's own length and limit, which an ending reads, and its pace, everything else
+ * that sets how fast a round moves. The document says which is which, so nothing is written twice.
+ */
+export const SECTIONS = ["board", "round", "deal", "pace", "scoring"] as const;
+export type Section = (typeof SECTIONS)[number];
+
+/** Which mode each section sits in: the board and the round's length in Setup, the deal and the pace in Tuning, what pays in Scoring. */
+export const MODE_OF_SECTION: Readonly<Record<Section, PanelMode>> = { board: "setup", round: "setup", deal: "tuning", pace: "tuning", scoring: "scoring" };
+
+/** The section a setting is tuned in. */
+export function sectionOf(doc: Pick<Document, "round">, s: Pick<SettingDecl, "id" | "group">): Section {
+  if (s.group !== "tempo") return s.group;
+  return (doc.round?.ends ?? []).some((e) => (e as { setting?: string }).setting === s.id) ? "round" : "pace";
+}
+
+/** The mode a setting is tuned in. */
+export const modeOfSetting = (doc: Pick<Document, "round">, s: Pick<SettingDecl, "id" | "group">): PanelMode => MODE_OF_SECTION[sectionOf(doc, s)] ?? "tuning";
 
 /** The settings a mode shows, in the order the document declares them. */
-export const settingsIn = (doc: Document, mode: PanelMode): SettingDecl[] => doc.settings.filter((s) => MODE_OF_GROUP[s.group] === mode);
+export const settingsIn = (doc: Document, mode: PanelMode): SettingDecl[] => doc.settings.filter((s) => modeOfSetting(doc, s) === mode);
+
+/**
+ * Scoring's settings, each beside what it sizes (ADR 0139): a payout's are the settings it reads and its cap, a
+ * multiplier's the setting it scales by, the streak's its grace. A setting is shown once, under the first that
+ * names it, and one nothing names is left in `rest`. Only a scoring setting is taken: one of another section
+ * stays in its own mode.
+ */
+export function scoringBy(doc: Document): { payouts: Record<string, SettingDecl[]>; multipliers: Record<string, SettingDecl[]>; streak: SettingDecl[]; rest: SettingDecl[] } {
+  const left = new Map(settingsIn(doc, "scoring").map((s) => [s.id, s]));
+  const take = (ids: readonly unknown[]): SettingDecl[] =>
+    ids.flatMap((id) => {
+      const s = typeof id === "string" ? left.get(id) : undefined;
+      if (!s) return [];
+      left.delete(s.id);
+      return [s];
+    });
+  const payouts = Object.fromEntries(doc.payouts.map((p) => [p.id, take([...p.reads, p.cap])]));
+  const multipliers = Object.fromEntries(doc.multipliers.map((m) => [m.id, take(["percent" in m.by ? m.by.percent : m.by.table])]));
+  const streak = doc.streak ? take([doc.streak.grace]) : [];
+  return { payouts, multipliers, streak, rest: [...left.values()] };
+}
 
 /** A setting's name in a panel. */
 export const labelOf = (s: Pick<SettingDecl, "id" | "label">): string => s.label ?? s.id;

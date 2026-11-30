@@ -16,13 +16,18 @@ interface Boxes {
  * column; the chat slides between that column's top and its lower half; the panel's edge sweeps
  * open over the middle. Only transforms and a clip move, so the board keeps playing on the way.
  * Nothing moves for someone who asked for less motion. `wide` names the layout: a project's page, which
- * has more than two, passes a word for each, and its chat's column may not be there (ADR 0138).
+ * has more than two, passes a word for each, and its chat's column or its panel may not be there (ADR 0138, ADR 0141).
  */
 export function useWideMotion(wide: boolean | string, panel: RefObject<HTMLElement | null>, stage: RefObject<HTMLElement | null>, rest: RefObject<HTMLElement | null>): void {
   const last = useRef<Boxes | null>(null);
   const was = useRef(wide);
 
-  const measure = (): Boxes | null => (panel.current && stage.current ? { panel: panel.current.getBoundingClientRect(), stage: stage.current.getBoundingClientRect(), rest: rest.current?.getBoundingClientRect() ?? null } : null);
+  // A layout may have no panel (a project's Play, ADR 0141): it is then a panel of no width at the stage's left edge.
+  const measure = (): Boxes | null => {
+    if (!stage.current) return null;
+    const box = stage.current.getBoundingClientRect();
+    return { panel: panel.current?.getBoundingClientRect() ?? new DOMRect(box.left, box.top, 0, box.height), stage: box, rest: rest.current?.getBoundingClientRect() ?? null };
+  };
 
   // The page's own resize moves every box without a render: keep the last boxes true to it.
   useEffect(() => {

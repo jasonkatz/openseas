@@ -109,10 +109,12 @@ describe("the modes of a project's page (ADR 0102, ADR 0136)", () => {
     const rail = WORKSPACE_RAIL.filter((m) => m !== null);
     expect([...rail].sort()).toEqual([...WORKSPACE_MODES].sort());
     expect(rail.slice(rail.indexOf("sprites"), rail.indexOf("sprites") + 3)).toEqual(["sprites", "sounds", "text"]);
+    // Rating is a mode of its own after Scoring, as on the older page (ADR 0139).
+    expect(rail[rail.indexOf("scoring") + 1]).toBe("rating");
   });
 
   it("opens every mode wide but Play and Ready and the two that hold code, and none for a project that cannot be played (ADR 0138)", () => {
-    expect([...WIDENS]).toEqual(["setup", "tuning", "scoring", "sprites", "sounds", "text"]);
+    expect([...WIDENS]).toEqual(["setup", "tuning", "scoring", "rating", "sprites", "sounds", "text"]);
     for (const m of WIDENS) expect(OPEN_WHEN_INVALID).not.toContain(m);
     for (const m of FINDS) expect(WIDENS).toContain(m);
   });

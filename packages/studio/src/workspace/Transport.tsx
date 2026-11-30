@@ -12,8 +12,25 @@ const speedLabel = (s: number): string => (s === 0.5 ? "½×" : `${s}×`);
  * round: a new round, the same round again and a hint for every puzzle, and for one that runs on a clock
  * the clock too, held, stepped on a tick while held, and run at half or twice its speed. Each key the older
  * bar has does here what it does there. It deals rounds and drives time: no move is made or taken back here.
+ * What a round is dealt on is here too (ADR 0141): the stage, where the ladder has more than one, and the seed.
+ * Neither keeps the focus: a stage picked, or a seed entered, hands it back to the page, so the board reads the keys.
  */
-export function ProjectTransport({ clock, over, canHint, onNew, onAgain, onHint }: { clock: RoundClock | null; over: boolean; canHint: boolean; onNew(): void; onAgain(): void; onHint(): void }) {
+export interface TransportProps {
+  clock: RoundClock | null;
+  over: boolean;
+  canHint: boolean;
+  /** The ladder's stages, each with the name the puzzle's words give it, and the one the round is dealt on. */
+  stages: readonly { stage: string; name: string }[];
+  stage: string;
+  seed: string;
+  setStage(stage: string): void;
+  setSeed(seed: string): void;
+  onNew(): void;
+  onAgain(): void;
+  onHint(): void;
+}
+
+export function ProjectTransport({ clock, over, canHint, stages, stage, seed, setStage, setSeed, onNew, onAgain, onHint }: TransportProps) {
   const held = clock !== null && clock.paused && !over;
   const toggle = (): void => {
     if (!clock || over) return;
@@ -28,7 +45,45 @@ export function ProjectTransport({ clock, over, canHint, onNew, onAgain, onHint 
   const playLabel = held ? t("studio.transport.resume") : t("studio.transport.pause");
   return (
     // A press does not take focus, as on the older page: the board reads the keys.
-    <div className="transport st" role="toolbar" onMouseDown={(e) => e.preventDefault()} aria-label={t("workspace.transport")} data-testid="ws-transport" data-paused={held ? "1" : "0"}>
+    <div className="transport ws-transport st" role="toolbar" onMouseDown={(e) => !(e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) && e.preventDefault()} aria-label={t("workspace.transport")} data-testid="ws-transport" data-paused={held ? "1" : "0"}>
+      {stages.length > 1 && (
+        <label className="tp-field tp-stage">
+          <span className="tp-cap">{t("workspace.stage")}</span>
+          <select
+            value={stage}
+            aria-label={t("workspace.stage")}
+            onChange={(e) => {
+              setStage(e.target.value);
+              e.currentTarget.blur();
+            }}
+            data-testid="ws-stage"
+          >
+            {stages.map((s, i) => (
+              <option key={s.stage} value={s.stage}>
+                {`${i + 1}. ${s.name}`}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className="tp-field tp-seed" title={t("workspace.seed_note")}>
+        <span className="tp-cap">{t("workspace.seed")}</span>
+        <input
+          type="text"
+          className="mono"
+          value={seed}
+          style={{ width: `${Math.min(14, Math.max(3, seed.length)) + 1.5}ch` }}
+          spellCheck={false}
+          autoCapitalize="none"
+          autoComplete="off"
+          aria-label={t("workspace.seed")}
+          onChange={(e) => setSeed(e.target.value)}
+          onFocus={(e) => e.currentTarget.select()}
+          onKeyDown={(e) => (e.key === "Enter" || e.key === "Escape") && e.currentTarget.blur()}
+          data-testid="ws-seed"
+        />
+      </label>
+      <span className="tp-gap" aria-hidden="true" />
       {clock && (
         <>
           <button type="button" className="tp-btn tp-main" disabled={over} onClick={toggle} aria-label={playLabel} data-tip={`${playLabel} · Alt P`} data-testid="ws-play">

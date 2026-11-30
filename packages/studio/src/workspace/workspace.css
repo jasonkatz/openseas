@@ -103,6 +103,25 @@
     "rail panel stage"
     "status status status";
 }
+/* Play has no panel (ADR 0141): the rail, and the board alone in the middle. */
+.studio.ws-studio.is-bare {
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-areas:
+    "top top"
+    "rail stage"
+    "status status";
+}
+.studio.ws-studio.is-bare.has-chat {
+  grid-template-columns: 48px minmax(0, 1fr) minmax(260px, 340px);
+  grid-template-areas:
+    "top top top"
+    "rail stage rest"
+    "status status status";
+}
+/* Alone, the board is drawn as large as the stage's height lets it be. */
+.studio.ws-studio.is-bare .studio-device.ws-device {
+  width: min(620px, 100%, calc((100cqh - 150px) * var(--w) / var(--h) + 16px));
+}
 /* The board beside it is as large as its column lets it be: the older page's wide board is held smaller, above a chat. */
 .studio.ws-studio.is-wide .studio-device.ws-device {
   max-width: none;
@@ -464,23 +483,32 @@
   grid-template-columns: minmax(0, 880px);
 }
 .ws-studio.is-wide .ws-texts .num-row.is-block {
-  grid-template-columns: minmax(140px, 0.4fr) minmax(0, 1fr) 20px;
+  grid-template-columns: minmax(200px, 0.7fr) minmax(0, 1fr) 20px;
+  grid-template-rows: auto 1fr;
   align-items: start;
 }
-.ws-studio.is-wide .ws-texts .num-row:first-child {
+.ws-studio.is-wide .ws-texts .panel-cap + .num-row {
   border-top: 0;
 }
 .ws-studio.is-wide .ws-texts .num-row.is-block > .num-label {
   grid-area: 1 / 1;
   min-height: 28px;
 }
+/* What the key is for stands under it, and its text beside the two (ADR 0140). */
+.ws-studio.is-wide .ws-texts .num-row.is-block > .tune-desc {
+  grid-area: 2 / 1;
+}
 .ws-studio.is-wide .ws-texts .num-row.is-block > .num-ctl {
-  grid-area: 1 / 2;
+  grid-area: 1 / 2 / 3 / 3;
   padding: 0;
 }
 .ws-studio.is-wide .ws-texts .num-row.is-block > .num-reset {
   grid-area: 1 / 3;
   margin-top: 4px;
+}
+.ws-studio .ws-texts .num-ctl > input[type="text"],
+.ws-studio .ws-texts .num-ctl > textarea {
+  width: 100%;
 }
 /* The search over a panel's rows stands under its title, as on the older page. */
 .ws-studio .panel-tools input[type="search"] {
@@ -974,4 +1002,152 @@ body:has(.ws-phone) {
 }
 .studio.ws-studio.has-chat.is-over .studio-rest {
   margin-top: 10px;
+}
+
+/* ---- Scoring (ADR 0139): each payout, multiplier and the streak with the settings that size it under it, set in
+   from it along a rule, so a number is read beside what it pays for. */
+.ws-pays + .ws-pays {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--st-line);
+}
+.ws-sized {
+  margin-left: 12px;
+  padding-left: 8px;
+  border-left: 2px solid var(--st-line);
+}
+.ws-sized:empty {
+  display: none;
+}
+.ws-studio.is-wide .ws-tune .ws-pays > .num-row,
+.ws-studio.is-wide .ws-tune .ws-sized > .num-row:first-child {
+  border-top: 0;
+}
+.ws-studio.is-wide .ws-tune > .tune-actions {
+  align-self: end;
+}
+
+/* ---- the transport of a project's round (ADR 0141): what the round is dealt on, then the round and its clock.
+   It wraps where the board's column is narrow, so it is a rounded bar and not a pill. */
+.transport.ws-transport {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+  border-radius: 19px;
+}
+.tp-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 4px 0 10px;
+  border-radius: 999px;
+  color: var(--st-fg);
+  font-family: var(--st-ui);
+  font-size: 12px;
+}
+.tp-field:hover,
+.tp-field:focus-within {
+  background: var(--st-hover);
+}
+.tp-cap {
+  font-family: var(--st-display);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--st-muted);
+}
+.st .tp-field select,
+.st .tp-field input {
+  width: auto;
+  min-width: 0;
+  height: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-size: 12px;
+}
+.st .tp-field select {
+  max-width: 150px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.st .tp-field input {
+  font-family: var(--st-mono, ui-monospace, monospace);
+}
+
+/* ---- the bench beside the board in Play (ADR 0141): read, never pressed, and gone where there is no room for it */
+.ws-bench {
+  position: absolute;
+  top: 8px;
+  width: 190px;
+  max-height: calc(100% - 16px);
+  overflow: hidden;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  color: var(--st-fg);
+  font-family: var(--st-ui);
+  font-size: 12px;
+  pointer-events: none;
+  user-select: none;
+}
+.ws-bench.is-left {
+  right: calc(100% + 20px);
+}
+.ws-bench.is-right {
+  left: calc(100% + 20px);
+}
+.ws-bench-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ws-bench-line {
+  display: grid;
+  gap: 1px;
+}
+.ws-bench-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+}
+.ws-bench-row.is-now b {
+  color: var(--st-accent-ink);
+}
+.ws-bench-row b {
+  font-weight: 600;
+}
+.ws-bench-row b.is-best::before {
+  content: "★ ";
+  font-size: 9px;
+  color: var(--st-muted);
+}
+.ws-bench-dim,
+.ws-bench-none {
+  margin: 0;
+  color: var(--st-muted);
+  font-size: 11.5px;
+}
+.ws-bench-row > .ws-bench-dim:nth-child(2) {
+  text-align: right;
+}
+/* The older lines fade out under the newest. */
+.ws-bench-list > li:nth-child(n + 7) {
+  opacity: 0.6;
+}
+.ws-bench-list > li:nth-child(n + 10) {
+  opacity: 0.3;
+}
+@container (max-width: 1060px) {
+  .ws-bench {
+    display: none;
+  }
 }
