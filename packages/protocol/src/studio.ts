@@ -264,10 +264,11 @@ export type ChatItem = z.infer<typeof ChatItemSchema>;
  */
 export const ChatSummarySchema = z.object({
   id: ChatIdSchema,
-  puzzle: PuzzleIdSchema,
+  /** The puzzle it is about, or the project: a working copy's chat names its project (ADR 0137). */
+  puzzle: z.string().min(1).max(64),
   /** The owner's name for it, or the start of its first message until they give one. */
   title: z.string(),
-  /** The draft it is on; null when that draft is gone. */
+  /** The draft it is on, or the working copy it is on by that copy's row; null when that is gone. */
   draft: z.string().nullable(),
   /** How many turns it has run. */
   turns: z.int().min(0),
@@ -280,8 +281,12 @@ export const ChatSummarySchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type ChatSummary = z.infer<typeof ChatSummarySchema>;
-/** An owner's chats on a puzzle, and the one cap all drafts share with what has been spent against it, for a chat not yet started. */
-export const ChatListSchema = z.object({ chats: z.array(ChatSummarySchema), cap: z.object({ spentUsd: z.number(), capUsd: z.number() }) });
+/**
+ * An owner's chats on a puzzle, and the one cap all drafts share with what has been spent against it, for a chat not
+ * yet started. Asked of a project, `home` is what a chat on its working copy names as its draft; null while that copy
+ * has no chat (ADR 0137).
+ */
+export const ChatListSchema = z.object({ chats: z.array(ChatSummarySchema), cap: z.object({ spentUsd: z.number(), capUsd: z.number() }), home: z.string().nullable().optional() });
 export type ChatList = z.infer<typeof ChatListSchema>;
 
 /** One chat as the page reads it: the items after the one it last saw, whether a turn is running, and the money. */
