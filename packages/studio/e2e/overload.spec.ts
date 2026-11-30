@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content bank: six wide, seven tall. */
 const W = 6;
@@ -20,10 +20,12 @@ async function tapCell(page: Page, cell: number): Promise<void> {
 }
 
 for (const [path, on] of [["/play/overload", ""], ["/play/rungs/overload", ", on the new engine"]] as const) test(`Overload plays alone on /play: a round charges a capacitor by key and bursts one by pointer${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
+  const drawn = watchDrawn(page, "overload");
   await page.goto(`${path}`);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("overload-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   await expectViewMatchesState(page, "overload");
 

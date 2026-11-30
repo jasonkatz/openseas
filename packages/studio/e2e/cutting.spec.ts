@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content slab: six by six. */
 const W = 6;
@@ -25,10 +25,12 @@ async function pieces(page: Page): Promise<Rect[]> {
 const cutsMade = async (page: Page): Promise<number> => Number((await page.getByTestId("hud-moves").textContent())?.trim() ?? "0");
 
 for (const [path, on] of [["/play/cutting", ""], ["/play/rungs/cutting", ", on the new engine"]] as const) test(`Cutting plays alone on /play: a round cuts by key, by swipe and by two taps${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
+  const drawn = watchDrawn(page, "cutting");
   await page.goto(`${path}`);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("cutting-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   await expectViewMatchesState(page, "cutting");
   // A fresh slab is one whole piece.

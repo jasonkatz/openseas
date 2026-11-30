@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The board's layout in units from its corner, as `PACT_LAYOUT` in boards/src/pact/renderer.ts lays it out. */
 const HAND_ROWS = [9.9, 11.8];
@@ -39,9 +39,11 @@ async function tapCard(page: Page, k: number, n: number): Promise<void> {
 test("Pact plays alone on /play: bids and cards by key and by tap", { tag: "@phone" }, async ({ page }) => {
   // The other seats play at the board's own pace, about a second a card, so a few tricks take a while.
   test.setTimeout(120_000);
+  const drawn = watchDrawn(page, "pact");
   await page.goto("/play/pact?seed=smoke");
   await page.getByTestId("play-start").click();
   await expect(page.getByTestId("pact-canvas")).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   // hand:tricks:phase | your thirteen cards | the trick | each seat's bid and tricks.
   await expect(page.getByTestId("pact-board")).toHaveAttribute("data-board", /^1:0:(bid|table)\|([2-9TJQKA][cdhs]){13}\|[^|]*\|([-n0-9]+\/0,){3}[-n0-9]+\/0$/);

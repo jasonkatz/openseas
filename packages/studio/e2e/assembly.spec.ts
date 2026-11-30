@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content bay: six wide, six tall. */
 const W = 6;
@@ -143,9 +143,11 @@ async function readyAFit(page: Page, moves: number): Promise<number> {
 }
 
 for (const [path, on] of [["/play/assembly", ""], ["/play/rungs/assembly", ", on the new engine"]] as const) test(`Assembly plays alone on /play: swaps and fits by key and by pointer${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
+  const drawn = watchDrawn(page, "assembly");
   await page.goto(`${path}?seed=smoke-1`);
   await page.getByTestId("play-start").click();
   await expect(page.getByTestId("assembly-canvas")).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves").first()).toHaveText("0");
   await expectViewMatchesState(page, "assembly");
   let moves = 0;

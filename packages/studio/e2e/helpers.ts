@@ -46,3 +46,41 @@ export async function shown(page: Page, testId: string): Promise<Locator> {
   if (held.menu) await page.locator(`.menu:has(> [data-menu="${held.menu}"]) [aria-haspopup]`).click();
   return control;
 }
+
+/**
+ * Every board draws its pieces in code (ADR 0062). Started before the page opens, so it hears every
+ * request and error; `check` then proves the board says its pieces are drawn, names no atlas, asks
+ * the network for no image, shows the engine's board, and survives a resize. Each board's own
+ * "plays alone" test runs it once its canvas shows, before it plays.
+ */
+export function watchDrawn(page: Page, puzzle: string): { check: () => Promise<void> } {
+  const errors: string[] = [];
+  const images: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
+  page.on("request", (r) => {
+    // A legend's pictogram is a data URL the page made itself: only what is asked of the network counts.
+    if (r.resourceType() === "image" && /^https?:/.test(r.url())) images.push(r.url());
+  });
+  return {
+    async check() {
+      const canvas = page.getByTestId(`${puzzle}-canvas`);
+      await expect(canvas).toBeVisible();
+      await expect(canvas).toHaveAttribute("data-view", /.+/);
+      await expect(canvas).toHaveAttribute("data-pieces", "drawn");
+      // No board names an atlas any more.
+      await expect(canvas).not.toHaveAttribute("data-sprite-atlas");
+      await expectViewMatchesState(page, puzzle);
+      // A new size bakes every piece again. A sprite left on a texture the resize destroyed throws
+      // when it is next drawn, so resize twice and give the board frames to draw in.
+      const viewport = page.viewportSize()!;
+      for (const by of [12, 120, 0]) {
+        await page.setViewportSize({ width: viewport.width - by, height: viewport.height - by });
+        await page.waitForTimeout(250);
+      }
+      await expect(canvas).toBeVisible();
+      await expectViewMatchesState(page, puzzle);
+      expect(images).toEqual([]);
+      expect(errors).toEqual([]);
+    },
+  };
+}

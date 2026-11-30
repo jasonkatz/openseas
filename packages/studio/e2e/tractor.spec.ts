@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content field: six wide, nine tall. */
 const W = 6;
@@ -64,10 +64,12 @@ async function tap(page: Page, cell: number): Promise<void> {
 }
 
 for (const [path, on] of [["/play/tractor", ""], ["/play/rungs/tractor", ", on the new engine"]] as const) test(`Tractor plays alone on /play: a round swaps by key, by drag and by two taps${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
+  const drawn = watchDrawn(page, "tractor");
   await page.goto(`${path}`);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("tractor-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   await expectViewMatchesState(page, "tractor");
 

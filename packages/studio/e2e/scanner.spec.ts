@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content sector: six by six. */
 const W = 6;
@@ -87,10 +87,12 @@ async function moveCursor(page: Page, cell: number): Promise<void> {
 
 for (const [path, on] of [["/play/scanner", ""], ["/play/rungs/scanner", ", on the new engine"]] as const) test(`Scanner plays alone on /play: a round pings by key and by tap, lights a ring, and locks what the rings prove${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
   // A pinned seed: the same sector every run. A random one left the walk to a lock to the deal.
+  const drawn = watchDrawn(page, "scanner");
   await page.goto(`${path}?seed=smoke-scan-1`);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("scanner-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   await expectViewMatchesState(page, "scanner");
   // A sector opens on one ping and nothing else: fog, and the cells that ping proves empty.

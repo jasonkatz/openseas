@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content shaft: a tree four lanes wide at the top and eight at the foot, over seven rows of rockers. */
 const W = 8;
@@ -13,10 +13,12 @@ async function tapLane(page: Page, lane: number, row = 2): Promise<void> {
 }
 
 for (const [path, on] of [["/play/freefall", ""], ["/play/rungs/freefall", ", on the new engine"]] as const) test(`Freefall plays alone on /play: a round drops by key and by tap${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
+  const drawn = watchDrawn(page, "freefall");
   await page.goto(`${path}`);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("freefall-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   await expect(page.getByTestId("freefall-board")).toHaveAttribute("data-board", new RegExp(`^([ .CPa]{${W}}\\|){${ROWS - 1}}[.CPa]{${W}}$`));
   await expectViewMatchesState(page, "freefall");

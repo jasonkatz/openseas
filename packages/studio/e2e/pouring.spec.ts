@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content bar: six squares a side, two characters a square in the board string. */
 const N = 6;
@@ -33,10 +33,12 @@ async function tap(page: Page, cell: number): Promise<void> {
 
 for (const [path, on] of [["/play/pouring", ""], ["/play/rungs/pouring", ", on the new engine"]] as const) test(`Pouring plays alone on /play: a turn by key, by tap and a drink downed${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
   // This seed deals the player a drink in the first slot, so the first pour is one any square takes.
+  const drawn = watchDrawn(page, "pouring");
   await page.goto(`${path}?seed=smoke-2`);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("pouring-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText(turns(0));
   await expectViewMatchesState(page, "pouring");
 
