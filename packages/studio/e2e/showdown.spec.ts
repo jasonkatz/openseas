@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** Wait for the board to settle on the player's decision, or between hands. */
 async function waitFor(page: Page, phase: "act" | "over" | "act|over|finished"): Promise<string> {
@@ -18,10 +18,12 @@ async function tapButton(page: Page, k: number): Promise<void> {
 test("Showdown plays alone on /play: a game plays by key and by tap", { tag: "@phone" }, async ({ page }) => {
   // The rivals act on the board's own unhurried pace: a few hands take a while.
   test.setTimeout(120_000);
+  const drawn = watchDrawn(page, "showdown");
   await page.goto("/play/showdown?seed=smoke");
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("showdown-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   // hand:street:pot | your two cards and chips | the middle | each rival, in, folded or out, with its chips.
   await expect(page.getByTestId("showdown-board")).toHaveAttribute("data-board", /^1:0:\d+\|([2-9TJQKA][smrc]){2}\/\d+\|\|(i\d+\|){2}i\d+$/);

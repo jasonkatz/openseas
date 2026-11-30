@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content core: four by four. */
 const SIZE = 4;
@@ -20,10 +20,12 @@ async function legalDir(page: Page): Promise<number> {
 }
 
 for (const [path, on] of [["/play/reactor", ""], ["/play/rungs/reactor", ", on the new engine"]] as const) test(`Reactor plays alone on /play: a round swipes by key and by pointer${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
+  const drawn = watchDrawn(page, "reactor");
   await page.goto(`${path}`);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("reactor-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   // Two rods in the core and two ports on the rim, drawn as the engine holds them.
   await expect(page.getByTestId("reactor-board")).toHaveAttribute("data-board", /^[.1]{16}\|[0-3]\d,[0-3]\d$/);

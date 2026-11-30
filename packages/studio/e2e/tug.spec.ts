@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content bay: seven by seven. */
 const W = 7;
@@ -34,10 +34,12 @@ function freeFlick(board: string, skipPod = -1): { pod: number; cell: number; di
 }
 
 for (const [path, on] of [["/play/tug", ""], ["/play/rungs/tug", ", on the new engine"]] as const) test(`Tug plays alone on /play: a round flicks a pod by key and by swipe${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
+  const drawn = watchDrawn(page, "tug");
   await page.goto(`${path}`);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("tug-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   await expectViewMatchesState(page, "tug");
 

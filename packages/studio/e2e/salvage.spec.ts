@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content field: seven wide, eight tall. */
 const W = 7;
@@ -49,10 +49,12 @@ async function drag(page: Page, cells: readonly number[]): Promise<void> {
 const ENGINES = [["/play/salvage", ""], ["/play/rungs/paths", ", on the new engine"]] as const;
 
 for (const [path, on] of ENGINES) test(`Salvage plays alone on /play: a round hauls a line by key and by drag${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
+  const drawn = watchDrawn(page, "salvage");
   await page.goto(path);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("salvage-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   await expectViewMatchesState(page, "salvage");
 

@@ -70,7 +70,8 @@ Vitest with property-based determinism tests on engines, Playwright smoke on all
   own (ADR 0036). Promoting one into the game is its own ADR and milestone.
 - A board change is proven in the studio: its smoke drives every board, on its `/play` page, and must stay green.
   The phone profile runs only tests tagged `@phone`: a board's own "plays alone" test carries the tag, so each
-  board is also played at a phone's size. The
+  board is also played at a phone's size. That test also calls `watchDrawn` (`studio/e2e/helpers.ts`): pieces
+  drawn in code, no image asked for, and a resize survived. The
   studio is never linked from the game. `boards` is presentation and transport only: nothing in it
   may compute a score, and a studio round may never run on a config the server would refuse.
 - A key added to a puzzle's `config` gets one line of description on its wire schema (`.describe()` in

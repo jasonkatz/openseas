@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content grid: six by six, a port at each end of every row and column, and three emitters on the left edge. */
 const N = 6;
@@ -88,10 +88,12 @@ async function tapEmitters(page: Page): Promise<void> {
 }
 
 for (const [path, on] of [["/play/deflectors", ""], ["/play/rungs/deflectors", ", on the new engine"]] as const) test(`Deflectors plays alone on /play: a round puts pieces down by key and by tap, and bins them${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
+  const drawn = watchDrawn(page, "deflectors");
   await page.goto(`${path}`);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("deflectors-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   await expectViewMatchesState(page, "deflectors");
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectViewMatchesState } from "./helpers.js";
+import { expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** A finger on the page, through the browser's own touch input, so the boards see `pointerType: "touch"`. */
 async function finger(page: Page): Promise<{ down(x: number, y: number): Promise<void>; move(x: number, y: number): Promise<void>; up(): Promise<void> }> {
@@ -61,10 +61,12 @@ test("the home list shows every puzzle alike and pictures each board from this b
 
 // The same round is played twice: on the engine the game ships, and on the same page with the new engine behind it (ADR 0097).
 for (const [path, on] of [["/play/engines", ""], ["/play/rungs/engines", ", on the new engine"]] as const) test(`Engines plays alone on /play: a round takes keyboard drops${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
+  const drawn = watchDrawn(page, "engines");
   await page.goto(path);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("engines-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   // The count alone: rounds run their clock, so no cap follows it.
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
 
@@ -109,10 +111,12 @@ for (const [path, on] of [["/play/engines", ""], ["/play/rungs/engines", ", on t
 for (const [path, on] of [["/play/plating", ""], ["/play/rungs/plating", ", on the new engine"]] as const) test(`Plating plays alone on /play: plates go down by keyboard and by tap${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
   // The plate tray and board redraw are the heaviest canvas in the suite on the phone profile.
   test.slow();
+  const drawn = watchDrawn(page, "plating");
   await page.goto(path);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("plating-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toContainText("0");
   const settled = (): Promise<void> => expectViewMatchesState(page, "plating");
   await settled();
@@ -148,10 +152,12 @@ for (const [path, on] of [["/play/plating", ""], ["/play/rungs/plating", ", on t
 });
 
 for (const [path, on] of [["/play/navigation", ""], ["/play/rungs/navigation", ", on the new engine"]] as const) test(`Navigation plays alone on /play: a round turns a ring by key and brings stars down by key and by tap${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
+  const drawn = watchDrawn(page, "navigation");
   await page.goto(path);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("navigation-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   // Stars come down on their own clock, so the count is only ever compared with a reading taken just before.
   const landed = async (): Promise<number> => Number((await page.getByTestId("hud-moves").textContent())?.trim() ?? "0");
 
@@ -180,10 +186,12 @@ test("Space Battle plays alone on /play: a fight plots by key and by tap and fli
   // Desktop only: on CI's phone profile this run timed out without a fault in the board, and the
   // desktop run already drives every input it checks.
   test.skip(testInfo.project.name === "phone", "flaky on CI's phone profile; the desktop run covers the board");
+  const drawn = watchDrawn(page, "battle");
   await page.goto("/play/battle");
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("battle-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toContainText("0/20");
   await expectViewMatchesState(page, "battle");
 
@@ -241,10 +249,12 @@ test("Swordfighting plays alone on /play: a fight drops pairs by keyboard and by
   // Two drops hurried down a seventeen-row board, with the raider's board small beside it, on the phone profile.
   test.slow();
   // A pinned seed: the same pairs and the same raider every run, so only the clock is left to chance.
+  const drawn = watchDrawn(page, "swordfight");
   await page.goto("/play/swordfight?seed=smoke-sword-1");
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("swordfight-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toContainText("0");
   await expectViewMatchesState(page, "swordfight");
 

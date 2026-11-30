@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content plate: six by six. */
 const W = 6;
@@ -47,10 +47,12 @@ async function tap(page: Page, cell: number): Promise<void> {
 }
 
 for (const [path, on] of [["/play/forging", ""], ["/play/rungs/forging", ", on the new engine"]] as const) test(`Forging plays alone on /play: a round strikes by key and by tap, and refuses a spot the press cannot reach${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
+  const drawn = watchDrawn(page, "forging");
   await page.goto(`${path}`);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("forging-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   // No clock: the board ends the round, so the HUD shows no time.
   await expect(page.getByTestId("hud-time")).toHaveCount(0);

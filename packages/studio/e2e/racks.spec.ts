@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content racks: five in the row, five cells tall. */
 const RACKS = 5;
@@ -58,10 +58,12 @@ async function dragRack(page: Page, from: number, to: number): Promise<void> {
 }
 
 for (const [path, on] of [["/play/racks", ""], ["/play/rungs/racks", ", on the new engine"]] as const) test(`Racks plays alone on /play: a round moves cells by key, tap and drag, and calls the crate${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
+  const drawn = watchDrawn(page, "racks");
   await page.goto(`${path}`);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("racks-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   await expectViewMatchesState(page, "racks");
 

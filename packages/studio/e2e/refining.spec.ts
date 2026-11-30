@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boardGeom, expectViewMatchesState } from "./helpers.js";
+import { boardGeom, expectViewMatchesState, watchDrawn } from "./helpers.js";
 
 /** The content tower: six wide, five tall, packed as a honeycomb whose columns stand DX cells apart. */
 const W = 6;
@@ -97,9 +97,11 @@ const shiftedRight = (before: string, after: string): boolean => {
 
 for (const [path, on] of [["/play/refining", ""], ["/play/rungs/refining", ", on the new engine"]] as const) test(`Refining plays alone on /play: a swap by key and by pointer, and early draws by key and by the lamp${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
   // The clock is held still so nothing is drawn between reading the tower and swapping on it.
+  const drawn = watchDrawn(page, "refining");
   await page.goto(`${path}?seed=smoke&start=1&paused=1&hints=0`);
   const canvas = page.getByTestId("refining-canvas");
   await expect(canvas).toBeVisible();
+  await drawn.check();
   await expect(page.getByTestId("hud-moves")).toHaveText("0");
   await expectViewMatchesState(page, "refining");
 
