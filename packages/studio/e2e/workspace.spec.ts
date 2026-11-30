@@ -420,6 +420,29 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBe(before - 2);
   });
 
+  test("plays Refining on its board file: the lamp draws the outlet, and a swap is made by key (ADR 0122)", async ({ page }) => {
+    await page.goto("/projects/refining");
+    const canvas = page.getByTestId("ws-canvas");
+    const view = async (): Promise<string> => (await canvas.getAttribute("data-view")) ?? "";
+    await expect.poll(async () => (await view()).length).toBeGreaterThan(0);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const box = (await canvas.boundingBox())!;
+    // The sheet is the tower's six columns across and 6.5 rows: the strip, and five rows with a dropped column's half.
+    const dealt = await view();
+    // A tap on the lamp over the outlet draws its column now: every column moves one place toward it.
+    await page.mouse.click(box.x + (5.5 * box.width) / 6, box.y + (0.5 * box.height) / 6.5);
+    await expect.poll(view, { timeout: 4000 }).not.toBe(dealt);
+    // By key: Enter trades the piece under the cursor with the one up and to its right, and Shift with it the one down. Not every pair may, so try down the column.
+    await canvas.focus();
+    const drawn = await view();
+    for (let i = 0; i < 10 && (await view()) === drawn; i++) {
+      await page.keyboard.press(i % 2 === 0 ? "Enter" : "Shift+Enter");
+      await page.waitForTimeout(150);
+      if (i % 2 === 1 && (await view()) === drawn) await page.keyboard.press("ArrowDown");
+    }
+    expect(await view()).not.toBe(drawn);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 

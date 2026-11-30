@@ -432,6 +432,29 @@ describe("a board that paints its own pieces", () => {
   });
 });
 
+describe("a field whose columns stand at their own heights", () => {
+  it("draws a piece, and takes a touch, half a cell down a dropped column", () => {
+    const taps: Cell[] = [];
+    const comb = part({
+      name: "comb",
+      arrange: (sheet) => void sheet.field({ drop: (column) => (column % 2 === 1 ? 0.5 : 0) }),
+      touch(g) {
+        if (g.gesture === "tap") taps.push(g.at);
+        return true;
+      },
+    });
+    const { player } = seated(board(doc, [comb]));
+    settle(player);
+    for (const p of player.scene.pieces) expect(p.y).toBe(p.at!.y + 0.5 + (p.at!.x % 2 === 1 ? 0.5 : 0));
+    // The same point of the sheet is one row in a plain column and the row above in a dropped one.
+    for (const x of [0.5, 1.5]) {
+      player.pointer("down", x, 1.25);
+      player.pointer("up", x, 1.25);
+    }
+    expect(taps).toEqual([{ x: 0, y: 1 }, { x: 1, y: 0 }]);
+  });
+});
+
 describe("the stock gauge", () => {
   it("takes a row of its own above the board, and follows the gauge from what each event sets", () => {
     const round = start(overload, { seed: "gauge" }) as Round<AnyMove>;
