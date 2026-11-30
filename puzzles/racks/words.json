@@ -1,0 +1,16 @@
+{
+  "name": "Racks",
+  "how_to": "Fill a rack with cells of one kind and it ships. Tap a rack to lift the cells of one kind off its top, then tap another to set them down, as many as fit, or drag from one rack to the other. Any cell may sit on any other. A crate of new cells hangs over one rack, over the moves left before it lands, and dim shapes show where its cells will sit. A rack ringed in red has no room for it: clear it or ship it, or the crate smashes the rack and takes points with it. Tap the crate to bring it down now. Ship on moves in a row for a chain: each rack in it pays more than the last. With keys: left and right move, Space or Enter lifts from a rack and sets down on another, Escape puts the cells back, and the up arrow past the top calls the crate.",
+  "stage.full": "Racks",
+  "stage.full_intro": "Ship on back to back moves for a chain. A crate that lands to fill its rack ships it too.",
+  "piece.cell": "Fuel cell",
+  "callout.ship": "Shipped",
+  "callout.chain": "Chain",
+  "callout.smashed": "Smashed",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the racks.",
+  "reason.no_rack": "Pick two different racks.",
+  "reason.empty": "That rack is empty.",
+  "reason.no_room": "That rack is full."
+}

@@ -1,6 +1,8 @@
 # Racks
 
 Status: built. Prototype (ADR 0036), in the studio at `/racks`. Untimed moves; a 120 second round.
+Also a project, `puzzles/racks/`, with a board file of its own on the board SDK, at
+`/projects/racks` (ADR 0123): the same rules, held to the same example.
 
 ## The puzzle
 
