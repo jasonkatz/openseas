@@ -2,6 +2,7 @@ import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react"
 import { UNIT, mount, paintScene, seenOf, type BoardDef, type Host, type Mounted, type Scene, type Skin } from "@openseas/board";
 import type { AnyMove, Cell, Event, Piece, Settings } from "@openseas/puzzle";
 import { lookOf } from "./look.js";
+import { sharpCanvas } from "./sharp.js";
 
 export interface ProjectBoardProps {
   /** The board to mount: a project's own, or the stock board. */
@@ -69,12 +70,16 @@ export function ProjectBoard(p: ProjectBoardProps) {
     fed.current = latest.current.events.length;
     player.current = made;
     const look = lookOf(p.skin);
+    // Until the canvas is on the page and measured, it holds three pixels to a unit. After that, one for each
+    // pixel of the screen it covers: the pieces are drawings, and a canvas stretched to its box blurs them.
     el.width = made.scene.sheet.width * UNIT * 3;
     el.height = made.scene.sheet.height * UNIT * 3;
     el.style.aspectRatio = `${made.scene.sheet.width} / ${made.scene.sheet.height}`;
+    const sharp = sharpCanvas(el, () => made.scene.sheet);
     let frame = 0;
     const tick = (now: number): void => {
       made.frame(now);
+      sharp.fit();
       const ctx = el.getContext("2d");
       if (ctx) paintScene(ctx, made.scene, look, now);
       // What the board holds, for the smokes: they hold it to the round, and wait on `busy`.
@@ -90,6 +95,7 @@ export function ProjectBoard(p: ProjectBoardProps) {
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
+      sharp.stop();
       player.current = null;
     };
     // The round's name stands for its settings: a round of other settings is another round.
