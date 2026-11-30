@@ -101,6 +101,20 @@ const inked = (page: Page): Promise<number> =>
     return h;
   });
 
+/**
+ * The board's pixels once they hold still. The canvas holds a pixel for each of the screen's, so a board laid out
+ * anew (a panel opened beside it) is drawn on another number of them: read it in the layout it is compared in.
+ */
+async function steady(page: Page): Promise<number> {
+  let last = await inked(page);
+  for (;;) {
+    await page.waitForTimeout(150);
+    const now = await inked(page);
+    if (now === last) return now;
+    last = now;
+  }
+}
+
 test.describe("a project's skin in the workspace", () => {
   test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 
@@ -108,13 +122,13 @@ test.describe("a project's skin in the workspace", () => {
     const s = await service(page);
     await page.goto("/projects/swap");
     await settled(page);
-    const before = await inked(page);
     await page.getByTestId("ws-tab-sprites").click();
     await expect(page.getByTestId("ws-project")).toHaveAttribute("data-mode", "sprites");
     // Every drawing in the skin, the older page's editor for one, and the board still beside it.
     await expect(page.locator("[data-testid^=piece-kind-]")).toHaveCount(8);
     await expect(page.getByTestId("sprite-editor")).toBeVisible();
     await expect(page.getByTestId("ws-canvas")).toBeVisible();
+    const before = await steady(page);
     await expect(page.getByTestId("ws-undrawn")).toHaveCount(0);
     await page.getByTestId("piece-kind-1").click();
     await page.getByTestId("layer-add-rect").click();
