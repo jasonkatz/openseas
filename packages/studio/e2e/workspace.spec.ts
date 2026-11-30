@@ -768,13 +768,9 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-card-my-swap")).toHaveAttribute("data-copy", "1");
     });
 
-    test("shows the rules read-only, and what the project lacks to be ready, and records a witness round", async ({ page }) => {
+    test("says what the project lacks to be ready, and records a witness round", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);
-      await page.getByTestId("ws-tab-rules").click();
-      await expect(page.getByTestId("rules-parts")).toContainText("swap");
-      await expect(page.getByTestId("rules-hooks")).toContainText("onCascade");
-      await expect(page.getByTestId("rules-source")).toContainText("rules(document, [swap(), lines(), refill()])");
       await page.getByTestId("ws-tab-ready").click();
       await expect(page.getByTestId("ready-state")).toContainText("Valid");
       await expect(page.getByTestId("ready-lacks")).toContainText("it keeps no witness rounds");
@@ -783,43 +779,143 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ready-lacks")).not.toContainText("it keeps no witness rounds");
     });
 
-    test("edits the parts file in Code, typed against the engine, built in the page and played at once", async ({ page }) => {
+    test("Rules holds the parts file in the editor with its preview: checked as it is typed, built and played only when the file is saved", async ({ page }) => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap");
       await settled(page);
-      await page.getByTestId("ws-tab-code").click();
+      await page.getByTestId("ws-tab-rules").click();
       const editor = page.getByTestId("code-editor");
       await expect(editor).toContainText("rules(document, [swap(), lines(), refill()])");
       await expect(page.getByTestId("code-problems")).toHaveAttribute("data-count", "0");
+      // The preview beside the file: the parts it composes, and which part answers each hook.
+      await expect(page.getByTestId("rules-parts")).toContainText("swap");
+      await expect(page.getByTestId("rules-hooks")).toContainText("onCascade");
       const type = async (text: string): Promise<void> => {
         await editor.locator(".view-lines").click();
         await page.keyboard.press("ControlOrMeta+A");
         await page.keyboard.insertText(text);
       };
+      const save = (): Promise<void> => page.keyboard.press("ControlOrMeta+S");
       const swap = swapFiles()["parts.ts"]!;
 
-      // A type error is shown where it is, against the engine's own types.
+      // A type error is shown where it is as it is typed, against the engine's own types.
       await type(`${swap}\nconst wrong: number = "five";\n`);
       await expect(page.getByTestId("code-problems")).toHaveAttribute("data-count", "1", { timeout: 15_000 });
       await expect(page.getByTestId("code-problems")).toContainText("1");
 
-      // A rule may not reach for chance of its own: the project is invalid, and Code stays open to fix it.
+      // Nothing typed reaches the board until the file is saved: a rule that reaches for chance changes nothing yet.
       await type(`${swap}\nexport const roll = Math.random();\n`);
+      await expect(page.getByTestId("code-build")).toHaveAttribute("data-build", "unsaved");
+      await expect(page.getByTestId("code-preview")).toHaveAttribute("data-stale", "");
+      await page.waitForTimeout(900);
+      await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "valid");
+      await expect(page.getByTestId("ws-edit")).toHaveClass(/is-merged/);
+      expect(s.writes).toHaveLength(0);
+
+      // Saved, it is built: the project is invalid, and Rules stays open to fix it.
+      await save();
       await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "invalid");
       await expect(page.getByTestId("ws-invalid")).toContainText("names Math.random");
-      await expect(page.getByTestId("ws-panel-code")).toBeVisible();
+      await expect(page.getByTestId("ws-panel-rules")).toBeVisible();
+      await expect(page.getByTestId("preview-none")).toBeVisible();
 
-      // A rule of its own is built and played at once, and written to the working copy.
+      // A rule of its own is built and played when saved, by the button too, and written to the working copy.
       await type(swap.replace("refill()])", "refill()], { pointsFor: (_event, paid) => paid * 2 })"));
+      await page.getByTestId("code-save").click();
       await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "valid");
       await expect(page.getByTestId("ws-edit")).toHaveClass(/is-saved/);
       await expect(page.getByTestId("code-problems")).toHaveAttribute("data-count", "0");
+      await expect(page.getByTestId("code-build")).toHaveAttribute("data-build", "built");
       expect(s.copies.get("swap")!.files["parts.ts"]).toContain("paid * 2");
       expect(s.writes.at(-1)).toMatchObject({ file: "parts.ts" });
 
       // Dropping the part that deals again leaves a board that cannot be dealt, and says so in the engine's words.
       await type(swap.replace("lines(), refill()", "lines()").replace("lines, refill, rules", "lines, rules"));
+      await save();
       await expect(page.getByTestId("ws-invalid")).toContainText("no onFallback");
+      // The page stands through every build: the editor that was typed in is the one still there.
+      await expect(page.getByTestId("code-build")).toHaveAttribute("data-build", "refused");
+      await expect(page.getByTestId("code-problem-list")).toContainText("no onFallback");
+    });
+
+    test("Board holds the board file with its preview: a project with none is offered the stock board written out, typed against the board SDK", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap");
+      await settled(page);
+
+      // Swap brings no board file: the stock board draws it, and Board says so, shows its parts and offers a file.
+      await page.getByTestId("ws-tab-board").click();
+      await expect(page.getByTestId("code-no-board")).toContainText("stock board");
+      await expect(page.getByTestId("board-parts")).toContainText("grid");
+      await expect(page.getByTestId("board-parts")).toContainText("drag");
+      await expect(page.getByTestId("board-scene")).toContainText("6 by 7 cells");
+      await page.getByTestId("code-start-board").click();
+      const editor = page.getByTestId("code-editor");
+      await expect(editor.locator(".view-lines")).toContainText('board(document, [grid(), drag("swap")])');
+      await expect(page.getByTestId("code-build")).toHaveAttribute("data-build", "built");
+      await expect(page.getByTestId("code-problems")).toHaveAttribute("data-count", "0");
+      await expect(page.getByTestId("ws-edit")).toHaveClass(/is-saved/);
+      expect(s.copies.get("swap")!.files["board.ts"]).toContain("@openseas/board");
+      const board = s.copies.get("swap")!.files["board.ts"]!;
+      const type = async (text: string): Promise<void> => {
+        await editor.locator(".view-lines").click();
+        await page.keyboard.press("ControlOrMeta+A");
+        await page.keyboard.insertText(text);
+      };
+      const save = (): Promise<void> => page.keyboard.press("ControlOrMeta+S");
+
+      // The board file is checked against the board SDK's own types as it is typed.
+      await type(board.replace('drag("swap")', "drag(5)"));
+      await expect(page.getByTestId("code-problems")).toHaveAttribute("data-count", "1", { timeout: 15_000 });
+
+      // A board may name no clock: saved, it is not built, the stock board draws the puzzle meanwhile, and the round plays on.
+      await type(`${board}const now = Date.now();\n`);
+      await expect(page.getByTestId("code-build")).toHaveAttribute("data-build", "unsaved");
+      await save();
+      await expect(page.getByTestId("code-build")).toHaveAttribute("data-build", "refused");
+      await expect(page.getByTestId("code-problem-list")).toContainText("names Date");
+      await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "valid");
+      await expect(page.getByTestId("ws-canvas")).toBeVisible();
+
+      // Each file comes back as it was left, with what was typed and not saved.
+      await type(`${board}// not saved yet\n`);
+      await page.getByTestId("ws-tab-rules").click();
+      await expect(editor.locator(".view-lines")).toContainText("rules(document");
+      await page.getByTestId("ws-tab-play").click();
+      await page.getByTestId("ws-tab-board").click();
+      await expect(editor.locator(".view-lines")).toContainText("not saved yet");
+      await expect(page.getByTestId("code-file")).toHaveAttribute("data-unsaved", "");
+
+      // Put right and saved, it is built again, and written to the working copy.
+      await type(board);
+      await save();
+      await expect(page.getByTestId("code-build")).toHaveAttribute("data-build", "built");
+      await expect(page.getByTestId("code-problems")).toHaveAttribute("data-count", "0");
+      await expect(page.getByTestId("board-parts")).toContainText("drag");
+      expect(s.writes.at(-1)).toMatchObject({ file: "board.ts" });
+
+      // The preview is put away and brought back.
+      await page.getByTestId("code-preview-toggle").click();
+      await expect(page.getByTestId("code-preview")).toHaveCount(0);
+      await page.getByTestId("code-preview-toggle").click();
+      await expect(page.getByTestId("code-preview")).toBeVisible();
+    });
+
+    test("the edge between the code and the board is dragged, and moved by the arrow keys", async ({ page }) => {
+      await page.goto("/projects/swap");
+      await settled(page);
+      await page.getByTestId("ws-tab-rules").click();
+      const panel = page.getByTestId("ws-panel-rules");
+      const before = (await panel.boundingBox())!.width;
+      const divider = page.getByTestId("code-divider");
+      await divider.focus();
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("ArrowLeft");
+      await expect.poll(async () => (await panel.boundingBox())!.width).toBeLessThan(before - 40);
+      // The board keeps its room however far the edge is pushed.
+      for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowRight");
+      const stage = (await page.locator(".studio-stage").boundingBox())!.width;
+      expect(stage).toBeGreaterThan(250);
     });
 
     test("is laid out as the older page is: the bar, the rail of modes, the panel, the board's device and its transport", async ({ page }) => {

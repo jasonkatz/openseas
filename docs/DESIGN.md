@@ -580,8 +580,11 @@ that section 3.14 describes, and the bench's tools are gone. What stands today:
   folders (ADR 0108). Each opens at `/projects/<id>` on the same generic board, on a page laid out and
   drawn as the older page for a puzzle is, with its panels built from its document. Edits land in a
   working copy (a branch, one commit an edit), Save opens a pull request, and New copies the stock
-  starter or any project. Code edits the parts file, typed against the engine and built in the page
-  (ADR 0105). Sprites and Sounds edit its skin (ADR 0136): the older page's two editors, a piece redrawn
+  starter or any project. Rules and Board each hold one of the project's two files of code in an
+  editor with a preview beside it (ADR 0105, ADR 0135): the rules, typed against the engine, with the
+  parts and hooks they make, and the board, typed against the board SDK, with its parts and scene. A
+  file is checked as it is typed and built in the page when it is saved. A project with no board file
+  is offered the stock board written out. Sprites and Sounds edit its skin (ADR 0136): the older page's two editors, a piece redrawn
   and a cue copied from the theme and named for an event, each an edit to `skin.json`, and the page
   sounds the skin's cues as the board plays their events. The chat's agent works in the working copy
   (ADR 0137), held to the project's folder, for the signed-in owner: what it wrote is built and shown
