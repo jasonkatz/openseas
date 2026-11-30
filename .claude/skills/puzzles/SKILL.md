@@ -169,6 +169,10 @@ The puzzle's **design file** is `docs/puzzles/<id>.md` (in the game) or `docs/pr
 
 1. Read its design file and its guide. State which bar items the change touches.
 2. Make the change, and in the same commit:
+   - **A project's version** (`puzzles/<id>/puzzle.json`, ADR 0143): the minor rises for any change to
+     the document that is not wording, the major when a kept witness round no longer gives its read,
+     each with a line in `history`; after a major, `pnpm --filter @openseas/projects witness <id>`.
+     `pnpm --filter @openseas/projects versions origin/main` says what is owed, and CI runs it.
    - **A rule or a number:** the design file; the guide re-read against the engine; the tiers
      looked at again in the studio and the thresholds moved if they shifted; a `DESIGN.md` section
      6 row if it departs further from the original. On a puzzle with stages, every stage the

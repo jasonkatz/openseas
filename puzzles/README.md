@@ -19,3 +19,4 @@ board among it: a board file's own, or the stock board.
 
     pnpm --filter @openseas/projects check swap     what is wrong with the project, or missing from it
     pnpm --filter @openseas/projects witness swap   record a witness round at each stage
+    pnpm --filter @openseas/projects versions origin/main   what each project's version owes its changes since main

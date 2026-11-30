@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 import { PUZZLES, PUZZLE_IDS, isProjectPuzzleId } from "@openseas/engine";
 import { read, type Round } from "@openseas/puzzle";
 import { COOLING, firstLegal } from "./cooling.js";
-import type { ProjectEntry } from "@openseas/projects";
+import { GAME_PROJECTS, type ProjectEntry } from "@openseas/projects";
 import { parseServerMessage, type MeResponse, type ServerMessage } from "@openseas/protocol";
 import { createApp, type App } from "../src/app.js";
 import { mergeGuestIntoAccount } from "../src/auth.js";
@@ -187,6 +187,9 @@ describeDb("server integration", () => {
     const rows = await app.db.select().from(schema.puzzleRound).where(eq(schema.puzzleRound.id, started.sessionId));
     expect(rows[0]).toMatchObject({ score: read(state).score, moves: 25, rejectedReason: null, rated: false, performance: result.performance.rating });
     expect((rows[0]!.moveLog as unknown[]).length).toBe(25);
+    // A stored round keeps what it was dealt on (ADR 0079, ADR 0143): the puzzle's version, every setting and the stage.
+    expect(rows[0]).toMatchObject({ version: GAME_PROJECTS.cooling.composed.document.version, stage: "full", settings: started.config });
+    expect(Object.keys(rows[0]!.settings as object).sort()).toEqual(GAME_PROJECTS.cooling.composed.document.settings.map((x) => x.id).sort());
 
     // Every other registered puzzle plays a short honest round over the same wire, each with its own performance.
     for (const id of PUZZLE_IDS.filter((p) => !isProjectPuzzleId(p))) {

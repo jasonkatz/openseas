@@ -41,7 +41,7 @@ With tier starts a round is judged: `read(round).tier` is the tier its score sta
 
 ## Witness rounds
 
-A witness round is a recorded round: its seed, stage, settings and log, and the read it gave. Played again, it must give the same read. A puzzle keeps its witness rounds in a file beside its source.
+A witness round is a recorded round: the version it was recorded on, its seed, stage, settings and log, and the read it gave. Played again, it must give the same read, and it replays only within its major. A puzzle keeps its witness rounds in a file beside its source.
 
 ```sh
 pnpm --filter @openseas/puzzle witness paths.puzzle.ts

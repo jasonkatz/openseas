@@ -6,8 +6,10 @@ import { expand } from "./expand.js";
 import { documentProblem, mergeHooks, type Composed, type Part } from "./puzzle.js";
 import type { AnyMove, Document, Event, Setting } from "./types.js";
 
-/** A recorded round a puzzle keeps: what it was played with, and the read it must still give. */
+/** A recorded round a puzzle keeps: the version it was recorded on, what it was played with, and the read it must still give. */
 export interface Witness {
+  /** The puzzle's version when the round was recorded (ADR 0079, ADR 0143). A round replays only within its major. */
+  readonly version: string;
   readonly seed: string;
   readonly stage: string;
   readonly settings: Readonly<Record<string, Setting>>;
@@ -20,7 +22,7 @@ export interface Witness {
 /** Records a round as a witness. `until` runs it on to a time first, as to the end of its clock. */
 export function witnessOf(round: Round, until?: number): Witness {
   const at = until === undefined ? round : advance(round, { at: until });
-  return { seed: round.seed, stage: round.stage, settings: round.settings, log: round.log, ...(until === undefined ? {} : { until }), read: read(at, until === undefined ? {} : { at: until }) };
+  return { version: round.puzzle.document.version, seed: round.seed, stage: round.stage, settings: round.settings, log: round.log, ...(until === undefined ? {} : { until }), read: read(at, until === undefined ? {} : { at: until }) };
 }
 
 /**
@@ -42,9 +44,17 @@ export function witnessPlayed(p: Composed, seed: string, stage: string, msPerMov
   return witnessOf(round as Round, until);
 }
 
+/** A version's major: the part that rises when a stored round could replay differently (ADR 0079). */
+export const majorOf = (version: string): number => Number(version.split(".")[0]);
+/** A version's minor: the part that rises when any other number of the puzzle changes. */
+export const minorOf = (version: string): number => Number(version.split(".")[1]);
+
 /** What a witness round shows wrong, or nothing: played again from its seed, settings and log, it must give the read recorded. */
 export function witnessProblem(p: Composed, w: Witness): string | null {
   const name = `the witness round on seed ${w.seed} at stage ${w.stage}`;
+  const at = p.document.version;
+  if (typeof w.version !== "string") return `${name} says no version: record it again`;
+  if (majorOf(w.version) !== majorOf(at)) return `${name} was recorded on version ${w.version}, and the puzzle is at ${at}: a round replays only within its major, so record it again`;
   let now: Read;
   try {
     const round = replay(p, w.seed, w.settings, w.log as readonly Entry<AnyMove>[], w.stage, w.until);

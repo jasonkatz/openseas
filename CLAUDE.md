@@ -77,6 +77,9 @@ Vitest with property-based determinism tests on engines, Playwright smoke on all
 - A key added to a puzzle's `config` gets one line of description on its wire schema (`.describe()` in
   `protocol`) and a place in the puzzle's `studio/src/tuning/groups/<id>.ts`: the studio's tuning panel is
   built from them, and its tests fail without them.
+- A change to a project's `puzzle.json` that is not wording raises its version's minor, and one that moves a kept
+  witness round raises its major, each with a line in `history` (ADR 0079, ADR 0143):
+  `pnpm --filter @openseas/projects versions origin/main` says what is owed, and CI fails without it.
 - A text key added to a project's `puzzle.json` gets a `description`, what its text is and where a player reads it, and a
   `form`, `line` or `prose` (ADR 0140): Text mode is built from them, and the projects test fails without them.
 - A string a puzzle says is keyed `<puzzle>.<name>` in the message table: the studio's Text mode offers every

@@ -20,7 +20,8 @@
     "test": "vitest run",
     "lint": "echo no lint",
     "check": "tsx scripts/project.mjs check",
-    "witness": "tsx scripts/project.mjs witness"
+    "witness": "tsx scripts/project.mjs witness",
+    "versions": "tsx scripts/versions.mjs"
   },
   "dependencies": {
     "@openseas/board": "workspace:*",

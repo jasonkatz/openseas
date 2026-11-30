@@ -152,13 +152,13 @@ _Avoid_: changelog, release notes
 
 **Stored round**:
 What a host keeps of a judged round: the puzzle and its version, the seed, every setting's value and
-the layers on, the log, and the score, performance and tier. A judged round is final: it is never
+the stage, the log, and the score, performance and tier. A judged round is final: it is never
 judged again.
 _Avoid_: replay, record
 
 **Witness round**:
-A recorded round a puzzle keeps with the read it must give. A change that alters one without raising
-the major fails the checks.
+A recorded round a puzzle keeps, with the version it was recorded on and the read it must give. A change
+that alters one without raising the major fails the checks, and it replays only within its major.
 _Avoid_: fixture, golden, snapshot
 
 ## What goes in

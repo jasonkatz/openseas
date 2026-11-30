@@ -808,8 +808,8 @@ first meets a new version.
 ### Stored rounds
 
 A **stored round** is what a host keeps of a judged round: the puzzle and its version, the seed, every
-setting's value (not only those changed from a default) and the layers on, the log, and the score,
-performance and tier it judged. Because every value is kept, a later change to a default never changes
+setting's value (not only those changed from a default) and the stage, which says the layers on, the log,
+and the score, performance and tier it judged. Because every value is kept, a later change to a default never changes
 what an old round was.
 
 A judged round is final. It is never judged again, even when a later version would score its log
@@ -831,10 +831,21 @@ differently, and the standing and ladder places built from it stand.
 
 ### Witness rounds
 
-Each puzzle keeps a few **witness rounds**: recorded rounds, each a seed, a stage, settings, log and the
-read it must give. At least one is played on the whole puzzle. A witness holds the settings it was played
-with, so tuning a number moves none. A change that alters any of them without raising the major fails the checks, so the rule
-above does not rest on anyone noticing. Raising the major records them again.
+A puzzle keeps **witness rounds**: recorded rounds, each the version it was recorded on, a seed, a stage,
+settings, log and the read it must give. A witness holds the settings it was played with, so tuning a number
+moves none. A witness replays only within its major: one recorded on another is refused, and is recorded
+again.
+
+Every change is measured against the puzzle as it was merged, so the rule above does not rest on anyone
+noticing:
+
+- A witness round kept before the change must still give its read, unless the major has risen. A minor
+  will not do.
+- Where the document differs in anything but wording, the version has risen.
+- A version never falls, and a new major starts at minor 0.
+
+A change that moves a round no witness plays is not caught. A puzzle is held only as far as its witness
+rounds reach, so a rule worth keeping has a round that uses it.
 
 ## Sides
 

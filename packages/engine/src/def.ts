@@ -29,4 +29,11 @@ export interface PuzzleDef<S, M, C> {
    * are untimed.
    */
   moveTimeMs?(move: M, config: C): number;
+  /**
+   * The version of the puzzle's rules and document, `major.minor` (ADR 0079), for a puzzle that has one: a
+   * project. A stored round keeps it, since its log replays the same only within that major (ADR 0143).
+   */
+  readonly version?: string;
+  /** The stage of the puzzle's ladder a round was dealt at, for a puzzle that has a ladder. */
+  stageOf?(state: S): string;
 }

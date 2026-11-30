@@ -76,6 +76,18 @@ describe("a puzzle that keeps witness rounds", () => {
     expect(witnessProblems(rules(document, paths.parts), WITNESSES)).toEqual([]);
   });
 
+  it("stamps a witness with the version it was recorded on, and takes one only within its major (ADR 0143)", () => {
+    expect(WITNESSES.map((w) => w.version)).toEqual(["0.1", "0.1", "0.1", "0.1"]);
+    expect(witnessPlayed(paths, "w", "full").version).toBe("0.1");
+    const document = documentOf(paths);
+    const at = (version: string): Composed => rules({ ...document, version, history: [...document.history, { version, description: "A change" }] }, paths.parts);
+    // A minor moves no stored round, so a witness of the same major still stands.
+    expect(witnessProblems(at("0.2"), WITNESSES)).toEqual([]);
+    expect(witnessProblem(at("1.0"), WITNESSES[0]!)).toBe("the witness round on seed witness-paths at stage paths was recorded on version 0.1, and the puzzle is at 1.0: a round replays only within its major, so record it again");
+    const { version: _, ...bare } = WITNESSES[0]!;
+    expect(witnessProblem(paths, bare as Witness)).toBe("the witness round on seed witness-paths at stage paths says no version: record it again");
+  });
+
   it("names a witness round that no longer plays at all", () => {
     const first = WITNESSES[0]!;
     const broken: Witness = { ...first, log: [{ at: 1500, move: { move: "trace", path: [{ x: 0, y: 0 }], closed: false } }, ...first.log.slice(1)] };
