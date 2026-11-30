@@ -583,7 +583,9 @@ that section 3.14 describes, and the bench's tools are gone. What stands today:
   starter or any project. Code edits the parts file, typed against the engine and built in the page
   (ADR 0105). Sprites and Sounds edit its skin (ADR 0136): the older page's two editors, a piece redrawn
   and a cue copied from the theme and named for an event, each an edit to `skin.json`, and the page
-  sounds the skin's cues as the board plays their events. Swap is the first project; the pages below stay until each puzzle moves, listed at
+  sounds the skin's cues as the board plays their events. The chat's agent works in the working copy
+  (ADR 0137), held to the project's folder, for the signed-in owner: what it wrote is built and shown
+  when its turn ends. Swap is the first project; the pages below stay until each puzzle moves, listed at
   `/legacy`. Cooling is the first the game deals from its folder (ADR 0106): the server replays its
   rounds with the document, the ship's duty board draws it on the same generic board, and its old page
   here is gone. Gunnery followed, the first on a ticking tempo (ADR 0111).

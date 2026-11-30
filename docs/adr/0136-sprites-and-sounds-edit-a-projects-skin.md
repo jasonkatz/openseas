@@ -1,8 +1,8 @@
 # 0136. Sprites and Sounds edit a project's skin, and a skin's cues are heard
 
 Status: Accepted. Builds on ADR 0102 decision 7, which left Sprites and Sounds off a project's page until
-they were made generic, and on ADR 0065, whose editors these are. Numbered after 0110 to 0121, which the
-board SDK and the puzzles moving onto it take while this is written.
+they were made generic, and on ADR 0065, whose editors these are. Numbered 0136: 0122 to 0135 are taken by pull requests
+open while this is written.
 
 ## Context
 
@@ -60,6 +60,6 @@ puzzle of the old stack.
   them: this record adds no cue to any folder, so the puzzles moving into folders are not touched.
 - The game does not play a skin's cues yet. Cooling aboard ship is as silent as it was; the game's host
   plays them when it mounts a board through the SDK.
-- The chat's agent on a project's page is still to come (ADR 0102 decision 7).
+- The chat's agent on a project's page is ADR 0137.
 - `step` and `size` are all a cue can read. A cue that should follow a gauge or a streak needs the event to
   carry it, which is a later change to what the page passes, not to any skin.

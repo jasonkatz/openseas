@@ -4,6 +4,7 @@ import { nameOf, type Project } from "@openseas/projects";
 import type { PullRef } from "@openseas/protocol";
 import type { Cell } from "@openseas/puzzle";
 import { Link } from "../router.jsx";
+import { useMe } from "../service/me.js";
 import { useMediaQuery } from "../practice/PracticeShell.jsx";
 import { Caret, Tool } from "../studio/icons.jsx";
 import { Menu, MenuButton, useMenu } from "../studio/Menu.jsx";
@@ -12,6 +13,7 @@ import { BUNDLED } from "./bundle.js";
 import { useCopies } from "./copies.js";
 import { HintIcon, WorkspaceIcon } from "./icons.jsx";
 import { OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, type WorkspaceMode } from "./modes.js";
+import { ProjectChat } from "./ProjectChat.jsx";
 import { ReadyPanel, RulesPanel, ScoringPanel, SettingsPanel, TextPanel } from "./panels.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
 import { useProject, type EditState } from "./useProject.js";
@@ -278,6 +280,9 @@ function ProjectMenu({ id, name }: { id: string; name: string }) {
  */
 export function ProjectPage({ id }: { id: string }) {
   const handle = useProject(id);
+  const me = useMe();
+  // The chat is the signed-in owner's, where the service runs one and keeps working copies (ADR 0137).
+  const chats = me !== "loading" && me?.chat === true && handle.canCopy;
   const desktop = useMediaQuery("(min-width: 900px)");
   const [mode, setMode] = useState<WorkspaceMode>("play");
   const [seed, setSeed] = useState(() => new URLSearchParams(window.location.search).get("seed") ?? "1");
@@ -343,7 +348,7 @@ export function ProjectPage({ id }: { id: string }) {
     );
 
   return (
-    <main className={`studio ws-studio${shownMode === "code" ? " is-code" : ""}${widened ? " is-wide" : ""}`} data-testid="ws-project" data-project={id} data-state={project.state} data-mode={shownMode} data-edit={handle.state} data-wide={widened ? "1" : "0"}>
+    <main className={`studio ws-studio${shownMode === "code" ? " is-code" : ""}${widened ? " is-wide" : ""}${chats ? " has-chat" : ""}`} data-testid="ws-project" data-project={id} data-state={project.state} data-mode={shownMode} data-edit={handle.state} data-wide={widened ? "1" : "0"}>
       <header className="studio-top st">
         <div className="top-side">
           <Link to="/" className="btn btn-mini btn-quiet btn-sq" aria-label={t("workspace.back")} title={t("workspace.back")} data-testid="ws-back">
@@ -448,6 +453,8 @@ export function ProjectPage({ id }: { id: string }) {
       </aside>
 
       <div className="studio-stage">{stageView}</div>
+
+      {chats && <ProjectChat project={project} handle={handle} />}
 
       <footer className="studio-status st" data-testid="ws-status">
         <span className={project.state === "invalid" ? "is-refused" : ""}>

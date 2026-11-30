@@ -107,6 +107,25 @@
     "rail panel stage"
     "status status status";
 }
+/* The chat (ADR 0137), for the signed-in owner: the older page's column on the right, and under the board
+   when the panel takes the middle. */
+.studio.ws-studio.has-chat {
+  grid-template-columns: 48px minmax(280px, 320px) minmax(0, 1fr) minmax(260px, 340px);
+  grid-template-areas:
+    "top top top top"
+    "rail panel stage rest"
+    "status status status status";
+}
+.studio.ws-studio.has-chat.is-code,
+.studio.ws-studio.has-chat.is-wide {
+  grid-template-columns: 48px minmax(0, 1fr) minmax(280px, 360px);
+  grid-template-rows: auto minmax(0, 1fr) minmax(200px, 0.62fr) auto;
+  grid-template-areas:
+    "top top top"
+    "rail panel stage"
+    "rail panel rest"
+    "status status status";
+}
 /* The cues and what each event plays, one column that scrolls on its own beside the open cue. */
 .ws-sounds > .cue-list-sec > .panel-sec:last-child {
   border-bottom: 0;
@@ -450,4 +469,7 @@ body:has(.ws-phone) {
 }
 .ws-phone .studio-device.ws-device {
   width: min(100%, calc((100cqh - 150px) * var(--w) / var(--h) + 16px));
+}
+.studio.ws-studio.has-chat.is-code .studio-rest {
+  margin-top: 10px;
 }
