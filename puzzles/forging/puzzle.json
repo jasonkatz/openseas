@@ -1,0 +1,533 @@
+{
+  "id": "forging",
+  "version": "0.1",
+  "history": [
+    {
+      "version": "0.1",
+      "description": "Forging as a project: its rules and numbers moved from the prototype's engine, held to its example strike for strike. A strike says where the press may land next"
+    }
+  ],
+  "mechanic": "Strike a spot the press can reach; the mark it showed says where the press may land next",
+  "verb": "strike",
+  "round": {
+    "tempo": {
+      "kind": "still"
+    },
+    "ends": [
+      {
+        "id": "moves",
+        "by": "budget",
+        "setting": "maxMoves"
+      }
+    ],
+    "logLimit": 1000
+  },
+  "board": {
+    "shape": "grid",
+    "width": "width",
+    "height": "height",
+    "touch": 4,
+    "rim": false
+  },
+  "terrain": [],
+  "zones": [],
+  "settings": [
+    {
+      "id": "width",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "columns on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 6
+    },
+    {
+      "id": "height",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "rows on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 6
+    },
+    {
+      "id": "maxMoves",
+      "type": "whole",
+      "min": 1,
+      "max": 100000,
+      "description": "moves in a round",
+      "group": "tempo",
+      "unit": "moves",
+      "default": 400
+    },
+    {
+      "id": "blows",
+      "type": "whole",
+      "description": "strikes a spot takes before it is set",
+      "group": "scoring",
+      "default": 3,
+      "min": 1,
+      "max": 5
+    },
+    {
+      "id": "jumps",
+      "type": "flag",
+      "description": "rails, slants and hooks are dealt; off, steps only",
+      "group": "scoring",
+      "default": true
+    },
+    {
+      "id": "far",
+      "type": "flag",
+      "description": "steps of four, and stars where jumps are dealt; off, steps of one to three",
+      "group": "scoring",
+      "default": true
+    },
+    {
+      "id": "sparks",
+      "type": "flag",
+      "description": "the last spot at the plate's highest heat shows a spark",
+      "group": "scoring",
+      "default": true
+    },
+    {
+      "id": "weights",
+      "type": "list",
+      "description": "how likely each mark is: one, two, three, four, rail, slant, star, hook",
+      "group": "scoring",
+      "default": [
+        10,
+        10,
+        10,
+        8,
+        8,
+        8,
+        6,
+        8
+      ],
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "strikePoints",
+      "type": "whole",
+      "description": "points for a strike, times its place in the round",
+      "group": "scoring",
+      "default": 1,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "platePoints",
+      "type": "whole",
+      "description": "points for setting the whole plate",
+      "group": "scoring",
+      "default": 500,
+      "min": 0,
+      "max": 100000
+    },
+    {
+      "id": "chainPoints",
+      "type": "whole",
+      "description": "points for each link of a chain of one mark, up to the cap",
+      "group": "scoring",
+      "default": 10,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "chainCap",
+      "type": "whole",
+      "description": "the links past which a chain pays no more",
+      "group": "scoring",
+      "default": 3,
+      "min": 1,
+      "max": 20
+    },
+    {
+      "id": "setPoints",
+      "type": "whole",
+      "description": "points for a set, times its place in the weave; 0 deals no sets",
+      "group": "scoring",
+      "default": 50,
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "id": "weaveCap",
+      "type": "whole",
+      "description": "the place in a weave past which a set pays no more; 1 never links them",
+      "group": "scoring",
+      "default": 5,
+      "min": 1,
+      "max": 20
+    }
+  ],
+  "relations": [],
+  "deal": {
+    "draws": [
+      {
+        "id": "marks",
+        "description": "each mark dealt, by the weights among the marks the layers deal",
+        "gives": "piece",
+        "by": "weighted",
+        "when": "start",
+        "reads": [
+          "weights",
+          "jumps",
+          "far"
+        ]
+      }
+    ],
+    "checks": [],
+    "bounds": []
+  },
+  "layers": [
+    {
+      "id": "full",
+      "rule": "strike a spot the press can reach; the mark it showed says where the press may land next",
+      "brings": {
+        "draws": [
+          "marks"
+        ],
+        "pieces": [
+          "one",
+          "two",
+          "three",
+          "four",
+          "rail",
+          "slant",
+          "star",
+          "hook",
+          "spark"
+        ],
+        "events": [
+          "deal",
+          "strike",
+          "count",
+          "span",
+          "broke",
+          "plate",
+          "stall"
+        ],
+        "settings": [
+          "width",
+          "height",
+          "maxMoves",
+          "blows",
+          "jumps",
+          "far",
+          "sparks",
+          "weights",
+          "strikePoints",
+          "platePoints",
+          "chainPoints",
+          "chainCap",
+          "setPoints",
+          "weaveCap"
+        ],
+        "payouts": [
+          "strike",
+          "chain",
+          "set",
+          "plate"
+        ]
+      }
+    }
+  ],
+  "ladder": [
+    {
+      "stage": "full",
+      "adds": [
+        "full"
+      ]
+    }
+  ],
+  "signals": {
+    "in": [],
+    "out": []
+  },
+  "pieces": [
+    {
+      "id": "one",
+      "states": {
+        "count": 6
+      }
+    },
+    {
+      "id": "two",
+      "states": {
+        "count": 6
+      }
+    },
+    {
+      "id": "three",
+      "states": {
+        "count": 6
+      }
+    },
+    {
+      "id": "four",
+      "states": {
+        "count": 6
+      }
+    },
+    {
+      "id": "rail",
+      "states": {
+        "count": 6
+      }
+    },
+    {
+      "id": "slant",
+      "states": {
+        "count": 6
+      }
+    },
+    {
+      "id": "star",
+      "states": {
+        "count": 6
+      }
+    },
+    {
+      "id": "hook",
+      "states": {
+        "count": 6
+      }
+    },
+    {
+      "id": "spark",
+      "states": {
+        "count": 6
+      }
+    }
+  ],
+  "moves": [
+    {
+      "id": "strike",
+      "description": "strike the spot at a place, one the last mark struck reaches",
+      "gesture": "tap",
+      "fields": {
+        "at": "place"
+      }
+    }
+  ],
+  "controls": [],
+  "events": [
+    {
+      "id": "deal",
+      "description": "the plate was dealt",
+      "fields": {
+        "count": "number"
+      },
+      "changes": [
+        "arrive"
+      ]
+    },
+    {
+      "id": "strike",
+      "description": "a strike, the n-th of the round, and the links of the chain it is part of",
+      "fields": {
+        "at": "place",
+        "n": "number",
+        "links": "number",
+        "heat": "number",
+        "sparked": "flag",
+        "reach": "places",
+        "points": "points"
+      },
+      "changes": [
+        "change",
+        "leave"
+      ]
+    },
+    {
+      "id": "count",
+      "description": "four strikes held each step once: a set, at its place in the weave",
+      "fields": {
+        "weave": "number",
+        "points": "points"
+      }
+    },
+    {
+      "id": "span",
+      "description": "four strikes held rail, slant, star and hook once each: a set, at its place in the weave",
+      "fields": {
+        "weave": "number",
+        "points": "points"
+      }
+    },
+    {
+      "id": "broke",
+      "description": "a set in the making, two or more strikes long, or a weave of two or more, was broken",
+      "fields": {}
+    },
+    {
+      "id": "plate",
+      "description": "every spot is set",
+      "fields": {
+        "points": "points"
+      }
+    },
+    {
+      "id": "stall",
+      "description": "the press has nowhere to land, and the blows left on the plate are lost",
+      "fields": {
+        "left": "number"
+      },
+      "mistake": true
+    }
+  ],
+  "payouts": [
+    {
+      "id": "strike",
+      "description": "strike",
+      "on": [
+        "strike"
+      ],
+      "counts": "n",
+      "growth": "linear",
+      "reads": [
+        "strikePoints"
+      ]
+    },
+    {
+      "id": "chain",
+      "description": "chain",
+      "on": [
+        "strike"
+      ],
+      "counts": "links",
+      "growth": "linear",
+      "cap": "chainCap",
+      "reads": [
+        "chainPoints"
+      ]
+    },
+    {
+      "id": "set",
+      "description": "set",
+      "on": [
+        "count",
+        "span"
+      ],
+      "counts": "weave",
+      "growth": "linear",
+      "cap": "weaveCap",
+      "reads": [
+        "setPoints"
+      ]
+    },
+    {
+      "id": "plate",
+      "description": "plate",
+      "on": [
+        "plate"
+      ],
+      "growth": "flat",
+      "reads": [
+        "platePoints"
+      ]
+    }
+  ],
+  "multipliers": [],
+  "tasks": [],
+  "gauges": [],
+  "stats": [
+    {
+      "id": "strikes",
+      "description": "strikes made"
+    },
+    {
+      "id": "sets",
+      "description": "sets struck"
+    },
+    {
+      "id": "sparks",
+      "description": "sparks earned"
+    },
+    {
+      "id": "bestChain",
+      "description": "the longest chain"
+    },
+    {
+      "id": "bestWeave",
+      "description": "the longest weave"
+    }
+  ],
+  "texts": [
+    {
+      "key": "name"
+    },
+    {
+      "key": "how_to"
+    },
+    {
+      "key": "stage.full"
+    },
+    {
+      "key": "stage.full_intro"
+    },
+    {
+      "key": "piece.one"
+    },
+    {
+      "key": "piece.two"
+    },
+    {
+      "key": "piece.three"
+    },
+    {
+      "key": "piece.four"
+    },
+    {
+      "key": "piece.rail"
+    },
+    {
+      "key": "piece.slant"
+    },
+    {
+      "key": "piece.star"
+    },
+    {
+      "key": "piece.hook"
+    },
+    {
+      "key": "piece.spark"
+    },
+    {
+      "key": "callout.count"
+    },
+    {
+      "key": "callout.span"
+    },
+    {
+      "key": "callout.spark"
+    },
+    {
+      "key": "callout.plate"
+    },
+    {
+      "key": "callout.stall"
+    },
+    {
+      "key": "reason.round_over"
+    },
+    {
+      "key": "reason.unknown_move"
+    },
+    {
+      "key": "reason.off_board"
+    },
+    {
+      "key": "reason.out_of_reach"
+    }
+  ],
+  "teaching": {
+    "preview": false,
+    "hint": true
+  }
+}

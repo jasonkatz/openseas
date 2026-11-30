@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { advance, DIRECTIONS, hint, listMoves, nextInt, play, read, seedFromString, signal, start, type AnyMove, type Composed, type Round } from "@openseas/puzzle";
 import example from "@openseas/puzzle/examples/cooling";
 import gunneryExample from "@openseas/puzzle/examples/gunnery";
+import forgingExample from "@openseas/puzzle/examples/forging";
 import overloadExample from "@openseas/puzzle/examples/overload";
 import reactorExample from "@openseas/puzzle/examples/reactor";
 import { loadProject } from "../src/node.js";
@@ -120,3 +121,4 @@ const listed = (r: Round<AnyMove>, pick: (n: number) => number): AnyMove | null 
 
 heldToExample("overload", overloadExample as Composed, 300, listed);
 heldToExample("reactor", reactorExample as Composed, 0, listed);
+heldToExample("forging", forgingExample as Composed, 0, listed);
