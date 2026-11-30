@@ -11,7 +11,8 @@ import { MODEL_IDS } from "./prices.js";
 import type { ModelProxy } from "./proxy.js";
 import type { AgentEvent, AgentRunner, AgentTurn, TurnResult } from "./runner.js";
 import type { AgentIdentity } from "./sdkRunner.js";
-import { mayWrite, repoPath } from "./scope.js";
+import { mayWrite, mayWriteProject, repoPath } from "./scope.js";
+import { treeOf } from "../workspace/workspace.js";
 
 export interface ChatOptions {
   db: Db;
@@ -118,6 +119,19 @@ export function context(numbers: DraftNumbers, refusals: readonly string[], roun
   return lines.join("\n");
 }
 
+/** What a message to the agent carries on a working copy of a project (ADR 0137): what the page knows of the project, and its rounds. */
+export function projectContext(refusals: readonly string[], rounds: readonly RoundSummary[], allowed: readonly string[]): string {
+  const lines = ["", "---", "From the studio, for this message:"];
+  if (refusals.length) lines.push("The project cannot be played as it stands on the owner's page:", ...refusals.map((r) => `- ${r}`));
+  else lines.push("The project plays on the owner's page.");
+  if (rounds.length) {
+    lines.push("Last rounds played, oldest first:");
+    for (const r of rounds) lines.push(`- seed ${r.seed}: score ${r.score}, ${r.tier ? `tier ${r.tier}` : "unrated"}, ${r.moves} moves`);
+  } else lines.push("No round has been finished on this page yet.");
+  if (allowed.length) lines.push(`Paths the owner has allowed beyond the project's folder: ${allowed.join(", ")}`);
+  return lines.join("\n");
+}
+
 interface Running {
   chatId: string;
   turn: AgentTurn;
@@ -173,6 +187,13 @@ export function carried(items: readonly ChatItem[]): string {
 
 export function createChat(o: ChatOptions): Chat {
   const { db, repo, log } = o;
+  /** The worktree a row's turns run in: a draft's own, or, for a working copy of a project, the one the workspace writes to (ADR 0137). */
+  const tree = (row: Pick<DraftRow, "id" | "kind" | "owner" | "puzzle">): string => (row.kind === "copy" ? treeOf(row.owner, row.puzzle) : row.id);
+  /** What the agent may write: a puzzle's own files, or a project's folder, and what the owner allowed beside. */
+  const writes = (row: Pick<DraftRow, "kind" | "puzzle">, path: string, allowed: readonly string[]): boolean => (row.kind === "copy" ? mayWriteProject(row.puzzle, path, allowed) : mayWrite(row.puzzle, path, allowed));
+  /** What goes under the owner's words. */
+  const under = (row: Pick<DraftRow, "kind">, numbers: DraftNumbers, input: Pick<SendChat, "refusals" | "rounds">, allowed: readonly string[]): string =>
+    row.kind === "copy" ? projectContext(input.refusals, input.rounds, allowed) : context(numbers, input.refusals, input.rounds, allowed);
   const live = new Map<string, Running>();
   const finishing = new Set<Promise<void>>();
 
@@ -221,14 +242,14 @@ export function createChat(o: ChatOptions): Chat {
     let commit: string | null = null;
     try {
       // Whatever a command wrote outside the puzzle's files is put back before the commit: the scope is the service's to hold, not the agent's to keep.
-      const changed = await repo.changed(row.id);
-      const outside = changed.filter((p) => !mayWrite(row.puzzle, p, run.allowed));
+      const changed = await repo.changed(tree(row));
+      const outside = changed.filter((p) => !writes(row, p, run.allowed));
       if (outside.length) {
-        await repo.restore(row.id, outside);
+        await repo.restore(tree(row), outside);
         for (const p of outside) ask(row.id, run, p);
         await run.log.catch(() => undefined);
       }
-      commit = await repo.commit(row.id, `Chat turn ${run.number} on ${row.puzzle}`);
+      commit = await repo.commit(tree(row), `Chat turn ${run.number} on ${row.puzzle}`);
       // A draft the agent has edited can be saved though no number differs (ADR 0049).
       if (commit) await db.update(schema.draft).set({ chatCommits: sql`${schema.draft.chatCommits} + 1` }).where(eq(schema.draft.id, row.id));
     } catch (err) {
@@ -279,9 +300,9 @@ export function createChat(o: ChatOptions): Chat {
     try {
       before = await spent();
       await repo.ready();
-      if (!repo.hasWorktree(row.id)) await repo.fetchBase();
-      cwd = await repo.worktree(row.id, branch);
-      if (o.identity) await repo.own(row.id, o.identity.uid, o.identity.gid);
+      if (!repo.hasWorktree(tree(row))) await repo.fetchBase();
+      cwd = await repo.worktree(tree(row), branch);
+      if (o.identity) await repo.own(tree(row), o.identity.uid, o.identity.gid);
       run.cwd = cwd;
     } catch (err) {
       log.error({ err, draft: row.id }, "could not prepare a draft's worktree for the chat");
@@ -341,7 +362,8 @@ export function createChat(o: ChatOptions): Chat {
       turn = o.runner.start({
         cwd,
         puzzle: row.puzzle,
-        prompt: `${earlier}${input.text}\n${context(row.numbers, input.refusals, input.rounds, run.allowed)}`,
+        ...(row.kind === "copy" ? { project: true } : {}),
+        prompt: `${earlier}${input.text}\n${under(row, row.numbers, input, run.allowed)}`,
         model: MODEL_IDS[input.model],
         session,
         modelUrl: o.proxy.url,
@@ -351,11 +373,12 @@ export function createChat(o: ChatOptions): Chat {
             const rel = repoPath(cwd, path);
             // Outside the worktree there is nothing of the repository's to allow: refused, and not put to the owner.
             if (rel === null) return false;
-            if (mayWrite(row.puzzle, rel, run.allowed)) return true;
+            if (writes(row, rel, run.allowed)) return true;
             ask(row.id, run, rel);
             return false;
           },
           setNumbers: async (set, reset) => {
+            if (row.kind === "copy") return "Not set: a project's numbers are settings and payouts in its puzzle.json. Edit the file.";
             const now = await fresh(row.id);
             if (!now) return "The draft is gone.";
             let numbers: DraftNumbers;
@@ -424,7 +447,7 @@ export function createChat(o: ChatOptions): Chat {
       // A message sent while a turn runs steers that turn (ADR 0042 decision 5).
       await add(run.chatId, row.id, run.number, "user", { text: input.text, model: input.model, steer: true });
       await touch(run.chatId);
-      run.turn.steer(`${input.text}\n${context((await fresh(row.id))?.numbers ?? row.numbers, input.refusals, input.rounds, run.allowed)}`);
+      run.turn.steer(`${input.text}\n${under(row, (await fresh(row.id))?.numbers ?? row.numbers, input, run.allowed)}`);
       return run.chatId;
     },
     stop(chatId) {
@@ -451,7 +474,7 @@ export function createChat(o: ChatOptions): Chat {
         .limit(1);
       const sha = item?.data.commit;
       if (!item || typeof sha !== "string" || item.data.reverted === true) return false;
-      if (!(await repo.revert(draftId, sha, `Revert chat turn ${turn} on ${row.puzzle}`))) return false;
+      if (!(await repo.revert(tree(row), sha, `Revert chat turn ${turn} on ${row.puzzle}`))) return false;
       await patch(item.id, { reverted: true });
       return true;
     },
@@ -476,7 +499,7 @@ export function createChat(o: ChatOptions): Chat {
       if (run) {
         run.allowed.push(path);
         run.asked.delete(path);
-        run.turn.steer(`The owner has allowed writes to ${path} for this draft. Carry on with what needed it.`);
+        run.turn.steer(`The owner has allowed writes to ${path} for this ${row.kind === "copy" ? "working copy" : "draft"}. Carry on with what needed it.`);
       }
       return true;
     },
