@@ -17,7 +17,10 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "phone", use: { ...devices["Pixel 7"], browserName: "chromium" } },
+    // The phone runs only what a phone changes: each board laid out, drawn and played by tap at a
+    // phone's size, and the pages a phone opens. Everything else is the same code the desktop run
+    // drives, so a test that should run here too says so with the @phone tag.
+    { name: "phone", grep: /@phone/, use: { ...devices["Pixel 7"], browserName: "chromium" } },
   ],
   webServer: {
     // The build is told where the studio's service is; no service runs here, and the tests that

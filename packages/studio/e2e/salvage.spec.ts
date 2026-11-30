@@ -48,7 +48,7 @@ async function drag(page: Page, cells: readonly number[]): Promise<void> {
 // Each round here is played twice: on Salvage's own engine, and on the same page with Paths on the new engine behind it (ADR 0097).
 const ENGINES = [["/play/salvage", ""], ["/play/rungs/paths", ", on the new engine"]] as const;
 
-for (const [path, on] of ENGINES) test(`Salvage plays alone on /play: a round hauls a line by key and by drag${on}`, async ({ page }) => {
+for (const [path, on] of ENGINES) test(`Salvage plays alone on /play: a round hauls a line by key and by drag${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
   await page.goto(path);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("salvage-canvas");

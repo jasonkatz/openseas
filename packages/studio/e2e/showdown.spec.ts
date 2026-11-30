@@ -15,7 +15,7 @@ async function tapButton(page: Page, k: number): Promise<void> {
   await page.mouse.click(ox + (k + 0.5) * cell, oy + cell / 2);
 }
 
-test("Showdown plays alone on /play: a game plays by key and by tap", async ({ page }) => {
+test("Showdown plays alone on /play: a game plays by key and by tap", { tag: "@phone" }, async ({ page }) => {
   // The rivals act on the board's own unhurried pace: a few hands take a while.
   test.setTimeout(120_000);
   await page.goto("/play/showdown?seed=smoke");

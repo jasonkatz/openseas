@@ -95,7 +95,7 @@ const shiftedRight = (before: string, after: string): boolean => {
   return true;
 };
 
-for (const [path, on] of [["/play/refining", ""], ["/play/rungs/refining", ", on the new engine"]] as const) test(`Refining plays alone on /play: a swap by key and by pointer, and early draws by key and by the lamp${on}`, async ({ page }) => {
+for (const [path, on] of [["/play/refining", ""], ["/play/rungs/refining", ", on the new engine"]] as const) test(`Refining plays alone on /play: a swap by key and by pointer, and early draws by key and by the lamp${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
   // The clock is held still so nothing is drawn between reading the tower and swapping on it.
   await page.goto(`${path}?seed=smoke&start=1&paused=1&hints=0`);
   const canvas = page.getByTestId("refining-canvas");

@@ -142,7 +142,7 @@ async function readyAFit(page: Page, moves: number): Promise<number> {
   throw new Error("no fit readied");
 }
 
-for (const [path, on] of [["/play/assembly", ""], ["/play/rungs/assembly", ", on the new engine"]] as const) test(`Assembly plays alone on /play: swaps and fits by key and by pointer${on}`, async ({ page }) => {
+for (const [path, on] of [["/play/assembly", ""], ["/play/rungs/assembly", ", on the new engine"]] as const) test(`Assembly plays alone on /play: swaps and fits by key and by pointer${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
   await page.goto(`${path}?seed=smoke-1`);
   await page.getByTestId("play-start").click();
   await expect(page.getByTestId("assembly-canvas")).toBeVisible();
