@@ -180,10 +180,14 @@ test.describe("a project's skin in the workspace", () => {
       await page.mouse.click(box.x + ((x + 0.5) * box.width) / g[0]!.length, box.y + ((y + 0.5) * box.height) / g.length);
     };
     before = await tones();
-    await tap(dealt.view, first.a);
-    await tap(dealt.view, first.b);
-    const played = await settled(page);
-    expect(played.view).not.toBe(dealt.view);
+    // The board is laid again when the skin is written, and a touch that lands as it is goes nowhere: the swap
+    // is made again until the board has moved. A touch left holding one cell still swaps the same pair.
+    await expect(async () => {
+      if ((await settled(page)).view !== dealt.view) return;
+      await tap(dealt.view, first.a);
+      await tap(dealt.view, first.b);
+      await expect.poll(async () => (await settled(page)).view, { timeout: 2_000 }).not.toBe(dealt.view);
+    }, "the swap plays").toPass({ timeout: 20_000 });
     expect(await tones()).toBe(before);
     // Named for the clear, it sounds when a line clears.
     await page.getByTestId("voiced-add-clear").selectOption("clear");
