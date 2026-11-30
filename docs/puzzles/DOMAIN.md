@@ -9,13 +9,14 @@ A **puzzle** is a set of rules played in rounds. A **round** starts from a seed 
 moves, signals and seat entries, reports events as it goes, and ends with a score that is judged as a tier. The
 same seed, settings and log always make the same round.
 
-A puzzle holds nothing from any world: no setting, no story, no picture, no sound. Three things sit
+A puzzle holds nothing from any world: no setting, no story, no picture, no sound. Five things sit
 around it, and each owns what the puzzle does not.
 
 | | What it holds | What it never does |
 |---|---|---|
 | **Puzzle** | Rules, round, board, pieces, deal, layers and ladder, evaluation, settings, moves, events and the board changes they carry, its moment, gauges, stats, signals, text keys | Name a world thing, draw, sound, hold a text's content, or decide where anything sits on a screen |
 | **Skin** | The drawings, cues, texts and motion that dress one puzzle | Set or change a number, or change a round |
+| **Board file** | The code that puts one puzzle on a screen: its arrangement, how its moves are made by touch, what is in hand, and how each event plays | Score, change a round, hold a number the rules read, or draw a piece the skin does not give |
 | **Host** | Runs rounds, replays logs, keeps each player's standing and place on a ladder, owns the tier scale, holds the ceiling on motion, says who holds each seat and keeps the clock for a wait, runs a round that hides anything, measures each stand-in | Change a puzzle's rules or tier starts |
 | **Theme** | A palette and type its skins name, the cues and motion a new skin starts from, its host texts, and a skin for each puzzle | Change a puzzle, or set a number a skin plays |
 | **Role** | What a puzzle does in a world: wires its signals, decides whether a round counts, turns tiers and outcomes into rewards | Move a tier |
@@ -490,7 +491,7 @@ their score ([Versus](#versus)). No score is scaled by the opponent's standing.
 
 A puzzle's **geometry** is where pieces can be and which places touch. It is part of the rules. Where
 the board, its zones and the score sit on a screen, and how big they are, is its **arrangement**, which
-belongs to whatever draws the board and never to the puzzle.
+belongs to the board file that draws it ([Drawing the board](#drawing-the-board)) and never to the puzzle.
 
 ### Shape and cells
 
@@ -1326,16 +1327,109 @@ a draft, as it edits a skin.
 > Its type is Atkinson Hyperlegible, its sound frame is G major pentatonic from G2 to G5 with no cue over
 > 400ms and no cutoff over 2.4kHz, and it brings a starting cue for each moment a host plays.
 
+## Drawing the board
+
+A **board file** is the code that puts one puzzle on a screen. It is the rules file's twin. The rules
+say what happens, on a loop every puzzle shares. The board file says what a player sees and touches, on
+a **board SDK** every puzzle shares. The puzzle document feeds the rules, and the skin feeds the board
+file.
+
+Only two things pass between them. A round's **events** reach the board file, and the board file hands
+back **moves**. It is given the puzzle document, the skin, the theme, the seat it draws for and each
+event that seat may see, in order. It is never given a round's state, and it never works out a score:
+points arrive as fields on events. It may ask what a move would do, and gets back the events that
+move would report ([What a player sees](#what-a-player-sees)).
+
+A board file is optional. A project without one is drawn by the **stock board**: the document's board
+with its pieces, and the first move a place or two can make, made by a tap or a drag.
+
+> Swap has no board file. Its board is the stock board: a grid, and a drag from one cell to the next.
+
+### The scene
+
+A board file does not paint. It describes a **scene**, and the board SDK paints it, frame by frame. A
+scene is laid out on a **sheet** measured in cells, the unit a drawing's 24-unit square fills. The
+board file says how big its sheet is and never learns the size of a screen: the host scales the sheet
+to fit. A scene holds six kinds of thing.
+
+| In a scene | What it is |
+|---|---|
+| Field | The puzzle's board: its cells, as a grid or as rings, from the document |
+| Zone | One of the puzzle's zones, as a strip of spots |
+| Piece | A piece, painted from the skin's drawing, on a cell, on a spot of a zone, or anywhere on the sheet while it is in hand or in flight |
+| Mark | A ring, a line or a highlight at places |
+| Readout | A number or a text, such as a gauge or a label |
+| Canvas | A part of the sheet the board file paints by hand |
+
+Every piece a seat can see is in the scene, at its place, even where a canvas paints over it. The scene
+is the record of what is on the board, and a canvas is only paint.
+
+### Board parts
+
+A board file is a list of **board parts**, as a rules file is a list of parts. A board part has four
+hooks, and answers only the ones it needs.
+
+| Hook | Runs | It does |
+|---|---|---|
+| `arrange` | When a round starts | Lays out the sheet: its size, and where the field, each zone and each readout sits |
+| `play` | When an event it claims arrives | Plays that event its own way |
+| `touch` | While the board takes touches | Turns gestures into moves, and may ask what a move would do while a gesture is under way |
+| `rest` | Each frame while nothing is playing | Changes how the scene looks, as a fuse that flickers does. It is handed the time |
+
+Every part's `arrange` runs, in the order of the list. An event or a gesture goes to the first part that
+claims it, so a puzzle's own part stands ahead of a stock one to play something its own way. A part may
+keep state of its own, such as the piece in hand and how it is turned. That state starts again with
+every round and never reaches the log.
+
+The board SDK brings stock parts for what puzzles share: a field for each shape, a zone, a piece in
+hand, and each gesture.
+
+> Plating's board file is two parts. Its own lays the hull above the tray and lifts a sealed breach's
+> plates off together. The stock part for a piece in hand takes a plate from the tray, turns and flips
+> it, and makes the move when it is set down.
+
+### What the board SDK keeps
+
+What must be the same on every board is the board SDK's, and no board file can change it.
+
+- **The scene matches the round.** Each event's board changes are laid on the scene before any board
+  file's code runs. An event no part claims plays by the skin's motion alone.
+- **The skin is heard and seen.** Each event's cues, marks, rising points and callout play as the skin
+  names them. A board file plays no sound and paints no piece of its own outside a canvas.
+- **Gestures give places.** Each gesture a move can name is recognised once, for every puzzle, and tells
+  a board part places, never points on a screen.
+- **Keys work.** The one scheme of keys drives those same gestures. A board part that reads touches
+  for itself also answers keys.
+- **Settling, the ceiling and reduced motion hold** as [Motion](#motion) says. On a ticking puzzle a
+  tick's travel takes one tick, so a piece glides, and a tick never holds the board.
+- **A fault never stops a round.** When a board file's code fails on an event, that event plays by the
+  skin's motion alone.
+
+All motion runs on the board SDK's clock. A board file names no clock and no timer, and imports only
+the board SDK and the document beside it, so a board can be stopped on any frame and drawn again the
+same.
+
+### What every board is tested by
+
+A scene is data, so a board runs with no screen. One test holds every project's board, its own or the
+stock board:
+
+- drawn from a kept round's events alone, the scene holds what the round holds after every event;
+- every move the document declares can be made by keys alone;
+- every piece wears a drawing from the skin.
+
+A project brings no test for its board.
+
 ## The project
 
 A **project** is where a puzzle is written: one folder, `puzzles/<id>/`, holding everything the puzzle
 is. Its files are the puzzle document (`puzzle.json`), its rules (`parts.ts`), its skin (`skin.json`),
-its words (`words.json`), its kept witness rounds (`witness.json`, once there are any) and a design
+its words (`words.json`), its board file (`board.ts`, when it has one), its kept witness rounds (`witness.json`, once there are any) and a design
 file in prose. Nothing about a project lives anywhere else, and a host finds every project by
 reading the folders, so adding one is adding a folder.
 
 Every number a project has is in its document from the first day: a control in the studio writes a
-data file, and never lays a number over one. The rules file is the only code, and the parts it composes
+data file, and never lays a number over one. The rules file and the board file are the only code. The parts the rules file composes
 read their numbers from the document, so a part never takes one.
 
 The rules file imports only the puzzle engine and the document beside it, and names no clock, no chance
@@ -1554,6 +1648,9 @@ An excerpt of the puzzle:
 
 ## Not yet covered
 
+- **Boards for several seats.** A board file is told which seat it draws for, and draws that seat's
+  board. Laying out several boards at once, as when every player sees everyone else's, waits for a
+  puzzle on the loop that has seats.
 - **Jumping between phases.** Phases run in the order declared. A parent phase whose order the rules
   give is the place kept for it, and no puzzle needs it yet.
 - **Trying a move where a seat cannot see everything.** The copy would deal the unseen pieces again,
