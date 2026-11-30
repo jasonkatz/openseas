@@ -3,7 +3,7 @@ import type { Overrides } from "./overrides.js";
 
 /**
  * A draft as the query string of a puzzle's page, on the studio and on `/play` alike, so a tuned
- * round is one link: `/play/gunnery?seed=keg-3&seconds=60&c.spawnEveryTicks=20`.
+ * round is one link: `/play/engines?seed=keg-3&seconds=60&c.injectorsAtOnce=1`.
  *
  *   seed        the engine seed; absent means a fresh random seed each start
  *   seconds     round length; absent means the content round length

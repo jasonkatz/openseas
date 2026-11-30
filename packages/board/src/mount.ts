@@ -267,19 +267,20 @@ export function mount(def: BoardDef, given: Given): Mounted {
     });
   };
 
-  function start(item: { batch: Batch; events: Event[] }, at: number): Group {
+  function start(item: { batch: Batch; events: Event[] }, at: number, atOnce = false): Group {
     const { batch, events } = item;
     batch.born ??= at;
     // Past the ceiling whatever is left of an entry is made at once. Reduced motion cuts every change.
     const swift = batch.held && at - batch.born >= CEILING;
-    const quick = swift || mounted.reduced;
+    const quick = swift || atOnce || mounted.reduced;
     const group: Group = { held: batch.held, batch, start: at, end: at, tracks: [], marks: [], leaving: [] };
     let wait = 0;
     let cleared = 0;
     for (const event of events) {
       const motions = lay(event);
       for (const m of motions) if (m.kind === "leave") group.leaving.push(m.piece);
-      if (motions.some((m) => m.kind === "leave")) cleared++;
+      // What a tick takes off the board is heard only where it earned something: a piece rolling out of a hatch is silent.
+      if (motions.some((m) => m.kind === "leave") && (batch.held || (event.points ?? 0) > 0)) cleared++;
       if (!batch.moved && batch.held && motions.some((m) => m.kind === "travel")) {
         batch.moved = true;
         host.cue?.("move", { step: 0, size: 1 });
@@ -301,7 +302,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
             const given = skin.motion?.changes ?? {};
             const motion = { arrive: given.arrive ?? THEME_MOTION.arrive, leave: given.leave ?? THEME_MOTION.leave, travel: given.travel ?? THEME_MOTION.travel };
             const ease = how.ease;
-            const lengthOf = (asked: number | ((cells: number) => number) | undefined, fallback: number, cells: number): number => (quick ? 0 : tickMs > 0 && !batch.held ? tickMs : typeof asked === "function" ? asked(cells) : (asked ?? fallback));
+            const lengthOf = (asked: number | ((cells: number) => number) | undefined, fallback: number, cells: number): number => (quick ? 0 : typeof asked === "function" ? asked(cells) : (asked ?? (tickMs > 0 && !batch.held ? tickMs : fallback)));
             // Pieces that come in along one line come in together, as a column: each starts as many cells off as there are of them.
             const coming = new Map<string, number>();
             const lineOf = (from: string, at: Cell): string => `${from}/${from === "left" || from === "right" ? at.y : at.x}`;
@@ -477,16 +478,26 @@ export function mount(def: BoardDef, given: Given): Mounted {
     push(events, cause = "entry") {
       if (events.length === 0) return;
       const batch: Batch = { held: cause === "entry", born: null, rank: 0, moved: false };
-      // Everything in one cascade step plays together, and the next step starts once it is done.
-      let group: Event[] = [];
+      // Everything in one cascade step plays together, and the next step starts once it is done. Everything one
+      // tick set off plays together too, within that tick.
+      const together = (a: Event, b: Event): boolean => (a.step !== undefined && a.step === b.step) || (!batch.held && a.tick !== undefined && a.tick === b.tick);
+      const groups: Event[][] = [];
       for (const e of events) {
-        if (group.length > 0 && !(e.step !== undefined && e.step === group[0]!.step)) {
-          queue.push({ batch, events: group });
-          group = [];
-        }
-        group.push(e);
+        const group = groups.at(-1);
+        if (group && together(e, group[0]!)) group.push(e);
+        else groups.push([e]);
       }
-      queue.push({ batch, events: group });
+      const held = (current?.held ?? false) || queue.some((q) => q.batch.held);
+      if (!batch.held && !held) {
+        // A round on its own clock is shown as it stands. Whatever still waits is made at once, the tick that was
+        // gliding glides on beside the new one, and of what has come only the last tick plays out.
+        for (const waiting of queue.splice(0)) finish(start(waiting, now, true));
+        if (current) loose.push(current);
+        for (const group of groups.slice(0, -1)) finish(start({ batch, events: group }, now, true));
+        current = start({ batch, events: groups.at(-1)! }, now);
+        return;
+      }
+      for (const group of groups) queue.push({ batch, events: group });
       // A move never waits on a tick's glide: the glide plays on beside it.
       if (batch.held && current && !current.held) {
         loose.push(current);

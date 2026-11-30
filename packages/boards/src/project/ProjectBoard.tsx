@@ -97,13 +97,16 @@ export function ProjectBoard(p: ProjectBoardProps) {
   }, [p.board, p.round, p.skin, p.words]);
 
   // What is new since the last render is one entry's events.
+  const ticking = p.board.document.round.tempo.kind === "ticking";
   useEffect(() => {
     const made = player.current;
     if (!made || p.events.length <= fed.current) return;
-    made.push(p.events.slice(fed.current));
+    // A round on a ticking tempo runs on its own clock: what it brings never holds the board, and a move is never
+    // kept waiting for the board to catch up (ADR 0111).
+    made.push(p.events.slice(fed.current), ticking ? "tick" : "entry");
     fed.current = p.events.length;
-    if (canvas.current) canvas.current.dataset.busy = "1";
-  }, [p.events]);
+    if (canvas.current && !ticking) canvas.current.dataset.busy = "1";
+  }, [p.events, ticking]);
   useEffect(() => {
     if (player.current) player.current.interactive = p.interactive;
   }, [p.interactive]);

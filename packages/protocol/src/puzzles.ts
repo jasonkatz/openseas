@@ -3,7 +3,6 @@ import { BattleConfigSchema, BattleMoveSchema } from "./battle.js";
 import { ProjectEntrySchema, ProjectSettingsSchema } from "./project.js";
 import { PlatingConfigSchema, PlatingMoveSchema } from "./plating.js";
 import type { PuzzleIdWire } from "./common.js";
-import { GunneryConfigSchema, GunneryMoveSchema } from "./gunnery.js";
 import { NavigationConfigSchema, NavigationMoveSchema } from "./navigation.js";
 import { EnginesConfigSchema, EnginesMoveSchema } from "./engines.js";
 import { SwordfightConfigSchema, SwordfightMoveSchema } from "./swordfight.js";
@@ -32,7 +31,7 @@ export const PUZZLE_MOVE_SCHEMAS = {
   cooling: ProjectEntrySchema,
   engines: EnginesMoveSchema,
   plating: PlatingMoveSchema,
-  gunnery: GunneryMoveSchema,
+  gunnery: ProjectEntrySchema,
   navigation: NavigationMoveSchema,
   battle: BattleMoveSchema,
   swordfight: SwordfightMoveSchema,
@@ -58,7 +57,7 @@ export const PUZZLE_CONFIG_SCHEMAS = {
   cooling: ProjectSettingsSchema,
   engines: EnginesConfigSchema,
   plating: PlatingConfigSchema,
-  gunnery: GunneryConfigSchema,
+  gunnery: ProjectSettingsSchema,
   navigation: NavigationConfigSchema,
   battle: BattleConfigSchema,
   swordfight: SwordfightConfigSchema,
@@ -85,7 +84,6 @@ export const AnyMoveSchema = z.union([
   ProjectEntrySchema,
   EnginesMoveSchema,
   PlatingMoveSchema,
-  GunneryMoveSchema,
   NavigationMoveSchema,
   BattleMoveSchema,
   SwordfightMoveSchema,

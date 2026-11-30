@@ -1,7 +1,6 @@
 import {
   BATTLE_DEF,
   PLATING_DEF,
-  GUNNERY_DEF,
   NAVIGATION_DEF,
   ENGINES_DEF,
   SWORDFIGHT_DEF,
@@ -12,9 +11,6 @@ import {
   type PlatingConfig,
   type PlatingMove,
   type PlatingState,
-  type GunneryConfig,
-  type GunneryMove,
-  type GunneryState,
   type NavigationConfig,
   type NavigationMove,
   type NavigationState,
@@ -30,7 +26,7 @@ import {
 import { PUZZLE_CONFIG_SCHEMAS } from "@openseas/protocol";
 import { content } from "@openseas/boards";
 import type { z } from "zod";
-import { PRESETS, boardPresets, deckPresets, type Preset } from "./scenario/presets.js";
+import { PRESETS, boardPresets, type Preset } from "./scenario/presets.js";
 import { SALVAGE } from "./prototypes/salvage.js";
 import { OVERLOAD } from "./prototypes/overload.js";
 import { DEFLECTORS } from "./prototypes/deflectors.js";
@@ -88,17 +84,6 @@ export const PLATING: StudioPuzzle<PlatingState, PlatingMove, PlatingConfig> = {
   ticked: null,
 };
 
-export const GUNNERY: StudioPuzzle<GunneryState, GunneryMove, GunneryConfig> = {
-  id: "gunnery",
-  def: GUNNERY_DEF,
-  config: c.gunnery.config,
-  roundSeconds: c.gunnery.roundSeconds,
-  configSchema: PUZZLE_CONFIG_SCHEMAS.gunnery,
-  presets: [...deckPresets(c.gunnery.config.decks), ...PRESETS.gunnery],
-  locked: ["tickMs"],
-  ticked: { tickMs: c.gunnery.config.tickMs },
-};
-
 export const NAVIGATION: StudioPuzzle<NavigationState, NavigationMove, NavigationConfig> = {
   id: "navigation",
   def: NAVIGATION_DEF,
@@ -136,7 +121,6 @@ export const SWORDFIGHT: StudioPuzzle<SwordfightState, SwordfightMove, Swordfigh
 export const STUDIO_PUZZLES: Readonly<Record<EnginePuzzleId, StudioPuzzle<unknown, unknown, unknown>>> = {
   engines: ENGINES as unknown as StudioPuzzle<unknown, unknown, unknown>,
   plating: PLATING as unknown as StudioPuzzle<unknown, unknown, unknown>,
-  gunnery: GUNNERY as unknown as StudioPuzzle<unknown, unknown, unknown>,
   navigation: NAVIGATION as unknown as StudioPuzzle<unknown, unknown, unknown>,
   battle: BATTLE as unknown as StudioPuzzle<unknown, unknown, unknown>,
   swordfight: SWORDFIGHT as unknown as StudioPuzzle<unknown, unknown, unknown>,

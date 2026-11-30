@@ -21,7 +21,13 @@ export type Layer = LayerBase &
       }
   );
 /** A piece's drawing: layers on the 24-unit square, painted in one colour. `tint` names that colour in the theme. */
-export interface Drawing { readonly tint?: string | undefined; readonly detail?: boolean | undefined; readonly layers: readonly Layer[] }
+export interface Drawing {
+  readonly tint?: string | undefined;
+  readonly detail?: boolean | undefined;
+  readonly layers: readonly Layer[];
+  /** How a piece whose state is a count shows it: this mark once for each one counted, `step` apart and centred on where it is drawn. */
+  readonly count?: { readonly layer: Layer; readonly step: number } | undefined;
+}
 
 /**
  * The pen a board paints with: as much of the plain 2D canvas as a board uses, so the SDK needs no browser to be
@@ -74,7 +80,8 @@ export interface Motion {
   /** Lengths a board file plays its own motion by, each by a name, in milliseconds. A board file types no length. */
   readonly lengths?: Readonly<Record<string, number>> | undefined;
 }
-export interface TerrainLook { readonly tint: string; readonly edge?: string | undefined }
+/** A terrain's look: its wash, and the edge or the drawing that tells it from other ground without colour. */
+export interface TerrainLook { readonly tint: string; readonly edge?: string | undefined; readonly drawing?: Drawing | undefined }
 /** A project's skin, as a board is given it. */
 export interface Skin {
   readonly theme: string;

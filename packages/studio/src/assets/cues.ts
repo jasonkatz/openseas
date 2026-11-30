@@ -9,7 +9,6 @@ import type { EnginePuzzleId } from "@openseas/engine";
 export const PUZZLE_CUES: Readonly<Record<EnginePuzzleId, readonly string[]>> = {
   engines: ["swapQuiet", "clear", "multi", "slag", "streakLost", "alarm", "tick", "beat"],
   plating: ["welder", "plateLift", "clear", "multi", "crack", "streakLost", "bump", "tick", "beat"],
-  gunnery: ["swap", "swapQuiet", "clear", "streak", "streakLost", "charge", "vent", "tick", "beat"],
   navigation: ["swap", "swapQuiet", "clear", "multi", "streak", "streakLost", "charge", "tick", "beat"],
   battle: ["swap", "swapQuiet", "clear", "streak", "streakLost", "charge", "crack", "vent", "alarm", "tick", "end", "beat"],
   swordfight: ["drop", "clash", "heavy", "swing", "scrap", "out", "won", "lost", "swapQuiet", "clear", "multi", "streak", "streakLost", "charge", "slag", "crack", "vent", "alarm", "bump", "thud", "whoosh", "zap", "bad", "tick", "end", "beat"],

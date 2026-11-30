@@ -30,10 +30,6 @@ export { EnginesBoard, type EnginesBoardProps } from "./engines/EnginesBoard.jsx
 export { PelletIcon } from "./engines/PelletIcon.jsx";
 export { PlatingBoard, type PlatingBoardProps } from "./plating/PlatingBoard.jsx";
 export { PlatingPlateIcon } from "./plating/PlateIcon.jsx";
-export { GunneryBoard, type GunneryBoardProps } from "./gunnery/GunneryBoard.jsx";
-export { GunneryPieceIcon } from "./gunnery/PieceIcon.jsx";
-export { gunneryPieceUrl } from "./gunnery/pieces.js";
-export { gunneryViewString } from "./gunnery/renderer.js";
 export { NavigationBoard, type NavigationBoardProps } from "./navigation/NavigationBoard.jsx";
 export { StarIcon } from "./navigation/StarIcon.jsx";
 export { navigationViewString } from "./navigation/renderer.js";

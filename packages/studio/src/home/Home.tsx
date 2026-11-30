@@ -38,20 +38,6 @@ const GLYPHS: Record<EnginePuzzleId, ReactNode> = {
       <rect x="22" y="28" width="10" height="10" rx="1.5" fill="#c0703c" stroke="#0b1526" />
     </svg>
   ),
-  gunnery: (
-    <svg viewBox="0 0 64 64" width="56" height="56">
-      <rect x="6" y="6" width="52" height="52" rx="6" fill="#1f242d" stroke="#3c4555" strokeWidth="2" />
-      <rect x="12" y="10" width="40" height="44" rx="2" fill="#535c6a" />
-      <path d="M12 21h40M12 32h40M12 43h40M25 10v44M39 10v44" stroke="#14181f" strokeWidth="1" />
-      <rect x="4" y="22" width="12" height="11" rx="3" fill="#d8ccae" stroke="#0b1526" strokeWidth="1.2" />
-      <rect x="6" y="27" width="8" height="1.6" fill="#e8892c" />
-      <rect x="16" y="26" width="6" height="3" fill="#8a93a0" stroke="#0b1526" strokeWidth=".8" />
-      <rect x="42" y="13" width="7" height="12" rx="1.5" fill="#e8892c" stroke="#0b1526" strokeWidth="1.2" />
-      <rect x="41" y="12" width="9" height="3" rx="1" fill="#9aa3b0" stroke="#0b1526" strokeWidth=".8" />
-      <path d="M33 47 a 5 5 0 1 1 0 -0.1" fill="none" stroke="#d8ccae" strokeWidth="3.5" />
-      <path d="M24 38h12m0 0l-3-3m3 3l-3 3" fill="none" stroke="#f5d58a" strokeWidth="2.5" strokeLinecap="round" />
-    </svg>
-  ),
   navigation: (
     <svg viewBox="0 0 64 64" width="56" height="56">
       <circle cx="32" cy="32" r="26" fill="#070e1a" stroke="#d4a548" strokeWidth="2" />
@@ -397,7 +383,7 @@ export function Home() {
               <span className="tile-blurb">{t("rungs.home_blurb")}</span>
             </Link>
           </li>
-          {(["engines", "plating", "gunnery", "navigation", "paths"] as const).map((id) => (
+          {(["engines", "plating", "navigation", "paths"] as const).map((id) => (
             <li key={id}>
               <Link to={`/rungs/${id}`} className="practice-tile live" data-testid={`tile-rung-${id}`}>
                 <span className="tile-title">{t(`rungs.${id}.home`)}</span>

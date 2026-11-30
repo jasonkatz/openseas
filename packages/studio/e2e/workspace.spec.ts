@@ -169,6 +169,66 @@ test.describe("the puzzle workspace", () => {
     expect(dealt.view.split("/")).toHaveLength(12);
   });
 
+  test("plays Gunnery on its clock: pieces roll with no move made, an arrow is laid by tap and by key, and lifted again (ADR 0111)", async ({ page }) => {
+    await page.goto("/projects/gunnery");
+    const canvas = page.getByTestId("ws-canvas");
+    const ground = async (): Promise<string[][]> => ((await canvas.getAttribute("data-ground")) ?? "").split("/").map((row) => row.split(" "));
+    await expect.poll(async () => (await ground()).flat().filter((g) => g === "turret").length).toBeGreaterThan(0);
+    // The round runs by itself: the clock counts down and the feeder drops pieces onto the deck.
+    const time = Number(await page.getByTestId("ws-time").textContent());
+    await expect.poll(async () => ((await canvas.getAttribute("data-view")) ?? "").replace(/[0/]/g, "").length, { timeout: 10_000 }).toBeGreaterThan(0);
+    await expect.poll(async () => Number(await page.getByTestId("ws-time").textContent())).toBeLessThan(time);
+    // A plank with a plank to its right, away from the feeder's row.
+    const g = await ground();
+    const y = g.findIndex((row, i) => i > 2 && row.some((c, x) => c === "." && row[x + 1] === "."));
+    const x = g[y]!.findIndex((c, i) => c === "." && g[y]![i + 1] === ".");
+    const box = (await canvas.boundingBox())!;
+    const at = (cx: number, cy: number) => ({ x: box.x + ((cx + 0.5) * box.width) / g[0]!.length, y: box.y + ((cy + 0.5) * box.height) / g.length });
+    const cellOf = async (cx: number, cy: number): Promise<string> => (await ground())[cy]![cx]!;
+    // A tap on the plank and one on its neighbour points an arrow that way, and two taps on it lift it.
+    await page.mouse.click(at(x, y).x, at(x, y).y);
+    await page.mouse.click(at(x + 1, y).x, at(x + 1, y).y);
+    await expect.poll(() => cellOf(x, y)).toBe("arrow");
+    await page.mouse.click(at(x, y).x, at(x, y).y);
+    await page.mouse.click(at(x, y).x, at(x, y).y);
+    await expect.poll(() => cellOf(x, y)).toBe(".");
+    // By key: the cursor stands where the last tap was. Off the plank and back, Space to pick it, an arrow to point
+    // that way, and back on it Space twice to lift it.
+    await canvas.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => cellOf(x, y)).toBe("arrow");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Space");
+    await expect.poll(() => cellOf(x, y)).toBe(".");
+  });
+
+  test("plays Overload on its board file: a tap charges a capacitor, by pointer and by key (ADR 0112)", async ({ page }) => {
+    await page.goto("/projects/overload");
+    const canvas = page.getByTestId("ws-canvas");
+    const view = async (): Promise<string[]> => ((await canvas.getAttribute("data-view")) ?? "").split("/");
+    await expect.poll(async () => (await view()).length).toBe(7);
+    // The bank is dealt in before the board takes a touch.
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const before = await view();
+    // The gauge takes a row above the bank, so the sheet is a row taller than the board.
+    const box = (await canvas.boundingBox())!;
+    const y = before.findIndex((row) => /[012]/.test(row));
+    const x = before[y]!.search(/[012]/);
+    await page.mouse.click(box.x + ((x + 0.5) * box.width) / before[0]!.length, box.y + ((y + 1.5) * box.height) / (before.length + 1));
+    await expect.poll(async () => Number((await view())[y]![x])).toBe(Number(before[y]![x]) + 1);
+    // By key: the cursor stands where the tap was.
+    await canvas.focus();
+    const charge = Number((await view())[y]![x]);
+    if (charge < 3) {
+      await page.keyboard.press("Space");
+      await expect.poll(async () => Number((await view())[y]![x])).toBe(charge + 1);
+    }
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 

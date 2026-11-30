@@ -92,8 +92,17 @@ export function paintLayer(ctx: Pen, layer: Layer): void {
  * its shape out of what is drawn so far, so the ground shows through. Every board's pieces and the studio's
  * sprite editor paint through here, so what the editor shows is what the board draws.
  */
-export function paintDrawing(ctx: Pen, drawing: Drawing): void {
+export function paintDrawing(ctx: Pen, drawing: Drawing, count = 0): void {
   for (const layer of drawing.layers) paintLayer(ctx, layer);
+  // A piece that shows a count: its mark once for each one counted, spread evenly about where the mark is drawn.
+  const mark = drawing.count;
+  if (!mark) return;
+  for (let i = 0; i < count; i++) {
+    ctx.save();
+    ctx.translate((i - (count - 1) / 2) * mark.step, 0);
+    paintLayer(ctx, mark.layer);
+    ctx.restore();
+  }
 }
 
 /** The keys a piece's drawing is looked up by: its kind's or its state's, else its own. */
@@ -188,6 +197,18 @@ export function paintScene(ctx: Pen, scene: Scene, look: Look, time = 0): void {
       }),
     );
     ctx.restore();
+    // A terrain's drawing fills its cell, under any piece: an arrow, a turret's load, a crate.
+    scene.ground.forEach((row, y) =>
+      row.forEach((g, x) => {
+        const l = g && look.terrain(g);
+        if (!l?.drawing) return;
+        ctx.save();
+        ctx.translate(ox + x * UNIT, oy + y * UNIT);
+        ctx.fillStyle = ctx.strokeStyle = look.tone(l.drawing.tint ?? l.tint);
+        paintDrawing(ctx, l.drawing);
+        ctx.restore();
+      }),
+    );
   }
 
   // A zone is a strip of spots, each a hairline cell.
@@ -214,7 +235,7 @@ export function paintScene(ctx: Pen, scene: Scene, look: Look, time = 0): void {
     ctx.scale(p.scale * 0.82, p.scale * 0.82);
     ctx.translate(-12, -12);
     ctx.fillStyle = ctx.strokeStyle = look.tone(tone);
-    paintDrawing(ctx, drawing);
+    paintDrawing(ctx, drawing, typeof p.state === "number" ? p.state : 0);
     ctx.restore();
   }
 

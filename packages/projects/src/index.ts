@@ -6,3 +6,4 @@ export * from "./build.js";
 export * from "./def.js";
 export * from "./game.js";
 export * from "./board.js";
+export * from "./shown.js";

@@ -7,6 +7,10 @@ import coolingBoard from "./cooling/board.js";
 import cooling from "./cooling/parts.js";
 import coolingSkin from "./cooling/skin.json" with { type: "json" };
 import coolingWords from "./cooling/words.json" with { type: "json" };
+import gunneryBoard from "./gunnery/board.js";
+import gunnery from "./gunnery/parts.js";
+import gunnerySkin from "./gunnery/skin.json" with { type: "json" };
+import gunneryWords from "./gunnery/words.json" with { type: "json" };
 
 /** One dealt project: its rules composed, its board where its folder brings one, the skin it is drawn in, and what it says, by key. */
 export interface DealtProject {
@@ -18,6 +22,7 @@ export interface DealtProject {
 
 export const DEALT = {
   cooling: { composed: cooling, board: coolingBoard, skin: coolingSkin, words: coolingWords },
+  gunnery: { composed: gunnery, board: gunneryBoard, skin: gunnerySkin, words: gunneryWords },
 } as const satisfies Record<string, DealtProject>;
 
 export type DealtId = keyof typeof DEALT;

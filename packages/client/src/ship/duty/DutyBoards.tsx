@@ -1,19 +1,12 @@
 import { useCallback, type ReactNode } from "react";
 import {
   PLATING_DEF,
-  GUNNERY_DEF,
   NAVIGATION_DEF,
   ENGINES_DEF,
-  advanceGunnery,
   advanceNavigation,
   type PlatingConfig,
   type PlatingMove,
   type PlatingState,
-  type Dir,
-  type GunneryConfig,
-  type GunneryEvent,
-  type GunneryMove,
-  type GunneryState,
   type BreachRating,
   type NavigationConfig,
   type NavigationEvent,
@@ -26,7 +19,7 @@ import {
   type EnginesState,
 } from "@openseas/engine";
 import type { StationWire } from "@openseas/protocol";
-import { PlatingBoard, GunneryBoard, NavigationBoard, EnginesBoard, content, sfx, useTicked } from "@openseas/boards";
+import { PlatingBoard, NavigationBoard, EnginesBoard, content, sfx, useTicked } from "@openseas/boards";
 import { useDuty, type DutyApi } from "./useDuty.js";
 import { ProjectDuty } from "./ProjectDuty.jsx";
 
@@ -109,35 +102,6 @@ function PlatingDuty({ active, children }: DutyProps) {
   });
 }
 
-const gunnery = content.puzzles.gunnery;
-const gunneryWait = (tick: number): GunneryMove => ({ type: "wait", tick });
-function GunneryDuty({ active, children }: DutyProps) {
-  const api = useDuty<GunneryState, GunneryMove, GunneryConfig>({ puzzle: "gunnery", def: GUNNERY_DEF, config: gunnery.config, roundSeconds: gunnery.roundSeconds, active });
-  const { shown, moveTick } = useTicked(api, { tickMs: gunnery.config.tickMs, maxTick: gunnery.config.maxTick, advance: advanceGunnery, wait: gunneryWait });
-  const onArrow = useCallback(
-    (col: number, row: number, dir: Dir | null) => {
-      const tick = moveTick();
-      if (api.apply(dir === null ? { type: "remove", col, row, tick } : { type: "arrow", col, row, dir, tick })) sfx.tick(false);
-    },
-    [api, moveTick],
-  );
-  const onEvents = useCallback((events: readonly GunneryEvent[]) => {
-    for (const e of events) {
-      if (e.type === "load") sfx.swap();
-      else if (e.type === "loaded") sfx.clear(2, 5);
-      else if (e.type === "fire") sfx.charge();
-      else if (e.type === "broadside") sfx.streak(12);
-      else if (e.type === "jam") sfx.streakLost();
-    }
-  }, []);
-  return children({
-    api,
-    score: shown.score,
-    combo: shown.combo,
-    board: (interactive) => <GunneryBoard state={shown} interactive={interactive} onArrow={onArrow} onFrame={api.markRendered} onEvents={onEvents} />,
-  });
-}
-
 const navigation = content.puzzles.navigation;
 const navigationWait = (tick: number): NavigationMove => ({ type: "wait", tick });
 function NavigationDuty({ active, children }: DutyProps) {
@@ -174,7 +138,7 @@ export function DutyBoard({ station, ...rest }: DutyProps & { station: StationWi
     case "plating":
       return <PlatingDuty {...rest} />;
     case "gunnery":
-      return <GunneryDuty {...rest} />;
+      return <ProjectDuty id="gunnery" {...rest} />;
     case "navigation":
       return <NavigationDuty {...rest} />;
     default: {

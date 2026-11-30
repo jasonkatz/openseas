@@ -88,17 +88,26 @@ function Stage({ project, seed, stage, onNew }: { project: Project; seed: string
                   {now.score}
                 </span>
               </div>
-              <div className="stat">
-                <span className="stat-label">{now.movesLeft === null ? t("workspace.hud.moves") : t("workspace.hud.moves_left")}</span>
-                <span className="stat-value" data-testid="ws-moves">
-                  {now.movesLeft ?? now.movesMade}
-                </span>
-                {budget !== null && budget > 0 && (
-                  <span className="bar bar-moves" aria-hidden="true">
-                    <i style={{ width: `${(now.movesLeft! / budget) * 100}%` }} />
+              {round.live && now.msLeft !== null ? (
+                <div className="stat">
+                  <span className="stat-label">{t("workspace.hud.time")}</span>
+                  <span className="stat-value" data-testid="ws-time">
+                    {Math.ceil(now.msLeft / 1000)}
                   </span>
-                )}
-              </div>
+                </div>
+              ) : (
+                <div className="stat">
+                  <span className="stat-label">{now.movesLeft === null ? t("workspace.hud.moves") : t("workspace.hud.moves_left")}</span>
+                  <span className="stat-value" data-testid="ws-moves">
+                    {now.movesLeft ?? now.movesMade}
+                  </span>
+                  {budget !== null && budget > 0 && (
+                    <span className="bar bar-moves" aria-hidden="true">
+                      <i style={{ width: `${(now.movesLeft! / budget) * 100}%` }} />
+                    </span>
+                  )}
+                </div>
+              )}
               {now.tier && (
                 <div className="stat">
                   <span className="stat-label">{t("workspace.hud.tier")}</span>
