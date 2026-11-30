@@ -172,7 +172,10 @@ describe.each(ids)("the project %s", (id) => {
       const places = cellsOf(move);
       // The places of a move, in either order: a board may ask for them either way round.
       // Enter is a tap, and Shift with it a hold: a board may ask for either.
-      const made = [places, [...places].reverse()].flatMap((order) => [{ order, shift: false }, { order, shift: true }]).some(({ order, shift }) => {
+      // A move that names no place may still be made on the board: by a cell of the top row, or by one and then another, as a move from rack to rack is.
+      const top = Array.from({ length: read(round).board[0]?.length ?? 0 }, (_, x): Cell => ({ x, y: 0 }));
+      const orders = places.length > 0 ? [places, [...places].reverse()] : [[], ...top.map((a) => [a]), ...top.flatMap((a) => top.filter((b) => b !== a).map((b) => [a, b]))];
+      const made = orders.flatMap((order) => [{ order, shift: false }, { order, shift: true }]).some(({ order, shift }) => {
         const { player, made } = seated(round);
         player.push(round.last.events);
         settle(player);

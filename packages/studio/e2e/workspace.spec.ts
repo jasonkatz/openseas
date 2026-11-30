@@ -443,6 +443,38 @@ test.describe("the puzzle workspace", () => {
     expect(await view()).not.toBe(drawn);
   });
 
+  test("plays Racks on its board file: a shift by two taps and by key, and the crate called down (ADR 0123)", async ({ page }) => {
+    await page.goto("/projects/racks");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const view = async (): Promise<string[]> => ((await canvas.getAttribute("data-view")) ?? "").split("/");
+    const before = await moves();
+    const box = (await canvas.boundingBox())!;
+    // The sheet is the five racks across and 6.6 rows: the crate's 1.6, and the racks' five.
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 0.5) * box.width) / 5, box.y + ((y + 1.6 + 0.5) * box.height) / 6.6];
+    // A rack with a cell on it, and one beside it with room: a tap on the first and a tap on the second shifts its top.
+    const rows = await view();
+    const from = [0, 1, 2, 3, 4].find((x) => rows[4]![x] !== "0")!;
+    const to = [0, 1, 2, 3, 4].find((x) => x !== from && rows[0]![x] === "0")!;
+    await page.mouse.click(...at(from, 4));
+    await page.mouse.click(...at(to, 4));
+    await expect.poll(moves).toBe(before - 1);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    // By key: the cursor stands on the rack last tapped. Enter lifts from it, and Enter on the rack it came from sets down there.
+    await canvas.focus();
+    await page.keyboard.press("Enter");
+    for (let x = to; x !== from; x += Math.sign(from - to)) await page.keyboard.press(from > to ? "ArrowRight" : "ArrowLeft");
+    await page.keyboard.press("Enter");
+    await expect.poll(moves).toBe(before - 2);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    // The up arrow past the racks' top calls the crate down: its cells land on a rack.
+    const cells = (await view()).join("").replace(/0/g, "").length;
+    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowUp");
+    await expect.poll(moves).toBeLessThan(before - 2);
+    await expect.poll(async () => (await view()).join("").replace(/0/g, "").length).not.toBe(cells);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 
