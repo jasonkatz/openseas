@@ -17,6 +17,7 @@ import racksExample from "@openseas/puzzle/examples/racks";
 import cuttingExample from "@openseas/puzzle/examples/cutting";
 import deflectorsExample from "@openseas/puzzle/examples/deflectors";
 import tugExample from "@openseas/puzzle/examples/tug";
+import pathsExample from "@openseas/puzzle/examples/paths";
 import overloadExample from "@openseas/puzzle/examples/overload";
 import reactorExample from "@openseas/puzzle/examples/reactor";
 import { loadProject } from "../src/node.js";
@@ -143,3 +144,4 @@ heldToExample("racks", racksExample as Composed, 0, (_r, pick) => (pick(7) === 0
 heldToExample("cutting", cuttingExample as Composed, 0, listed);
 heldToExample("deflectors", deflectorsExample as Composed, 300, listed);
 heldToExample("tug", tugExample as Composed, 0, listed);
+heldToExample("salvage", pathsExample as Composed, 0, listed);

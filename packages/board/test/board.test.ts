@@ -261,7 +261,7 @@ describe("what the SDK keeps on every board", () => {
     player.pointer("move", 2.2, 2.5);
     player.frame(player.now + LONG);
     player.pointer("up", 2.5, 2.5);
-    expect(heard.map((g) => g.gesture)).toEqual(["hold", "tap", "swipe", "drag"]);
+    expect(heard.map((g) => g.gesture)).toEqual(["hold", "tap", "cross", "swipe", "drag"]);
     // By the keys: Shift with Enter or Space, at the cursor.
     heard.length = 0;
     player.key("Enter", true);
@@ -452,6 +452,30 @@ describe("a field whose columns stand at their own heights", () => {
       player.pointer("up", x, 1.25);
     }
     expect(taps).toEqual([{ x: 0, y: 1 }, { x: 1, y: 0 }]);
+  });
+});
+
+describe("a press drawn across the board", () => {
+  it("crosses onto each place whose middle it comes to, and ends as a drag", () => {
+    const said: string[] = [];
+    const line = part({
+      name: "line",
+      touch(g) {
+        if (g.gesture === "cross") said.push(`cross ${g.at.x},${g.at.y}`);
+        if (g.gesture === "drag") said.push(`drag ${g.from.x},${g.from.y} ${g.to.x},${g.to.y}`);
+        return g.gesture !== "swipe";
+      },
+    });
+    const { player } = seated(board(doc, [grid(), line]));
+    settle(player);
+    player.pointer("down", 0.5, 0.5);
+    // Through the corner of the place to the right, which is never crossed onto, and on to the middle of the one below it.
+    player.pointer("move", 1.05, 0.95);
+    player.pointer("move", 1.5, 1.5);
+    player.pointer("move", 1.55, 1.45);
+    player.pointer("move", 2.5, 1.5);
+    player.pointer("up", 2.5, 1.5);
+    expect(said).toEqual(["cross 1,1", "cross 2,1", "drag 0,0 2,1"]);
   });
 });
 

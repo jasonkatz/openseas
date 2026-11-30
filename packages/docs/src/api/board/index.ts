@@ -397,7 +397,7 @@ const touch: Member = {
   signature: "touch(gesture: Gesture, moves: Moves, ctx: Ctx<S>): boolean | void",
   description: "Takes a gesture, and makes a move of it or declines it.",
   about: [
-    "A gesture is what a pointer, a finger or the keys said, in places and never in points on a screen. There are eight. The keys make the six that name places: arrows move a cursor and point, Enter or Space taps, and Shift with either holds. A pick and a carry start on a zone's spot, which only a pointer or a finger reaches, so a board that takes them gives the keys a way of its own. See [`Gesture`](/reference/board-sdk#gesture).",
+    "A gesture is what a pointer, a finger or the keys said, in places and never in points on a screen. There are nine. The keys make the six that name places: arrows move a cursor and point, Enter or Space taps, and Shift with either holds. A pick and a carry start on a zone's spot, and a cross is a press drawn from place to place, which only a pointer or a finger makes, so a board that takes them gives the keys a way of its own. See [`Gesture`](/reference/board-sdk#gesture).",
     "Each gesture goes to the parts in order, and the first to give back `true` has claimed it. An arrow key no part claims as a point is offered again as a swipe that way, so a move that names no place is made by keys.",
   ],
   absent: "The part takes no touch. A board with no part that does plays its round and takes no move.",
@@ -748,6 +748,7 @@ export const BOARD_TYPE_GROUPS: readonly BoardTypeGroup[] = [
           { label: "point", type: '{ gesture: "point"; at: Cell; by: By }', description: "A place is pointed at and nothing is pressed: a mouse over it, a finger held on it, or the keys' cursor moved to it by an arrow." },
           { label: "tap", type: '{ gesture: "tap"; at: Cell; by: By }', description: "A place was pressed and let go. By the keys: Enter or Space at the cursor." },
           { label: "swipe", type: '{ gesture: "swipe"; from: Cell; direction: Direction; by: By }', description: "A press has moved most of a cell one way and is still down. A part that claims it ends the press. An arrow key no part claimed as a point is a swipe from the cursor." },
+          { label: "cross", type: '{ gesture: "cross"; from: Cell; at: Cell; by: By }', description: "A press that began on one place has come onto the middle of another and is still down: a line drawn through places, a place at a time. The press goes on, and ends as a drag or a tap." },
           { label: "drag", type: '{ gesture: "drag"; from: Cell; to: Cell; by: By }', description: "A press began on one place and was let go on another." },
           { label: "hold", type: '{ gesture: "hold"; at: Cell; by: By }', description: "A press has stayed on one place a while and is still down. A part that claims it ends the press, and one no part claims is still a tap when it is let go. By the keys: Shift with Enter or Space." },
           { label: "pick", type: '{ gesture: "pick"; zone: string; spot: number; by: By }', description: "A spot of a zone was pressed and let go: a piece in a hand or a tray, by the zone's id and the spot counted from 0." },

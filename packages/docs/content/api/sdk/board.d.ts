@@ -105,6 +105,7 @@ export interface Moves {
  * - `point`: a place is pointed at and nothing is pressed: a mouse over it, a finger held on it, or the keys' cursor moved to it.
  * - `tap`: a place was pressed and let go. By the keys: Enter or Space at the cursor.
  * - `swipe`: a press has moved most of a cell one way and is still down. A part that claims it ends the press.
+ * - `cross`: a press that began on one place has come onto the middle of another and is still down. A board that draws a line through places keeps each.
  * - `drag`: a press began on one place and was let go on another.
  * - `hold`: a press has stayed on one place a while and is still down. A part that claims it ends the press. By the keys: Shift with Enter or Space.
  * - `pick`: a spot of a zone was pressed and let go.
@@ -116,6 +117,7 @@ export type Gesture =
   | { readonly gesture: "point"; readonly at: Cell; readonly by: By }
   | { readonly gesture: "tap"; readonly at: Cell; readonly by: By }
   | { readonly gesture: "swipe"; readonly from: Cell; readonly direction: Direction; readonly by: By }
+  | { readonly gesture: "cross"; readonly from: Cell; readonly at: Cell; readonly by: By }
   | { readonly gesture: "drag"; readonly from: Cell; readonly to: Cell; readonly by: By }
   | { readonly gesture: "hold"; readonly at: Cell; readonly by: By }
   | { readonly gesture: "pick"; readonly zone: string; readonly spot: number; readonly by: By }
