@@ -566,6 +566,62 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBe(before - 2);
   });
 
+  test("plays Salvage on its board file: a line drawn by a press and by key (ADR 0127)", async ({ page }) => {
+    await page.goto("/projects/salvage");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    const box = (await canvas.boundingBox())!;
+    // The sheet is the field's seven cells across and nine rows: the strip, and the field's eight.
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 0.5) * box.width) / 7, box.y + ((y + 1.5) * box.height) / 9];
+    /** A line of three touching pieces of one kind, read from the board as a player reads it. */
+    const line = async (): Promise<[number, number][]> => {
+      const rows = ((await canvas.getAttribute("data-view")) ?? "").split(" | ")[0]!.split("/").map((row) => row.replace(/prize|ruined/g, "x"));
+      const walk = (path: [number, number][]): [number, number][] | null => {
+        if (path.length === 3) return path;
+        const [lx, ly] = path.at(-1)!;
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const [x, y] = [lx + dx, ly + dy];
+            if ((dx !== 0 || dy !== 0) && rows[y]?.[x] === rows[ly]![lx] && !path.some(([a, b]) => a === x && b === y)) {
+              const found = walk([...path, [x, y]]);
+              if (found) return found;
+            }
+          }
+        return null;
+      };
+      for (let y = rows.length - 1; y >= 0; y--)
+        for (let x = 0; x < 7; x++) {
+          const found = /[1-9]/.test(rows[y]![x]!) ? walk([[x, y]]) : null;
+          if (found) return found;
+        }
+      throw new Error("no line on the field");
+    };
+    // A press drawn across three pieces and let go hauls them.
+    const drawn = await line();
+    await page.mouse.move(...at(...drawn[0]!));
+    await page.mouse.down();
+    for (const cell of drawn.slice(1)) await page.mouse.move(...at(...cell), { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(moves).toBe(before - 1);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    // By key: a tap leaves the cursor on the line's first piece, Escape drops the line, and Enter adds each piece. Shift with Enter on the last hauls.
+    const keyed = await line();
+    await page.mouse.click(...at(...keyed[0]!));
+    await canvas.focus();
+    await page.keyboard.press("Escape");
+    let [cx, cy] = keyed[0]!;
+    for (const [i, [x, y]] of keyed.entries()) {
+      for (; cx < x; cx++) await page.keyboard.press("ArrowRight");
+      for (; cx > x; cx--) await page.keyboard.press("ArrowLeft");
+      for (; cy < y; cy++) await page.keyboard.press("ArrowDown");
+      for (; cy > y; cy--) await page.keyboard.press("ArrowUp");
+      await page.keyboard.press(i === keyed.length - 1 ? "Shift+Enter" : "Enter");
+    }
+    await expect.poll(moves).toBe(before - 2);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 

@@ -14,6 +14,8 @@ export const HOLD = 220;
 export const LONG = 420;
 /** How far a press moves, in cells, before it is a swipe. */
 export const SWIPE = 0.45;
+/** How near the middle of a place a press must come to cross onto it, in cells either way: a line drawn corner to corner never clips the places beside it. */
+export const MIDDLE = 0.36;
 
 const EASES: Record<Ease, (t: number) => number> = {
   linear: (t) => t,
@@ -447,7 +449,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
 
   // ---- gestures
 
-  let press: { from: Cell; x: number; y: number; by: By; at: number; held: boolean; long: boolean; swiped: Direction | null } | null = null;
+  let press: { from: Cell; over: Cell; x: number; y: number; by: By; at: number; held: boolean; long: boolean; swiped: Direction | null } | null = null;
   /** A press that began on a zone's spot. */
   let lifted: { zone: string; spot: number; by: By } | null = null;
   const spotAt = (x: number, y: number): { zone: string; spot: number } | null => {
@@ -601,10 +603,19 @@ export function mount(def: BoardDef, given: Given): Mounted {
         const from = cellAt(x, y, false);
         // Until a board settles it takes no touch: a touch is dropped.
         if (!from || mounted.busy) return;
-        press = { from, x, y, by, at: now, held: false, long: false, swiped: null };
+        press = { from, over: from, x, y, by, at: now, held: false, long: false, swiped: null };
         cursor = from;
       } else if (kind === "move") {
         if (press) {
+          // A press that comes onto the middle of another place crosses onto it: a line drawn through places, a place at a time.
+          const over = cellAt(x, y, false);
+          if (over && !same(press.over, over) && !mounted.busy) {
+            const c = centre(over);
+            if (Math.abs(x - c.x) < MIDDLE && Math.abs(y - c.y) < MIDDLE) {
+              press.over = over;
+              say({ gesture: "cross", from: press.from, at: over, by: press.by });
+            }
+          }
           const [dx, dy] = [x - press.x, y - press.y];
           if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE) return;
           const direction: Direction = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";

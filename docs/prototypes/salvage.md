@@ -1,6 +1,8 @@
 # Salvage
 
 Status: built. Prototype (ADR 0036), in the studio at `/salvage`. Untimed moves; a 120 second round.
+Also a project, `puzzles/salvage/`, with a board file of its own on the board SDK, at
+`/projects/salvage` (ADR 0127): the same rules, held to the same example.
 
 ## The puzzle
 

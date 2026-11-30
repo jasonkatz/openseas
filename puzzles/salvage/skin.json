@@ -1,0 +1,664 @@
+{
+  "theme": "space",
+  "pieces": {
+    "kind": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "bar",
+          "kind": "poly",
+          "points": [
+            7.4,
+            6.8,
+            16.6,
+            6.8,
+            20.4,
+            17.2,
+            3.6,
+            17.2
+          ],
+          "round": 3.2
+        }
+      ]
+    },
+    "kind-1": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "bar",
+          "kind": "poly",
+          "points": [
+            7.4,
+            6.8,
+            16.6,
+            6.8,
+            20.4,
+            17.2,
+            3.6,
+            17.2
+          ],
+          "round": 3.2
+        }
+      ]
+    },
+    "kind-2": {
+      "tint": "sky",
+      "layers": [
+        {
+          "name": "upright",
+          "kind": "rect",
+          "x": 2.5,
+          "y": 2.5,
+          "w": 9,
+          "h": 19,
+          "r": 2.5
+        },
+        {
+          "name": "foot",
+          "kind": "rect",
+          "x": 2.5,
+          "y": 12.5,
+          "w": 19,
+          "h": 9,
+          "r": 2.5
+        }
+      ]
+    },
+    "kind-3": {
+      "tint": "rose",
+      "layers": [
+        {
+          "name": "sliver",
+          "kind": "poly",
+          "points": [
+            15,
+            4.2,
+            20,
+            14.2,
+            4.8,
+            19.8
+          ],
+          "round": 3.2
+        }
+      ]
+    },
+    "kind-4": {
+      "tint": "moss",
+      "layers": [
+        {
+          "name": "gem",
+          "kind": "poly",
+          "points": [
+            8.2,
+            4.2,
+            15.8,
+            4.2,
+            20,
+            9.4,
+            12,
+            20.2,
+            4,
+            9.4
+          ],
+          "round": 2.4
+        }
+      ]
+    },
+    "kind-5": {
+      "tint": "lilac",
+      "layers": [
+        {
+          "name": "capsule",
+          "kind": "rect",
+          "x": 6.5,
+          "y": 2,
+          "w": 11,
+          "h": 20,
+          "r": 5.5
+        }
+      ]
+    },
+    "kind-6": {
+      "tint": "teal",
+      "layers": [
+        {
+          "name": "star",
+          "kind": "poly",
+          "points": [
+            12,
+            3,
+            14.5,
+            9.5,
+            21,
+            12,
+            14.5,
+            14.5,
+            12,
+            21,
+            9.5,
+            14.5,
+            3,
+            12,
+            9.5,
+            9.5
+          ],
+          "round": 2.2
+        }
+      ]
+    },
+    "kind-7": {
+      "tint": "slate",
+      "layers": [
+        {
+          "name": "rod",
+          "kind": "bar",
+          "x0": 6.4,
+          "y0": 17.6,
+          "x1": 17.6,
+          "y1": 6.4,
+          "width": 4
+        },
+        {
+          "name": "knuckle",
+          "kind": "disc",
+          "x": 6.2,
+          "y": 17.8,
+          "r": 4.2
+        },
+        {
+          "name": "knuckle",
+          "kind": "disc",
+          "x": 17.8,
+          "y": 6.2,
+          "r": 4.2
+        }
+      ]
+    },
+    "kind-8": {
+      "tint": "rust",
+      "layers": [
+        {
+          "name": "bulb",
+          "kind": "disc",
+          "x": 12,
+          "y": 14.6,
+          "r": 7.4
+        },
+        {
+          "name": "point",
+          "kind": "poly",
+          "points": [
+            12,
+            4,
+            17.2,
+            11.4,
+            6.8,
+            11.4
+          ],
+          "round": 2.4
+        }
+      ]
+    },
+    "timed": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "bar",
+          "kind": "poly",
+          "points": [
+            7.4,
+            6.8,
+            16.6,
+            6.8,
+            20.4,
+            17.2,
+            3.6,
+            17.2
+          ],
+          "round": 3.2
+        },
+        {
+          "name": "fuse",
+          "kind": "bar",
+          "x0": 2,
+          "y0": 1.6,
+          "x1": 22,
+          "y1": 1.6,
+          "width": 0.6
+        }
+      ],
+      "count": {
+        "layer": {
+          "name": "notch",
+          "kind": "disc",
+          "x": 12,
+          "y": 1.6,
+          "r": 1.5
+        },
+        "step": 3.3
+      }
+    },
+    "timed-1": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "bar",
+          "kind": "poly",
+          "points": [
+            7.4,
+            6.8,
+            16.6,
+            6.8,
+            20.4,
+            17.2,
+            3.6,
+            17.2
+          ],
+          "round": 3.2
+        },
+        {
+          "name": "fuse",
+          "kind": "bar",
+          "x0": 2,
+          "y0": 1.6,
+          "x1": 22,
+          "y1": 1.6,
+          "width": 0.6
+        }
+      ],
+      "count": {
+        "layer": {
+          "name": "notch",
+          "kind": "disc",
+          "x": 12,
+          "y": 1.6,
+          "r": 1.5
+        },
+        "step": 3.3
+      }
+    },
+    "timed-2": {
+      "tint": "sky",
+      "layers": [
+        {
+          "name": "upright",
+          "kind": "rect",
+          "x": 2.5,
+          "y": 2.5,
+          "w": 9,
+          "h": 19,
+          "r": 2.5
+        },
+        {
+          "name": "foot",
+          "kind": "rect",
+          "x": 2.5,
+          "y": 12.5,
+          "w": 19,
+          "h": 9,
+          "r": 2.5
+        },
+        {
+          "name": "fuse",
+          "kind": "bar",
+          "x0": 2,
+          "y0": 1.6,
+          "x1": 22,
+          "y1": 1.6,
+          "width": 0.6
+        }
+      ],
+      "count": {
+        "layer": {
+          "name": "notch",
+          "kind": "disc",
+          "x": 12,
+          "y": 1.6,
+          "r": 1.5
+        },
+        "step": 3.3
+      }
+    },
+    "timed-3": {
+      "tint": "rose",
+      "layers": [
+        {
+          "name": "sliver",
+          "kind": "poly",
+          "points": [
+            15,
+            4.2,
+            20,
+            14.2,
+            4.8,
+            19.8
+          ],
+          "round": 3.2
+        },
+        {
+          "name": "fuse",
+          "kind": "bar",
+          "x0": 2,
+          "y0": 1.6,
+          "x1": 22,
+          "y1": 1.6,
+          "width": 0.6
+        }
+      ],
+      "count": {
+        "layer": {
+          "name": "notch",
+          "kind": "disc",
+          "x": 12,
+          "y": 1.6,
+          "r": 1.5
+        },
+        "step": 3.3
+      }
+    },
+    "timed-4": {
+      "tint": "moss",
+      "layers": [
+        {
+          "name": "gem",
+          "kind": "poly",
+          "points": [
+            8.2,
+            4.2,
+            15.8,
+            4.2,
+            20,
+            9.4,
+            12,
+            20.2,
+            4,
+            9.4
+          ],
+          "round": 2.4
+        },
+        {
+          "name": "fuse",
+          "kind": "bar",
+          "x0": 2,
+          "y0": 1.6,
+          "x1": 22,
+          "y1": 1.6,
+          "width": 0.6
+        }
+      ],
+      "count": {
+        "layer": {
+          "name": "notch",
+          "kind": "disc",
+          "x": 12,
+          "y": 1.6,
+          "r": 1.5
+        },
+        "step": 3.3
+      }
+    },
+    "timed-5": {
+      "tint": "lilac",
+      "layers": [
+        {
+          "name": "capsule",
+          "kind": "rect",
+          "x": 6.5,
+          "y": 2,
+          "w": 11,
+          "h": 20,
+          "r": 5.5
+        },
+        {
+          "name": "fuse",
+          "kind": "bar",
+          "x0": 2,
+          "y0": 1.6,
+          "x1": 22,
+          "y1": 1.6,
+          "width": 0.6
+        }
+      ],
+      "count": {
+        "layer": {
+          "name": "notch",
+          "kind": "disc",
+          "x": 12,
+          "y": 1.6,
+          "r": 1.5
+        },
+        "step": 3.3
+      }
+    },
+    "timed-6": {
+      "tint": "teal",
+      "layers": [
+        {
+          "name": "star",
+          "kind": "poly",
+          "points": [
+            12,
+            3,
+            14.5,
+            9.5,
+            21,
+            12,
+            14.5,
+            14.5,
+            12,
+            21,
+            9.5,
+            14.5,
+            3,
+            12,
+            9.5,
+            9.5
+          ],
+          "round": 2.2
+        },
+        {
+          "name": "fuse",
+          "kind": "bar",
+          "x0": 2,
+          "y0": 1.6,
+          "x1": 22,
+          "y1": 1.6,
+          "width": 0.6
+        }
+      ],
+      "count": {
+        "layer": {
+          "name": "notch",
+          "kind": "disc",
+          "x": 12,
+          "y": 1.6,
+          "r": 1.5
+        },
+        "step": 3.3
+      }
+    },
+    "timed-7": {
+      "tint": "slate",
+      "layers": [
+        {
+          "name": "rod",
+          "kind": "bar",
+          "x0": 6.4,
+          "y0": 17.6,
+          "x1": 17.6,
+          "y1": 6.4,
+          "width": 4
+        },
+        {
+          "name": "knuckle",
+          "kind": "disc",
+          "x": 6.2,
+          "y": 17.8,
+          "r": 4.2
+        },
+        {
+          "name": "knuckle",
+          "kind": "disc",
+          "x": 17.8,
+          "y": 6.2,
+          "r": 4.2
+        },
+        {
+          "name": "fuse",
+          "kind": "bar",
+          "x0": 2,
+          "y0": 1.6,
+          "x1": 22,
+          "y1": 1.6,
+          "width": 0.6
+        }
+      ],
+      "count": {
+        "layer": {
+          "name": "notch",
+          "kind": "disc",
+          "x": 12,
+          "y": 1.6,
+          "r": 1.5
+        },
+        "step": 3.3
+      }
+    },
+    "timed-8": {
+      "tint": "rust",
+      "layers": [
+        {
+          "name": "bulb",
+          "kind": "disc",
+          "x": 12,
+          "y": 14.6,
+          "r": 7.4
+        },
+        {
+          "name": "point",
+          "kind": "poly",
+          "points": [
+            12,
+            4,
+            17.2,
+            11.4,
+            6.8,
+            11.4
+          ],
+          "round": 2.4
+        },
+        {
+          "name": "fuse",
+          "kind": "bar",
+          "x0": 2,
+          "y0": 1.6,
+          "x1": 22,
+          "y1": 1.6,
+          "width": 0.6
+        }
+      ],
+      "count": {
+        "layer": {
+          "name": "notch",
+          "kind": "disc",
+          "x": 12,
+          "y": 1.6,
+          "r": 1.5
+        },
+        "step": 3.3
+      }
+    },
+    "prize": {
+      "tint": "cream",
+      "layers": [
+        {
+          "name": "box",
+          "kind": "rect",
+          "x": 2,
+          "y": 2,
+          "w": 20,
+          "h": 20,
+          "r": 3
+        },
+        {
+          "name": "latch",
+          "kind": "rect",
+          "x": 8,
+          "y": 9.5,
+          "w": 8,
+          "h": 5,
+          "r": 2,
+          "cut": true
+        }
+      ]
+    },
+    "ruined": {
+      "tint": "dim",
+      "layers": [
+        {
+          "name": "left",
+          "kind": "poly",
+          "points": [
+            2.5,
+            21,
+            3.5,
+            13.5,
+            10,
+            12.5,
+            11,
+            21
+          ],
+          "round": 1.4
+        },
+        {
+          "name": "right",
+          "kind": "poly",
+          "points": [
+            13,
+            21,
+            13.5,
+            12,
+            20.5,
+            13,
+            21.5,
+            21
+          ],
+          "round": 1.4
+        },
+        {
+          "name": "top",
+          "kind": "poly",
+          "points": [
+            7.5,
+            10.5,
+            8.5,
+            3.5,
+            15,
+            3,
+            16,
+            10.5
+          ],
+          "round": 1.4
+        }
+      ]
+    }
+  },
+  "motion": {
+    "changes": {
+      "travel": {
+        "ms": 140,
+        "ease": "in"
+      },
+      "arrive": {
+        "ms": 160,
+        "ease": "out"
+      },
+      "leave": {
+        "ms": 120,
+        "ease": "in",
+        "as": "shrink"
+      }
+    },
+    "lengths": {}
+  }
+}
