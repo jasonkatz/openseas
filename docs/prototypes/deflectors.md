@@ -2,6 +2,8 @@
 
 Status: built. Prototype (ADR 0036), in the studio at `/deflectors`. Ticked (ADR 0015): the round runs on
 the engine's clock, but nothing comes on it: every piece waits for the player. A 180 second round.
+Also a project, `puzzles/deflectors/`, with a board file of its own on the board SDK, at
+`/projects/deflectors` (ADR 0125): the same rules, held to the same example.
 
 Version 1.0 (ADR 0079). History:
 

@@ -1,0 +1,16 @@
+{
+  "name": "Deflectors",
+  "how_to": "Build the grid so the beams from the emitters on the left reach the targets on the other three sides. Tap a cell to put the next piece there, in place of whatever it holds. A beam turns at a mirror, goes straight through a lens, and splits in two at a splitter. A target is lit by a beam that passed exactly the lenses shown under it, and no others. The lines show how every beam would go right now, in amber where it would light a target. Tap the emitters to fire. A beam pays for its legs times themselves, so a long winding beam is worth far more than a short one, and lighting several targets in one shot multiplies them all. The mirrors a shot turned at are spent. Tap the next piece in the queue to turn a mirror, or tap the bin to throw the piece away. With keys: arrows move, Space or Enter puts the piece down, the down arrow past the foot of the grid turns it, Shift with Enter bins it, and the left arrow past the left side fires.",
+  "stage.full": "Deflectors",
+  "stage.full_intro": "Hold your fire until one shot lights two or three targets.",
+  "piece.mirror": "Mirror",
+  "piece.lens": "Lens",
+  "piece.splitter": "Splitter",
+  "callout.volley": "Volley",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the grid.",
+  "reason.no_piece": "There are no pieces left.",
+  "reason.no_mirror": "Only a mirror turns.",
+  "reason.not_ready": "The emitters are not ready yet."
+}

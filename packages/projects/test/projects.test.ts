@@ -194,6 +194,8 @@ describe.each(ids)("the project %s", (id) => {
         for (const place of order) if (goTo(place) || press("Enter")) break;
         // A move that names no place is made by an arrow alone, or by Enter where it stands.
         if (order.length === 0) for (const key of ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "Enter"]) if (made.length === 0 || result(made.at(-1)!) !== result(move)) press(key);
+        // Or by an arrow past an edge of the board, however far the edge is.
+        if (order.length === 0) for (const key of ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"]) for (let n = 0; n < 12 && !made.some((m) => result(m) === result(move)); n++) press(key);
         expect(player.faults).toEqual([]);
         return made.some((m) => !play(round, m).last.refused && result(m) === result(move));
       });
