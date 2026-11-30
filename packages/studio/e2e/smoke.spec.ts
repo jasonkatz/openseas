@@ -21,7 +21,7 @@ async function finger(page: Page): Promise<{ down(x: number, y: number): Promise
  * puzzle's studio page (the tuning panel, the seed, compare) in studio.spec.ts. The voyage bench
  * (ADR 0027) is smoked at the end.
  */
-test("home page renders, says which build it is, and links to the legacy list and Engines' page", async ({ page }) => {
+test("home page renders, says which build it is, and links to the legacy list and Engines' page", { tag: "@phone" }, async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "openseas studio" })).toBeVisible();
   await expect(page.getByTestId("status-build")).toContainText("studio");
@@ -60,7 +60,7 @@ test("the home list shows every puzzle alike and pictures each board from this b
 });
 
 // The same round is played twice: on the engine the game ships, and on the same page with the new engine behind it (ADR 0097).
-for (const [path, on] of [["/play/engines", ""], ["/play/rungs/engines", ", on the new engine"]] as const) test(`Engines plays alone on /play: a round takes keyboard drops${on}`, async ({ page }) => {
+for (const [path, on] of [["/play/engines", ""], ["/play/rungs/engines", ", on the new engine"]] as const) test(`Engines plays alone on /play: a round takes keyboard drops${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
   await page.goto(path);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("engines-canvas");
@@ -106,7 +106,7 @@ for (const [path, on] of [["/play/engines", ""], ["/play/rungs/engines", ", on t
   await touch.up();
 });
 
-for (const [path, on] of [["/play/plating", ""], ["/play/rungs/plating", ", on the new engine"]] as const) test(`Plating plays alone on /play: plates go down by keyboard and by tap${on}`, async ({ page }) => {
+for (const [path, on] of [["/play/plating", ""], ["/play/rungs/plating", ", on the new engine"]] as const) test(`Plating plays alone on /play: plates go down by keyboard and by tap${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
   // The plate tray and board redraw are the heaviest canvas in the suite on the phone profile.
   test.slow();
   await page.goto(path);
@@ -147,7 +147,7 @@ for (const [path, on] of [["/play/plating", ""], ["/play/rungs/plating", ", on t
   await expect(page.getByTestId("hud-moves")).toContainText("2");
 });
 
-for (const [path, on] of [["/play/navigation", ""], ["/play/rungs/navigation", ", on the new engine"]] as const) test(`Navigation plays alone on /play: a round turns a ring by key and brings stars down by key and by tap${on}`, async ({ page }) => {
+for (const [path, on] of [["/play/navigation", ""], ["/play/rungs/navigation", ", on the new engine"]] as const) test(`Navigation plays alone on /play: a round turns a ring by key and brings stars down by key and by tap${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
   await page.goto(path);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("navigation-canvas");
@@ -176,7 +176,7 @@ for (const [path, on] of [["/play/navigation", ""], ["/play/rungs/navigation", "
   await expectViewMatchesState(page, "navigation");
 });
 
-test("Space Battle plays alone on /play: a fight plots by key and by tap and flies its plot", async ({ page }, testInfo) => {
+test("Space Battle plays alone on /play: a fight plots by key and by tap and flies its plot", { tag: "@phone" }, async ({ page }, testInfo) => {
   // Desktop only: on CI's phone profile this run timed out without a fault in the board, and the
   // desktop run already drives every input it checks.
   test.skip(testInfo.project.name === "phone", "flaky on CI's phone profile; the desktop run covers the board");
@@ -237,7 +237,7 @@ test("Space Battle plays alone on /play: a fight plots by key and by tap and fli
   await expect(page.getByTestId("battle-plan")).toHaveAttribute("data-plan", /^\{"segments":\[\{"move":"left",.*("move":"forward".*){3}/);
 });
 
-test("Swordfighting plays alone on /play: a fight drops pairs by keyboard and by touch", async ({ page }) => {
+test("Swordfighting plays alone on /play: a fight drops pairs by keyboard and by touch", { tag: "@phone" }, async ({ page }) => {
   // Two drops hurried down a seventeen-row board, with the raider's board small beside it, on the phone profile.
   test.slow();
   // A pinned seed: the same pairs and the same raider every run, so only the clock is left to chance.

@@ -57,7 +57,7 @@ async function dragRack(page: Page, from: number, to: number): Promise<void> {
   await page.mouse.up();
 }
 
-for (const [path, on] of [["/play/racks", ""], ["/play/rungs/racks", ", on the new engine"]] as const) test(`Racks plays alone on /play: a round moves cells by key, tap and drag, and calls the crate${on}`, async ({ page }) => {
+for (const [path, on] of [["/play/racks", ""], ["/play/rungs/racks", ", on the new engine"]] as const) test(`Racks plays alone on /play: a round moves cells by key, tap and drag, and calls the crate${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
   await page.goto(`${path}`);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("racks-canvas");

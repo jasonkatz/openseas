@@ -33,7 +33,7 @@ function freeFlick(board: string, skipPod = -1): { pod: number; cell: number; di
   throw new Error(`no pod can move on ${board}`);
 }
 
-for (const [path, on] of [["/play/tug", ""], ["/play/rungs/tug", ", on the new engine"]] as const) test(`Tug plays alone on /play: a round flicks a pod by key and by swipe${on}`, async ({ page }) => {
+for (const [path, on] of [["/play/tug", ""], ["/play/rungs/tug", ", on the new engine"]] as const) test(`Tug plays alone on /play: a round flicks a pod by key and by swipe${on}`, { tag: on ? [] : ["@phone"] }, async ({ page }) => {
   await page.goto(`${path}`);
   await page.getByTestId("play-start").click();
   const canvas = page.getByTestId("tug-canvas");

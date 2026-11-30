@@ -36,7 +36,7 @@ async function tapCard(page: Page, k: number, n: number): Promise<void> {
   await tapUnit(page, 5 + (i - (inRow - 1) / 2) * CARD_PITCH, HAND_ROWS[row]!);
 }
 
-test("Pact plays alone on /play: bids and cards by key and by tap", async ({ page }) => {
+test("Pact plays alone on /play: bids and cards by key and by tap", { tag: "@phone" }, async ({ page }) => {
   // The other seats play at the board's own pace, about a second a card, so a few tricks take a while.
   test.setTimeout(120_000);
   await page.goto("/play/pact?seed=smoke");

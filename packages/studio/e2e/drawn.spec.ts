@@ -9,7 +9,7 @@ import { expectViewMatchesState } from "./helpers.js";
 const PUZZLES = ["engines", "plating", "navigation", "battle", "swordfight", "salvage", "overload", "deflectors", "reactor", "scanner", "tug", "racks", "cutting", "tractor", "refining", "freefall", "showdown", "forging", "assembly", "pact", "pouring"];
 
 for (const puzzle of PUZZLES) {
-  test(`${puzzle} draws its pieces in code, asks for no image and survives a resize`, async ({ page }) => {
+  test(`${puzzle} draws its pieces in code, asks for no image and survives a resize`, { tag: "@phone" }, async ({ page }) => {
     const errors: string[] = [];
     const images: string[] = [];
     page.on("pageerror", (error) => errors.push(error.stack ?? error.message));

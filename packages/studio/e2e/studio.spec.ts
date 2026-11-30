@@ -170,7 +170,7 @@ test("a starting point, a curve and a threshold all land in the draft, and the p
   await expect(page.getByTestId("play-tuned")).toContainText("3");
 });
 
-test("on a phone a puzzle's page only plays", async ({ page }) => {
+test("on a phone a puzzle's page only plays", { tag: "@phone" }, async ({ page }) => {
   test.skip(test.info().project.name !== "phone", "the phone profile");
   await page.goto("/engines");
   await expect(page.getByTestId("play")).toBeVisible();
