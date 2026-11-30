@@ -1,0 +1,14 @@
+{
+  "name": "Overload",
+  "how_to": "Tap a capacitor to add a charge. One that reaches four bursts and passes a charge to each neighbour, and everything one tap sets off is one chain. A longer chain pays far more than two short ones. Taps are scarce: one comes back every few seconds, and a long chain gives some back. With keys: arrows move, and Space or Enter taps.",
+  "stage.full": "Overload",
+  "stage.full_intro": "Charge the bank, then set off one long chain.",
+  "piece.capacitor": "Capacitor",
+  "piece.booster": "Booster",
+  "callout.chain": "Chain!",
+  "callout.overload": "Overload!",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the board.",
+  "reason.no_taps": "No taps left. One comes back in a moment."
+}

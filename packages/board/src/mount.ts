@@ -302,7 +302,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
             const given = skin.motion?.changes ?? {};
             const motion = { arrive: given.arrive ?? THEME_MOTION.arrive, leave: given.leave ?? THEME_MOTION.leave, travel: given.travel ?? THEME_MOTION.travel };
             const ease = how.ease;
-            const lengthOf = (asked: number | ((cells: number) => number) | undefined, fallback: number, cells: number): number => (quick ? 0 : tickMs > 0 && !batch.held ? tickMs : typeof asked === "function" ? asked(cells) : (asked ?? fallback));
+            const lengthOf = (asked: number | ((cells: number) => number) | undefined, fallback: number, cells: number): number => (quick ? 0 : typeof asked === "function" ? asked(cells) : (asked ?? (tickMs > 0 && !batch.held ? tickMs : fallback)));
             // Pieces that come in along one line come in together, as a column: each starts as many cells off as there are of them.
             const coming = new Map<string, number>();
             const lineOf = (from: string, at: Cell): string => `${from}/${from === "left" || from === "right" ? at.y : at.x}`;

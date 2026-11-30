@@ -216,6 +216,12 @@ describe("a skin's terrain (ADR 0107)", () => {
   });
 
   const mark = (x: number) => ({ layers: [{ kind: "disc" as const, x, y: 12, r: 3 }] });
+  it("needs a count mark on the drawing of a piece whose state is a count (ADR 0112)", () => {
+    const counted = { ...projects.get("swap")!.document!, pieces: [{ id: "cell", states: { count: 4 } }] };
+    expect(skinLacks(counted, { ...skin, pieces: { cell: mark(12) } })).toContain("its piece cell shows a count, and its drawing has no count mark");
+    expect(skinLacks(counted, { ...skin, pieces: { cell: { ...mark(12), count: { layer: mark(12).layers[0]!, step: 4 } } } })).toEqual([]);
+  });
+
   it("takes a drawing in place of an edge (ADR 0111)", () => {
     expect(skinLacks(doc, { ...skin, terrain: { hot: { tint: "danger", drawing: mark(12) } } }).filter((l) => l.includes("terrain"))).toEqual([]);
   });

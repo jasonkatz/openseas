@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { hint, play, read, start, type AnyMove, type Cell, type Event, type Round } from "@openseas/puzzle";
 import swap from "@openseas/puzzle/examples/swap";
 import gunnery from "@openseas/puzzle/examples/gunnery";
-import { CEILING, HOLD, board, drag, grid, mount, part, seenOf, settle, stockBoard, type BoardDef, type Gesture, type Mounted, type Skin } from "../src/index.js";
+import overload from "@openseas/puzzle/examples/overload";
+import { CEILING, HOLD, board, drag, gauge, grid, mount, paintDrawing, part, seenOf, settle, stockBoard, type BoardDef, type Gesture, type Mounted, type Skin } from "../src/index.js";
 import { impure } from "../scripts/check-purity.mjs";
 
 const skin: Skin = { theme: "space", pieces: {} };
@@ -293,6 +294,46 @@ describe("what the SDK keeps on every board", () => {
     expect(player.scene.pieces[0]).toMatchObject({ at: { x: 4, y: 0 }, x: 4.5 });
     expect(cues).toEqual([]);
     expect(player.busy).toBe(false);
+  });
+});
+
+describe("the stock gauge", () => {
+  it("takes a row of its own above the board, and follows the gauge from what each event sets", () => {
+    const round = start(overload, { seed: "gauge" }) as Round<AnyMove>;
+    const player = mount(board(overload.document, [grid(), gauge("taps")]), { settings: round.settings, skin, host: { move: () => undefined } });
+    const size = read(round).board;
+    expect(player.scene.sheet).toEqual({ width: size[0]!.length, height: size.length + 1 });
+    expect(player.scene.field).toMatchObject({ x: 0, y: 1 });
+    player.push(round.last.events);
+    settle(player);
+    // The pips are painted by hand: a filled one for each tap held, of as many as the document's setting allows.
+    const pips = { filled: 0, hollow: 0 };
+    const pen = new Proxy({}, { get: (_t, k) => (k === "fill" ? () => pips.filled++ : k === "stroke" ? () => pips.hollow++ : () => undefined), set: () => true });
+    const paint = (): void => player.scene.canvases.find((c) => c.id === "gauge-taps")!.paint(pen as never, { time: 0, width: size[0]!.length, height: 1, tone: (t) => t });
+    paint();
+    expect(pips).toEqual({ filled: read(round).gauges.taps, hollow: 0 });
+    const next = play(round, hint(round)!, { at: 0 });
+    player.push(next.last.events, "tick");
+    player.frame(player.now + 1);
+    pips.filled = pips.hollow = 0;
+    paint();
+    expect(pips.filled).toBe(read(next).gauges.taps);
+    expect(pips.filled + pips.hollow).toBe(round.settings.tapCap);
+    expect(player.faults).toEqual([]);
+  });
+});
+
+describe("a drawing with a count", () => {
+  it("paints its mark once for each one counted, spread evenly about where the mark is drawn", () => {
+    const at: number[] = [];
+    let shift = 0;
+    const pen = new Proxy({}, { get: (_t, k) => (k === "translate" ? (x: number) => (shift = x) : k === "arc" ? (x: number) => at.push(x + shift) : k === "restore" ? () => (shift = 0) : () => undefined), set: () => true });
+    const drawing = { layers: [{ kind: "disc" as const, x: 12, y: 12, r: 10 }], count: { layer: { kind: "disc" as const, x: 12, y: 12, r: 2 }, step: 6 } };
+    paintDrawing(pen as never, drawing, 3);
+    expect(at).toEqual([12, 6, 12, 18]);
+    at.length = 0;
+    paintDrawing(pen as never, drawing);
+    expect(at).toEqual([12]);
   });
 });
 

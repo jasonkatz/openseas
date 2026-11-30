@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { advance, DIRECTIONS, hint, listMoves, nextInt, play, read, seedFromString, signal, start, type AnyMove, type Composed, type Round } from "@openseas/puzzle";
 import example from "@openseas/puzzle/examples/cooling";
 import gunneryExample from "@openseas/puzzle/examples/gunnery";
+import overloadExample from "@openseas/puzzle/examples/overload";
 import { loadProject } from "../src/node.js";
 
 const folder = (await loadProject("cooling")).composed!;
@@ -73,3 +74,47 @@ describe("Gunnery in its folder, beside the puzzle it moved from", () => {
     }
   });
 });
+
+/** A prototype moved into a folder is held to its example on the puzzle engine, as the game's own puzzles were. */
+function heldToExample(id: string, example: Composed, everyMs: number, moves: (r: Round<AnyMove>, pick: (n: number) => number) => AnyMove | null): void {
+  describe(`${id} in its folder, beside the puzzle it moved from`, () => {
+    it("plays the same rounds from the same seeds", async () => {
+      const folder = (await loadProject(id)).composed!;
+      expect(folder).not.toBeNull();
+      const settings = settingsOf(folder);
+      const ticking = folder.document.round.tempo.kind === "ticking";
+      for (let seed = 1; seed <= 6; seed++) {
+        let a: Round<AnyMove> = start(folder, { seed, settings });
+        let b: Round<AnyMove> = start(example, { seed, settings });
+        let picks = seedFromString(`moved-${id}-${seed}`);
+        const pick = (n: number): number => {
+          const r = nextInt(picks, n);
+          picks = r.state;
+          return r.value;
+        };
+        for (let m = 0, at = 0; m < 200 && !read(a).ended; m++) {
+          at += everyMs * (1 + pick(6));
+          if (ticking) {
+            a = advance(a, { at });
+            b = advance(b, { at });
+          }
+          const move = moves(a, pick);
+          if (move) {
+            a = ticking ? play(a, move, { at }) : play(a, move);
+            b = ticking ? play(b, move, { at }) : play(b, move);
+          }
+          // The folder judges its rounds, which the example never did: everything else is the same.
+          expect({ ...read(a), tier: null }, `seed ${seed}, move ${m + 1}`).toEqual({ ...read(b), tier: null });
+        }
+      }
+    });
+  });
+}
+
+/** A move the rules list, most often the one they would hint at. */
+const listed = (r: Round<AnyMove>, pick: (n: number) => number): AnyMove | null => {
+  const all = listMoves(r);
+  return pick(3) === 0 ? (all[pick(Math.max(1, all.length))] ?? null) : (hint(r) ?? all[0] ?? null);
+};
+
+heldToExample("overload", overloadExample as Composed, 300, listed);

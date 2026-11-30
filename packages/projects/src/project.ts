@@ -115,6 +115,8 @@ export function skinLacks(doc: Document, skin: ProjectSkin): string[] {
   }
   const keys = drawingsNeeded(doc);
   for (const k of keys) if (!skin.pieces[k]) lacks.push(`its skin has no drawing for ${k}`);
+  // A piece whose state is a count shows it by a mark, one for each counted.
+  for (const p of doc.pieces) if (p.states && !Array.isArray(p.states) && skin.pieces[p.id] && !skin.pieces[p.id]!.count) lacks.push(`its piece ${p.id} shows a count, and its drawing has no count mark`);
   const seen = new Map<string, string>();
   for (const k of keys) {
     const d = skin.pieces[k];

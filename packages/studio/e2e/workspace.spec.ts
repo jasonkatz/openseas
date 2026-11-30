@@ -206,6 +206,29 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(() => cellOf(x, y)).toBe(".");
   });
 
+  test("plays Overload on its board file: a tap charges a capacitor, by pointer and by key (ADR 0112)", async ({ page }) => {
+    await page.goto("/projects/overload");
+    const canvas = page.getByTestId("ws-canvas");
+    const view = async (): Promise<string[]> => ((await canvas.getAttribute("data-view")) ?? "").split("/");
+    await expect.poll(async () => (await view()).length).toBe(7);
+    // The bank is dealt in before the board takes a touch.
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const before = await view();
+    // The gauge takes a row above the bank, so the sheet is a row taller than the board.
+    const box = (await canvas.boundingBox())!;
+    const y = before.findIndex((row) => /[012]/.test(row));
+    const x = before[y]!.search(/[012]/);
+    await page.mouse.click(box.x + ((x + 0.5) * box.width) / before[0]!.length, box.y + ((y + 1.5) * box.height) / (before.length + 1));
+    await expect.poll(async () => Number((await view())[y]![x])).toBe(Number(before[y]![x]) + 1);
+    // By key: the cursor stands where the tap was.
+    await canvas.focus();
+    const charge = Number((await view())[y]![x]);
+    if (charge < 3) {
+      await page.keyboard.press("Space");
+      await expect.poll(async () => Number((await view())[y]![x])).toBe(charge + 1);
+    }
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 
