@@ -18,7 +18,7 @@ import { openCopy } from "./service.js";
 function Thumb({ project }: { project: Project }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (!canvas.current || !project.composed || !project.board || project.document?.board.shape !== "grid") return;
+    if (!canvas.current || !project.composed || !project.board) return;
     const show = (from: HTMLCanvasElement): void => {
       const el = canvas.current!;
       el.width = from.width;

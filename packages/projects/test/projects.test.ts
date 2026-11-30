@@ -180,8 +180,10 @@ describe.each(ids)("the project %s", (id) => {
       const flicks = places.length > 0 ? [] : cells.flatMap((c) => ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"].map((then) => ({ order: [c], shift: false, then })));
       // Or by turning what is in hand first, with Shift and Enter, up to three times, and then Enter on its place.
       const turned = places.length > 0 ? [1, 2, 3].map((turns) => ({ order: places, shift: false, turns })) : [];
-      const tries: { order: Cell[]; shift: boolean; then?: string; turns?: number }[] = [...orders.flatMap((order) => [{ order, shift: false }, { order, shift: true }]), ...flicks, ...turned];
-      const made = tries.some(({ order, shift, then, turns }) => {
+      // Or by the cursor walked to a cell and then an arrow, with no Enter, as a turn of the row the cursor is on is.
+      const walks = places.length > 0 ? [] : flicks.map((f) => ({ ...f, walk: true }));
+      const tries: { order: Cell[]; shift: boolean; then?: string; turns?: number; walk?: boolean }[] = [...orders.flatMap((order) => [{ order, shift: false }, { order, shift: true }]), ...flicks, ...turned, ...walks];
+      const made = tries.some(({ order, shift, then, turns, walk }) => {
         const { player, made } = seated(round);
         player.push(round.last.events);
         settle(player);
@@ -198,7 +200,7 @@ describe.each(ids)("the project %s", (id) => {
           return false;
         };
         for (let n = 0; n < (turns ?? 0); n++) press("Enter", true);
-        for (const place of order) if (goTo(place) || press("Enter")) break;
+        for (const place of order) if (goTo(place) || (!walk && press("Enter"))) break;
         if (then && made.length === 0) press(then);
         // A move that names no place is made by an arrow alone, or by Enter where it stands.
         if (order.length === 0) for (const key of ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "Enter"]) if (made.length === 0 || result(made.at(-1)!) !== result(move)) press(key);

@@ -649,6 +649,29 @@ test.describe("the puzzle workspace", () => {
     expect(/[1-9]/.test(rows[18]![5]!) && /[1-9]/.test(rows[19]![5]!)).toBe(true);
   });
 
+  test("plays Navigation on its board file: a ring turned by a tap and by key, and a star brought down (ADR 0129)", async ({ page }) => {
+    await page.goto("/projects/navigation");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toBeVisible();
+    const view = async (): Promise<string[]> => ((await canvas.getAttribute("data-view")) ?? "").split(" | ")[0]!.split("/");
+    const stars = async (): Promise<number> => ((await view()).join("").match(/[1-9]/g) ?? []).length;
+    const box = (await canvas.boundingBox())!;
+    // The sheet is the chart's eight sectors across and four rows: the sky, and the three rings, the outermost first.
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 0.5) * box.width) / 8, box.y + ((y + 0.5) * box.height) / 4];
+    // A tap on the falling star brings it down into the first sector's innermost ring, the row at the foot.
+    const before = await stars();
+    await page.mouse.click(...at(0, 0));
+    await expect.poll(stars).toBeGreaterThan(before);
+    await expect.poll(async () => /[1-9]/.test((await view())[0]![0]!)).toBe(true);
+    // A tap on the right half of the foot row turns the innermost ring a sector on, and its star rides with it.
+    await page.mouse.click(...at(6, 3));
+    await expect.poll(async () => /[1-9]/.test((await view())[0]![1]!)).toBe(true);
+    // By key: the cursor is on that row, and the left arrow turns it back.
+    await canvas.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(async () => /[1-9]/.test((await view())[0]![0]!)).toBe(true);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 

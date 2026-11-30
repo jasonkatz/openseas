@@ -1,0 +1,546 @@
+{
+  "id": "navigation",
+  "version": "0.1",
+  "history": [
+    {
+      "version": "0.1",
+      "description": "Navigation as a project: its rules and numbers moved from its example, held to it tick for tick"
+    }
+  ],
+  "mechanic": "Stars fall one at a time into the top sector, on their own clock or brought down at once; turn any ring a sector either way; fill every marker of the constellation to chart it, and three loose stars of a kind in a row clear",
+  "verb": "drop",
+  "round": {
+    "tempo": {
+      "kind": "ticking",
+      "tickMs": 100
+    },
+    "ends": [
+      {
+        "id": "clock",
+        "by": "clock",
+        "setting": "roundSeconds"
+      },
+      {
+        "id": "moves",
+        "by": "budget",
+        "setting": "maxMoves"
+      }
+    ],
+    "logLimit": 1000
+  },
+  "board": {
+    "shape": "rings",
+    "rings": "rings",
+    "sectors": "sectors"
+  },
+  "terrain": [
+    {
+      "id": "marker",
+      "states": [
+        "kind_1",
+        "kind_2",
+        "kind_3",
+        "kind_4",
+        "kind_5",
+        "kind_6",
+        "kind_7",
+        "kind_8",
+        "kind_9"
+      ]
+    }
+  ],
+  "zones": [],
+  "settings": [
+    {
+      "id": "rings",
+      "type": "whole",
+      "min": 1,
+      "max": 6,
+      "description": "rings around the centre",
+      "group": "board",
+      "unit": "rings",
+      "default": 3
+    },
+    {
+      "id": "sectors",
+      "type": "whole",
+      "min": 3,
+      "max": 16,
+      "description": "sectors each ring is cut into",
+      "group": "board",
+      "unit": "sectors",
+      "default": 8
+    },
+    {
+      "id": "roundSeconds",
+      "type": "whole",
+      "min": 1,
+      "max": 3600,
+      "description": "seconds in a round",
+      "group": "tempo",
+      "unit": "seconds",
+      "default": 150
+    },
+    {
+      "id": "maxMoves",
+      "type": "whole",
+      "min": 1,
+      "max": 100000,
+      "description": "moves in a round",
+      "group": "tempo",
+      "unit": "moves",
+      "default": 2000
+    },
+    {
+      "id": "shapes",
+      "type": "whole",
+      "default": 3,
+      "min": 1,
+      "max": 3,
+      "description": "star shapes; a kind is a shape in a colour",
+      "group": "deal",
+      "unit": "shapes"
+    },
+    {
+      "id": "colors",
+      "type": "whole",
+      "default": 3,
+      "min": 1,
+      "max": 3,
+      "description": "star colours",
+      "group": "deal",
+      "unit": "colours"
+    },
+    {
+      "id": "fallTicks",
+      "type": "whole",
+      "default": 36,
+      "min": 1,
+      "max": 10000,
+      "description": "ticks a star takes to fall at the start of a round",
+      "group": "tempo",
+      "unit": "ticks"
+    },
+    {
+      "id": "fallTicksLeast",
+      "type": "whole",
+      "default": 18,
+      "min": 1,
+      "max": 10000,
+      "description": "ticks a star takes to fall by the end of a round",
+      "group": "tempo",
+      "unit": "ticks"
+    },
+    {
+      "id": "startStars",
+      "type": "whole",
+      "default": 3,
+      "min": 1,
+      "max": 96,
+      "description": "markers in the first constellation; one more every two charted",
+      "group": "deal",
+      "unit": "markers"
+    },
+    {
+      "id": "mostStars",
+      "type": "whole",
+      "default": 8,
+      "min": 1,
+      "max": 96,
+      "description": "the most markers a constellation has",
+      "group": "deal",
+      "unit": "markers"
+    },
+    {
+      "id": "reusePercent",
+      "type": "whole",
+      "default": 50,
+      "min": 0,
+      "max": 100,
+      "description": "chance in a hundred that a marker wants a kind already on the chart",
+      "group": "deal"
+    },
+    {
+      "id": "runMin",
+      "type": "whole",
+      "default": 3,
+      "min": 2,
+      "max": 16,
+      "description": "loose stars of a kind in a row that clear",
+      "group": "scoring",
+      "unit": "stars"
+    },
+    {
+      "id": "starPoints",
+      "type": "whole",
+      "description": "points a constellation earns, times its markers squared, and again for each landing it saved",
+      "group": "scoring",
+      "default": 10,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "runPoints",
+      "type": "whole",
+      "description": "points for each star of a run beyond two",
+      "group": "scoring",
+      "default": 5,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "lostPoints",
+      "type": "whole",
+      "description": "points a lost heading takes away",
+      "group": "scoring",
+      "default": -40,
+      "min": -10000,
+      "max": 0
+    },
+    {
+      "id": "chainPercent",
+      "type": "list",
+      "description": "what a constellation's stars multiply by, an entry for each charted in a row without a lost heading",
+      "group": "scoring",
+      "default": [
+        100,
+        125,
+        150,
+        175,
+        200
+      ],
+      "min": 100,
+      "max": 1000
+    }
+  ],
+  "relations": [],
+  "deal": {
+    "draws": [
+      {
+        "id": "sky",
+        "description": "the kind of each star, and each constellation's markers",
+        "gives": "kind",
+        "by": "even",
+        "when": "tick",
+        "reads": [
+          "shapes",
+          "colors",
+          "startStars",
+          "mostStars",
+          "reusePercent"
+        ]
+      }
+    ],
+    "checks": [],
+    "bounds": []
+  },
+  "layers": [
+    {
+      "id": "full",
+      "rule": "stars fall one at a time into the top sector, on their own clock or brought down at once; turn any ring a sector either way; fill every marker of the constellation to chart it, and three loose stars of a kind in a row clear",
+      "brings": {
+        "draws": [
+          "sky"
+        ],
+        "pieces": [
+          "star"
+        ],
+        "events": [
+          "land",
+          "lost",
+          "turn",
+          "constellation",
+          "pack",
+          "charted",
+          "run",
+          "star"
+        ],
+        "settings": [
+          "rings",
+          "sectors",
+          "roundSeconds",
+          "maxMoves",
+          "shapes",
+          "colors",
+          "fallTicks",
+          "fallTicksLeast",
+          "startStars",
+          "mostStars",
+          "reusePercent",
+          "runMin",
+          "starPoints",
+          "runPoints",
+          "lostPoints",
+          "chainPercent"
+        ],
+        "payouts": [
+          "stars",
+          "spare",
+          "run",
+          "lost"
+        ],
+        "multipliers": [
+          "chain"
+        ]
+      }
+    }
+  ],
+  "ladder": [
+    {
+      "stage": "full",
+      "adds": [
+        "full"
+      ]
+    }
+  ],
+  "signals": {
+    "in": [],
+    "out": []
+  },
+  "pieces": [
+    {
+      "id": "star"
+    }
+  ],
+  "moves": [
+    {
+      "id": "drop",
+      "description": "bring the falling star down now",
+      "gesture": "tap",
+      "fields": {}
+    },
+    {
+      "id": "turn",
+      "description": "turn a ring a sector, clockwise for 1 and back for -1",
+      "gesture": "drag",
+      "fields": {
+        "ring": "number",
+        "dir": "number"
+      }
+    }
+  ],
+  "controls": [],
+  "events": [
+    {
+      "id": "land",
+      "description": "a star came to rest",
+      "fields": {
+        "at": "place"
+      },
+      "changes": [
+        "arrive"
+      ]
+    },
+    {
+      "id": "lost",
+      "description": "a star arrived where the top sector was full, and the sector was swept",
+      "fields": {
+        "stars": "places",
+        "points": "points"
+      },
+      "changes": [
+        "leave"
+      ],
+      "mistake": true
+    },
+    {
+      "id": "turn",
+      "description": "a ring turned",
+      "fields": {
+        "ring": "number",
+        "dir": "number"
+      },
+      "changes": [
+        "travel"
+      ]
+    },
+    {
+      "id": "constellation",
+      "description": "a constellation was dealt",
+      "fields": {
+        "markers": "places"
+      },
+      "changes": [
+        "change"
+      ]
+    },
+    {
+      "id": "pack",
+      "description": "stars slid inward to fill the rings toward the centre",
+      "fields": {},
+      "changes": [
+        "travel"
+      ]
+    },
+    {
+      "id": "charted",
+      "description": "every marker held its star, and the constellation was charted",
+      "fields": {
+        "stars": "places",
+        "spare": "number",
+        "points": "points"
+      },
+      "changes": [
+        "leave",
+        "change"
+      ]
+    },
+    {
+      "id": "run",
+      "description": "loose stars of a kind in a row cleared",
+      "fields": {
+        "stars": "places",
+        "beyond": "number",
+        "points": "points"
+      },
+      "changes": [
+        "leave"
+      ]
+    },
+    {
+      "id": "star",
+      "description": "a star set off down the sky: its kind, the kind of the star after it, and the ticks it takes to come down",
+      "fields": {
+        "kind": "number",
+        "next": "number",
+        "ticks": "number"
+      }
+    }
+  ],
+  "payouts": [
+    {
+      "id": "stars",
+      "description": "stars",
+      "on": [
+        "charted"
+      ],
+      "counts": "stars",
+      "growth": "superlinear",
+      "reads": [
+        "starPoints"
+      ]
+    },
+    {
+      "id": "spare",
+      "description": "spare",
+      "on": [
+        "charted"
+      ],
+      "counts": "spare",
+      "growth": "linear",
+      "reads": [
+        "starPoints"
+      ]
+    },
+    {
+      "id": "run",
+      "description": "run",
+      "on": [
+        "run"
+      ],
+      "counts": "beyond",
+      "growth": "linear",
+      "reads": [
+        "runPoints"
+      ]
+    },
+    {
+      "id": "lost",
+      "description": "lost",
+      "on": [
+        "lost"
+      ],
+      "growth": "flat",
+      "reads": [
+        "lostPoints"
+      ]
+    }
+  ],
+  "multipliers": [
+    {
+      "id": "chain",
+      "description": "chain",
+      "scales": [
+        "stars"
+      ],
+      "on": "charted",
+      "by": {
+        "table": "chainPercent",
+        "index": "streak"
+      }
+    }
+  ],
+  "streak": {
+    "builds": {
+      "event": "charted"
+    },
+    "counts": "events",
+    "grace": 0,
+    "breaksOn": [
+      "lost"
+    ]
+  },
+  "tasks": [],
+  "gauges": [],
+  "stats": [
+    {
+      "id": "landings",
+      "description": "stars that came down, lost headings too"
+    },
+    {
+      "id": "since_deal",
+      "description": "stars that came down since the constellation was dealt"
+    },
+    {
+      "id": "lost",
+      "description": "lost headings"
+    },
+    {
+      "id": "charted",
+      "description": "constellations charted"
+    },
+    {
+      "id": "runs",
+      "description": "runs cleared"
+    }
+  ],
+  "texts": [
+    {
+      "key": "name"
+    },
+    {
+      "key": "how_to"
+    },
+    {
+      "key": "stage.full"
+    },
+    {
+      "key": "stage.full_intro"
+    },
+    {
+      "key": "piece.star"
+    },
+    {
+      "key": "reason.round_over"
+    },
+    {
+      "key": "reason.unknown_move"
+    },
+    {
+      "key": "reason.off_board"
+    },
+    {
+      "key": "reason.no_ring"
+    },
+    {
+      "key": "callout.charted"
+    },
+    {
+      "key": "callout.lost"
+    }
+  ],
+  "teaching": {
+    "preview": false,
+    "hint": true
+  }
+}

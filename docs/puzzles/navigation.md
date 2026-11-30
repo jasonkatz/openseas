@@ -1,6 +1,9 @@
 # Navigation
 
 Status: in the game. Built in M2, reworked after a first pass that let a star hover until the navigator dropped it and
+Also a project, `puzzles/navigation/`, with a board file of its own on the board SDK, at
+`/projects/navigation` (ADR 0129): the same rules, held to the same example, the chart drawn unrolled. The
+game does not deal it from there yet.
 let it pass through stars already on the chart. In the studio at `/navigation`.
 
 ## The puzzle
