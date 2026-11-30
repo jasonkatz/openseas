@@ -33,6 +33,17 @@ export function ownFile(puzzle: string, path: string): boolean {
   return parts.includes(puzzle) || named(file, puzzle);
 }
 
+/** True when a repository path is in a project's folder (ADR 0102): a project is one puzzle in one folder, and nothing about it is kept anywhere else. */
+export function projectFile(project: string, path: string): boolean {
+  return path.startsWith(`puzzles/${project}/`) && path.length > `puzzles/${project}/`.length;
+}
+
+/** The same for a working copy of a project (ADR 0137): its own folder, or a path the owner allowed for it. */
+export function mayWriteProject(project: string, path: string, allowed: readonly string[]): boolean {
+  if (path === ".git" || path.startsWith(".git/")) return false;
+  return projectFile(project, path) || allowed.some((a) => path === a || path.startsWith(a.endsWith("/") ? a : `${a}/`));
+}
+
 /** True when the agent may write a repository path: the puzzle's own, or one the owner allowed for this draft (a file, or a folder and all under it). */
 export function mayWrite(puzzle: string, path: string, allowed: readonly string[]): boolean {
   // Never the repository's own machinery, whatever was allowed: an allowed folder must not reach it by being a parent.

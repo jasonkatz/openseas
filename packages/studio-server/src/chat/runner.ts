@@ -27,7 +27,10 @@ export interface TurnHost {
 export interface TurnRequest {
   /** The draft's worktree. */
   cwd: string;
+  /** The puzzle's id; for a working copy, the project's. */
   puzzle: string;
+  /** True when the turn is on a working copy of a project (ADR 0137): the agent is told of a project's folder, and has no tool for a draft's numbers. */
+  project?: boolean;
   /** The owner's message with the draft's numbers and recent rounds under it. */
   prompt: string;
   /** The model's id. */
@@ -61,6 +64,23 @@ export interface AgentTurn {
 export interface AgentRunner {
   start(request: TurnRequest): AgentTurn;
 }
+
+/** What the agent is told on a working copy of a project (ADR 0137), beyond `CLAUDE.md` and the skills it loads from the worktree. */
+export const PROJECT_PROMPT = (project: string): string =>
+  [
+    `You are working inside the openseas puzzle studio's workspace, for the owner, on one project: \`${project}\`. Your working directory is the owner's working copy of the repository: a git worktree on a branch that is theirs for this project. Start any change to the puzzle with the \`puzzles\` skill.`,
+    "",
+    "How the workspace works, and what it holds you to:",
+    `- The project is one folder, \`puzzles/${project}/\`, and holds the puzzle whole (ADR 0102): \`puzzle.json\` (the document: rules as data, every setting and payout), \`parts.ts\` (the rules of its own, on the puzzle engine), \`skin.json\` (its drawings, and its cues and which each event plays), \`words.json\` (every string it says), \`witness.json\` (its witness rounds), \`design.md\`, and a board file where it has one. \`docs/puzzles/DOMAIN.md\` says what each is.`,
+    "- Every number is a setting or a payout in `puzzle.json`: edit the file. There is no tool for numbers here, and no content file.",
+    `- You may write anything in \`puzzles/${project}/\` without asking. A write anywhere else is refused by the studio. When one is, do not work around it: say which path you need and why, and stop there. The owner can allow that path for this working copy, and you will be told.`,
+    "- Do not commit, push, switch branches or open pull requests. The studio commits each turn's edits when the turn ends, so the owner can revert a turn, and Save pushes them.",
+    "- The owner sees your edits on the board beside this chat as soon as the turn ends: the page plays the working copy, and builds a changed parts file itself. Say what you changed, so they know what to try.",
+    `- The one test over every project holds this one too: \`pnpm --filter @openseas/projects test\`. Run it after a change to the rules or the document. \`pnpm --filter @openseas/projects ready ${project}\` says what the project still lacks.`,
+    "- A drawing is layers on a 24 unit square and a cue is voices in one key (`docs/BRAND.md` sections 3 and 8): both are data in `skin.json`, which the owner can also change in the Sprites and Sounds modes.",
+    "- Each message ends with what the page knows: why the project cannot be played, if it cannot, and the last rounds played.",
+    "- Be brief. The owner is tuning with one hand on the board.",
+  ].join("\n");
 
 /** What the agent is told beyond `CLAUDE.md` and the skills it loads from the worktree. */
 export const STUDIO_PROMPT = (puzzle: string): string =>

@@ -7,7 +7,7 @@
  * a stand-in for Anthropic's API that answers with usage. No model runs and no key is real.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -15,7 +15,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ChatEventSchema, ChatListSchema, ChatSentSchema, ChatStateSchema, ChatSummarySchema, DraftSchema, type ChatEvent, type ChatItem, type ChatState, type Draft, type DraftNumbers } from "@openseas/protocol";
+import { ChatEventSchema, ChatListSchema, ChatSentSchema, ChatStateSchema, ChatSummarySchema, DraftListSchema, DraftSchema, WorkingCopyListSchema, type ChatEvent, type ChatItem, type ChatState, type Draft, type DraftNumbers } from "@openseas/protocol";
 import { createApp, type App } from "../src/app.js";
 import type { AgentRunner, AgentTurn, TurnRequest } from "../src/chat/runner.js";
 import { createDb, schema } from "../src/db/index.js";
@@ -112,6 +112,10 @@ describeDb("chat", () => {
       mkdirSync(dirname(join(seed, path)), { recursive: true });
       writeFileSync(join(seed, path), text);
     }
+    // A project in its folder (ADR 0102), for the chat on its working copy (ADR 0137).
+    const swap = join(fileURLToPath(import.meta.url), "../../../../puzzles/swap");
+    mkdirSync(join(seed, "puzzles/swap"), { recursive: true });
+    for (const name of readdirSync(swap)) writeFileSync(join(seed, "puzzles/swap", name), readFileSync(join(swap, name), "utf8"));
     git(seed, "checkout", "--quiet", "-b", "main");
     git(seed, "add", "--all");
     git(seed, "commit", "--quiet", "-m", "content");
@@ -669,6 +673,136 @@ describeDb("chat", () => {
     expect((await send("POST", `/drafts/${elsewhere.id}/chat`, { chat: id, text: "Mine now?", model: "sonnet", rounds: [], refusals: [] })).status).toBe(409);
     await send("DELETE", `/drafts/${elsewhere.id}`);
     expect((await send("DELETE", `/drafts/${next.id}`)).status).toBe(200);
+  });
+
+  // A project's working copy has the chat too (ADR 0137): the same agent, in the worktree the workspace writes to.
+  describe("on a project's working copy", () => {
+    const copyTree = (): string => join(volume, "worktrees", "workspace--octo--swap");
+    const words = (): string => readFileSync(join(copyTree(), "puzzles/swap/words.json"), "utf8");
+    const listed = async () => ChatListSchema.parse(await (await send("GET", "/workspace/swap/chats")).json());
+    const tell = (text: string, chat: string | null): Promise<Response> => send("POST", "/workspace/swap/chat", { chat, text, model: "sonnet", rounds: [], refusals: ["its skin has no drawing for kind-9"] });
+    let id = "";
+
+    it("runs a turn in the copy's worktree, held to the project's folder, and commits it on the copy's branch", async () => {
+      await app.db.delete(schema.meter);
+      expect(await listed()).toMatchObject({ chats: [], home: null });
+      agent.script = async (a) => {
+        expect(a.r.host.mayWrite(join(a.r.cwd, "puzzles/swap/parts.ts"))).toBe(true);
+        expect(a.r.host.mayWrite(join(a.r.cwd, "puzzles/swap/notes/idea.md"))).toBe(true);
+        expect(a.r.host.mayWrite(join(a.r.cwd, "puzzles/cooling/puzzle.json"))).toBe(false);
+        expect(a.r.host.mayWrite(join(a.r.cwd, "docs/DESIGN.md"))).toBe(false);
+        // A project's numbers are in its document: there is no draft of numbers to move.
+        expect(await a.r.host.setNumbers({ roundSeconds: 120 }, [])).toContain("Not set");
+        a.write("puzzles/swap/words.json", `${JSON.stringify({ name: "Swap, by the agent" })}\n`);
+        // Not asked, as a shell command is not: put back when the turn ends.
+        a.write("docs/DESIGN.md", "# Design\n\nRewritten by a command.\n");
+        a.r.host.emit({ kind: "reply", text: "Renamed." });
+      };
+      const sent = await tell("Give it a new name.", null);
+      expect(sent.status).toBe(202);
+      id = ChatSentSchema.parse(await sent.json()).chat;
+      await app.chat!.idle();
+
+      const r = agent.requests.at(-1)!;
+      expect(r).toMatchObject({ cwd: copyTree(), puzzle: "swap", project: true, session: null });
+      expect(r.prompt).toContain("its skin has no drawing for kind-9");
+      expect(r.prompt).not.toContain("Pinned seed");
+
+      const s = await state(id);
+      expect(s.chat).toMatchObject({ puzzle: "swap", running: false });
+      expect(s.draft).toBeNull();
+      expect(last(s, "turn")).toMatchObject({ status: "done", turn: 1 });
+      expect(last(s, "turn").commit).toBe(git(copyTree(), "rev-parse", "HEAD"));
+      expect(last(s, "ask")).toMatchObject({ path: "docs/DESIGN.md", state: "pending" });
+      expect(git(copyTree(), "rev-parse", "--abbrev-ref", "HEAD")).toBe("workspace/octo/swap");
+      expect(git(copyTree(), "log", "-1", "--format=%s")).toBe("Chat turn 1 on swap");
+      expect(git(copyTree(), "status", "--porcelain")).toBe("");
+      expect(readFileSync(join(copyTree(), "docs/DESIGN.md"), "utf8")).toBe("# Design\n");
+
+      // The page reads the agent's edit as it reads its own: in the working copy, not yet saved.
+      const copy = WorkingCopyListSchema.parse(await (await send("GET", "/workspace")).json()).copies.find((c) => c.project === "swap")!;
+      expect(JSON.parse(copy.files["words.json"]!)).toEqual({ name: "Swap, by the agent" });
+      expect(copy.unsaved).toBeGreaterThan(0);
+
+      // The chat's home is the copy: listed for the project, and no draft of numbers anywhere.
+      const list = await listed();
+      expect(list.home).toBe(s.chat.draft);
+      expect(list.chats).toMatchObject([{ id, draft: list.home, turns: 1 }]);
+      expect(DraftListSchema.parse(await (await send("GET", "/drafts")).json()).drafts.some((d) => d.id === list.home)).toBe(false);
+      expect((await send("DELETE", `/drafts/${list.home!}`)).status).toBe(404);
+      expect((await send("POST", `/drafts/${list.home!}/chat`, { chat: id, text: "x", model: "sonnet", rounds: [], refusals: [] })).status).toBe(404);
+    });
+
+    it("lets the owner allow a path beyond the folder, and reverts a turn", async () => {
+      const ask = last(await state(id), "ask");
+      expect((await send("POST", `/chats/${id}/allow`, { item: ask.id, allow: true })).status).toBe(200);
+      agent.script = async (a) => {
+        expect(a.r.session).toBe("session-of-swap");
+        expect(a.r.host.mayWrite(join(a.r.cwd, "docs/DESIGN.md"))).toBe(true);
+        a.write("docs/DESIGN.md", "# Design\n\nSwap has a new name.\n");
+      };
+      expect((await tell("Now the design doc.", id)).status).toBe(202);
+      await app.chat!.idle();
+      expect(readFileSync(join(copyTree(), "docs/DESIGN.md"), "utf8")).toContain("new name");
+      expect((await send("POST", `/chats/${id}/revert`, { turn: 2 })).status).toBe(200);
+      expect(readFileSync(join(copyTree(), "docs/DESIGN.md"), "utf8")).toBe("# Design\n");
+      expect(git(copyTree(), "log", "-1", "--format=%s")).toBe("Revert chat turn 2 on swap");
+    });
+
+    it("keeps the worktree one writer's: an edit, a Save and a discard wait while a turn runs", async () => {
+      let go: () => void = () => undefined;
+      const started = new Promise<void>((resolve) => (go = resolve));
+      agent.script = async (a) => {
+        go();
+        await a.next();
+      };
+      expect((await tell("Think a while.", id)).status).toBe(202);
+      await started;
+      expect((await send("PUT", "/workspace/swap/files/words.json", { text: "{}\n", summary: "words" })).status).toBe(409);
+      expect((await send("POST", "/workspace/swap/save", {})).status).toBe(409);
+      expect((await send("DELETE", "/workspace/swap")).status).toBe(409);
+      // Another chat on the copy waits for the turn too.
+      expect((await tell("Me too.", null)).status).toBe(409);
+      expect((await send("POST", `/chats/${id}/stop`)).status).toBe(202);
+      await app.chat!.idle();
+      expect((await send("PUT", "/workspace/swap/files/words.json", { text: `${JSON.stringify({ name: "Swap" })}\n`, summary: "its name" })).status).toBe(200);
+      expect(words()).toContain('"Swap"');
+    });
+
+    it("saves the agent's commits with the owner's edits, and keeps the chat when the copy is discarded", async () => {
+      const before = pulls.length;
+      expect((await send("POST", "/workspace/swap/save", {})).status).toBe(200);
+      expect(pulls.length).toBe(before + 1);
+      expect(git(origin, "log", "--format=%s", "workspace/octo/swap")).toContain("Chat turn 1 on swap");
+
+      expect((await send("DELETE", "/workspace/swap")).status).toBe(200);
+      const kept = await state(id);
+      expect(kept.chat.draft).toBeNull();
+      expect(kept.items.every((i) => i.kind !== "turn" || i.commit === null)).toBe(true);
+      expect(await listed()).toMatchObject({ home: null, chats: [{ id, draft: null }] });
+
+      // A message carries it onto a new working copy, made for it: the agent starts afresh, told what was said.
+      agent.script = async (a) => a.r.host.emit({ kind: "reply", text: "A new name." });
+      expect((await tell("Where were we?", id)).status).toBe(202);
+      await app.chat!.idle();
+      const r = agent.requests.at(-1)!;
+      expect(r.session).toBeNull();
+      expect(r.prompt).toContain("The owner: Give it a new name.");
+      const list = await listed();
+      expect(list.home).not.toBeNull();
+      expect(list.chats).toMatchObject([{ id, draft: list.home }]);
+      expect(JSON.parse(words())).not.toEqual({ name: "Swap, by the agent" });
+      expect((await send("DELETE", "/workspace/swap")).status).toBe(200);
+    });
+
+    it("is the owner's alone, and of a project in its folder", async () => {
+      expect((await fetch(`${base}/workspace/swap/chats`)).status).toBe(401);
+      expect((await fetch(`${base}/workspace/swap/chat`, { method: "POST", headers: { cookie: session }, body: "{}" })).status).toBe(403);
+      expect((await send("POST", "/workspace/swap/chat", { text: "", model: "sonnet", rounds: [], refusals: [] })).status).toBe(400);
+      expect((await send("POST", "/workspace/nowhere/chat", { chat: null, text: "x", model: "sonnet", rounds: [], refusals: [] })).status).toBe(404);
+      expect((await send("POST", "/workspace/swap/chat", { chat: chatOf(draft), text: "x", model: "sonnet", rounds: [], refusals: [] })).status).toBe(409);
+      await send("DELETE", "/workspace/swap");
+    });
   });
 
   // Last: it closes the service. A redeploy must not wait out a turn (ADR 0048).
