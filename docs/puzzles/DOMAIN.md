@@ -1394,7 +1394,7 @@ keep state of its own, such as the piece in hand and how it is turned. That stat
 every round and never reaches the log.
 
 The board SDK brings stock parts for what puzzles share: a field for each shape, a zone, a piece in
-hand, and each gesture.
+hand, a gauge, and each gesture.
 
 > Cooling's board file is the stock grid and three parts of its own. One draws the heat as a line that
 > eases to its row. One plays a swap under that line slowly and holds the board until it lands, a cost

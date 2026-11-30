@@ -21,7 +21,13 @@ export type Layer = LayerBase &
       }
   );
 /** A piece's drawing: layers on the 24-unit square, painted in one colour. `tint` names that colour in the theme. */
-export interface Drawing { readonly tint?: string | undefined; readonly detail?: boolean | undefined; readonly layers: readonly Layer[] }
+export interface Drawing {
+  readonly tint?: string | undefined;
+  readonly detail?: boolean | undefined;
+  readonly layers: readonly Layer[];
+  /** How a piece whose state is a count shows it: this mark once for each one counted, `step` apart and centred on where it is drawn. */
+  readonly count?: { readonly layer: Layer; readonly step: number } | undefined;
+}
 
 /**
  * The pen a board paints with: as much of the plain 2D canvas as a board uses, so the SDK needs no browser to be
