@@ -1,6 +1,8 @@
 # Reactor
 
 Status: built. Prototype (ADR 0036), in the studio at `/reactor`. Untimed moves; a 120 second round.
+Also a project, `puzzles/reactor/`, with a board file of its own on the board SDK, at
+`/projects/reactor` (ADR 0113): the same rules, held to the same example.
 
 ## The puzzle
 

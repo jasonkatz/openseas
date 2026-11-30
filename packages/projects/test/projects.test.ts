@@ -188,8 +188,10 @@ describe.each(ids)("the project %s", (id) => {
           return false;
         };
         for (const place of order) if (goTo(place) || press("Enter")) break;
+        // A move that names no place is made by an arrow alone, or by Enter where it stands.
+        if (order.length === 0) for (const key of ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "Enter"]) if (made.length === 0 || result(made.at(-1)!) !== result(move)) press(key);
         expect(player.faults).toEqual([]);
-        return made.length > 0 && !play(round, made[0]!).last.refused && result(made[0]!) === result(move);
+        return made.some((m) => !play(round, m).last.refused && result(m) === result(move));
       });
       expect(made, `the move ${decl.id} made by the arrow keys and Enter`).toBe(true);
     }

@@ -7,6 +7,7 @@ import { advance, DIRECTIONS, hint, listMoves, nextInt, play, read, seedFromStri
 import example from "@openseas/puzzle/examples/cooling";
 import gunneryExample from "@openseas/puzzle/examples/gunnery";
 import overloadExample from "@openseas/puzzle/examples/overload";
+import reactorExample from "@openseas/puzzle/examples/reactor";
 import { loadProject } from "../src/node.js";
 
 const folder = (await loadProject("cooling")).composed!;
@@ -118,3 +119,4 @@ const listed = (r: Round<AnyMove>, pick: (n: number) => number): AnyMove | null 
 };
 
 heldToExample("overload", overloadExample as Composed, 300, listed);
+heldToExample("reactor", reactorExample as Composed, 0, listed);

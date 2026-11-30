@@ -1,0 +1,14 @@
+{
+  "name": "Reactor",
+  "how_to": "Swipe and every rod slides as far as it goes. Two rods of one grade that meet fuse into the next grade. A rod of the top grade is hot: it fuses with nothing, and leaves only when a swipe pushes it out through an open port, shown by a chevron on the rim. Hot rods nose to tail at a port leave together. Too many hot rods, or a core where nothing can move, scrams it for a penalty. With keys: an arrow swipes that way.",
+  "stage.full": "Reactor",
+  "stage.full_intro": "Fuse rods up to hot, then push them out through a port.",
+  "piece.rod": "Fuel rod",
+  "callout.salvo": "Salvo!",
+  "callout.scram": "Scram",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the board.",
+  "reason.no_way": "Swipe up, right, down or left.",
+  "reason.nothing_moves": "Nothing moves that way."
+}
