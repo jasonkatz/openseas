@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DrawingSchema, LayerSchema } from "./look.js";
+import { CueDataSchema, DrawingSchema, LayerSchema } from "./look.js";
 
 // The puzzle workspace (ADR 0102): a project is one puzzle in one folder, `puzzles/<id>/`, and a person's
 // work on it is a working copy, a branch of the repository that is theirs for that project.
@@ -37,6 +37,19 @@ export type WritableFile = z.infer<typeof WritableFileSchema>;
 export const TerrainLookSchema = z.object({ tint: z.string().max(24), edge: z.string().max(24).optional(), drawing: DrawingSchema.optional() });
 export type TerrainLook = z.infer<typeof TerrainLookSchema>;
 
+/** A cue's name in a skin: a word, as a cue's is in the game's own files. */
+export const SkinCueNameSchema = z.string().regex(/^[a-z][a-zA-Z0-9]*$/).max(32);
+
+/**
+ * What a skin plays for one event (DOMAIN.md, "The skin"), as far as a board plays it today (ADR 0136): the cues
+ * it sounds, by their names in the skin, which may be none.
+ */
+export const SkinEventSchema = z.object({ cues: z.array(SkinCueNameSchema).max(4) });
+export type SkinEvent = z.infer<typeof SkinEventSchema>;
+
+/** The moments a host plays around a round, which a skin voices beside the puzzle's own events. */
+export const HOST_MOMENTS = ["start", "end"] as const;
+
 const EaseSchema = z.enum(["linear", "in", "out", "in-out"]);
 const MsSchema = z.number().int().min(0).max(5000);
 /** How one board change plays: how long, how it eases, and, for a piece that leaves, whether it shrinks or fades. */
@@ -63,6 +76,10 @@ export const ProjectSkinSchema = z.object({
   pieces: z.record(z.string().regex(/^[a-z][a-zA-Z0-9_-]*$/).max(48), PieceDrawingSchema),
   /** Each terrain's look, by the terrain's id, or by `<terrain>-<state>` for a state of its own. A state's id may hold an underscore, so a key may. */
   terrain: z.record(z.string().regex(/^[a-z][a-zA-Z0-9_-]*$/).max(48), TerrainLookSchema).optional(),
+  /** The skin's own copy of every cue it plays, by its name (ADR 0136). A skin with none is silent. */
+  cues: z.record(SkinCueNameSchema, CueDataSchema).optional(),
+  /** What each event plays, by the event's id, or `start` or `end` for the host's moments around a round. */
+  events: z.record(z.string().regex(/^[a-z][a-zA-Z0-9_-]*$/).max(48), SkinEventSchema).optional(),
   motion: SkinMotionSchema.optional(),
 });
 export type ProjectSkin = z.infer<typeof ProjectSkinSchema>;

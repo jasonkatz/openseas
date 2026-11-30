@@ -54,6 +54,19 @@ describe("opening a project", () => {
     expect(openProject(STARTER, { ...files, "skin.json": jsonFile(skin) }, { parts }).lacks).toContain("its pieces kind-1 and kind-2 have one silhouette: each kind must be told from every other without colour");
   });
 
+  it("lacks a cue an event of its skin names, and has no event of the skin's that the puzzle does not report", () => {
+    const skin = JSON.parse(files["skin.json"]!) as Record<string, unknown>;
+    const cue = { level: 1, cutoff: 1800, voices: [{ kind: "tone", note: 10, wave: "sine", at: 0, attack: 0.01, release: 0.1, level: 0.8 }] };
+    const open = (more: Record<string, unknown>) => openProject(STARTER, { ...files, "skin.json": jsonFile({ ...skin, ...more }) }, { parts });
+    // A skin with no cue is silent, and lacks nothing for it.
+    expect(open({}).lacks.filter((l) => l.includes("cue") || l.includes("voices"))).toEqual([]);
+    expect(open({ cues: { swap: cue }, events: { swap: { cues: ["swap"] }, start: { cues: ["swap"] }, end: { cues: [] } } }).lacks.filter((l) => l.includes("cue") || l.includes("voices"))).toEqual([]);
+    expect(open({ events: { swap: { cues: ["swap"] } } }).lacks).toContain("its skin plays swap for swap, and holds no cue of that name");
+    expect(open({ cues: { swap: cue }, events: { sneeze: { cues: ["swap"] } } }).lacks).toContain("its skin voices sneeze, which is no event of the puzzle's");
+    // A cue that is not a cue is not a skin.
+    expect(open({ cues: { swap: { level: 1 } } }).state).toBe("invalid");
+  });
+
   it("is copied under a new id with its document renamed and no witness rounds", () => {
     const copy = copyFiles({ ...files, "witness.json": "[]\n" }, "mine");
     expect(JSON.parse(copy["puzzle.json"]!).id).toBe("mine");

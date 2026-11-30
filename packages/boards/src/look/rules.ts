@@ -56,14 +56,17 @@ export function drawingProblems(drawing: Drawing): LookProblem[] {
 
 /** Problems with a cue, over every row its board may ask it with: each is a rule of docs/BRAND.md section 8. */
 export function cueProblems(name: CueName, data: CueData): LookProblem[] {
+  return cueProblemsWith(data, CUE_PARAMS[name], PROBES[name] as readonly (readonly unknown[])[], name === "beat" ? LIMITS.beat : LIMITS.cue);
+}
+
+/** The same rules for any cue: what it may be passed, the rows to try it with, and how long it may last. */
+export function cueProblemsWith(data: CueData, params: readonly CueParam[], probes: readonly (readonly unknown[])[], limit: number): LookProblem[] {
   const out: LookProblem[] = [];
-  const params: readonly CueParam[] = CUE_PARAMS[name];
   const known = new Set(params.map((p) => p.name));
   const named = [data.shift?.param, data.swell?.param, data.alt?.when.param, ...data.voices.flatMap((v) => [v.when?.param, v.repeat?.param])];
   for (const p of new Set(named)) if (p !== undefined && !known.has(p)) out.push({ key: "studio.check.param", vars: { param: p } });
-  const limit = name === "beat" ? LIMITS.beat : LIMITS.cue;
   let longest = 0;
-  for (const args of PROBES[name] as readonly (readonly unknown[])[]) longest = Math.max(longest, cueLength(cueFrom(data, params, args)));
+  for (const args of probes) longest = Math.max(longest, cueLength(cueFrom(data, params, args)));
   if (longest > limit + 1e-9) out.push({ key: "studio.check.long", vars: { seconds: longest.toFixed(2), limit } });
   if (data.cutoff > LIMITS.cutoff || data.alt && data.alt.cutoff > LIMITS.cutoff) out.push({ key: "studio.check.bright", vars: { hz: LIMITS.cutoff } });
   data.voices.forEach((v, i) => {
