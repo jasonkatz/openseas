@@ -65,13 +65,13 @@ const SHEET: readonly Member[] = [
   {
     name: "field",
     kind: "method",
-    signature: "field(at?: { x?: number; y?: number; terrain?: boolean; pieces?: boolean }): Field",
+    signature: "field(at?: { x?: number; y?: number; terrain?: boolean; pieces?: boolean; drop?: (column: number) => number }): Field",
     description: "Places the puzzle's board on the sheet, and gives it back.",
     about: ["The field is the document's board as a grid of cells. The stock `grid()` places it at the sheet's corner and sizes the sheet to it. A later part may ask for it again to move it, or to read its size."],
     params: [
       {
         name: "at",
-        type: "{ x?: number; y?: number; terrain?: boolean; pieces?: boolean }",
+        type: "{ x?: number; y?: number; terrain?: boolean; pieces?: boolean; drop?: (column: number) => number }",
         optional: true,
         description: "Where the field stands, and whether the SDK paints its terrain and its pieces.",
         absent: "The field stays where it is, with its terrain and its pieces painted as they were.",
@@ -80,6 +80,7 @@ const SHEET: readonly Member[] = [
           { name: "y", type: "number", optional: true, description: "The field's top edge on the sheet, in cells.", absent: "It stays where it is." },
           { name: "terrain", type: "boolean", optional: true, description: "Whether the SDK paints each cell's terrain by the skin's look.", absent: "It stays as it is, which is painted unless a part turned it off.", values: [{ value: "true", description: "The SDK paints the terrain." }, { value: "false", description: "The board paints its own ground, on a canvas." }] },
           { name: "pieces", type: "boolean", optional: true, description: "Whether the SDK paints the pieces by the skin's drawings.", absent: "It stays as it is, which is painted unless a part turned it off.", values: [{ value: "true", description: "The SDK paints the pieces." }, { value: "false", description: "The board paints its own, on a canvas, with `frame.draw`." }] },
+          { name: "drop", type: "(column: number) => number", optional: true, description: "How far down each column stands, in cells: a honeycomb's every other column half a cell low. Pieces, marks and touches all go by it.", absent: "It stays as it is, which is a plain grid unless a part dropped its columns." },
         ],
       },
     ],
@@ -789,6 +790,7 @@ export const BOARD_TYPE_GROUPS: readonly BoardTypeGroup[] = [
           F("height", "number", "How many cells tall it is."),
           F("terrain", "boolean", "Whether the SDK paints each cell's terrain by the skin's look.", { values: [{ value: "true", description: "The SDK paints the terrain." }, { value: "false", description: "The board paints its own ground." }] }),
           F("pieces", "boolean", "Whether the SDK paints the pieces by the skin's drawings. The scene holds every piece either way.", { values: [{ value: "true", description: "The SDK paints the pieces." }, { value: "false", description: "The board paints its own, on a canvas." }] }),
+          F("drop", "((column: number) => number) | null", "How far down each column stands, in cells. A part may change what it gives as it plays an event, before it asks for the event's changes: a piece then travels to where its column now stands.", { values: [{ value: "((column: number) => number)", description: "Each column stands that far down." }, { value: "null", description: "A plain grid." }] }),
         ],
       }),
       def("Zone", "One of the puzzle's zones on the sheet, as a strip of spots.", {

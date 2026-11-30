@@ -260,7 +260,7 @@ export function paintScene(ctx: Pen, scene: Scene, look: Look, time = 0): void {
 
   byHand(false);
 
-  const corner = (p: Cell): [number, number] => [ox + p.x * UNIT, oy + p.y * UNIT];
+  const corner = (p: Cell): [number, number] => [ox + p.x * UNIT, oy + (p.y + (f?.drop?.(p.x) ?? 0)) * UNIT];
   const mark = (m: Mark): void => {
     if (m.places.length === 0) return;
     ctx.save();

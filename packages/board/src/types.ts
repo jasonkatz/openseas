@@ -100,7 +100,7 @@ export const THEME_MOTION = {
 // ---- the scene: what is on a board, as data. The SDK paints it.
 
 /** The puzzle's board on the sheet: its cells, as a grid. `x` and `y` are its top left corner, in cells. */
-export interface Field { readonly shape: "grid"; x: number; y: number; readonly width: number; readonly height: number; /** Whether the SDK paints each cell's terrain by the skin's look. A board that paints its own ground turns it off. */ terrain: boolean; /** Whether the SDK paints the pieces by the skin's drawings. A board that paints its own, on a canvas, turns it off. */ pieces: boolean }
+export interface Field { readonly shape: "grid"; x: number; y: number; readonly width: number; readonly height: number; /** Whether the SDK paints each cell's terrain by the skin's look. A board that paints its own ground turns it off. */ terrain: boolean; /** Whether the SDK paints the pieces by the skin's drawings. A board that paints its own, on a canvas, turns it off. */ pieces: boolean; /** How far down each column stands, in cells: a honeycomb's every other column half a cell low. Pieces, marks and touches all go by it, and a board may change it as it plays an event, before it asks for the changes. Null is a plain grid. */ drop: ((column: number) => number) | null }
 /** One of the puzzle's zones, as a strip of spots. */
 export interface Zone { readonly id: string; x: number; y: number; spots: number; across: boolean }
 /**
@@ -189,7 +189,7 @@ export interface Sheet {
   /** The sheet's size, in cells. */
   size(width: number, height: number): void;
   /** Places the puzzle's board on the sheet. */
-  field(at?: { x?: number; y?: number; terrain?: boolean; pieces?: boolean }): Field;
+  field(at?: { x?: number; y?: number; terrain?: boolean; pieces?: boolean; drop?: (column: number) => number }): Field;
   zone(id: string, at: { x: number; y: number; spots: number; across?: boolean }): void;
   readout(id: string, at: { x: number; y: number; text?: string; size?: number; tone?: string; face?: "body" | "mono" }): void;
   /** A part of the sheet painted by hand. Left without a place, it covers the field. */

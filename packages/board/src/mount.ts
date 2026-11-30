@@ -113,7 +113,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
   let resting = false;
   let rested: string[] = [];
 
-  const centre = (p: Cell): { x: number; y: number } => ({ x: (scene.field?.x ?? 0) + p.x + 0.5, y: (scene.field?.y ?? 0) + p.y + 0.5 });
+  const centre = (p: Cell): { x: number; y: number } => ({ x: (scene.field?.x ?? 0) + p.x + 0.5, y: (scene.field?.y ?? 0) + p.y + 0.5 + (scene.field?.drop?.(p.x) ?? 0) });
   const onField = (p: Cell): boolean => Boolean(scene.field && Number.isInteger(p.x) && Number.isInteger(p.y) && p.x >= 0 && p.y >= 0 && p.x < scene.field.width && p.y < scene.field.height);
   const pieceAt = (p: Cell): ScenePiece | null => scene.pieces.find((q) => !q.leaving && same(q.at, p)) ?? null;
 
@@ -156,7 +156,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
     if (!scene.field) {
       const b = document.board;
       const [width, height] = b.shape === "grid" ? [whole(b.width), whole(b.height)] : [whole(b.sectors), whole(b.rings)];
-      scene.field = { shape: "grid", x: 0, y: 0, width, height, terrain: true, pieces: true };
+      scene.field = { shape: "grid", x: 0, y: 0, width, height, terrain: true, pieces: true, drop: null };
       scene.ground = Array.from({ length: height }, () => Array.from({ length: width }, () => null));
     }
     return scene.field;
@@ -173,6 +173,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
       if (at.y !== undefined) f.y = at.y;
       if (at.terrain !== undefined) f.terrain = at.terrain;
       if (at.pieces !== undefined) f.pieces = at.pieces;
+      if (at.drop !== undefined) f.drop = at.drop;
       return f;
     },
     zone(id, at) {
@@ -246,7 +247,10 @@ export function mount(def: BoardDef, given: Given): Mounted {
   const tickMs = document.round.tempo.kind === "ticking" ? document.round.tempo.tickMs : 0;
 
   /** How far a point is off the field, in cells: a piece coming in fades up over its last cell. */
-  const outside = (x: number, y: number): number => Math.max(0, field.x + 0.5 - x, x - (field.x + field.width - 0.5), field.y + 0.5 - y, y - (field.y + field.height - 0.5));
+  const outside = (x: number, y: number): number => {
+    const down = field.drop?.(Math.max(0, Math.min(field.width - 1, Math.floor(x - field.x)))) ?? 0;
+    return Math.max(0, field.x + 0.5 - x, x - (field.x + field.width - 0.5), field.y + down + 0.5 - y, y - (field.y + down + field.height - 0.5));
+  };
 
   const pop = (x: number, y: number, text: string, opts: { size: number; face: "body" | "mono"; life: number; rise: number; id?: string }): void => {
     const id = opts.id ?? `fx/${popped++}`;
@@ -318,6 +322,8 @@ export function mount(def: BoardDef, given: Given): Mounted {
               const delay = quick || !how.after ? 0 : Math.max(0, how.after(m.kind === "leave" ? m.from : p.at!));
               if (m.kind === "travel") {
                 const [x0, y0] = [p.x, p.y];
+                // Where it goes is read now, so a board that moved its columns as it claimed the event is heard.
+                if (p.at) Object.assign(m, centre(p.at));
                 const ms = lengthOf(how.travel, motion.travel.ms, Math.max(Math.abs(m.x - x0), Math.abs(m.y - y0)));
                 // A tick's travel takes one tick at one speed, so a piece glides.
                 tracks.push({ piece: p.id, delay, ms, ease: tickMs > 0 && !batch.held ? "linear" : (ease ?? motion.travel.ease ?? "out"), step: (t) => ((p.x = x0 + (m.x - x0) * t), (p.y = y0 + (m.y - y0) * t)) });
@@ -334,6 +340,8 @@ export function mount(def: BoardDef, given: Given): Mounted {
                       p.alpha = Math.max(0, 1 - outside(p.x, p.y));
                     }
                   : (t: number): void => {
+                      p.x = to.x;
+                      p.y = to.y;
                       p.scale = t;
                       p.alpha = t;
                     };
@@ -451,7 +459,8 @@ export function mount(def: BoardDef, given: Given): Mounted {
   };
   let hover: Cell | null = null;
   const cellAt = (x: number, y: number, clamp: boolean): Cell | null => {
-    const c = { x: Math.floor(x - field.x), y: Math.floor(y - field.y) };
+    const column = Math.floor(x - field.x);
+    const c = { x: column, y: Math.floor(y - field.y - (column >= 0 && column < field.width ? (field.drop?.(column) ?? 0) : 0)) };
     if (onField(c)) return c;
     return clamp ? { x: Math.max(0, Math.min(field.width - 1, c.x)), y: Math.max(0, Math.min(field.height - 1, c.y)) } : null;
   };
