@@ -416,67 +416,109 @@
   ],
   "texts": [
     {
-      "key": "name"
+      "key": "name",
+      "description": "The puzzle's name, wherever it is listed or titled.",
+      "form": "line"
     },
     {
-      "key": "how_to"
+      "key": "how_to",
+      "description": "How to play, in a few sentences, read beside the board before a first round.",
+      "form": "prose"
     },
     {
-      "key": "stage.full"
+      "key": "stage.full",
+      "description": "The name of the whole puzzle, its last stage, on the board's bar and in the list of stages.",
+      "form": "line"
     },
     {
-      "key": "stage.full_intro"
+      "key": "stage.full_intro",
+      "description": "The one-line card a player reads on meeting the whole puzzle, its last stage.",
+      "form": "line"
     },
     {
-      "key": "piece.panel"
+      "key": "piece.panel",
+      "description": "The name of the piece panel.",
+      "form": "line"
     },
     {
-      "key": "piece.girder"
+      "key": "piece.girder",
+      "description": "The name of the piece girder.",
+      "form": "line"
     },
     {
-      "key": "piece.strut"
+      "key": "piece.strut",
+      "description": "The name of the piece strut.",
+      "form": "line"
     },
     {
-      "key": "piece.cable"
+      "key": "piece.cable",
+      "description": "The name of the piece cable.",
+      "form": "line"
     },
     {
-      "key": "piece.core"
+      "key": "piece.core",
+      "description": "The name of the piece core.",
+      "form": "line"
     },
     {
-      "key": "reason.round_over"
+      "key": "reason.round_over",
+      "description": "Said when a move is made after the round has ended.",
+      "form": "line"
     },
     {
-      "key": "reason.unknown_move"
+      "key": "reason.unknown_move",
+      "description": "Said when the board is sent a move the puzzle does not have.",
+      "form": "line"
     },
     {
-      "key": "reason.off_board"
+      "key": "reason.off_board",
+      "description": "Said when a move names a place that is not on the board.",
+      "form": "line"
     },
     {
-      "key": "reason.not_neighbours"
+      "key": "reason.not_neighbours",
+      "description": "Said when a move is refused because the two parts picked are not side by side.",
+      "form": "line"
     },
     {
-      "key": "reason.core"
+      "key": "reason.core",
+      "description": "Said when a move is refused because one of the parts picked is a core, which never moves.",
+      "form": "line"
     },
     {
-      "key": "reason.same_part"
+      "key": "reason.same_part",
+      "description": "Said when a move is refused because the two parts picked are the same, so a swap would change nothing.",
+      "form": "line"
     },
     {
-      "key": "reason.wrong_way"
+      "key": "reason.wrong_way",
+      "description": "Said when a move is refused because neither part can move the way the swap asks.",
+      "form": "line"
     },
     {
-      "key": "reason.no_blueprint"
+      "key": "reason.no_blueprint",
+      "description": "Said when a move is refused because the tray slot picked holds no blueprint.",
+      "form": "line"
     },
     {
-      "key": "reason.hangs_off"
+      "key": "reason.hangs_off",
+      "description": "Said when a move is refused because the blueprint would hang off the edge of the bay where it was put.",
+      "form": "line"
     },
     {
-      "key": "reason.no_match"
+      "key": "reason.no_match",
+      "description": "Said when a move is refused because the parts under the blueprint are not the ones it asks for.",
+      "form": "line"
     },
     {
-      "key": "callout.chain"
+      "key": "callout.chain",
+      "description": "Called out over the board when a fit carries the chain on, the third in a row or later.",
+      "form": "line"
     },
     {
-      "key": "callout.big"
+      "key": "callout.big",
+      "description": "Called out over the board when a fit takes five parts or more.",
+      "form": "line"
     }
   ],
   "teaching": {

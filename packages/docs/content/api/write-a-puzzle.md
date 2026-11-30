@@ -160,25 +160,27 @@ The rest is short. Swap is solo, so it has no `opponents`, `points` or `placing`
   "gauges": [{ "id": "streak", "description": "scoring swaps in a row" }],
   "stats": [{ "id": "best_streak", "description": "the longest streak" }],
   "texts": [
-    { "key": "name" },
-    { "key": "how_to" },
-    { "key": "stage.lines" },
-    { "key": "stage.lines_intro" },
-    { "key": "stage.full" },
-    { "key": "stage.full_intro" },
-    { "key": "piece.kind_1" },
-    { "key": "piece.kind_2" },
-    { "key": "piece.kind_3" },
-    { "key": "piece.kind_4" },
-    { "key": "piece.kind_5" },
-    { "key": "piece.kind_6" },
-    { "key": "event.reshuffle" },
-    { "key": "gauge.streak", "placeholders": ["count"] },
-    { "key": "stat.best_streak" }
+    { "key": "name", "description": "The puzzle's name, wherever it is listed or titled.", "form": "line" },
+    { "key": "how_to", "description": "How to play, in a few sentences, read beside the board before a first round.", "form": "prose" },
+    { "key": "stage.lines", "description": "The name of the stage lines, on the board's bar and in the list of stages.", "form": "line" },
+    { "key": "stage.lines_intro", "description": "The one-line card a player reads on meeting the stage lines.", "form": "line" },
+    { "key": "stage.full", "description": "The name of the whole puzzle, its last stage, on the board's bar and in the list of stages.", "form": "line" },
+    { "key": "stage.full_intro", "description": "The one-line card a player reads on meeting the whole puzzle, its last stage.", "form": "line" },
+    { "key": "piece.kind_1", "description": "The name of the piece of kind 1.", "form": "line" },
+    { "key": "piece.kind_2", "description": "The name of the piece of kind 2.", "form": "line" },
+    { "key": "piece.kind_3", "description": "The name of the piece of kind 3.", "form": "line" },
+    { "key": "piece.kind_4", "description": "The name of the piece of kind 4.", "form": "line" },
+    { "key": "piece.kind_5", "description": "The name of the piece of kind 5.", "form": "line" },
+    { "key": "piece.kind_6", "description": "The name of the piece of kind 6.", "form": "line" },
+    { "key": "event.reshuffle", "description": "Called out over the board when no swap is left and the board is dealt again.", "form": "line" },
+    { "key": "gauge.streak", "description": "The label of the gauge that shows scoring swaps in a row.", "form": "line", "placeholders": ["count"] },
+    { "key": "stat.best_streak", "description": "The label on the result card for the longest streak.", "form": "line" }
   ],
   "teaching": { "preview": false, "hint": true }
 }
 ```
+
+Each text key says what its text is and where a player reads it, and whether it is a `line` or `prose`. The studio's Text mode shows the description beside the key and gives a line one line to type on, so whoever writes the words needs nothing but the key in front of them.
 
 That is the whole document. It has said nothing yet about what a swap does.
 

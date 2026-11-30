@@ -527,46 +527,74 @@
   ],
   "texts": [
     {
-      "key": "name"
+      "key": "name",
+      "description": "The puzzle's name, wherever it is listed or titled.",
+      "form": "line"
     },
     {
-      "key": "how_to"
+      "key": "how_to",
+      "description": "How to play, in a few sentences, read beside the board before a first round.",
+      "form": "prose"
     },
     {
-      "key": "stage.full"
+      "key": "stage.full",
+      "description": "The name of the whole puzzle, its last stage, on the board's bar and in the list of stages.",
+      "form": "line"
     },
     {
-      "key": "stage.full_intro"
+      "key": "stage.full_intro",
+      "description": "The one-line card a player reads on meeting the whole puzzle, its last stage.",
+      "form": "line"
     },
     {
-      "key": "piece.mirror"
+      "key": "piece.mirror",
+      "description": "The name of the piece mirror.",
+      "form": "line"
     },
     {
-      "key": "piece.lens"
+      "key": "piece.lens",
+      "description": "The name of the piece lens.",
+      "form": "line"
     },
     {
-      "key": "piece.splitter"
+      "key": "piece.splitter",
+      "description": "The name of the piece splitter.",
+      "form": "line"
     },
     {
-      "key": "reason.round_over"
+      "key": "reason.round_over",
+      "description": "Said when a move is made after the round has ended.",
+      "form": "line"
     },
     {
-      "key": "reason.unknown_move"
+      "key": "reason.unknown_move",
+      "description": "Said when the board is sent a move the puzzle does not have.",
+      "form": "line"
     },
     {
-      "key": "reason.off_board"
+      "key": "reason.off_board",
+      "description": "Said when a move names a place that is not on the board.",
+      "form": "line"
     },
     {
-      "key": "reason.no_piece"
+      "key": "reason.no_piece",
+      "description": "Said when a move is refused because the supply has no piece left to place, turn or bin.",
+      "form": "line"
     },
     {
-      "key": "reason.no_mirror"
+      "key": "reason.no_mirror",
+      "description": "Said when a move is refused because the next piece is not a mirror, and only a mirror turns.",
+      "form": "line"
     },
     {
-      "key": "reason.not_ready"
+      "key": "reason.not_ready",
+      "description": "Said when a move is refused because the emitters have not yet recovered from the last shot.",
+      "form": "line"
     },
     {
-      "key": "callout.volley"
+      "key": "callout.volley",
+      "description": "Called out over the board when one shot lights two targets or more.",
+      "form": "line"
     }
   ],
   "teaching": {

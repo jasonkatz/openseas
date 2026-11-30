@@ -591,7 +591,7 @@ that section 3.14 describes, and the bench's tools are gone. What stands today:
   when its turn ends. Any mode but Play and Ready opens its panel wide over the middle, by the older
   page's switch and motion, at one width with one edge to drag, and the transport under the board holds,
   steps and speeds the clock of a round that runs on one; what is changed from merged is marked on its
-  row and on the rail, and put back by a button (ADR 0138). Its numbers are in the older page's four modes (ADR 0139): Setup the board and the round's length, Tuning the deal and the pace, Scoring each payout, multiplier and the streak with the settings that size it, and Rating where each tier starts, on a scale. Swap is the first project; the pages below stay until each puzzle moves, listed at
+  row and on the rail, and put back by a button (ADR 0138). Its numbers are in the older page's four modes (ADR 0139): Setup the board and the round's length, Tuning the deal and the pace, Scoring each payout, multiplier and the streak with the settings that size it, and Rating where each tier starts, on a scale. Text is built from the document's text keys (ADR 0140): each says what its text is for, and a key that is a line is typed on one line. Swap is the first project; the pages below stay until each puzzle moves, listed at
   `/legacy`. Cooling is the first the game deals from its folder (ADR 0106): the server replays its
   rounds with the document, the ship's duty board draws it on the same generic board, and its old page
   here is gone. Gunnery followed, the first on a ticking tempo (ADR 0111).

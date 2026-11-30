@@ -3,7 +3,7 @@
 // one whole document and one flat rules object, which is all the loop ever sees.
 import { eventsNamed } from "./loop.js";
 import { whenProblem } from "./when.js";
-import type { AnyMove, AnySignal, CheckDecl, Ctx, Document, DrawDecl, EndDecl, Evaluation, Event, EventDecl, GaugeDecl, LayerDecl, Moment, MoveDecl, MultiplierDecl, PayoutDecl, PieceDecl, Puzzle, Rules, Setting, SettingDecl, SignalDecl, StageDecl, StatDecl, StreakDecl, TaskDecl, TerrainDecl, Tick, View } from "./types.js";
+import type { AnyMove, AnySignal, CheckDecl, Ctx, Document, DrawDecl, EndDecl, Evaluation, Event, EventDecl, GaugeDecl, LayerDecl, Moment, MoveDecl, MultiplierDecl, PayoutDecl, PieceDecl, Puzzle, Rules, Setting, SettingDecl, SignalDecl, StageDecl, StatDecl, StreakDecl, TaskDecl, TerrainDecl, TextDecl, Tick, View } from "./types.js";
 
 /** A part's hooks. Each is handed the part's own state, and an "on" hook gives back the next one, or nothing to keep it. */
 export interface PartHooks<S = any> {
@@ -177,6 +177,43 @@ export function mergeHooks<M extends AnyMove>(all: readonly Part<any>[], last?: 
 
 /** The reasons the loop itself refuses a move with. Every puzzle has words for them. */
 export const LOOP_REASONS = ["reason.round_over", "reason.unknown_move", "reason.off_board"] as const;
+
+/** What each reason the loop or a stock part refuses a move with is said for. */
+const REASON_SAYS: Readonly<Record<string, string>> = {
+  "reason.round_over": "Said when a move is made after the round has ended.",
+  "reason.unknown_move": "Said when the board is sent a move the puzzle does not have.",
+  "reason.off_board": "Said when a move names a place that is not on the board.",
+  "reason.side_by_side": "Said when a move is refused because the two pieces picked are not side by side.",
+  "reason.no_piece": "Said when a move is refused because the place picked holds no piece.",
+  "reason.same_kind": "Said when a move is refused because the two pieces picked are the same kind, so a swap would change nothing.",
+  "reason.along_row": "Said when a move is refused because the two pieces picked are one above the other: a swap is made along a row.",
+  "reason.along_column": "Said when a move is refused because the two pieces picked are side by side: a swap is made along a column.",
+};
+
+/**
+ * A text key as the engine declares one for a puzzle written in rungs: its description read from the key, by
+ * the kinds every puzzle shares, and its form. Only how to play is prose; every other is one line. A promoted
+ * puzzle's document says each key's own (ADR 0140), and this is where its author starts from.
+ */
+export function textDecl(key: string): TextDecl {
+  const [kind, id = ""] = key.split(".");
+  const line = (description: string): TextDecl => ({ key, description, form: "line" });
+  if (key === "name") return line("The puzzle's name, wherever it is listed or titled.");
+  if (key === "how_to") return { key, description: "How to play, in a few sentences, read beside the board before a first round.", form: "prose" };
+  if (REASON_SAYS[key]) return line(REASON_SAYS[key]);
+  if (kind === "stage") {
+    const stage = id.replace(/_intro$/, "");
+    const named = stage === "full" ? "the whole puzzle, its last stage" : `the stage ${stage}`;
+    return id.endsWith("_intro") ? line(`The one-line card a player reads on meeting ${named}.`) : line(`The name of ${named}, on the board's bar and in the list of stages.`);
+  }
+  if (kind === "piece") return /^kind_\d+$/.test(id) ? line(`The name of the piece of kind ${id.slice("kind_".length)}.`) : line(`The name of the piece ${id}.`);
+  if (kind === "reason") return line(`Said when a move is refused: ${id.replace(/_/g, " ")}.`);
+  if (kind === "callout" || kind === "event") return line(`Called out over the board: ${id.replace(/_/g, " ")}.`);
+  if (kind === "stat") return line(`The label of the stat ${id} on the result card.`);
+  if (kind === "gauge") return line(`The label of the gauge ${id}.`);
+  if (kind === "control") return line(`The label of the control ${id}.`);
+  return line("A text of the puzzle's own.");
+}
 
 function gather<T extends { id: string }>(what: string, sources: readonly (readonly [string, readonly T[] | undefined])[]): T[] {
   const by = new Map<string, string>();
@@ -361,7 +398,7 @@ export function puzzle<const P extends readonly Part<any>[], Q extends Part<any>
     stats,
     ...(spec.evaluation ? { evaluation: spec.evaluation } : {}),
     ...(spec.moment ? { moment: spec.moment } : {}),
-    texts: [{ key: "name" }, { key: "how_to" }, ...ladder.flatMap((x) => [{ key: `stage.${x.stage}` }, { key: `stage.${x.stage}_intro` }]), ...Array.from({ length: kindsMost }, (_, i) => ({ key: `piece.kind_${i + 1}` })), ...pieces.filter((p) => !p.family).map((p) => ({ key: `piece.${p.id}` })), ...LOOP_REASONS.map((key) => ({ key })), ...gather("text", parts.map((p) => [p.name, (p.texts ?? []).map((id) => ({ id }))] as const)).map((x) => ({ key: x.id }))],
+    texts: ["name", "how_to", ...ladder.flatMap((x) => [`stage.${x.stage}`, `stage.${x.stage}_intro`]), ...Array.from({ length: kindsMost }, (_, i) => `piece.kind_${i + 1}`), ...pieces.filter((p) => !p.family).map((p) => `piece.${p.id}`), ...LOOP_REASONS, ...gather("text", parts.map((p) => [p.name, (p.texts ?? []).map((id) => ({ id }))] as const)).map((x) => x.id)].map(textDecl),
     teaching: { preview: false, hint: Boolean(rules.listMoves || rules.hint) },
   };
   const wrong = documentProblem(document);

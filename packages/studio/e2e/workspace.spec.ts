@@ -767,6 +767,32 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("tier-steady")).toHaveValue("100");
     });
 
+    test("Text says what each key is for, types a line on one line and gives only prose room for more (ADR 0140)", async ({ page }) => {
+      await page.goto("/projects/cooling");
+      await settled(page);
+      await page.getByTestId("ws-tab-text").click();
+      // A card for each kind of key, and under each key what its text is for.
+      await expect(page.getByTestId("texts-puzzle").getByTestId("text-name")).toBeVisible();
+      await expect(page.getByTestId("texts-callout").getByTestId("says-text-callout.quad")).toContainText("four or more lines clear in one step");
+      await expect(page.getByTestId("texts-reason").getByTestId("text-reason.along_row")).toBeVisible();
+      // A line is a one-line field, which holds no break. Only how to play is prose.
+      const name = page.getByTestId("input-text-name");
+      expect(await name.evaluate((el) => el.tagName)).toBe("INPUT");
+      await expect(page.getByTestId("text-name")).toHaveAttribute("data-form", "line");
+      await name.fill("Cooling down");
+      await expect(name).toHaveValue("Cooling down");
+      await expect(page.locator(".ws-name")).toHaveText("Cooling down");
+      const how = page.getByTestId("input-text-how_to");
+      expect(await how.evaluate((el) => el.tagName)).toBe("TEXTAREA");
+      await expect(page.getByTestId("text-how_to")).toHaveAttribute("data-form", "prose");
+      // The search finds a key by what it is for.
+      await page.getByTestId("ws-find").fill("magnet");
+      await expect(page.getByTestId("text-piece.magnet")).toBeVisible();
+      await page.getByTestId("ws-find").fill("three lines clear");
+      await expect(page.getByTestId("text-callout.triple")).toBeVisible();
+      await expect(page.getByTestId("text-name")).toHaveCount(0);
+    });
+
     test("writes each edit to a working copy, saves it to a pull request, and opens on it again", async ({ page }) => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap");

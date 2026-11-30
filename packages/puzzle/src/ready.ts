@@ -3,7 +3,7 @@
 import { advance, hint, listMoves, play, read, replay, start, type Entry, type Read, type Round } from "./loop.js";
 import { expand } from "./expand.js";
 import { documentProblem, mergeHooks, type Composed, type Part } from "./puzzle.js";
-import type { AnyMove, Document, Event, Setting } from "./types.js";
+import { TEXT_FORMS, type AnyMove, type Document, type Event, type Setting } from "./types.js";
 
 /** A recorded round a puzzle keeps: what it was played with, and the read it must still give. */
 export interface Witness {
@@ -72,6 +72,11 @@ export function ready(p: Composed, witnesses: readonly Witness[] = []): string[]
   if (!p.rules.onFallback) for (const c of doc.deal.checks) lacks.push(`its check ${c.id} has no fallback: no part answers onFallback`);
   for (const pay of doc.payouts) if (pay.reads.length === 0) lacks.push(`its payout ${pay.id} is sized by no setting, so nobody can tune it`);
   if (!doc.history.some((h) => h.version === doc.version)) lacks.push(`its history has no line for version ${doc.version}`);
+  // A text key says what its text is, for whoever writes it, and whether it is one line or prose (ADR 0140).
+  for (const text of doc.texts) {
+    if (typeof text.description !== "string" || text.description.trim() === "") lacks.push(`its text key ${text.key} has no description, so nobody writing its words knows what it is`);
+    if (!(TEXT_FORMS as readonly unknown[]).includes(text.form)) lacks.push(`its text key ${text.key} does not say whether it is a line or prose`);
+  }
   if (witnesses.length === 0) lacks.push("it keeps no witness rounds");
   if (witnesses.length > 0 && !witnesses.some((w) => w.stage === "full")) lacks.push("none of its witness rounds is played on the whole puzzle");
   for (const w of witnesses) {

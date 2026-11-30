@@ -452,52 +452,84 @@
   ],
   "texts": [
     {
-      "key": "name"
+      "key": "name",
+      "description": "The puzzle's name, wherever it is listed or titled.",
+      "form": "line"
     },
     {
-      "key": "how_to"
+      "key": "how_to",
+      "description": "How to play, in a few sentences, read beside the board before a first round.",
+      "form": "prose"
     },
     {
-      "key": "stage.full"
+      "key": "stage.full",
+      "description": "The name of the whole puzzle, its last stage, on the board's bar and in the list of stages.",
+      "form": "line"
     },
     {
-      "key": "stage.full_intro"
+      "key": "stage.full_intro",
+      "description": "The one-line card a player reads on meeting the whole puzzle, its last stage.",
+      "form": "line"
     },
     {
-      "key": "piece.loot"
+      "key": "piece.loot",
+      "description": "The name of the piece loot.",
+      "form": "line"
     },
     {
-      "key": "piece.beacon"
+      "key": "piece.beacon",
+      "description": "The name of the piece beacon.",
+      "form": "line"
     },
     {
-      "key": "piece.cache"
+      "key": "piece.cache",
+      "description": "The name of the piece cache.",
+      "form": "line"
     },
     {
-      "key": "reason.round_over"
+      "key": "reason.round_over",
+      "description": "Said when a move is made after the round has ended.",
+      "form": "line"
     },
     {
-      "key": "reason.unknown_move"
+      "key": "reason.unknown_move",
+      "description": "Said when the board is sent a move the puzzle does not have.",
+      "form": "line"
     },
     {
-      "key": "reason.off_board"
+      "key": "reason.off_board",
+      "description": "Said when a move names a place that is not on the board.",
+      "form": "line"
     },
     {
-      "key": "reason.no_below"
+      "key": "reason.no_below",
+      "description": "Said when a move is refused because there is no piece under the one picked to swap it with.",
+      "form": "line"
     },
     {
-      "key": "reason.cache"
+      "key": "reason.cache",
+      "description": "Said when a move is refused because one of the pieces picked is a cache, which cannot be swapped.",
+      "form": "line"
     },
     {
-      "key": "callout.wave"
+      "key": "callout.wave",
+      "description": "Called out over the board when a swap sets off another wave of runs.",
+      "form": "line"
     },
     {
-      "key": "callout.sweep"
+      "key": "callout.sweep",
+      "description": "Called out over the board when a beacon sweeps loot aboard along its mark.",
+      "form": "line"
     },
     {
-      "key": "callout.haul"
+      "key": "callout.haul",
+      "description": "Called out over the board when caches reach the top row and are hauled.",
+      "form": "line"
     },
     {
-      "key": "callout.scrambled"
+      "key": "callout.scrambled",
+      "description": "Called out over the board when no swap is left and the field is dealt again in place.",
+      "form": "line"
     }
   ],
   "teaching": {

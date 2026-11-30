@@ -435,7 +435,7 @@ const texts = page({
   ideas: { title: "The skin", path: "/domain/skins-and-themes#the-skin" },
   need: "required",
   type: map("<key>", "One of the keys the puzzle's [`texts`](/reference/puzzle#texts) declares.", str("the text")),
-  rules: ["There is a text for every key the puzzle declares, and for no other.", "A text keeps its key's placeholders, each written in braces: `{count}`. It may leave one out, and may not use one the key does not declare.", "A text names nothing from another theme."],
+  rules: ["There is a text for every key the puzzle declares, and for no other.", "A text keeps its key's placeholders, each written in braces: `{count}`. It may leave one out, and may not use one the key does not declare.", "A text for a key whose [`form`](/reference/puzzle#texts) is `line` is on one line. Only a `prose` key's text may break over lines.", "A text names nothing from another theme."],
   examples: [cut("texts", ["name", "how_to", "stage.full", "piece.prize", "event.loop", "gauge.prizes", "stat.longest"])],
 });
 

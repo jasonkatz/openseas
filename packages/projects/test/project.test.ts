@@ -2,7 +2,7 @@
 // and is no project.
 import { describe, expect, it } from "vitest";
 import type { Composed, Document } from "@openseas/puzzle";
-import { FIRST_TIER_STARTS, STARTER, copyFiles, jsonFile, openProject, readList, scoringBy, sectionOf, settingsIn, withEvaluation, withPayout, withSetting } from "../src/index.js";
+import { FIRST_TIER_STARTS, STARTER, asLine, copyFiles, isLine, jsonFile, openProject, readList, scoringBy, sectionOf, settingsIn, wordsLack, withEvaluation, withPayout, withSetting } from "../src/index.js";
 import { STARTER_DIR, filesOf } from "../src/node.js";
 
 const files = filesOf(STARTER_DIR);
@@ -73,6 +73,37 @@ describe("opening a project", () => {
     expect(copy["witness.json"]).toBeUndefined();
     expect(copy["parts.ts"]).toBe(files["parts.ts"]);
     expect(openProject("mine", copy, { parts }).state).toBe("valid");
+  });
+});
+
+describe("a project's words, held to the keys its document declares (ADR 0140)", () => {
+  const words = JSON.parse(files["words.json"]!) as Record<string, string>;
+  const lacksWith = (change: Record<string, string>, d: Document = doc): string[] => wordsLack(d, { ...words, ...change });
+
+  it("lacks nothing as the starter is written", () => {
+    expect(lacksWith({})).toEqual([]);
+  });
+
+  it("lacks a line that breaks, and lets prose run over lines", () => {
+    expect(lacksWith({ name: "New\npuzzle" })).toEqual(["its text for name runs over more than one line, and name is a line"]);
+    expect(lacksWith({ how_to: "Swap two pieces.\n\nLine up three." })).toEqual([]);
+    expect(isLine({ form: "prose" })).toBe(false);
+    expect(asLine("New\r\n  puzzle")).toBe("New puzzle");
+  });
+
+  it("lacks a text that shows a value its key does not declare", () => {
+    expect(lacksWith({ name: "Round {count}" })).toEqual(["its text for name shows {count}, which name does not declare"]);
+    const shown: Document = { ...doc, texts: doc.texts.map((x) => (x.key === "name" ? { ...x, placeholders: ["count"] } : x)) };
+    expect(lacksWith({ name: "Round {count}" }, shown)).toEqual([]);
+  });
+
+  it("is not ready while a text key says nothing of what it is for, or of its form", () => {
+    const bare = { ...doc, texts: doc.texts.map((x) => (x.key === "name" ? { key: x.key } : x)) } as unknown as Document;
+    const lacks = openProject(STARTER, withDoc(bare), { parts }).lacks;
+    expect(lacks).toContain("its text key name has no description, so nobody writing its words knows what it is");
+    expect(lacks).toContain("its text key name does not say whether it is a line or prose");
+    expect(openProject(STARTER, withDoc(bare), { parts }).state).toBe("valid");
+    expect(openProject(STARTER, files, { parts }).lacks.filter((l) => l.includes("text key"))).toEqual([]);
   });
 });
 

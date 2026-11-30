@@ -464,23 +464,32 @@
   grid-template-columns: minmax(0, 880px);
 }
 .ws-studio.is-wide .ws-texts .num-row.is-block {
-  grid-template-columns: minmax(140px, 0.4fr) minmax(0, 1fr) 20px;
+  grid-template-columns: minmax(200px, 0.7fr) minmax(0, 1fr) 20px;
+  grid-template-rows: auto 1fr;
   align-items: start;
 }
-.ws-studio.is-wide .ws-texts .num-row:first-child {
+.ws-studio.is-wide .ws-texts .panel-cap + .num-row {
   border-top: 0;
 }
 .ws-studio.is-wide .ws-texts .num-row.is-block > .num-label {
   grid-area: 1 / 1;
   min-height: 28px;
 }
+/* What the key is for stands under it, and its text beside the two (ADR 0140). */
+.ws-studio.is-wide .ws-texts .num-row.is-block > .tune-desc {
+  grid-area: 2 / 1;
+}
 .ws-studio.is-wide .ws-texts .num-row.is-block > .num-ctl {
-  grid-area: 1 / 2;
+  grid-area: 1 / 2 / 3 / 3;
   padding: 0;
 }
 .ws-studio.is-wide .ws-texts .num-row.is-block > .num-reset {
   grid-area: 1 / 3;
   margin-top: 4px;
+}
+.ws-studio .ws-texts .num-ctl > input[type="text"],
+.ws-studio .ws-texts .num-ctl > textarea {
+  width: 100%;
 }
 /* The search over a panel's rows stands under its title, as on the older page. */
 .ws-studio .panel-tools input[type="search"] {

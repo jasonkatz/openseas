@@ -541,52 +541,84 @@
   ],
   "texts": [
     {
-      "key": "name"
+      "key": "name",
+      "description": "The puzzle's name, wherever it is listed or titled.",
+      "form": "line"
     },
     {
-      "key": "how_to"
+      "key": "how_to",
+      "description": "How to play, in a few sentences, read beside the board before a first round.",
+      "form": "prose"
     },
     {
-      "key": "stage.full"
+      "key": "stage.full",
+      "description": "The name of the whole puzzle, its last stage, on the board's bar and in the list of stages.",
+      "form": "line"
     },
     {
-      "key": "stage.full_intro"
+      "key": "stage.full_intro",
+      "description": "The one-line card a player reads on meeting the whole puzzle, its last stage.",
+      "form": "line"
     },
     {
-      "key": "piece.ping"
+      "key": "piece.ping",
+      "description": "The name of the piece ping.",
+      "form": "line"
     },
     {
-      "key": "piece.contact"
+      "key": "piece.contact",
+      "description": "The name of the piece contact.",
+      "form": "line"
     },
     {
-      "key": "reason.round_over"
+      "key": "reason.round_over",
+      "description": "Said when a move is made after the round has ended.",
+      "form": "line"
     },
     {
-      "key": "reason.unknown_move"
+      "key": "reason.unknown_move",
+      "description": "Said when the board is sent a move the puzzle does not have.",
+      "form": "line"
     },
     {
-      "key": "reason.off_board"
+      "key": "reason.off_board",
+      "description": "Said when a move names a place that is not on the board.",
+      "form": "line"
     },
     {
-      "key": "reason.known"
+      "key": "reason.known",
+      "description": "Said when a move is refused because the contact picked is already known.",
+      "form": "line"
     },
     {
-      "key": "reason.pinged"
+      "key": "reason.pinged",
+      "description": "Said when a move is refused because the cell picked has already been pinged.",
+      "form": "line"
     },
     {
-      "key": "reason.proven_empty"
+      "key": "reason.proven_empty",
+      "description": "Said when a move is refused because the numbers already show the cell picked to be empty.",
+      "form": "line"
     },
     {
-      "key": "callout.clean"
+      "key": "callout.clean",
+      "description": "Called out over the board when a sector is cleared within par with no mistake.",
+      "form": "line"
     },
     {
-      "key": "callout.cleared"
+      "key": "callout.cleared",
+      "description": "Called out over the board when a sector is cleared over par or with a mistake.",
+      "form": "line"
     },
     {
-      "key": "callout.spooked"
+      "key": "callout.spooked",
+      "description": "Called out over the board when a ping lands on a contact and gives it away.",
+      "form": "line"
     },
     {
-      "key": "callout.miss"
+      "key": "callout.miss",
+      "description": "Called out over the board when a lock is put on empty space.",
+      "form": "line"
     }
   ],
   "teaching": {

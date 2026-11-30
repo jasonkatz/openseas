@@ -1959,43 +1959,69 @@
   ],
   "texts": [
     {
-      "key": "name"
+      "key": "name",
+      "description": "The puzzle's name, wherever it is listed or titled.",
+      "form": "line"
     },
     {
-      "key": "how_to"
+      "key": "how_to",
+      "description": "How to play, in a few sentences, read beside the board before a first round.",
+      "form": "prose"
     },
     {
-      "key": "stage.full"
+      "key": "stage.full",
+      "description": "The name of the whole puzzle, its last stage, on the board's bar and in the list of stages.",
+      "form": "line"
     },
     {
-      "key": "stage.full_intro"
+      "key": "stage.full_intro",
+      "description": "The one-line card a player reads on meeting the whole puzzle, its last stage.",
+      "form": "line"
     },
     {
-      "key": "piece.cell"
+      "key": "piece.cell",
+      "description": "The name of the piece cell.",
+      "form": "line"
     },
     {
-      "key": "piece.sabot"
+      "key": "piece.sabot",
+      "description": "The name of the piece sabot.",
+      "form": "line"
     },
     {
-      "key": "piece.slug"
+      "key": "piece.slug",
+      "description": "The name of the piece slug.",
+      "form": "line"
     },
     {
-      "key": "piece.coolant"
+      "key": "piece.coolant",
+      "description": "The name of the piece coolant.",
+      "form": "line"
     },
     {
-      "key": "callout.broadside"
+      "key": "callout.broadside",
+      "description": "Called out over the board when every turret has fired since the last broadside.",
+      "form": "line"
     },
     {
-      "key": "reason.round_over"
+      "key": "reason.round_over",
+      "description": "Said when a move is made after the round has ended.",
+      "form": "line"
     },
     {
-      "key": "reason.unknown_move"
+      "key": "reason.unknown_move",
+      "description": "Said when the board is sent a move the puzzle does not have.",
+      "form": "line"
     },
     {
-      "key": "reason.off_board"
+      "key": "reason.off_board",
+      "description": "Said when a move names a place that is not on the board.",
+      "form": "line"
     },
     {
-      "key": "reason.not_a_plank"
+      "key": "reason.not_a_plank",
+      "description": "Said when a move is refused because an arrow was laid on a wall, a crate or a turret, and not on the deck.",
+      "form": "line"
     }
   ],
   "teaching": {

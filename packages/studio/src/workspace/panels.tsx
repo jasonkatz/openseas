@@ -1,7 +1,7 @@
 import { useContext, useRef, useState } from "react";
 import { t } from "@openseas/boards";
 import { witnessPlayed, type Document, type Evaluation, type PayoutDecl, type Setting, type SettingDecl } from "@openseas/puzzle";
-import { GROWTHS, SECTIONS, SET_TIERS, jsonFile, labelOf, listText, readList, scoringBy, sectionOf, settingProblem, settingSummary, settingsIn, withEvaluation, withPayout, withSetting, withStreak, type PanelMode, type Project } from "@openseas/projects";
+import { GROWTHS, SECTIONS, SET_TIERS, asLine, isLine, jsonFile, labelOf, listText, readList, scoringBy, sectionOf, settingProblem, settingSummary, settingsIn, withEvaluation, withPayout, withSetting, withStreak, type PanelMode, type Project } from "@openseas/projects";
 import type { WritableFile } from "@openseas/protocol";
 import { Tool } from "../studio/icons.jsx";
 import { useBox } from "../studio/useBox.js";
@@ -426,31 +426,63 @@ export function RatingPanel({ project, edit, merged, query, scores }: { project:
   );
 }
 
-/** Text: every string the puzzle says, by the keys its document declares. A string that is not the merged one is marked, and a button puts it back. */
+/** The kinds of text key every puzzle shares, in the order Text shows them: a key's kind is what stands before its dot. */
+const TEXT_KINDS = ["puzzle", "stage", "piece", "callout", "reason", "stat", "gauge", "control", "other"] as const;
+type TextKind = (typeof TEXT_KINDS)[number];
+function textKind(key: string): TextKind {
+  if (!key.includes(".")) return key === "name" || key === "how_to" ? "puzzle" : "other";
+  const kind = key.slice(0, key.indexOf("."));
+  if (kind === "event") return "callout";
+  return (TEXT_KINDS as readonly string[]).includes(kind) && kind !== "puzzle" && kind !== "other" ? (kind as TextKind) : "other";
+}
+
+/**
+ * Text: every string the puzzle says, by the keys its document declares, a card for each kind of key (ADR 0140).
+ * Each key says what its text is and where a player reads it. A key that is a line is typed on one line and can
+ * hold no line break; only prose, such as how to play, has room for more. A text that is not the merged one is
+ * marked, and a button puts it back.
+ */
 export function TextPanel({ project, edit, merged, query }: { project: Project; edit: Edit; merged: Merged; query: string }) {
-  const keys = project.document!.texts.map((x) => x.key).filter((key) => found(query, key, project.words[key]));
-  if (keys.length === 0) return <None query={query} />;
+  const texts = project.document!.texts.filter((x) => found(query, x.key, x.description, project.words[x.key]));
+  if (texts.length === 0) return <None query={query} />;
   const write = (key: string, text: string): void => edit("words.json", jsonFile({ ...project.words, [key]: text }), `text ${key}`);
+  const kinds = TEXT_KINDS.filter((kind) => texts.some((x) => textKind(x.key) === kind));
   return (
     <div className="tune ws-tune ws-texts">
-      <section className="panel-sec tune-group">
-        {keys.map((key) => {
-          const was = merged.words?.[key];
-          const changed = merged.words !== null && was !== undefined && was !== (project.words[key] ?? "");
-          return (
-            <div className={`num-row is-block ${changed ? "is-changed" : ""}`} key={key} data-testid={`text-${key}`} data-changed={changed ? "1" : undefined}>
-              <label className="num-label" htmlFor={`ws-text-${key}`}>
-                <i className="num-dot" aria-hidden="true" />
-                <span className="num-name mono">{key}</span>
-              </label>
-              <span className="num-ctl">
-                <textarea id={`ws-text-${key}`} rows={key === "how_to" ? 4 : 1} value={project.words[key] ?? ""} placeholder={t("workspace.text_missing")} onChange={(e) => write(key, e.target.value)} data-testid={`input-text-${key}`} />
-              </span>
-              {changed && <Back name={key} value={was} onReset={() => write(key, was)} testId={`reset-text-${key}`} />}
-            </div>
-          );
-        })}
-      </section>
+      {kinds.map((kind) => (
+        <section className="panel-sec tune-group" key={kind} data-testid={`texts-${kind}`}>
+          <h3 className="panel-cap">{t(`workspace.texts.${kind}`)}</h3>
+          {texts
+            .filter((x) => textKind(x.key) === kind)
+            .map((x) => {
+              const key = x.key;
+              const line = isLine(x);
+              const text = project.words[key] ?? "";
+              const was = merged.words?.[key];
+              const changed = merged.words !== null && was !== undefined && was !== text;
+              const shows = x.placeholders && x.placeholders.length > 0 ? t("workspace.text_shows", { values: x.placeholders.map((name) => `{${name}}`).join(", ") }) : null;
+              const field = { id: `ws-text-${key}`, value: text, placeholder: t("workspace.text_missing"), "aria-describedby": `ws-text-${key}-says`, "data-testid": `input-text-${key}` };
+              return (
+                <div className={`num-row is-block ${changed ? "is-changed" : ""}`} key={key} data-testid={`text-${key}`} data-form={line ? "line" : "prose"} data-changed={changed ? "1" : undefined}>
+                  <label className="num-label" htmlFor={`ws-text-${key}`}>
+                    <i className="num-dot" aria-hidden="true" />
+                    <span className="num-name mono">{key}</span>
+                    {!line && <span className="num-unit">{t("workspace.text_prose")}</span>}
+                  </label>
+                  <span className="num-ctl">
+                    {/* A line is typed on one line: a break pasted into it is a space. */}
+                    {line ? <input type="text" {...field} onChange={(e) => write(key, asLine(e.target.value))} /> : <textarea rows={4} {...field} onChange={(e) => write(key, e.target.value)} />}
+                  </span>
+                  {changed && <Back name={key} value={was} onReset={() => write(key, was)} testId={`reset-text-${key}`} />}
+                  <p id={`ws-text-${key}-says`} className="tune-desc" data-testid={`says-text-${key}`}>
+                    {x.description}
+                    {shows && <span className="ws-bounds mono"> {shows}</span>}
+                  </p>
+                </div>
+              );
+            })}
+        </section>
+      ))}
     </div>
   );
 }

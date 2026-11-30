@@ -1273,7 +1273,22 @@ board deals.
 - **Motion.** How each board change plays, the stagger, the beat's pulse on the puzzle's moment, and
   what reduced motion does ([Motion](#motion)).
 - **Texts.** The skin holds a **text** for every key the puzzle declares, keeping that key's
-  placeholders.
+  placeholders and its form.
+
+A **text key** is the puzzle's, and says what a skin must give for it. Each declares:
+
+| Field | Holds |
+|---|---|
+| key | One of the plain keys, or a kind and an id joined by a dot |
+| description | One plain sentence on what the text is and where a player reads it, for whoever writes it |
+| form | **Line**: a name, a label, a callout or a refusal, read at a glance, which never breaks over lines. **Prose**: running text, such as how to play, which may |
+| placeholders | The values the text may show, each written in it in braces. Absent when it shows none |
+
+A key names nothing from a theme, and neither does its description: it says a callout is for a closed
+path, never what the path is called.
+
+> `how_to`: prose, "How to play, in a few sentences, read beside the board before a first round."
+> `event.loop`: a line, "Called out over the board when a path closes into a loop", showing `{prizes}`.
 
 Every puzzle declares these text keys, and may declare more:
 
@@ -1535,7 +1550,7 @@ Each puzzle is two documents: the **puzzle** and its default **skin**. Every ski
               "graded": "par | best | none", "grades": ["from best"], "next": "dealt, or the control that asks for it" }],
   "gauges": [{ "id": "", "description": "", "most": "a number or a setting", "danger": "the value past which it means danger", "each": "round | seat | side" }],
   "stats": [{ "id": "", "description": "" }],
-  "texts": [{ "key": "", "placeholders": [] }],
+  "texts": [{ "key": "", "description": "", "form": "line | prose", "placeholders": [] }],
   "teaching": { "preview": "true or false", "hint": "true or false" }
 }
 ```
@@ -1611,8 +1626,9 @@ never judged, and the game cannot deal it.
   brings a stand-in of its own. It names its absent stand-in, and says how its sides are placed.
 - The puzzle keeps witness rounds, each still giving the read recorded for it, and a history line for
   its current version.
+- Every text key has a description and says its form.
 - The skin has a drawing for every piece, state and kind, a look with an edge or a drawing for every terrain and a drawing of its own for each of its states, a cue for every cue an event names, a text
-  for every key with its placeholders kept, a beat cue, and a motion for every board change.
+  for every key with its placeholders kept and, where the key is a line, on one line, a beat cue, and a motion for every board change.
 
 A theme is ready when every fixed colour is filled, it has at least eight piece colours, every skin's
 colours name its palette, every starting cue's notes are in its scale and within its limits, its type

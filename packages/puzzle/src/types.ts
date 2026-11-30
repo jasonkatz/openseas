@@ -72,6 +72,14 @@ export interface StatDecl { id: string; description: string }
 export interface TaskDecl { id: string; description: string; open: number; ends: ("done")[]; graded: "none"; grades: string[] }
 export interface LayerDecl { id: string; rule: string; brings: Record<string, string[]> }
 export interface StageDecl { stage: string; adds: string[]; advance?: { measure: "best-round" | "average" | "wins" | "rounds"; threshold: number } }
+/**
+ * A text key: a text a skin must give. `description` says what the text is and where a player reads it, for
+ * whoever writes it. `form` is `line`, a name, a label or a callout, which never breaks over lines, or `prose`,
+ * running text that may. `placeholders` are the values the text may show, each written in it in braces.
+ */
+export interface TextDecl { key: string; description: string; form: "line" | "prose"; placeholders?: string[] }
+/** The two forms a text takes. */
+export const TEXT_FORMS = ["line", "prose"] as const;
 /** The five tiers every puzzle shares. Green starts at zero, and a puzzle says where the other four start. */
 export const TIERS = ["green", "steady", "sharp", "masterful", "legendary"] as const;
 export type Tier = (typeof TIERS)[number];
@@ -109,7 +117,7 @@ export interface Document {
   tasks: TaskDecl[];
   gauges: GaugeDecl[];
   stats: StatDecl[];
-  texts: { key: string }[];
+  texts: TextDecl[];
   /** Needed only when a puzzle is ready. Without it a round is scored and never judged. */
   evaluation?: Evaluation;
   /** Needed only when a puzzle is ready. Without it no skin plays a beat. */
