@@ -1,0 +1,13 @@
+{
+  "name": "Navigation",
+  "how_to": "The star chart is drawn unrolled: each ring is a row, the outermost at the top, and a ring's two ends meet. Stars fall one at a time down the lit sector at the left and come to rest against the first star they meet, or at the centre, the bottom row. Stars always pack toward the centre. Turn a ring so each star lands on the hollow marker of its shape and colour, or is carried onto it later: fill every marker and the constellation is charted, and a larger one is dealt. Swipe a ring left or right to turn it, or tap its right half to turn it right and its left half to turn it left. Tap the falling star, or swipe down, to bring it down now. Three or more loose stars of a kind in a row clear. If the lit sector is full when a star arrives, it is swept and the heading is lost, which costs points. With keys: up and down pick a ring, left and right turn it, and Space or Enter brings the star down.",
+  "stage.full": "Navigation",
+  "stage.full_intro": "Chart in few landings: a constellation pays again for every landing it saved.",
+  "piece.star": "Star",
+  "callout.charted": "Charted",
+  "callout.lost": "Lost the heading",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the chart.",
+  "reason.no_ring": "There is no such ring."
+}

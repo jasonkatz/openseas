@@ -56,12 +56,7 @@ function Stage({ project, seed, stage, onNew }: { project: Project; seed: string
         <p className="ws-wrong">{round.problem}</p>
       </Cannot>
     );
-  if (doc.board.shape !== "grid")
-    return (
-      <Cannot>
-        <p>{t("workspace.board_cannot", { shape: doc.board.shape })}</p>
-      </Cannot>
-    );
+  // A board of rings is drawn unrolled, a ring a row and a sector a column, as the SDK lays it (ADR 0129).
   const height = now.board.length;
   const width = now.board[0]?.length ?? 0;
   const budget = now.movesLeft === null ? null : now.movesLeft + now.movesMade;
