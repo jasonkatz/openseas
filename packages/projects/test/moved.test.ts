@@ -19,6 +19,7 @@ import deflectorsExample from "@openseas/puzzle/examples/deflectors";
 import tugExample from "@openseas/puzzle/examples/tug";
 import enginesExample from "@openseas/puzzle/examples/engines";
 import navigationExample from "@openseas/puzzle/examples/navigation";
+import platingExample from "@openseas/puzzle/examples/plating";
 import pathsExample from "@openseas/puzzle/examples/paths";
 import overloadExample from "@openseas/puzzle/examples/overload";
 import reactorExample from "@openseas/puzzle/examples/reactor";
@@ -149,3 +150,5 @@ heldToExample("tug", tugExample as Composed, 0, listed);
 heldToExample("salvage", pathsExample as Composed, 0, listed);
 heldToExample("engines", enginesExample as Composed, 0, listed);
 heldToExample("navigation", navigationExample as Composed, 300, listed);
+// Plating lists every weld that wastes nothing, which is a search of the hull: here a plate is laid anywhere, turned any way, and many are refused.
+heldToExample("plating", platingExample as Composed, 0, (_r, pick) => ({ move: "place", slot: pick(3), rot: pick(4), flip: pick(2) === 1, x: pick(10) - 1, y: pick(13) - 1 }));
