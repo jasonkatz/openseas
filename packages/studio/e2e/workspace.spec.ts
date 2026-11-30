@@ -384,6 +384,42 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBe(before - 3);
   });
 
+  test("plays Assembly on its board file: a swap by a drag and by key (ADR 0121)", async ({ page }) => {
+    await page.goto("/projects/assembly");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    const box = (await canvas.boundingBox())!;
+    // The sheet is the bay's six cells across and 7.2 rows: the bay, and the tray under it.
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 0.5) * box.width) / 6, box.y + ((y + 0.5) * box.height) / 7.2];
+    // By pointer: a drag from a part onto its right neighbour swaps them where either moves sideways, so try each cell.
+    for (let i = 0; i < 30 && (await moves()) === before; i++) {
+      const [x, y] = [i % 5, Math.floor(i / 5)];
+      await page.mouse.move(...at(x, y));
+      await page.mouse.down();
+      await page.mouse.move(...at(x + 1, y), { steps: 4 });
+      await page.mouse.up();
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBe(before - 1);
+    // By key: Enter holds the part under the cursor, and Enter on the part below it swaps the two where either moves up or down.
+    await canvas.focus();
+    for (let i = 0; i < 12 && (await moves()) === before - 1; i++) {
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      if ((await moves()) === before - 1) {
+        // The swap was refused and the part is still held: let go, and try the next column from the top.
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("ArrowUp");
+        await page.keyboard.press("ArrowRight");
+      }
+    }
+    await expect.poll(moves).toBe(before - 2);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 
