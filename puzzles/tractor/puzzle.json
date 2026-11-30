@@ -1,0 +1,507 @@
+{
+  "id": "tractor",
+  "version": "0.1",
+  "history": [
+    {
+      "version": "0.1",
+      "description": "Tractor as a project: its rules and numbers moved from the prototype's engine, held to its example swap for swap"
+    }
+  ],
+  "mechanic": "Swap a piece with the one below; runs of three are beamed aboard and the field rises, a beacon sweeps its lines, and a cache is hauled at the top",
+  "verb": "swap",
+  "round": {
+    "tempo": {
+      "kind": "still"
+    },
+    "ends": [
+      {
+        "id": "clock",
+        "by": "clock",
+        "setting": "roundSeconds"
+      },
+      {
+        "id": "moves",
+        "by": "budget",
+        "setting": "maxMoves"
+      }
+    ],
+    "logLimit": 1000
+  },
+  "board": {
+    "shape": "grid",
+    "width": "width",
+    "height": "height",
+    "touch": 4,
+    "rim": false
+  },
+  "terrain": [],
+  "zones": [],
+  "settings": [
+    {
+      "id": "width",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "columns on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 6
+    },
+    {
+      "id": "height",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "rows on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 9
+    },
+    {
+      "id": "roundSeconds",
+      "type": "whole",
+      "min": 1,
+      "max": 3600,
+      "description": "seconds in a round",
+      "group": "tempo",
+      "unit": "seconds",
+      "default": 120
+    },
+    {
+      "id": "maxMoves",
+      "type": "whole",
+      "min": 1,
+      "max": 100000,
+      "description": "moves in a round",
+      "group": "tempo",
+      "unit": "moves",
+      "default": 800
+    },
+    {
+      "id": "kinds",
+      "type": "whole",
+      "description": "kinds of loot",
+      "group": "scoring",
+      "default": 5,
+      "min": 3,
+      "max": 8
+    },
+    {
+      "id": "startCaches",
+      "type": "whole",
+      "description": "caches on the opening field",
+      "group": "scoring",
+      "default": 1,
+      "min": 0,
+      "max": 10
+    },
+    {
+      "id": "cachePermille",
+      "type": "whole",
+      "description": "chance in a thousand that a piece drifting in is a cache, while too few are out",
+      "group": "scoring",
+      "default": 25,
+      "min": 0,
+      "max": 500
+    },
+    {
+      "id": "maxCaches",
+      "type": "whole",
+      "description": "the most caches out at once",
+      "group": "scoring",
+      "default": 3,
+      "min": 0,
+      "max": 10
+    },
+    {
+      "id": "beaconEvery",
+      "type": "whole",
+      "description": "scoring swaps between one beacon and the next; 0 deals none",
+      "group": "scoring",
+      "default": 5,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "runPoints",
+      "type": "whole",
+      "description": "points for a run of n, times n squared",
+      "group": "scoring",
+      "default": 5,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "sweepPoints",
+      "type": "whole",
+      "description": "points for each piece of loot a beacon sweeps, outside any run",
+      "group": "scoring",
+      "default": 10,
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "id": "cachePoints",
+      "type": "whole",
+      "description": "points for the caches of one swap, times their count squared",
+      "group": "scoring",
+      "default": 150,
+      "min": 0,
+      "max": 100000
+    },
+    {
+      "id": "cascadePercent",
+      "type": "list",
+      "description": "what each wave of a swap multiplies by, an entry for each",
+      "group": "scoring",
+      "default": [
+        100,
+        150,
+        200
+      ],
+      "min": 100,
+      "max": 1000
+    }
+  ],
+  "relations": [],
+  "deal": {
+    "draws": [
+      {
+        "id": "field",
+        "description": "the caches the field opens with, each piece of loot dealt or drifting in, the caches that drift in and each beacon",
+        "gives": "piece",
+        "by": "even",
+        "when": "refill",
+        "reads": [
+          "kinds",
+          "cachePermille",
+          "maxCaches"
+        ]
+      }
+    ],
+    "checks": [],
+    "bounds": []
+  },
+  "layers": [
+    {
+      "id": "full",
+      "rule": "swap a piece with the one below; runs of three are beamed aboard and the field rises, a beacon sweeps its lines, and a cache is hauled at the top",
+      "brings": {
+        "draws": [
+          "field"
+        ],
+        "pieces": [
+          "loot",
+          "beacon",
+          "cache"
+        ],
+        "events": [
+          "field",
+          "swap",
+          "scoring",
+          "run",
+          "sweep",
+          "fire",
+          "beam",
+          "rise",
+          "drift",
+          "top",
+          "haul"
+        ],
+        "settings": [
+          "width",
+          "height",
+          "roundSeconds",
+          "maxMoves",
+          "kinds",
+          "startCaches",
+          "cachePermille",
+          "maxCaches",
+          "beaconEvery",
+          "runPoints",
+          "sweepPoints",
+          "cachePoints",
+          "cascadePercent"
+        ],
+        "payouts": [
+          "run",
+          "sweep",
+          "haul"
+        ],
+        "multipliers": [
+          "cascade"
+        ]
+      }
+    }
+  ],
+  "ladder": [
+    {
+      "stage": "full",
+      "adds": [
+        "full"
+      ]
+    }
+  ],
+  "signals": {
+    "in": [],
+    "out": []
+  },
+  "pieces": [
+    {
+      "id": "loot",
+      "family": "kinds"
+    },
+    {
+      "id": "beacon",
+      "family": "kinds",
+      "states": [
+        "cross",
+        "saltire"
+      ]
+    },
+    {
+      "id": "cache"
+    }
+  ],
+  "moves": [
+    {
+      "id": "swap",
+      "description": "swap the piece at a place with the piece under it",
+      "gesture": "drag",
+      "fields": {
+        "at": "place"
+      }
+    }
+  ],
+  "controls": [],
+  "events": [
+    {
+      "id": "field",
+      "description": "the field was dealt, or dealt again in place when no swap was left",
+      "fields": {
+        "count": "number"
+      },
+      "changes": [
+        "arrive",
+        "leave"
+      ]
+    },
+    {
+      "id": "swap",
+      "description": "two pieces traded places",
+      "fields": {
+        "at": "place"
+      },
+      "changes": [
+        "travel"
+      ]
+    },
+    {
+      "id": "scoring",
+      "description": "the swap made a run",
+      "fields": {}
+    },
+    {
+      "id": "run",
+      "description": "a run of one kind was beamed aboard",
+      "fields": {
+        "cells": "places",
+        "kind": "number",
+        "length": "number",
+        "points": "points"
+      },
+      "step": true
+    },
+    {
+      "id": "sweep",
+      "description": "beacons swept loot aboard along their marks",
+      "fields": {
+        "count": "number",
+        "points": "points"
+      },
+      "step": true
+    },
+    {
+      "id": "fire",
+      "description": "a beacon in a run fired along its mark",
+      "fields": {
+        "at": "place"
+      }
+    },
+    {
+      "id": "beam",
+      "description": "everything the wave took left the field",
+      "fields": {
+        "cells": "places"
+      },
+      "changes": [
+        "leave"
+      ]
+    },
+    {
+      "id": "rise",
+      "description": "pieces rose into the gaps over them",
+      "fields": {
+        "count": "number"
+      },
+      "changes": [
+        "travel"
+      ]
+    },
+    {
+      "id": "drift",
+      "description": "new loot drifted in at the bottom",
+      "fields": {
+        "count": "number"
+      },
+      "changes": [
+        "arrive"
+      ]
+    },
+    {
+      "id": "top",
+      "description": "caches that reached the top row were hauled",
+      "fields": {
+        "count": "number"
+      },
+      "changes": [
+        "leave"
+      ]
+    },
+    {
+      "id": "haul",
+      "description": "the caches one swap hauled were paid together",
+      "fields": {
+        "caches": "number",
+        "points": "points"
+      }
+    }
+  ],
+  "payouts": [
+    {
+      "id": "run",
+      "description": "run",
+      "on": [
+        "run"
+      ],
+      "counts": "length",
+      "growth": "superlinear",
+      "reads": [
+        "runPoints"
+      ]
+    },
+    {
+      "id": "sweep",
+      "description": "sweep",
+      "on": [
+        "sweep"
+      ],
+      "counts": "count",
+      "growth": "linear",
+      "reads": [
+        "sweepPoints"
+      ]
+    },
+    {
+      "id": "haul",
+      "description": "haul",
+      "on": [
+        "haul"
+      ],
+      "counts": "caches",
+      "growth": "superlinear",
+      "reads": [
+        "cachePoints"
+      ]
+    }
+  ],
+  "multipliers": [
+    {
+      "id": "cascade",
+      "description": "cascade",
+      "scales": [
+        "run",
+        "sweep"
+      ],
+      "on": "run or sweep",
+      "by": {
+        "table": "cascadePercent",
+        "index": "step"
+      }
+    }
+  ],
+  "tasks": [],
+  "gauges": [],
+  "stats": [
+    {
+      "id": "clears",
+      "description": "swaps that made a run"
+    },
+    {
+      "id": "cleared",
+      "description": "loot beamed aboard"
+    },
+    {
+      "id": "caches",
+      "description": "caches hauled"
+    },
+    {
+      "id": "fired",
+      "description": "beacons fired"
+    }
+  ],
+  "texts": [
+    {
+      "key": "name"
+    },
+    {
+      "key": "how_to"
+    },
+    {
+      "key": "stage.full"
+    },
+    {
+      "key": "stage.full_intro"
+    },
+    {
+      "key": "piece.loot"
+    },
+    {
+      "key": "piece.beacon"
+    },
+    {
+      "key": "piece.cache"
+    },
+    {
+      "key": "reason.round_over"
+    },
+    {
+      "key": "reason.unknown_move"
+    },
+    {
+      "key": "reason.off_board"
+    },
+    {
+      "key": "reason.no_below"
+    },
+    {
+      "key": "reason.cache"
+    },
+    {
+      "key": "callout.wave"
+    },
+    {
+      "key": "callout.sweep"
+    },
+    {
+      "key": "callout.haul"
+    },
+    {
+      "key": "callout.scrambled"
+    }
+  ],
+  "teaching": {
+    "preview": false,
+    "hint": true
+  }
+}
