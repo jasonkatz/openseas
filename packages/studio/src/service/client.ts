@@ -247,6 +247,33 @@ export async function sendChat(draftId: string, message: SendChat): Promise<Chat
   }
 }
 
+/** The owner's chats on a project (ADR 0137): its working copy's, and those whose working copy is gone. Null when the service did not answer. */
+export async function listProjectChats(project: string): Promise<ChatList | null> {
+  try {
+    const r = await owned(`/workspace/${encodeURIComponent(project)}/chats`);
+    const list = r.ok ? ChatListSchema.safeParse(await r.json()) : null;
+    return list?.success ? list.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A message to a chat on a project's working copy, which is made if there is none; to a new chat when `message.chat` is null. */
+export async function sendProjectChat(project: string, message: SendChat): Promise<ChatSend> {
+  try {
+    const r = await owned(`/workspace/${encodeURIComponent(project)}/chat`, { method: "POST", body: JSON.stringify(message) });
+    if (r.ok) {
+      const sent = ChatSentSchema.safeParse(await r.json());
+      return sent.success ? { ok: true, chat: sent.data.chat } : { ok: false, reason: "failed" };
+    }
+    if (r.status !== 409) return { ok: false, reason: "failed" };
+    const code = ((await r.json()) as { error?: unknown }).error;
+    return { ok: false, reason: code === "capped" ? "capped" : code === "busy" ? "busy" : "failed" };
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
+}
+
 async function chatAct(id: string, act: "stop" | "revert" | "allow", body?: unknown): Promise<boolean> {
   try {
     return (await owned(`/chats/${encodeURIComponent(id)}/${act}`, { method: "POST", ...(body === undefined ? {} : { body: JSON.stringify(body) }) })).ok;

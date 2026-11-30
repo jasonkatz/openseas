@@ -340,3 +340,10 @@ export function auditionData(name: CueName, data: CueData, args: readonly unknow
   if (!c) return;
   scheduleCue(c.ac, c.out, cueFrom(data, CUE_PARAMS[name], args), c.ac.currentTime + LEAD);
 }
+
+/** Plays a cue already worked out from its data, now: a skin's cue, which is a project's own and has no name here (ADR 0136). */
+export function playCueData(cue: Cue): void {
+  const c = context();
+  if (!c) return;
+  scheduleCue(c.ac, c.out, cue, c.ac.currentTime + LEAD);
+}
