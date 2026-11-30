@@ -58,12 +58,21 @@ jobs:
     # The game, the studio and the guides each build and run their Playwright smoke. The studio's
     # smoke drives every board, so a board change is proven there (ADR 0019, ADR 0042); the game's smoke
     # covers its shell; the guides' smoke opens every guide and checks its pictures load (ADR 0038).
-    name: Build and Playwright smoke
+    name: Build and Playwright smoke (${{ matrix.app }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        app: [client, studio, docs]
+        # The studio's smoke is CPU-bound on a runner (every board draws in software WebGL), so more
+        # workers on one runner gain little; it is split across four runners instead, each building
+        # the studio and running its share of the spec files.
+        include:
+          - app: client
+          - app: docs
+          - { app: studio, shard: 1/4 }
+          - { app: studio, shard: 2/4 }
+          - { app: studio, shard: 3/4 }
+          - { app: studio, shard: 4/4 }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -81,12 +90,12 @@ jobs:
             echo "::warning::playwright install --with-deps failed (apt unreachable?); installing the browser without system packages."
             pnpm --filter @openseas/${{ matrix.app }} exec playwright install chromium
           }
-      - run: pnpm --filter @openseas/${{ matrix.app }} test:smoke
+      - run: pnpm --filter @openseas/${{ matrix.app }} test:smoke ${{ matrix.shard && format('--shard={0}', matrix.shard) || '' }}
         env:
           CI: "true"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report-${{ matrix.app }}
+          name: playwright-report-${{ matrix.app }}${{ matrix.shard && format('-{0}', strategy.job-index) || '' }}
           path: packages/${{ matrix.app }}/playwright-report
           retention-days: 7

@@ -401,8 +401,8 @@ The URL variables are what let the pipeline wait for the server before deploying
 and confirm each side serves the merged commit. Without them it deploys blind and warns.
 
 Finally, **Settings → Branches** → protect `main` and require the CI checks before merging. The
-checks are `Typecheck, unit, integration` and `Build and Playwright smoke` for `client`, `studio`
-and `docs`.
+checks are `Typecheck, unit, integration` and `Build and Playwright smoke` for `client`, `docs`
+and each of the studio's four shards (`studio 1/4` to `studio 4/4`).
 
 ### 4. Check it
 
