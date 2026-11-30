@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { ProjectBoard, t } from "@openseas/boards";
 import { nameOf, type Project } from "@openseas/projects";
 import type { PullRef } from "@openseas/protocol";
-import type { Cell } from "@openseas/puzzle";
+import type { Cell, Event } from "@openseas/puzzle";
 import { Link } from "../router.jsx";
 import { useMe } from "../service/me.js";
 import { useMediaQuery } from "../practice/PracticeShell.jsx";
@@ -51,7 +51,7 @@ function Cannot({ testId, children }: { testId?: string; children: ReactNode }) 
  * it, the transport (ADR 0138): a new round, the same round again and a hint, and the clock of a round that
  * runs on one. A held round stands under a veil that takes every press, as on the older page.
  */
-function Stage({ project, seed, stage, onNew, onOver }: { project: Project; seed: string; stage: string; onNew(): void; onOver(round: string, score: number): void }) {
+function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver }: { project: Project; seed: string; stage: string; setSeed(s: string): void; setStage(s: string): void; bench: boolean; rounds: readonly Ended[]; onOver(round: Ended): void }) {
   const doc = project.document!;
   const [again, setAgain] = useState(0);
   const round = useRound(project.composed, seed, stage, `${hashOf(project.files["puzzle.json"] ?? "")}.${hashOf(project.files["parts.ts"] ?? "")}.${again}`);
@@ -65,9 +65,20 @@ function Stage({ project, seed, stage, onNew, onOver }: { project: Project; seed
   // A round that ends is told to the page once, for Rating's scale: where play landed against the tiers.
   const endedScore = now && now.ended !== null ? now.score : null;
   useEffect(() => {
-    if (endedScore !== null) onOver(round.key, endedScore);
+    if (endedScore !== null) onOver({ round: round.key, seed, score: endedScore, tier: now?.tier ?? null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round.key, endedScore]);
+  const paid = usePaid(round.key, round.events, now?.score ?? 0);
+  // The device takes the shape of what the board draws, which may be more than its cells: a strip over them, a
+  // tray under. The board says it on its canvas once it is mounted; until then the cells stand for it.
+  const fit = useRef<HTMLDivElement>(null);
+  const [sheet, setSheet] = useState<{ of: string; w: number; h: number } | null>(null);
+  const sheetOf = `${project.id}/${round.key}`;
+  useEffect(() => {
+    const [w, h] = (fit.current?.querySelector("canvas")?.style.aspectRatio ?? "").split("/").map(Number);
+    if (w && h && w > 0 && h > 0) setSheet((was) => (was && was.of === sheetOf && was.w === w && was.h === h ? was : { of: sheetOf, w, h }));
+  }, [sheetOf, project.board, project.skin, project.words]);
+  const onNew = (): void => setSeed(String((Number(seed) || 0) + 1));
   if (round.problem || !now)
     return (
       <Cannot>
@@ -75,8 +86,8 @@ function Stage({ project, seed, stage, onNew, onOver }: { project: Project; seed
       </Cannot>
     );
   // A board of rings is drawn unrolled, a ring a row and a sector a column, as the SDK lays it (ADR 0129).
-  const height = now.board.length;
-  const width = now.board[0]?.length ?? 0;
+  const height = sheet?.h ?? now.board.length;
+  const width = sheet?.w ?? now.board[0]?.length ?? 0;
   const budget = now.movesLeft === null ? null : now.movesLeft + now.movesMade;
   const over = now.ended !== null;
   const held = round.clock !== null && round.clock.paused && !over;
@@ -133,7 +144,7 @@ function Stage({ project, seed, stage, onNew, onOver }: { project: Project; seed
             </section>
           </header>
           <section className="board-wrap">
-            <div className="ws-fit">
+            <div ref={fit} className="ws-fit">
               <ProjectBoard
                 board={project.board!}
                 settings={round.round!.settings}
@@ -176,41 +187,113 @@ function Stage({ project, seed, stage, onNew, onOver }: { project: Project; seed
             <span>{t("studio.transport.held")}</span>
           </button>
         )}
+        {bench && <Bench paid={paid} rounds={rounds} now={round.key} />}
       </div>
-      <ProjectTransport clock={round.clock} over={over} canHint={!over && !held && takes} onNew={onNew} onAgain={() => setAgain(again + 1)} onHint={() => setHinted({ key: `${round.key}/${round.events.length}`, cells: cellsOf(round.hint()) })} />
+      <ProjectTransport
+        clock={round.clock}
+        over={over}
+        canHint={!over && !held && takes}
+        stages={doc.ladder.map((s) => ({ stage: s.stage, name: say(`stage.${s.stage}`, s.stage) }))}
+        stage={stage}
+        seed={seed}
+        setStage={setStage}
+        setSeed={setSeed}
+        onNew={onNew}
+        onAgain={() => setAgain(again + 1)}
+        onHint={() => setHinted({ key: `${round.key}/${round.events.length}`, cells: cellsOf(round.hint()) })}
+      />
     </>
   );
 }
 
-/** The Play panel: the stage and the seed the round is dealt on, and how the puzzle is played. */
-function PlayPanel({ project, seed, stage, setSeed, setStage }: { project: Project; seed: string; stage: string; setSeed(s: string): void; setStage(s: string): void }) {
-  const ladder = project.document!.ladder;
-  const intro = project.words[`stage.${stage}_intro`];
+/** A round finished on the page: its name, the seed it was dealt on, and where it landed. */
+interface Ended {
+  readonly round: string;
+  readonly seed: string;
+  readonly score: number;
+  readonly tier: string | null;
+}
+
+/** What the round paid, a line each time the score moved: the events that carried points, and what the score gained. */
+interface Paid {
+  readonly n: number;
+  readonly gained: number;
+  readonly events: readonly { readonly event: string; readonly points: number }[];
+}
+
+/**
+ * The round's pay as it is played, kept beside the board in Play. An event's points are what it is worth
+ * before a multiplier that holds for the whole move, so a line shows both: each event's own, and what the
+ * score gained. The deal's own events are not a line.
+ */
+function usePaid(key: string, events: readonly Event[], score: number): readonly Paid[] {
+  const [log, setLog] = useState<{ key: string; seen: number; score: number; lines: readonly Paid[] }>({ key: "", seen: 0, score: 0, lines: [] });
+  useEffect(() => {
+    setLog((was) => {
+      if (was.key !== key || events.length < was.seen) return { key, seen: events.length, score, lines: [] };
+      if (events.length === was.seen && score === was.score) return was;
+      const carried = events.slice(was.seen).flatMap((e) => (e.points ? [{ event: e.event, points: e.points }] : []));
+      const gained = score - was.score;
+      if (gained === 0 && carried.length === 0) return { ...was, seen: events.length };
+      const n = (was.lines.at(-1)?.n ?? 0) + 1;
+      return { key, seen: events.length, score, lines: [...was.lines, { n, gained, events: carried }].slice(-PAID_KEPT) };
+    });
+  }, [key, events, score]);
+  return log.key === key ? log.lines : [];
+}
+const PAID_KEPT = 40;
+
+/**
+ * The bench beside the board in Play (ADR 0141): on one side what this round has paid, newest first, on the
+ * other the rounds finished on the page. It is read, never pressed: nothing in it takes a press or the
+ * focus, and it is not there where the stage has no room for it.
+ */
+function Bench({ paid, rounds, now }: { paid: readonly Paid[]; rounds: readonly Ended[]; now: string }) {
+  const best = Math.max(0, ...rounds.map((r) => r.score));
   return (
-    <div className="tune" data-testid="ws-play-panel">
-      <section className="panel-sec">
-        <h3 className="panel-cap">{t("workspace.stage")}</h3>
-        <select value={stage} aria-label={t("workspace.stage")} onChange={(e) => setStage(e.target.value)} data-testid="ws-stage">
-          {ladder.map((s, i) => (
-            <option key={s.stage} value={s.stage}>
-              {`${i + 1}. ${project.words[`stage.${s.stage}`] ?? s.stage}`}
-            </option>
-          ))}
-        </select>
-        {intro && <p className="panel-note">{intro}</p>}
-      </section>
-      <section className="panel-sec">
-        <h3 className="panel-cap">{t("workspace.seed")}</h3>
-        <input type="text" className="mono" value={seed} spellCheck={false} autoCapitalize="none" aria-label={t("workspace.seed")} onChange={(e) => setSeed(e.target.value)} data-testid="ws-seed" />
-        <p className="panel-note">{t("workspace.seed_note")}</p>
-      </section>
-      {project.words.how_to && (
-        <section className="panel-sec">
-          <h3 className="panel-cap">{t("workspace.how_to")}</h3>
-          <p className="panel-note">{project.words.how_to}</p>
-        </section>
-      )}
-    </div>
+    <>
+      <aside className="ws-bench is-left st" aria-label={t("workspace.bench.rounds")} data-testid="ws-bench-rounds">
+        <h3 className="panel-cap">{t("workspace.bench.rounds")}</h3>
+        {rounds.length === 0 ? (
+          <p className="ws-bench-none">{t("workspace.bench.no_rounds")}</p>
+        ) : (
+          <ol className="ws-bench-list">
+            {[...rounds].reverse().slice(0, 12).map((r) => (
+              <li key={r.round} className={`ws-bench-row${r.round === now ? " is-now" : ""}`} data-testid="ws-bench-round">
+                <span className="mono ws-bench-dim">{t("workspace.bench.seed", { seed: r.seed })}</span>
+                <span className="ws-bench-dim">{r.tier ? t(`workspace.tier.${r.tier}`) : ""}</span>
+                <b className={`mono${r.score === best && rounds.length > 1 ? " is-best" : ""}`}>{r.score}</b>
+              </li>
+            ))}
+          </ol>
+        )}
+      </aside>
+      <aside className="ws-bench is-right st" aria-label={t("workspace.bench.paid")} data-testid="ws-bench-paid">
+        <h3 className="panel-cap">{t("workspace.bench.paid")}</h3>
+        {paid.length === 0 ? (
+          <p className="ws-bench-none">{t("workspace.bench.no_paid")}</p>
+        ) : (
+          <ol className="ws-bench-list">
+            {[...paid].reverse().slice(0, 12).map((l) => (
+              <li key={l.n} className="ws-bench-line" data-testid="ws-bench-line">
+                <span className="ws-bench-row">
+                  <span className="mono ws-bench-dim">{l.n}</span>
+                  <span />
+                  <b className="mono">{l.gained >= 0 ? `+${l.gained}` : l.gained}</b>
+                </span>
+                {l.events.map((e, i) => (
+                  <span key={i} className="ws-bench-row ws-bench-dim">
+                    <span className="mono">{e.event}</span>
+                    <span />
+                    <span className="mono">{e.points}</span>
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ol>
+        )}
+      </aside>
+    </>
   );
 }
 
@@ -267,9 +350,11 @@ function ProjectMenu({ id, name }: { id: string; name: string }) {
  * A project's page (ADR 0102), laid out and drawn as the older page for a puzzle is (ADR 0108, DESIGN.md
  * 3.14): a bar across the top that says where the page is and what becomes of the edits, a rail of modes
  * down the left edge with that mode's panel beside it, built from the project's own files, the board in
- * the middle in every mode with the transport under it, and a status line under it all. Any mode but Play
- * and Ready opens its panel wide over the middle, the board flying to its place beside it (ADR 0138); Rules
- * and Board always do. The edge between the two is dragged. On a phone it is the board alone.
+ * the middle in every mode with the transport under it, and a status line under it all. Play has no panel
+ * (ADR 0141): the board stands alone in the middle, the stage and the seed are on the transport, and what the
+ * round paid and the rounds finished are read beside it. Any other mode but Ready opens its panel wide over
+ * the middle, the board flying to its place beside it (ADR 0138); Rules and Board always do. The edge between
+ * the two is dragged. On a phone it is the board alone.
  */
 export function ProjectPage({ id }: { id: string }) {
   const handle = useProject(id);
@@ -290,8 +375,8 @@ export function ProjectPage({ id }: { id: string }) {
   const [wide, setWide] = useState(readWide);
   const [query, setQuery] = useState("");
   // The rounds finished on the page, by the round's own name, for Rating's scale.
-  const [ended, setEnded] = useState<readonly { round: string; score: number }[]>([]);
-  const onOver = useCallback((round: string, score: number): void => setEnded((all) => (all.some((r) => r.round === round) ? all : [...all, { round, score }])), []);
+  const [ended, setEnded] = useState<readonly Ended[]>([]);
+  const onOver = useCallback((round: Ended): void => setEnded((all) => (all.some((r) => r.round === round.round) ? all : [...all, round])), []);
   const scores = useMemo(() => ended.map((r) => r.score), [ended]);
   // The edge of a panel opened over the middle stands where it was last dragged to, from the first paint.
   const [width] = useState(keptWidth);
@@ -313,6 +398,8 @@ export function ProjectPage({ id }: { id: string }) {
   const widened = wide && WIDENS.includes(shownMode);
   // Over the middle: a mode opened wide, and the two that hold code, which always are.
   const over = widened || isCodeMode(shownMode);
+  // Play has no panel (ADR 0141): the board alone in the middle, with the bench beside it.
+  const bare = shownMode === "play" && playable;
   const toggleWide = (): void => {
     if (!WIDENS.includes(shownMode)) return;
     setWide(!wide);
@@ -320,7 +407,7 @@ export function ProjectPage({ id }: { id: string }) {
   };
   useAltKey("Backslash", toggleWide);
   // The panel sweeps open over the middle and the board flies to its place beside it, as on the older page.
-  useWideMotion(over ? "over" : "beside", panelAt, stageAt, restAt);
+  useWideMotion(bare ? "bare" : over ? "over" : "beside", panelAt, stageAt, restAt);
   const goto = (next: WorkspaceMode): void => {
     setMode(next);
     setQuery("");
@@ -348,7 +435,7 @@ export function ProjectPage({ id }: { id: string }) {
   };
 
   const stageView = playable ? (
-    <Stage project={project} seed={seed} stage={shownStage} onNew={() => setSeed(String((Number(seed) || 0) + 1))} onOver={onOver} />
+    <Stage project={project} seed={seed} stage={shownStage} setSeed={setSeed} setStage={setStage} bench={bare && desktop} rounds={ended} onOver={onOver} />
   ) : (
     <Cannot testId="ws-invalid">
       <p className="ws-wrong">{t("workspace.invalid")}</p>
@@ -375,7 +462,7 @@ export function ProjectPage({ id }: { id: string }) {
 
   return (
     <main
-      className={`studio ws-studio${isCodeMode(shownMode) ? " is-code" : ""}${widened ? " is-wide" : ""}${over ? " is-over" : ""}${chats ? " has-chat" : ""}`}
+      className={`studio ws-studio${isCodeMode(shownMode) ? " is-code" : ""}${widened ? " is-wide" : ""}${over ? " is-over" : ""}${bare ? " is-bare" : ""}${chats ? " has-chat" : ""}`}
       style={width ? ({ "--ws-code-w": width } as CSSProperties) : undefined}
       data-testid="ws-project"
       data-project={id}
@@ -444,6 +531,7 @@ export function ProjectPage({ id }: { id: string }) {
         )}
       </nav>
 
+      {!bare && (
       <aside
         ref={(el) => {
           panelAt.current = el;
@@ -480,7 +568,6 @@ export function ProjectPage({ id }: { id: string }) {
           )}
         </header>
         <div className={`panel-body${isCodeMode(shownMode) ? " ws-code-body" : ""}${widened && (shownMode === "sprites" || shownMode === "sounds") ? " is-split" : ""}`}>
-          {shownMode === "play" && playable && <PlayPanel project={project} seed={seed} stage={shownStage} setSeed={setSeed} setStage={setStage} />}
           {(shownMode === "setup" || shownMode === "tuning") && playable && <SettingsPanel project={project} mode={shownMode} edit={handle.edit} merged={merged} query={q} />}
           {shownMode === "scoring" && playable && <ScoringPanel project={project} edit={handle.edit} merged={merged} query={q} />}
           <WidePanel.Provider value={widened}>{shownMode === "rating" && playable && <RatingPanel project={project} edit={handle.edit} merged={merged} query={q} scores={scores} />}</WidePanel.Provider>
@@ -502,6 +589,7 @@ export function ProjectPage({ id }: { id: string }) {
         </div>
         {over && panel && <Divider panel={panel} />}
       </aside>
+      )}
 
       <div ref={stageAt} className="studio-stage">
         {stageView}

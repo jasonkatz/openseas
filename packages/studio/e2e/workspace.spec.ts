@@ -1051,12 +1051,67 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-speed-1")).toHaveCount(0);
     });
 
+    test("Play is the board alone: no panel, the stage and the seed on the transport, and what the round paid beside it (ADR 0141)", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/projects/reactor");
+      const project = page.getByTestId("ws-project");
+      const canvas = page.getByTestId("ws-canvas");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      await expect(project).toHaveAttribute("data-mode", "play");
+      await expect(page.locator(".studio-panel")).toHaveCount(0);
+      // The board stands in the middle of what the rail leaves.
+      const stage = (await page.locator(".studio-stage").boundingBox())!;
+      const box = (await canvas.boundingBox())!;
+      expect(Math.abs(box.x + box.width / 2 - (stage.x + stage.width / 2))).toBeLessThan(2);
+      // A ladder of one stage has no stage to pick.
+      await expect(page.getByTestId("ws-stage")).toHaveCount(0);
+      // The seed is on the transport: entered, it deals that round and gives the focus back.
+      const seed = page.getByTestId("ws-transport").getByTestId("ws-seed");
+      await seed.fill("9");
+      await expect(page.getByTestId("ws-status")).toContainText("Seed 9");
+      await seed.press("Enter");
+      await expect(seed).not.toBeFocused();
+      await page.getByTestId("ws-new-round").click();
+      await expect(seed).toHaveValue("10");
+      // What the round paid is read beside the board, a line each time the score moves, and takes no press.
+      await expect(page.getByTestId("ws-bench-line")).toHaveCount(0);
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      await canvas.focus();
+      for (let i = 0; i < 6 && Number(await page.getByTestId("ws-score").textContent()) === 0; i++)
+        for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+          await page.keyboard.press(key);
+          await expect(canvas).toHaveAttribute("data-busy", "0");
+        }
+      await expect(page.getByTestId("ws-bench-line").first()).toContainText("+");
+      await expect(canvas).toBeFocused();
+      await expect(page.getByTestId("ws-bench-paid")).toHaveCSS("pointer-events", "none");
+      // In any other mode the panel is back, the bench is gone, and the transport keeps the seed.
+      await page.getByTestId("ws-tab-setup").click();
+      await expect(page.getByTestId("ws-panel-setup")).toBeVisible();
+      await expect(page.getByTestId("ws-bench-paid")).toHaveCount(0);
+      await expect(page.getByTestId("ws-seed")).toHaveValue("10");
+
+      // A ladder of several stages is picked from on the transport, and picking hands the focus back.
+      await page.goto("/projects/salvage");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      const pick = page.getByTestId("ws-stage");
+      const full = await pick.inputValue();
+      const first = await pick.locator("option").first().getAttribute("value");
+      expect(first).not.toBe(full);
+      await pick.selectOption(first!);
+      await expect(pick).toHaveValue(first!);
+      await expect(pick).not.toBeFocused();
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    });
+
     test("any mode but Play and Ready opens wide over the middle, by button and by key, and the board stands still beside the code (ADR 0138)", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);
       const project = page.getByTestId("ws-project");
       await expect(page.getByTestId("ws-panel-wide")).toHaveCount(0);
-      const beside = (await page.getByTestId("ws-panel-play").boundingBox())!.width;
+      // Play has no panel (ADR 0141); a panel beside the board is never wider than this.
+      await expect(page.locator(".studio-panel")).toHaveCount(0);
+      const beside = 320;
       // A mode's panel opens wide by default, as on the older page, and the round on the board carries on.
       const round = (await shown(page)).board;
       for (const mode of ["setup", "tuning", "scoring", "rating", "text", "sprites", "sounds"]) {
