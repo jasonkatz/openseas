@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { t } from "@openseas/boards";
-import { explain, witnessPlayed, type Document, type PayoutDecl, type Setting, type SettingDecl } from "@openseas/puzzle";
+import { witnessPlayed, type Document, type PayoutDecl, type Setting, type SettingDecl } from "@openseas/puzzle";
 import { GROWTHS, SET_TIERS, jsonFile, labelOf, listText, readList, settingProblem, settingSummary, settingsIn, withEvaluation, withPayout, withSetting, withStreak, type PanelMode, type Project } from "@openseas/projects";
 import type { WritableFile } from "@openseas/protocol";
 
@@ -255,41 +255,6 @@ export function TextPanel({ project, edit }: { project: Project; edit: Edit }) {
             </span>
           </label>
         ))}
-      </section>
-    </div>
-  );
-}
-
-/** Rules: the parts, which part answers each hook, and the parts file itself, read-only. */
-export function RulesPanel({ project }: { project: Project }) {
-  const parts = project.composed?.parts ?? [];
-  return (
-    <div className="tune">
-      <section className="panel-sec">
-        <p className="panel-note">{t("workspace.rules_note")}</p>
-      </section>
-      <section className="panel-sec">
-        <h3 className="panel-cap">{t("workspace.parts")}</h3>
-        <ul className="ws-parts" data-testid="rules-parts">
-          {parts.map((p) => (
-            <li key={p.name}>
-              <b className="mono">{p.name}</b>
-              {p.rule && <span>{p.rule}</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="panel-sec">
-        <h3 className="panel-cap">{t("workspace.hooks")}</h3>
-        <pre className="ws-code" data-testid="rules-hooks">
-          {project.composed ? explain(project.composed) : ""}
-        </pre>
-      </section>
-      <section className="panel-sec">
-        <h3 className="panel-cap">{t("workspace.parts_file")}</h3>
-        <pre className="ws-code" data-testid="rules-source">
-          {project.files["parts.ts"] ?? ""}
-        </pre>
       </section>
     </div>
   );
