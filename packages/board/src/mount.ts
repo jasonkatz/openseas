@@ -599,11 +599,16 @@ export function mount(def: BoardDef, given: Given): Mounted {
       if (!mounted.interactive) return false;
       const step = STEPS[key];
       if (step) {
+        if (mounted.busy) return true;
+        const from = cursor;
         const to = { x: cursor.x + step[0], y: cursor.y + step[1] };
-        if (!mounted.busy && onField(to)) {
+        if (onField(to)) {
           cursor = to;
-          say({ gesture: "point", at: to, by: "keys" });
+          if (say({ gesture: "point", at: to, by: "keys" })) return true;
+          cursor = from;
         }
+        // An arrow no part takes as a point is a swipe that way: a board whose move names no place is still played by keys.
+        say({ gesture: "swipe", from, direction: key === "ArrowLeft" ? "left" : key === "ArrowRight" ? "right" : key === "ArrowUp" ? "up" : "down", by: "keys" });
         return true;
       }
       if (key === " " || key === "Enter") {

@@ -229,6 +229,32 @@ test.describe("the puzzle workspace", () => {
     }
   });
 
+  test("plays Reactor on its board file: a swipe slides the rods, by pointer and by key (ADR 0113)", async ({ page }) => {
+    await page.goto("/projects/reactor");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    // By key: each arrow is a swipe, and one of the four always moves something.
+    await canvas.focus();
+    for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+      await page.keyboard.press(key);
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBeLessThan(before);
+    // By pointer: a press dragged most of a cell is a swipe.
+    const made = await moves();
+    const box = (await canvas.boundingBox())!;
+    for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + dx * 70, box.y + box.height / 2 + dy * 70, { steps: 4 });
+      await page.mouse.up();
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBeLessThan(made);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 

@@ -297,6 +297,28 @@ describe("what the SDK keeps on every board", () => {
   });
 });
 
+describe("an arrow key", () => {
+  it("is a swipe that way when no part takes it as a point, and the cursor stays where it was", () => {
+    const seen: Gesture[] = [];
+    const swiper = part({ name: "swiper", touch: (g) => (g.gesture === "swipe" ? (seen.push(g), true) : false) });
+    const { player } = seated(board(doc, [grid(), swiper]));
+    settle(player);
+    expect(player.key("ArrowRight")).toBe(true);
+    expect(player.key("ArrowUp")).toBe(true);
+    expect(seen).toEqual([
+      { gesture: "swipe", from: { x: 0, y: 0 }, direction: "right", by: "keys" },
+      { gesture: "swipe", from: { x: 0, y: 0 }, direction: "up", by: "keys" },
+    ]);
+    expect(player.cursor).toEqual({ x: 0, y: 0 });
+    // A part that takes the point keeps the arrow: the cursor moves, and no swipe is made.
+    const { player: stock, moves } = seated(stockBoard(doc));
+    settle(stock);
+    stock.key("ArrowRight");
+    expect(stock.cursor).toEqual({ x: 1, y: 0 });
+    expect(moves).toEqual([]);
+  });
+});
+
 describe("the stock gauge", () => {
   it("takes a row of its own above the board, and follows the gauge from what each event sets", () => {
     const round = start(overload, { seed: "gauge" }) as Round<AnyMove>;

@@ -1,0 +1,522 @@
+{
+  "theme": "space",
+  "pieces": {
+    "rod": {
+      "tint": "sky",
+      "layers": [
+        {
+          "name": "casing",
+          "kind": "rect",
+          "x": 2,
+          "y": 2,
+          "w": 20,
+          "h": 20,
+          "r": 5
+        }
+      ]
+    },
+    "rod-1": {
+      "tint": "sky",
+      "layers": [
+        {
+          "name": "casing",
+          "kind": "rect",
+          "x": 2,
+          "y": 2,
+          "w": 20,
+          "h": 20,
+          "r": 5
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 12,
+          "y": 12,
+          "r": 1.9,
+          "cut": true
+        }
+      ]
+    },
+    "rod-2": {
+      "tint": "teal",
+      "layers": [
+        {
+          "name": "casing",
+          "kind": "rect",
+          "x": 2,
+          "y": 2,
+          "w": 20,
+          "h": 20,
+          "r": 5
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        }
+      ]
+    },
+    "rod-3": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "casing",
+          "kind": "rect",
+          "x": 2,
+          "y": 2,
+          "w": 20,
+          "h": 20,
+          "r": 5
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 12,
+          "y": 12,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        }
+      ]
+    },
+    "rod-4": {
+      "tint": "rust",
+      "layers": [
+        {
+          "name": "casing",
+          "kind": "rect",
+          "x": 2,
+          "y": 2,
+          "w": 20,
+          "h": 20,
+          "r": 5
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        }
+      ]
+    },
+    "rod-5": {
+      "tint": "lilac",
+      "layers": [
+        {
+          "name": "casing",
+          "kind": "rect",
+          "x": 2,
+          "y": 2,
+          "w": 20,
+          "h": 20,
+          "r": 5
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 12,
+          "y": 12,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        }
+      ]
+    },
+    "rod-6": {
+      "tint": "moss",
+      "layers": [
+        {
+          "name": "casing",
+          "kind": "rect",
+          "x": 2,
+          "y": 2,
+          "w": 20,
+          "h": 20,
+          "r": 5
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 12,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 12,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        }
+      ]
+    },
+    "rod-7": {
+      "tint": "rose",
+      "layers": [
+        {
+          "name": "casing",
+          "kind": "rect",
+          "x": 2,
+          "y": 2,
+          "w": 20,
+          "h": 20,
+          "r": 5
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 12,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 12,
+          "y": 12,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 12,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        }
+      ]
+    },
+    "rod-8": {
+      "tint": "ice",
+      "layers": [
+        {
+          "name": "casing",
+          "kind": "rect",
+          "x": 2,
+          "y": 2,
+          "w": 20,
+          "h": 20,
+          "r": 5
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 12,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 12,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 12,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 12,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        }
+      ]
+    },
+    "rod-9": {
+      "tint": "cream",
+      "layers": [
+        {
+          "name": "casing",
+          "kind": "rect",
+          "x": 2,
+          "y": 2,
+          "w": 20,
+          "h": 20,
+          "r": 5
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 12,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 6.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 12,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 12,
+          "y": 12,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 12,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 6.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 12,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        },
+        {
+          "name": "pip",
+          "kind": "disc",
+          "x": 17.5,
+          "y": 17.5,
+          "r": 1.9,
+          "cut": true
+        }
+      ]
+    }
+  },
+  "motion": {
+    "changes": {
+      "travel": {
+        "ms": 100,
+        "ease": "out"
+      },
+      "leave": {
+        "ms": 90,
+        "ease": "out",
+        "as": "shrink"
+      },
+      "arrive": {
+        "ms": 90,
+        "ease": "out"
+      }
+    }
+  }
+}
