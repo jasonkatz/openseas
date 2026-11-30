@@ -167,6 +167,8 @@ const wall = part({
 
 A [canvas](/reference/board#sheet-canvas) is a part of the sheet painted by hand, for what the scene has no shape for. Its pen is the plain 2D canvas, set so that one unit is one cell. Reach for it last: a mark, a readout or a stock part is tuned and tested for you, and a canvas is not.
 
+A canvas takes its colours, its type and its drawings from the frame it is handed: `frame.tone` for a colour of the theme, `frame.face` for its type, and `frame.draw` to paint one of the skin's drawings where you put it, sized, turned or mirrored. A board whose pieces cannot be drawn a cell at a time, such as a seesaw that spans two cells and faces either way, places its field with `pieces: false` and paints them itself with `frame.draw`. The scene still holds every piece: only the painting is the board's.
+
 ## A part's own state
 
 What a part remembers between hooks is its state: a place the player has picked, where a line stands. It is made new every round and is never logged.

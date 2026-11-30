@@ -330,6 +330,29 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBe(after - 1);
   });
 
+  test("plays Freefall on its board file: a drop by pointer and by key (ADR 0118)", async ({ page }) => {
+    await page.goto("/projects/freefall");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    const box = (await canvas.boundingBox())!;
+    // The sheet is the shaft's eight lanes across, and ten rows: a strip, the row a pod is let go from, seven rows and the berths.
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 0.5) * box.width) / 8, box.y + ((y + 0.5) * box.height) / 10];
+    // A tap outside the entry lanes drops nothing, and one down an entry lane drops a pod.
+    await page.mouse.click(...at(0, 4));
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    expect(await moves()).toBe(before);
+    await page.mouse.click(...at(3, 4));
+    await expect.poll(moves).toBe(before - 1);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    // By key: right picks a lane, and Enter drops.
+    await canvas.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect.poll(moves).toBe(before - 2);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 

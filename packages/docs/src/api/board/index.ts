@@ -65,20 +65,21 @@ const SHEET: readonly Member[] = [
   {
     name: "field",
     kind: "method",
-    signature: "field(at?: { x?: number; y?: number; terrain?: boolean }): Field",
+    signature: "field(at?: { x?: number; y?: number; terrain?: boolean; pieces?: boolean }): Field",
     description: "Places the puzzle's board on the sheet, and gives it back.",
     about: ["The field is the document's board as a grid of cells. The stock `grid()` places it at the sheet's corner and sizes the sheet to it. A later part may ask for it again to move it, or to read its size."],
     params: [
       {
         name: "at",
-        type: "{ x?: number; y?: number; terrain?: boolean }",
+        type: "{ x?: number; y?: number; terrain?: boolean; pieces?: boolean }",
         optional: true,
-        description: "Where the field stands, and whether the SDK paints its terrain.",
-        absent: "The field stays where it is, with its terrain painted as it was.",
+        description: "Where the field stands, and whether the SDK paints its terrain and its pieces.",
+        absent: "The field stays where it is, with its terrain and its pieces painted as they were.",
         fields: [
           { name: "x", type: "number", optional: true, description: "The field's left edge on the sheet, in cells.", absent: "It stays where it is." },
           { name: "y", type: "number", optional: true, description: "The field's top edge on the sheet, in cells.", absent: "It stays where it is." },
           { name: "terrain", type: "boolean", optional: true, description: "Whether the SDK paints each cell's terrain by the skin's look.", absent: "It stays as it is, which is painted unless a part turned it off.", values: [{ value: "true", description: "The SDK paints the terrain." }, { value: "false", description: "The board paints its own ground, on a canvas." }] },
+          { name: "pieces", type: "boolean", optional: true, description: "Whether the SDK paints the pieces by the skin's drawings.", absent: "It stays as it is, which is painted unless a part turned it off.", values: [{ value: "true", description: "The SDK paints the pieces." }, { value: "false", description: "The board paints its own, on a canvas, with `frame.draw`." }] },
         ],
       },
     ],
@@ -780,6 +781,7 @@ export const BOARD_TYPE_GROUPS: readonly BoardTypeGroup[] = [
           F("width", "number", "How many cells wide it is."),
           F("height", "number", "How many cells tall it is."),
           F("terrain", "boolean", "Whether the SDK paints each cell's terrain by the skin's look.", { values: [{ value: "true", description: "The SDK paints the terrain." }, { value: "false", description: "The board paints its own ground." }] }),
+          F("pieces", "boolean", "Whether the SDK paints the pieces by the skin's drawings. The scene holds every piece either way.", { values: [{ value: "true", description: "The SDK paints the pieces." }, { value: "false", description: "The board paints its own, on a canvas." }] }),
         ],
       }),
       def("Zone", "One of the puzzle's zones on the sheet, as a strip of spots.", {
@@ -828,13 +830,14 @@ export const BOARD_TYPE_GROUPS: readonly BoardTypeGroup[] = [
           F("paint", "(pen: Pen, frame: Frame) => void", "Paints it, every frame."),
         ],
       }),
-      def("Frame", "What a canvas is painted with: the frame's time, its own size, and the theme's colours and type.", {
+      def("Frame", "What a canvas is painted with: the frame's time, its own size, the theme's colours and type, and the skin's drawings.", {
         fields: [
           F("time", "number", "The time the host handed the board for this frame, in milliseconds."),
           F("width", "number", "The canvas's width, in cells."),
           F("height", "number", "The canvas's height, in cells."),
           F("tone", "(token: string) => string", "One of the theme's colours by its name, as a colour the pen takes."),
           F("face", '(face: "body" | "mono") => string', "The theme's type by its face, as a font family the pen's `font` takes. A board file names no typeface."),
+          F("draw", "(pen: Pen, drawing: string, at: { x: number; y: number; size?: number; turn?: number; flip?: boolean; count?: number; tone?: string; alpha?: number }) => void", "Paints one of the skin's drawings by its key, a cell in size, centred on `x`, `y` in the canvas's cells. It may be sized, turned by quarter turns, mirrored, and given a count for its counted mark. Left without a tone it wears its own tint."),
         ],
       }),
       def("Pen", "The pen a canvas paints with: as much of the plain 2D canvas as a board uses. A browser's own 2D context is one.", {

@@ -3,6 +3,8 @@
 Status: built. Prototype (ADR 0036, ADR 0081), in the studio at `/freefall`. Each drop has its own
 30 second clock (`turnSeconds`); a round is five legs, a fixed end the
 owner asked for, with no clock of its own.
+Also a project, `puzzles/freefall/`, with a board file of its own on the board SDK, at
+`/projects/freefall` (ADR 0118): the same rules, held to the same example.
 
 Freefall is a successor, not one of the game's own new designs: it follows the original's Treasure
 Drop, the parlor game of dropping coins through a board of seesaws (DESIGN.md section 3 lists it as
