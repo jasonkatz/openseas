@@ -3,7 +3,6 @@ export { Hasher } from "./hash.js";
 export { InvalidMoveError } from "./errors.js";
 export * from "./engines/index.js";
 export * from "./plating/index.js";
-export * from "./gunnery/index.js";
 export * from "./navigation/index.js";
 export * from "./battle/index.js";
 export * from "./swordfight/index.js";

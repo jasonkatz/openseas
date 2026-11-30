@@ -2,6 +2,8 @@
 
 Status: built. Prototype (ADR 0036, ADR 0078), in the studio at `/tractor`. Untimed moves; a 90
 second round.
+Also a project, `puzzles/tractor/`, with a board file of its own on the board SDK, at
+`/projects/tractor` (ADR 0115): the same rules, held to the same example.
 
 Tractor is a successor, not one of the game's own new designs: it follows the original's Treasure
 Haul, the puzzle a crew plays to haul loot aboard after a won fight (DESIGN.md section 3 lists it

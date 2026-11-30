@@ -67,12 +67,12 @@ export const namedPath = (name: string): string | undefined => NAMED.get(name);
 export const BUILTIN = new Set(["string", "number", "boolean", "null", "void", "unknown", "object", "readonly", "this", "extends", "keyof", "in", "as", "never", "Readonly", "Omit", "P", "S", "A", "R", "T", "E", "M", "K", "G", "Ph", "any"]);
 
 /** A signature cut into runs, each plain text or a name with the place it is defined. */
-export function linked(signature: string): { text: string; path?: string }[] {
+export function linked(signature: string, named: ReadonlyMap<string, string> = NAMED): { text: string; path?: string }[] {
   const out: { text: string; path?: string }[] = [];
   let last = 0;
   for (const m of signature.matchAll(/"[^"]*"|\b[A-Z][A-Za-z]*\b/g)) {
     if (m[0].startsWith('"')) continue;
-    const path = NAMED.get(m[0]);
+    const path = named.get(m[0]);
     if (!path) continue;
     if (m.index > last) out.push({ text: signature.slice(last, m.index) });
     out.push({ text: m[0], path });

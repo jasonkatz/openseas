@@ -30,8 +30,8 @@ describeDb("drafts", () => {
     app = await createApp(env, createLogger("silent", false), null);
     await app.db.delete(schema.draft);
     base = `http://localhost:${await app.listen(0)}`;
-    const dev = await fetch(`${base}/auth/dev?return=${encodeURIComponent(`${STUDIO}/gunnery`)}`, { redirect: "manual" });
-    expect(dev.headers.get("location")).toBe(`${STUDIO}/gunnery`);
+    const dev = await fetch(`${base}/auth/dev?return=${encodeURIComponent(`${STUDIO}/navigation`)}`, { redirect: "manual" });
+    expect(dev.headers.get("location")).toBe(`${STUDIO}/navigation`);
     octo = dev.headers.getSetCookie().find((c) => c.startsWith("studio_session="))!.split(";")[0]!;
   });
   afterAll(async () => {
@@ -45,16 +45,16 @@ describeDb("drafts", () => {
 
   it("opens one draft a puzzle, saves it over the revision named, and discards it", async () => {
     expect(await list(octo)).toEqual([]);
-    const made = await send("POST", "/drafts", octo, { puzzle: "gunnery", numbers });
+    const made = await send("POST", "/drafts", octo, { puzzle: "navigation", numbers });
     expect(made.status).toBe(201);
     const draft = DraftSchema.parse(await made.json());
-    expect(draft).toMatchObject({ puzzle: "gunnery", owner: "octo", numbers, revision: 1 });
+    expect(draft).toMatchObject({ puzzle: "navigation", owner: "octo", numbers, revision: 1 });
 
     // One a puzzle: a second is refused and the first stands.
-    const again = await send("POST", "/drafts", octo, { puzzle: "gunnery", numbers: { ...numbers, seed: null } });
+    const again = await send("POST", "/drafts", octo, { puzzle: "navigation", numbers: { ...numbers, seed: null } });
     expect(again.status).toBe(409);
     expect(await again.json()).toEqual({ error: "conflict" });
-    expect(await list(octo, "?puzzle=gunnery")).toEqual([draft]);
+    expect(await list(octo, "?puzzle=navigation")).toEqual([draft]);
     expect(await list(octo, "?puzzle=plating")).toEqual([]);
 
     const next: DraftNumbers = { ...numbers, overrides: {}, roundSeconds: null };
@@ -71,7 +71,7 @@ describeDb("drafts", () => {
     expect((await send("DELETE", `/drafts/${draft.id}`, octo)).status).toBe(404);
     expect((await send("PUT", `/drafts/${draft.id}`, octo, { numbers, revision: 2 })).status).toBe(404);
     // Discarded, the puzzle can have a draft again.
-    const fresh = DraftSchema.parse(await (await send("POST", "/drafts", octo, { puzzle: "gunnery", numbers })).json());
+    const fresh = DraftSchema.parse(await (await send("POST", "/drafts", octo, { puzzle: "navigation", numbers })).json());
     expect(fresh.id).not.toBe(draft.id);
     await send("DELETE", `/drafts/${fresh.id}`, octo);
   });
@@ -90,8 +90,8 @@ describeDb("drafts", () => {
   it("changes nothing without the owner's session, or from a page that is not the studio's", async () => {
     const [mine] = await list(octo, "?puzzle=salvage");
     expect((await send("GET", "/drafts", "")).status).toBe(401);
-    expect((await send("POST", "/drafts", "", { puzzle: "gunnery", numbers })).status).toBe(401);
-    expect((await send("POST", "/drafts", octo, { puzzle: "gunnery", numbers }, ELSEWHERE)).status).toBe(403);
+    expect((await send("POST", "/drafts", "", { puzzle: "navigation", numbers })).status).toBe(401);
+    expect((await send("POST", "/drafts", octo, { puzzle: "navigation", numbers }, ELSEWHERE)).status).toBe(403);
     expect((await send("PUT", `/drafts/${mine!.id}`, octo, { numbers, revision: 1 }, null)).status).toBe(403);
     expect((await send("DELETE", `/drafts/${mine!.id}`, octo, undefined, ELSEWHERE)).status).toBe(403);
     expect(await list(octo)).toEqual([mine]);
@@ -128,8 +128,8 @@ describeDb("drafts", () => {
   it("refuses what is not a draft", async () => {
     const [mine] = await list(octo, "?puzzle=salvage");
     expect((await send("POST", "/drafts", octo, { puzzle: "chess", numbers })).status).toBe(400);
-    expect((await send("POST", "/drafts", octo, { puzzle: "gunnery" })).status).toBe(400);
-    expect((await send("POST", "/drafts", octo, { puzzle: "gunnery", numbers: { ...numbers, thresholds: [] } })).status).toBe(400);
+    expect((await send("POST", "/drafts", octo, { puzzle: "navigation" })).status).toBe(400);
+    expect((await send("POST", "/drafts", octo, { puzzle: "navigation", numbers: { ...numbers, thresholds: [] } })).status).toBe(400);
     expect((await send("PUT", `/drafts/${mine!.id}`, octo, { numbers })).status).toBe(400);
     expect((await send("PUT", `/drafts/${mine!.id}`, octo, { numbers: { ...numbers, roundSeconds: 0 }, revision: 1 })).status).toBe(400);
     expect((await send("GET", "/drafts?puzzle=chess", octo)).status).toBe(400);

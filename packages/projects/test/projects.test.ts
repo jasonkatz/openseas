@@ -171,12 +171,13 @@ describe.each(ids)("the project %s", (id) => {
       if (!move) continue;
       const places = cellsOf(move);
       // The places of a move, in either order: a board may ask for them either way round.
-      const made = [places, [...places].reverse()].some((order) => {
+      // Enter is a tap, and Shift with it a hold: a board may ask for either.
+      const made = [places, [...places].reverse()].flatMap((order) => [{ order, shift: false }, { order, shift: true }]).some(({ order, shift }) => {
         const { player, made } = seated(round);
         player.push(round.last.events);
         settle(player);
         const press = (key: string): boolean => {
-          expect(player.key(key), `the board takes ${key}`).toBe(true);
+          expect(player.key(key, shift && key === "Enter"), `the board takes ${key}`).toBe(true);
           player.frame(player.now + 16);
           return made.length > 0;
         };
@@ -188,10 +189,12 @@ describe.each(ids)("the project %s", (id) => {
           return false;
         };
         for (const place of order) if (goTo(place) || press("Enter")) break;
+        // A move that names no place is made by an arrow alone, or by Enter where it stands.
+        if (order.length === 0) for (const key of ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "Enter"]) if (made.length === 0 || result(made.at(-1)!) !== result(move)) press(key);
         expect(player.faults).toEqual([]);
-        return made.length > 0 && !play(round, made[0]!).last.refused && result(made[0]!) === result(move);
+        return made.some((m) => !play(round, m).last.refused && result(m) === result(move));
       });
-      expect(made, `the move ${decl.id} made by the arrow keys and Enter`).toBe(true);
+      expect(made, `the move ${decl.id} made by the arrow keys and Enter, with Shift or without`).toBe(true);
     }
   });
 
@@ -200,7 +203,7 @@ describe.each(ids)("the project %s", (id) => {
     for (const w of p.witnesses) expect(witnessProblem(composed(id), w)).toBeNull();
   });
 
-  it("has a silhouette of its own for every kind of piece, and a look with an edge for every terrain", () => {
+  it("has a silhouette of its own for every kind of piece, and a look for every terrain that reads without colour", () => {
     const p = projects.get(id)!;
     expect(skinLacks(p.document!, p.skin).filter((l) => l.includes("silhouette") || l.includes("terrain"))).toEqual([]);
   });
@@ -211,7 +214,27 @@ describe("a skin's terrain (ADR 0107)", () => {
   const skin = { theme: "space", pieces: {} };
   it("needs a look for every terrain, with an edge that reads without colour", () => {
     expect(skinLacks(doc, skin)).toContain("its skin has no look for the terrain hot");
-    expect(skinLacks(doc, { ...skin, terrain: { hot: { tint: "danger" } } })).toContain("its terrain hot has no edge: a terrain must be told from plain ground without colour");
+    expect(skinLacks(doc, { ...skin, terrain: { hot: { tint: "danger" } } })).toContain("its terrain hot has no edge and no drawing: a terrain must be told from plain ground without colour");
     expect(skinLacks(doc, { ...skin, terrain: { hot: { tint: "danger", edge: "danger" } } }).filter((l) => l.includes("terrain"))).toEqual([]);
+  });
+
+  const mark = (x: number) => ({ layers: [{ kind: "disc" as const, x, y: 12, r: 3 }] });
+  it("needs a count mark on the drawing of a piece whose state is a count (ADR 0112)", () => {
+    const counted = { ...projects.get("swap")!.document!, pieces: [{ id: "cell", states: { count: 4 } }] };
+    expect(skinLacks(counted, { ...skin, pieces: { cell: mark(12) } })).toContain("its piece cell shows a count, and its drawing has no count mark");
+    expect(skinLacks(counted, { ...skin, pieces: { cell: { ...mark(12), count: { layer: mark(12).layers[0]!, step: 4 } } } })).toEqual([]);
+  });
+
+  it("takes a drawing in place of an edge (ADR 0111)", () => {
+    expect(skinLacks(doc, { ...skin, terrain: { hot: { tint: "danger", drawing: mark(12) } } }).filter((l) => l.includes("terrain"))).toEqual([]);
+  });
+
+  it("needs a drawing of its own for every state of a terrain with states", () => {
+    const flips = { ...doc, terrain: [{ id: "mirror", states: ["rising", "falling"] }] };
+    expect(skinLacks(flips, { ...skin, terrain: { "mirror-rising": { tint: "sky", drawing: mark(8) } } })).toContain("its skin has no drawing for the terrain mirror when it is falling");
+    expect(skinLacks(flips, { ...skin, terrain: { "mirror-rising": { tint: "sky", drawing: mark(8) }, "mirror-falling": { tint: "rose", drawing: mark(8) } } })).toContain(
+      "its terrain mirror looks the same rising and falling: each state must be told from every other without colour",
+    );
+    expect(skinLacks(flips, { ...skin, terrain: { "mirror-rising": { tint: "sky", drawing: mark(8) }, "mirror-falling": { tint: "sky", drawing: mark(16) } } }).filter((l) => l.includes("terrain"))).toEqual([]);
   });
 });

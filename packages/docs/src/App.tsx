@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { PUZZLE_IDS, type PuzzleId } from "@openseas/engine";
 import { apiPageAt, apiPath } from "./api/pages.js";
 import { rootOf } from "./api/schema/index.js";
+import { BOARD_ROOTS, BOARD_TYPES_PATH } from "./api/board/index.js";
 import { SDK_TYPES_PATH, sdkRootOf } from "./api/sdk/index.js";
 import { t } from "./content.js";
 import { DOMAIN_PAGES, GLOSSARY_SLUG } from "./domain/pages.js";
@@ -12,7 +13,7 @@ import { GuidePage } from "./pages/GuidePage.jsx";
 import { Puzzles } from "./pages/Puzzles.jsx";
 import { Landing } from "./pages/Landing.jsx";
 import { RootRefPage, TypesPage } from "./pages/Reference.jsx";
-import { SdkRootPage, SdkTypesPage } from "./pages/Sdk.jsx";
+import { BoardTypesPage, SdkRootPage, SdkTypesPage } from "./pages/Sdk.jsx";
 import { Link, Router, useRoute } from "./router.jsx";
 import { Shell } from "./Shell.jsx";
 import { movedTo } from "./site.js";
@@ -59,8 +60,9 @@ function Pages() {
     if (root) return <RootRefPage key={slug} root={root} />;
     if (slug === "types") return <TypesPage />;
     // The rules SDK: the rules object, a view and a context, each one page with a section for every hook or member.
-    const sdk = sdkRootOf(slug);
+    const sdk = sdkRootOf(slug) ?? BOARD_ROOTS.find((r) => r.root === slug);
     if (sdk) return <SdkRootPage key={slug} root={sdk} />;
+    if (`/reference/${slug}` === BOARD_TYPES_PATH) return <BoardTypesPage />;
     if (`/reference/${slug}` === SDK_TYPES_PATH) return <SdkTypesPage />;
   }
   const prose = apiPageAt(path.replace(/\/+$/, ""));

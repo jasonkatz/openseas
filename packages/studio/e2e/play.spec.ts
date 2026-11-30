@@ -103,8 +103,8 @@ test("a play link that names no puzzle says so", async ({ page }) => {
 });
 
 test("a ticked round's clock can be held and stepped from a script, with no control on screen", async ({ page }) => {
-  await page.goto("/play/gunnery?seed=play-clock&start=1&paused=1");
-  await expect(page.getByTestId("gunnery-canvas")).toBeVisible();
+  await page.goto("/play/navigation?seed=play-clock&start=1&paused=1");
+  await expect(page.getByTestId("navigation-canvas")).toBeVisible();
   await expect(page.getByTestId("clock")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => window.openseasRoundClock?.paused)).toBe(true);
   // The first tick falls a tick into the round, so count from past it.

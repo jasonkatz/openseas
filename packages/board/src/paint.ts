@@ -1,7 +1,7 @@
 // Painting a scene on the plain 2D canvas (ADR 0109 decision 7). A board file never paints a piece: it describes
 // a scene, and this draws it, every piece from the skin's drawing in its one colour (docs/BRAND.md section 3).
 import type { Cell, Ground, Piece } from "@openseas/puzzle";
-import type { Drawing, Layer, Mark, Pen, Scene, TerrainLook } from "./types.js";
+import type { Drawing, Frame, Layer, Mark, Pen, Scene, TerrainLook } from "./types.js";
 
 /** A cell's size in a drawing's own units: a piece is drawn on a 24-unit square. */
 export const UNIT = 24;
@@ -92,12 +92,26 @@ export function paintLayer(ctx: Pen, layer: Layer): void {
  * its shape out of what is drawn so far, so the ground shows through. Every board's pieces and the studio's
  * sprite editor paint through here, so what the editor shows is what the board draws.
  */
-export function paintDrawing(ctx: Pen, drawing: Drawing): void {
+export function paintDrawing(ctx: Pen, drawing: Drawing, count = 0): void {
   for (const layer of drawing.layers) paintLayer(ctx, layer);
+  // A piece that shows a count: its mark once for each one counted, spread evenly about where the mark is drawn.
+  const mark = drawing.count;
+  if (!mark) return;
+  for (let i = 0; i < count; i++) {
+    ctx.save();
+    ctx.translate((i - (count - 1) / 2) * mark.step, 0);
+    paintLayer(ctx, mark.layer);
+    ctx.restore();
+  }
 }
 
-/** The keys a piece's drawing is looked up by: its kind's or its state's, else its own. */
-export const drawingKeys = (p: Pick<Piece, "piece" | "kind" | "state">): string[] => [...(p.kind === undefined ? [] : [`${p.piece}-${p.kind}`]), ...(typeof p.state === "string" ? [`${p.piece}-${p.state}`] : []), p.piece];
+/** The keys a piece's drawing is looked up by: its kind's in its state, its kind's or its state's, else its own. */
+export const drawingKeys = (p: Pick<Piece, "piece" | "kind" | "state">): string[] => [
+  ...(p.kind !== undefined && typeof p.state === "string" ? [`${p.piece}-${p.kind}-${p.state}`] : []),
+  ...(p.kind === undefined ? [] : [`${p.piece}-${p.kind}`]),
+  ...(typeof p.state === "string" ? [`${p.piece}-${p.state}`] : []),
+  p.piece,
+];
 
 /** What the painter is told by its host: the theme's colours and type, and what each piece and terrain wears. */
 export interface Look {
@@ -125,6 +139,20 @@ export function paintScene(ctx: Pen, scene: Scene, look: Look, time = 0): void {
   ctx.fillStyle = look.tone("raised");
   ctx.fillRect(0, 0, width * UNIT, height * UNIT);
 
+  // One of the skin's drawings on a canvas, where the board file puts it: a canvas's pen counts in cells.
+  const draw: Frame["draw"] = (pen, name, at) => {
+    const worn = look.worn({ piece: name });
+    pen.save();
+    pen.globalAlpha = Math.max(0, Math.min(1, at.alpha ?? 1));
+    pen.translate(at.x, at.y);
+    pen.rotate(((at.turn ?? 0) * Math.PI) / 2);
+    const size = (at.size ?? 1) / 24;
+    pen.scale(at.flip ? -size : size, size);
+    pen.translate(-12, -12);
+    pen.fillStyle = pen.strokeStyle = look.tone(at.tone ?? worn.tone);
+    paintDrawing(pen, worn.drawing, at.count ?? 0);
+    pen.restore();
+  };
   const byHand = (under: boolean): void => {
     for (const c of scene.canvases) {
       if (c.under !== under) continue;
@@ -135,7 +163,7 @@ export function paintScene(ctx: Pen, scene: Scene, look: Look, time = 0): void {
       ctx.rect(0, 0, c.width, c.height);
       ctx.clip();
       try {
-        c.paint(ctx, { time, width: c.width, height: c.height, tone: look.tone });
+        c.paint(ctx, { time, width: c.width, height: c.height, tone: look.tone, face: (face) => look.font[face], draw });
       } catch {
         // A canvas that fails paints nothing this frame. The scene under it is whole.
       }
@@ -188,6 +216,18 @@ export function paintScene(ctx: Pen, scene: Scene, look: Look, time = 0): void {
       }),
     );
     ctx.restore();
+    // A terrain's drawing fills its cell, under any piece: an arrow, a turret's load, a crate.
+    scene.ground.forEach((row, y) =>
+      row.forEach((g, x) => {
+        const l = g && look.terrain(g);
+        if (!l?.drawing) return;
+        ctx.save();
+        ctx.translate(ox + x * UNIT, oy + y * UNIT);
+        ctx.fillStyle = ctx.strokeStyle = look.tone(l.drawing.tint ?? l.tint);
+        paintDrawing(ctx, l.drawing);
+        ctx.restore();
+      }),
+    );
   }
 
   // A zone is a strip of spots, each a hairline cell.
@@ -205,7 +245,7 @@ export function paintScene(ctx: Pen, scene: Scene, look: Look, time = 0): void {
 
   // Pieces: whatever is leaving or in flight is painted over what stands.
   const still = scene.pieces.filter((p) => !p.leaving);
-  for (const p of [...still, ...scene.pieces.filter((q) => q.leaving)]) {
+  for (const p of f?.pieces === false ? [] : [...still, ...scene.pieces.filter((q) => q.leaving)]) {
     if (p.alpha <= 0 || p.scale <= 0) continue;
     const { drawing, tone } = look.worn(p);
     ctx.save();
@@ -214,7 +254,7 @@ export function paintScene(ctx: Pen, scene: Scene, look: Look, time = 0): void {
     ctx.scale(p.scale * 0.82, p.scale * 0.82);
     ctx.translate(-12, -12);
     ctx.fillStyle = ctx.strokeStyle = look.tone(tone);
-    paintDrawing(ctx, drawing);
+    paintDrawing(ctx, drawing, typeof p.state === "number" ? p.state : 0);
     ctx.restore();
   }
 

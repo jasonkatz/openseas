@@ -238,7 +238,8 @@ export const ProjectPuzzleFileSchema = z.object({
 });
 
 /** A project setting's value, as its document declares one. */
-export const ProjectSettingValueSchema = z.union([z.number(), z.boolean(), z.array(z.number())]);
+/** A setting's value: a number, a flag, a list of numbers, or a list of maps, each a row of terrain ids per row of the board. */
+export const ProjectSettingValueSchema = z.union([z.number(), z.boolean(), z.array(z.number()), z.array(z.array(z.array(z.string())))]);
 
 /** A dealt project as content holds it once loaded: the file's numbers, and the rest read from its document. */
 export const ProjectPuzzleContentSchema = DutyPuzzleBaseSchema.extend({
@@ -307,63 +308,6 @@ export const PlatingContentSchema = DutyPuzzleBaseSchema.extend({
   pieces: z.array(PlatingPieceStyleSchema).min(1),
   /** Display names for the twelve pentominoes, index = engine shape. */
   shapes: z.array(z.object({ nameKey: MessageKey })).length(12),
-});
-
-/**
- * One Gunnery piece kind, index = kind: the pictogram it is drawn as and the palette colour it
- * wears. Every kind has a shape of its own, so kinds are told apart without color (rule 6).
- */
-export const GunneryPieceStyleSchema = z.object({
-  nameKey: MessageKey,
-  shape: z.enum(["cell", "sabot", "slug", "coolant"]),
-  color: PieceColorSchema,
-});
-
-export const GunneryContentSchema = DutyPuzzleBaseSchema.extend({
-  config: z.object({
-    /**
-     * The decks a round may be played on; the seed picks one. One string per row: # wall,
-     * . plank, X crate, B feeder, C turret, H hatch. The engine checks at startup that each has no
-     * loop built in, a stream that leaves, and every gun within reach.
-     */
-    decks: z
-      .array(
-        z
-          .array(z.string().regex(/^[#.XBCH]+$/, "deck rows use # . X B C H"))
-          .min(5)
-          .superRefine((rows, ctx) => {
-            const width = rows[0]!.length;
-            if (rows.some((r) => r.length !== width)) ctx.addIssue({ code: "custom", message: "deck rows must be the same width" });
-            const all = rows.join("");
-            const count = (ch: string): number => all.split(ch).length - 1;
-            if (count("C") !== 4) ctx.addIssue({ code: "custom", message: "deck needs exactly four turrets" });
-            if (count("B") !== 1) ctx.addIssue({ code: "custom", message: "deck needs exactly one feeder" });
-          }),
-      )
-      .min(1)
-      .superRefine((decks, ctx) => {
-        const [w, h] = [decks[0]![0]!.length, decks[0]!.length];
-        if (decks.some((d) => d.length !== h || d[0]!.length !== w)) ctx.addIssue({ code: "custom", message: "every deck must be the same size" });
-      }),
-    tickMs: z.int().min(20).max(5000),
-    maxTick: z.int().min(1),
-    maxMoves: z.int().min(1),
-    maxOnDeck: z.int().min(1),
-    spawnEveryTicks: z.int().min(1),
-    spawnEveryTicksMin: z.int().min(1),
-    queueLength: z.int().min(0).max(8),
-    /** Pieces per refill of the feeder's shuffled bag: cell, sabot, slug, coolant. */
-    bag: z.array(z.int().min(0)).length(4),
-    fireAfterTicks: z.int().min(1),
-    stepPoints: z.int().min(0),
-    loadPoints: z.int().min(0),
-    comboStep: z.int().min(0),
-    comboCap: z.int().min(0),
-    /** Points when every gun has fired since the last broadside. */
-    broadsidePoints: z.int().min(0),
-  }),
-  /** Cell, sabot, slug, coolant, in that order (the engine's kind numbers). */
-  pieces: z.array(GunneryPieceStyleSchema).length(4),
 });
 
 /** Star styles: a kind is shape x color, so each axis is listed on its own. */
@@ -609,13 +553,11 @@ export type RaiderTier = z.infer<typeof RaiderTierSchema>;
 export type ShipClass = z.infer<typeof ShipClassSchema>;
 export type ShipGrant = z.infer<typeof ShipGrantSchema>;
 export type RatingTier = z.infer<typeof RatingTierSchema>;
-export type GunneryPieceStyle = z.infer<typeof GunneryPieceStyleSchema>;
 export type PlatingPieceStyle = z.infer<typeof PlatingPieceStyleSchema>;
 export type EnginesPieceStyle = z.infer<typeof EnginesPieceStyleSchema>;
 export type ProjectPuzzleContent = z.infer<typeof ProjectPuzzleContentSchema>;
 export type EnginesContent = z.infer<typeof EnginesContentSchema>;
 export type PlatingContent = z.infer<typeof PlatingContentSchema>;
-export type GunneryContent = z.infer<typeof GunneryContentSchema>;
 export type NavigationContent = z.infer<typeof NavigationContentSchema>;
 export type BattleContent = z.infer<typeof BattleContentSchema>;
 export type SwordfightContent = z.infer<typeof SwordfightContentSchema>;

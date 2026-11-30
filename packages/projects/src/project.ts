@@ -72,16 +72,17 @@ export function drawingsNeeded(doc: Document): string[] {
     if (p.family) {
       const family = doc.settings.find((s) => s.id === p.family);
       const most = typeof family?.max === "number" ? family.max : typeof family?.default === "number" ? family.default : 1;
-      for (let k = 1; k <= most; k++) keys.push(`${p.id}-${k}`);
+      // A piece of a family that also has named states wears a drawing for each kind in each state.
+      for (let k = 1; k <= most; k++) for (const s of Array.isArray(p.states) ? p.states.map((x) => `-${x}`) : [""]) keys.push(`${p.id}-${k}${s}`);
     } else if (Array.isArray(p.states)) for (const s of p.states) keys.push(`${p.id}-${s}`);
     else keys.push(p.id);
   }
   return keys;
 }
 
-/** The drawing a piece wears: its kind's or its state's where the skin has one, else its own. */
+/** The drawing a piece wears: its kind's in its state, its kind's or its state's where the skin has one, else its own. */
 export function drawingKey(piece: string, kind?: number, state?: number | string): string[] {
-  return [...(kind === undefined ? [] : [`${piece}-${kind}`]), ...(typeof state === "string" ? [`${piece}-${state}`] : []), piece];
+  return [...(kind !== undefined && typeof state === "string" ? [`${piece}-${kind}-${state}`] : []), ...(kind === undefined ? [] : [`${piece}-${kind}`]), ...(typeof state === "string" ? [`${piece}-${state}`] : []), piece];
 }
 
 /** A drawing's outline alone: its shapes, with no colour and no names, so two drawings can be told apart without colour. */
@@ -91,14 +92,32 @@ const outline = (d: ProjectSkin["pieces"][string]): string =>
 /** What a skin lacks for a document: a drawing a piece needs, two drawings with one silhouette, or a look for a terrain. */
 export function skinLacks(doc: Document, skin: ProjectSkin): string[] {
   const lacks: string[] = [];
-  // A terrain's wash is colour; its edge is the line that tells it from plain ground without colour (ADR 0107).
+  // A terrain's wash is colour. Its edge or its drawing is what tells it from other ground without colour
+  // (ADR 0107, ADR 0111). A terrain with states wears a drawing for each, and no two of them share an outline.
   for (const t of doc.terrain) {
+    if (t.states && t.states.length > 0) {
+      const outlines = new Map<string, string>();
+      for (const state of t.states) {
+        const look = skin.terrain?.[`${t.id}-${state}`];
+        if (!look?.drawing) {
+          lacks.push(`its skin has no drawing for the terrain ${t.id} when it is ${state}`);
+          continue;
+        }
+        const o = outline(look.drawing);
+        const twin = outlines.get(o);
+        if (twin) lacks.push(`its terrain ${t.id} looks the same ${twin} and ${state}: each state must be told from every other without colour`);
+        else outlines.set(o, state);
+      }
+      continue;
+    }
     const look = skin.terrain?.[t.id];
     if (!look) lacks.push(`its skin has no look for the terrain ${t.id}`);
-    else if (!look.edge) lacks.push(`its terrain ${t.id} has no edge: a terrain must be told from plain ground without colour`);
+    else if (!look.edge && !look.drawing) lacks.push(`its terrain ${t.id} has no edge and no drawing: a terrain must be told from plain ground without colour`);
   }
   const keys = drawingsNeeded(doc);
   for (const k of keys) if (!skin.pieces[k]) lacks.push(`its skin has no drawing for ${k}`);
+  // A piece whose state is a count shows it by a mark, one for each counted.
+  for (const p of doc.pieces) if (p.states && !Array.isArray(p.states) && skin.pieces[p.id] && !skin.pieces[p.id]!.count) lacks.push(`its piece ${p.id} shows a count, and its drawing has no count mark`);
   const seen = new Map<string, string>();
   for (const k of keys) {
     const d = skin.pieces[k];

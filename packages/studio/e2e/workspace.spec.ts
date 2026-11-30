@@ -169,6 +169,257 @@ test.describe("the puzzle workspace", () => {
     expect(dealt.view.split("/")).toHaveLength(12);
   });
 
+  test("plays Gunnery on its clock: pieces roll with no move made, an arrow is laid by tap and by key, and lifted again (ADR 0111)", async ({ page }) => {
+    await page.goto("/projects/gunnery");
+    const canvas = page.getByTestId("ws-canvas");
+    const ground = async (): Promise<string[][]> => ((await canvas.getAttribute("data-ground")) ?? "").split("/").map((row) => row.split(" "));
+    await expect.poll(async () => (await ground()).flat().filter((g) => g === "turret").length).toBeGreaterThan(0);
+    // The round runs by itself: the clock counts down and the feeder drops pieces onto the deck.
+    const time = Number(await page.getByTestId("ws-time").textContent());
+    await expect.poll(async () => ((await canvas.getAttribute("data-view")) ?? "").replace(/[0/]/g, "").length, { timeout: 10_000 }).toBeGreaterThan(0);
+    await expect.poll(async () => Number(await page.getByTestId("ws-time").textContent())).toBeLessThan(time);
+    // A plank with a plank to its right, away from the feeder's row.
+    const g = await ground();
+    const y = g.findIndex((row, i) => i > 2 && row.some((c, x) => c === "." && row[x + 1] === "."));
+    const x = g[y]!.findIndex((c, i) => c === "." && g[y]![i + 1] === ".");
+    const box = (await canvas.boundingBox())!;
+    const at = (cx: number, cy: number) => ({ x: box.x + ((cx + 0.5) * box.width) / g[0]!.length, y: box.y + ((cy + 0.5) * box.height) / g.length });
+    const cellOf = async (cx: number, cy: number): Promise<string> => (await ground())[cy]![cx]!;
+    // A tap on the plank and one on its neighbour points an arrow that way, and two taps on it lift it.
+    await page.mouse.click(at(x, y).x, at(x, y).y);
+    await page.mouse.click(at(x + 1, y).x, at(x + 1, y).y);
+    await expect.poll(() => cellOf(x, y)).toBe("arrow");
+    await page.mouse.click(at(x, y).x, at(x, y).y);
+    await page.mouse.click(at(x, y).x, at(x, y).y);
+    await expect.poll(() => cellOf(x, y)).toBe(".");
+    // By key: the cursor stands where the last tap was. Off the plank and back, Space to pick it, an arrow to point
+    // that way, and back on it Space twice to lift it.
+    await canvas.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => cellOf(x, y)).toBe("arrow");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Space");
+    await expect.poll(() => cellOf(x, y)).toBe(".");
+  });
+
+  test("plays Overload on its board file: a tap charges a capacitor, by pointer and by key (ADR 0112)", async ({ page }) => {
+    await page.goto("/projects/overload");
+    const canvas = page.getByTestId("ws-canvas");
+    const view = async (): Promise<string[]> => ((await canvas.getAttribute("data-view")) ?? "").split("/");
+    await expect.poll(async () => (await view()).length).toBe(7);
+    // The bank is dealt in before the board takes a touch.
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const before = await view();
+    // The gauge takes a row above the bank, so the sheet is a row taller than the board.
+    const box = (await canvas.boundingBox())!;
+    const y = before.findIndex((row) => /[012]/.test(row));
+    const x = before[y]!.search(/[012]/);
+    await page.mouse.click(box.x + ((x + 0.5) * box.width) / before[0]!.length, box.y + ((y + 1.5) * box.height) / (before.length + 1));
+    await expect.poll(async () => Number((await view())[y]![x])).toBe(Number(before[y]![x]) + 1);
+    // By key: the cursor stands where the tap was.
+    await canvas.focus();
+    const charge = Number((await view())[y]![x]);
+    if (charge < 3) {
+      await page.keyboard.press("Space");
+      await expect.poll(async () => Number((await view())[y]![x])).toBe(charge + 1);
+    }
+  });
+
+  test("plays Reactor on its board file: a swipe slides the rods, by pointer and by key (ADR 0113)", async ({ page }) => {
+    await page.goto("/projects/reactor");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    // By key: each arrow is a swipe, and one of the four always moves something.
+    await canvas.focus();
+    for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+      await page.keyboard.press(key);
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBeLessThan(before);
+    // By pointer: a press dragged most of a cell is a swipe.
+    const made = await moves();
+    const box = (await canvas.boundingBox())!;
+    for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + dx * 70, box.y + box.height / 2 + dy * 70, { steps: 4 });
+      await page.mouse.up();
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBeLessThan(made);
+  });
+
+  test("plays Forging on its board file: a tap strikes a spot, by pointer and by key (ADR 0114)", async ({ page }) => {
+    await page.goto("/projects/forging");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    // By pointer: the first strike lands anywhere.
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 12, box.y + box.height / 12);
+    await expect.poll(moves).toBe(before - 1);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    // By key: the cursor walks the plate until a strike lands on a spot the press reaches.
+    await canvas.focus();
+    for (let i = 0; i < 12 && (await moves()) === before - 1; i++) {
+      await page.keyboard.press(i % 6 === 5 ? "ArrowDown" : "ArrowRight");
+      await page.keyboard.press("Space");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBe(before - 2);
+  });
+
+  test("plays Tractor on its board file: a swap up and down, by pointer and by key (ADR 0115)", async ({ page }) => {
+    await page.goto("/projects/tractor");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    // By key: Enter swaps the piece under the cursor with the one below it. A cache refuses, so try along the row.
+    await canvas.focus();
+    for (let i = 0; i < 6 && (await moves()) === before; i++) {
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("Enter");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBe(before - 1);
+    // By pointer: a press dragged down most of a cell swaps that piece with the one under it.
+    const box = (await canvas.boundingBox())!;
+    for (let x = 0; x < 6 && (await moves()) === before - 1; x++) {
+      const [px, py] = [box.x + ((x + 0.5) * box.width) / 6, box.y + (0.5 * box.height) / 9];
+      await page.mouse.move(px, py);
+      await page.mouse.down();
+      await page.mouse.move(px, py + box.height / 9, { steps: 4 });
+      await page.mouse.up();
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBe(before - 2);
+  });
+
+  test("plays Scanner on its board file: a ping by key and a lock by a press held (ADR 0117)", async ({ page }) => {
+    await page.goto("/projects/scanner");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    // By key: Enter pings the cell under the cursor. A cell that holds a number only lights its ring, so try along the row.
+    await canvas.focus();
+    for (let i = 0; i < 6 && (await moves()) === before; i++) {
+      await page.keyboard.press("Enter");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      if ((await moves()) === before) await page.keyboard.press("ArrowRight");
+    }
+    await expect.poll(moves).toBe(before - 1);
+    // By pointer: a press held on a cell locks it. A cell the numbers prove empty refuses, so try each cell of the far column.
+    const box = (await canvas.boundingBox())!;
+    const after = await moves();
+    for (let y = 5; y >= 0 && (await moves()) === after; y--) {
+      await page.mouse.move(box.x + (5.5 * box.width) / 6, box.y + ((y + 1.5) * box.height) / 7);
+      await page.mouse.down();
+      await page.waitForTimeout(600);
+      await page.mouse.up();
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBe(after - 1);
+  });
+
+  test("plays Freefall on its board file: a drop by pointer and by key (ADR 0118)", async ({ page }) => {
+    await page.goto("/projects/freefall");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    const box = (await canvas.boundingBox())!;
+    // The sheet is the shaft's eight lanes across, and ten rows: a strip, the row a pod is let go from, seven rows and the berths.
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 0.5) * box.width) / 8, box.y + ((y + 0.5) * box.height) / 10];
+    // A tap outside the entry lanes drops nothing, and one down an entry lane drops a pod.
+    await page.mouse.click(...at(0, 4));
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    expect(await moves()).toBe(before);
+    await page.mouse.click(...at(3, 4));
+    await expect.poll(moves).toBe(before - 1);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    // By key: right picks a lane, and Enter drops.
+    await canvas.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect.poll(moves).toBe(before - 2);
+  });
+
+  test("plays Pouring on its board file: a drink carried from the hand, poured by key and downed (ADR 0120)", async ({ page }) => {
+    await page.goto("/projects/pouring");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    const box = (await canvas.boundingBox())!;
+    // The sheet is six squares across and 8.2 rows: a strip, the six rows of the bar, and the hand, two slots in the middle.
+    const at = (x: number, y: number): [number, number] => [box.x + (x * box.width) / 6, box.y + (y * box.height) / 8.2];
+    // A drag from the first slot onto an empty square of an empty bar pours it.
+    await page.mouse.move(...at(2.5, 7.6));
+    await page.mouse.down();
+    await page.mouse.move(...at(3.5, 4.5), { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(moves).toBe(before - 1);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    // A tap on the slot in hand downs its drink.
+    await page.mouse.click(...at(2.5, 7.6));
+    await expect.poll(moves).toBe(before - 2);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    // By key: Enter pours the slot in hand on the square under the cursor. A square that does not suit refuses, so try along the last row.
+    await canvas.focus();
+    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
+    for (let i = 0; i < 6 && (await moves()) === before - 2; i++) {
+      await page.keyboard.press("Enter");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      if ((await moves()) === before - 2) await page.keyboard.press("ArrowRight");
+    }
+    await expect.poll(moves).toBe(before - 3);
+  });
+
+  test("plays Assembly on its board file: a swap by a drag and by key (ADR 0121)", async ({ page }) => {
+    await page.goto("/projects/assembly");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    const box = (await canvas.boundingBox())!;
+    // The sheet is the bay's six cells across and 7.2 rows: the bay, and the tray under it.
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 0.5) * box.width) / 6, box.y + ((y + 0.5) * box.height) / 7.2];
+    // By pointer: a drag from a part onto its right neighbour swaps them where either moves sideways, so try each cell.
+    for (let i = 0; i < 30 && (await moves()) === before; i++) {
+      const [x, y] = [i % 5, Math.floor(i / 5)];
+      await page.mouse.move(...at(x, y));
+      await page.mouse.down();
+      await page.mouse.move(...at(x + 1, y), { steps: 4 });
+      await page.mouse.up();
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBe(before - 1);
+    // By key: Enter holds the part under the cursor, and Enter on the part below it swaps the two where either moves up or down.
+    await canvas.focus();
+    for (let i = 0; i < 12 && (await moves()) === before - 1; i++) {
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      if ((await moves()) === before - 1) {
+        // The swap was refused and the part is still held: let go, and try the next column from the top.
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("ArrowUp");
+        await page.keyboard.press("ArrowRight");
+      }
+    }
+    await expect.poll(moves).toBe(before - 2);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 

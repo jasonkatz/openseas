@@ -48,12 +48,12 @@ describe("a value set in a content file", () => {
     expect(moved).toContain('    { "score": 1755, "rating": 2100 },\n    { "score": 9000, "rating": 2300 }\n  ],');
     expect(moved.split("\n").length).toBe(text.split("\n").length + 1);
     expect(JSON.parse(moved)).toEqual({ ...(JSON.parse(text) as object), thresholds: [...thresholds, { score: 9000, rating: 2300 }] });
-    // A deck keeps a row a line.
-    const gunnery = readFileSync(join(dir, "gunnery.json"), "utf8");
-    const decks = getJsonValue(gunnery, ["config", "decks"]) as string[][];
-    const swapped = setJsonValue(gunnery, ["config", "decks"], [decks[1], decks[0], ...decks.slice(2)]);
-    expect(swapped.split("\n").length).toBe(gunnery.split("\n").length);
-    expect(getJsonValue(swapped, ["config", "decks"])).toEqual([decks[1], decks[0], ...decks.slice(2)]);
+    // A board keeps a row a line.
+    const battle = readFileSync(join(dir, "battle.json"), "utf8");
+    const boards = getJsonValue(battle, ["config", "boards"]) as string[][];
+    const swapped = setJsonValue(battle, ["config", "boards"], [boards[1], boards[0], ...boards.slice(2)]);
+    expect(swapped.split("\n").length).toBe(battle.split("\n").length);
+    expect(getJsonValue(swapped, ["config", "boards"])).toEqual([boards[1], boards[0], ...boards.slice(2)]);
   });
 
   it("adds a key the file lacks beside the keys it has, and never a branch it lacks", () => {

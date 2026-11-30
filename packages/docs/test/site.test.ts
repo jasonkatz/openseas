@@ -8,6 +8,7 @@ import { slug, slugger } from "../src/md/slug.js";
 import { PUZZLE_IDS } from "@openseas/engine";
 import { API_PAGES, apiPath } from "../src/api/pages.js";
 import { ROOTS, TYPES_PATH, rootPath } from "../src/api/schema/index.js";
+import { BOARD_ROOTS, BOARD_TYPES_PATH } from "../src/api/board/index.js";
 import { SDK_ROOTS, SDK_TYPES_PATH, sdkRootPath } from "../src/api/sdk/index.js";
 import { AREAS, areaOf, guidePath, movedTo, navOf, neighbours, search, searchIndex } from "../src/site.js";
 
@@ -40,8 +41,8 @@ describe("the site", () => {
     // Guides are the how-tos: getting started, the climb, writing rules and the whole example.
     expect(paths("guides")).toEqual(API_PAGES.filter((p) => p.area === "guides").map(apiPath));
     expect(paths("guides")).toEqual(expect.arrayContaining(["/guides", "/guides/quickstart", "/guides/tune", "/guides/ship", "/guides/rules", "/guides/paths"]));
-    // Reference is only the documents and the SDK, after a page on how to read them.
-    expect(paths("reference")).toEqual(["/reference", ...ROOTS.map((r) => rootPath(r.root)), TYPES_PATH, ...SDK_ROOTS.map((r) => sdkRootPath(r.root)), SDK_TYPES_PATH]);
+    // Reference is only the documents and the two SDKs, after a page on how to read them.
+    expect(paths("reference")).toEqual(["/reference", ...ROOTS.map((r) => rootPath(r.root)), TYPES_PATH, ...SDK_ROOTS.map((r) => sdkRootPath(r.root)), SDK_TYPES_PATH, ...BOARD_ROOTS.map((r) => sdkRootPath(r.root)), BOARD_TYPES_PATH]);
     // Puzzles is a page for each puzzle.
     expect(paths("puzzles")).toEqual(["/puzzles", ...PUZZLE_IDS.map(guidePath)]);
     for (const area of AREAS) for (const path of paths(area)) expect(areaOf(path), path).toBe(area);
@@ -60,7 +61,7 @@ describe("the site", () => {
     expect(movedTo("/cooling")).toBe("/puzzles/cooling");
     for (const path of ["/", "/guides", "/guides/tune", "/reference", "/puzzles/cooling", "/api/nope", "/api/puzzle/round"]) expect(movedTo(path), path).toBeNull();
     // Every page of the old API area has somewhere to go.
-    for (const page of API_PAGES.filter((p) => p.area === "guides")) expect(movedTo(page.slug === "" ? "/api" : `/api/${page.slug}`)).toBe(apiPath(page));
+    for (const page of API_PAGES.filter((p) => p.area === "guides" && !p.newer)) expect(movedTo(page.slug === "" ? "/api" : `/api/${page.slug}`)).toBe(apiPath(page));
     for (const path of [...ROOTS.map((r) => rootPath(r.root)), TYPES_PATH, ...SDK_ROOTS.map((r) => sdkRootPath(r.root)), SDK_TYPES_PATH]) expect(movedTo(path.replace("/reference", "/api"))).toBe(path);
   });
 
@@ -82,12 +83,15 @@ describe("the site", () => {
     };
     const old = [
       "/api",
-      ...API_PAGES.filter((p) => p.area === "guides" && p.slug !== "").map((p) => `/api/${p.slug}`),
+      ...API_PAGES.filter((p) => p.area === "guides" && p.slug !== "" && !p.newer).map((p) => `/api/${p.slug}`),
       ...[...ROOTS.map((r) => r.root), "types", ...SDK_ROOTS.map((r) => r.root), "sdk"].map((s) => `/api/${s}`),
       ...PUZZLE_IDS.flatMap((id) => [`/guides/${id}`, `/${id}`]),
     ];
     for (const path of old) expect(host(path), path).toBe(movedTo(path));
     for (const path of ["/guides", "/guides/tune", "/reference/puzzle", "/puzzles/cooling", "/domain"]) expect(host(path), path).toBeNull();
+    // A page written after the split never had an older address.
+    expect(movedTo("/api/board")).toBeNull();
+    expect(host("/api/board")).toBeNull();
   });
 
   it("says every word of its own chrome through the message table", () => {

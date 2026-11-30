@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DrawingSchema } from "./look.js";
+import { DrawingSchema, LayerSchema } from "./look.js";
 
 // The puzzle workspace (ADR 0102): a project is one puzzle in one folder, `puzzles/<id>/`, and a person's
 // work on it is a working copy, a branch of the repository that is theirs for that project.
@@ -30,7 +30,11 @@ export type WritableFile = z.infer<typeof WritableFileSchema>;
  * How a terrain looks (ADR 0107): a flat wash of one of the theme's colours over each of its cells, and a hairline
  * in a colour where it meets a cell of other terrain. The board decides how strong the wash is.
  */
-export const TerrainLookSchema = z.object({ tint: z.string().max(24), edge: z.string().max(24).optional() });
+/**
+ * A terrain's look (ADR 0107, ADR 0111): a wash of its tint, and what tells it from other ground without colour,
+ * an edge where it meets other ground or a drawing on the cell, under any piece.
+ */
+export const TerrainLookSchema = z.object({ tint: z.string().max(24), edge: z.string().max(24).optional(), drawing: DrawingSchema.optional() });
 export type TerrainLook = z.infer<typeof TerrainLookSchema>;
 
 const EaseSchema = z.enum(["linear", "in", "out", "in-out"]);
@@ -48,9 +52,15 @@ export const SkinMotionSchema = z.object({
 });
 export type SkinMotion = z.infer<typeof SkinMotionSchema>;
 
+/**
+ * A piece's drawing in a project's skin. One whose piece shows a count (DOMAIN.md, "The skin") has a `count`: a
+ * mark painted once for each one counted, the marks `step` apart and centred on where the mark is drawn.
+ */
+export const PieceDrawingSchema = DrawingSchema.extend({ count: z.object({ layer: LayerSchema, step: z.number().min(0).max(48) }).optional() });
+
 export const ProjectSkinSchema = z.object({
   theme: z.string().regex(/^[a-z][a-z0-9-]*$/).max(32),
-  pieces: z.record(z.string().regex(/^[a-z][a-zA-Z0-9-]*$/).max(48), DrawingSchema),
+  pieces: z.record(z.string().regex(/^[a-z][a-zA-Z0-9-]*$/).max(48), PieceDrawingSchema),
   /** Each terrain's look, by the terrain's id, or by `<terrain>-<state>` for a state of its own. */
   terrain: z.record(z.string().regex(/^[a-z][a-zA-Z0-9-]*$/).max(48), TerrainLookSchema).optional(),
   motion: SkinMotionSchema.optional(),

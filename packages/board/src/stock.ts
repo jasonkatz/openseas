@@ -1,6 +1,7 @@
 // The stock board parts (ADR 0109 decision 9): what puzzles share, each built when a puzzle first needs it. Today:
-// the grid a document's board is, and the two ways a move of one or two places is made. The stock board is those,
-// chosen from the document, and it draws every project that brings no board file.
+// the grid a document's board is, the two ways a move of one or two places is made, and a gauge as a row of pips.
+// The stock board is the grid and a gesture, chosen from the document, and it draws every project that brings no
+// board file.
 import type { AnyMove, Cell, Document, MoveDecl } from "@openseas/puzzle";
 import { board, part } from "./board.js";
 import type { BoardDef, BoardPart, Ctx, Moves } from "./types.js";
@@ -92,6 +93,52 @@ export const tap = (move?: string): BoardPart<{ picked: Cell | null }> =>
       return true;
     },
     rest: hinting,
+  });
+
+/**
+ * One of the document's gauges, in a strip of its own above the board: a pip for each it could hold, and a filled
+ * one for each it does, so it reads without colour. It follows the gauge from what each event sets, and claims no
+ * event. It stands after the part that places the field, and moves the field down a row.
+ */
+export const gauge = (id: string): BoardPart<{ value: number; most: number }> =>
+  part<{ value: number; most: number }>({
+    name: `gauge-${id}`,
+    state: () => ({ value: 0, most: 0 }),
+    arrange(sheet, ctx) {
+      const decl = ctx.document.gauges.find((g) => g.id === id);
+      const most = decl?.most;
+      ctx.state.most = typeof most === "number" ? most : Number(ctx.settings[most ?? ""] ?? ctx.document.settings.find((s) => s.id === most)?.default ?? 0);
+      const field = sheet.field();
+      const row = field.y;
+      sheet.field({ y: row + 1 });
+      sheet.size(Math.max(ctx.scene.sheet.width, field.x + field.width), ctx.scene.sheet.height + 1);
+      sheet.canvas(`gauge-${id}`, {
+        x: field.x,
+        y: row,
+        width: field.width,
+        height: 1,
+        paint(pen, frame) {
+          const { value, most: pips } = ctx.state;
+          const gap = Math.min(0.6, frame.width / Math.max(1, pips));
+          for (let i = 0; i < pips; i++) {
+            const x = frame.width / 2 + (i - (pips - 1) / 2) * gap;
+            pen.beginPath();
+            pen.arc(x, 0.5, 0.17, 0, Math.PI * 2);
+            if (i < value) {
+              pen.fillStyle = frame.tone("amber");
+              pen.fill();
+            } else {
+              pen.lineWidth = 0.05;
+              pen.strokeStyle = frame.tone("dim");
+              pen.stroke();
+            }
+          }
+        },
+      });
+    },
+    play(event, _playback, ctx) {
+      for (const set of event.sets ?? []) if (set.id === id) ctx.state.value = set.value;
+    },
   });
 
 /**

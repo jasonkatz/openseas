@@ -21,7 +21,13 @@ export type Layer = LayerBase &
       }
   );
 /** A piece's drawing: layers on the 24-unit square, painted in one colour. `tint` names that colour in the theme. */
-export interface Drawing { readonly tint?: string | undefined; readonly detail?: boolean | undefined; readonly layers: readonly Layer[] }
+export interface Drawing {
+  readonly tint?: string | undefined;
+  readonly detail?: boolean | undefined;
+  readonly layers: readonly Layer[];
+  /** How a piece whose state is a count shows it: this mark once for each one counted, `step` apart and centred on where it is drawn. */
+  readonly count?: { readonly layer: Layer; readonly step: number } | undefined;
+}
 
 /**
  * The pen a board paints with: as much of the plain 2D canvas as a board uses, so the SDK needs no browser to be
@@ -74,7 +80,8 @@ export interface Motion {
   /** Lengths a board file plays its own motion by, each by a name, in milliseconds. A board file types no length. */
   readonly lengths?: Readonly<Record<string, number>> | undefined;
 }
-export interface TerrainLook { readonly tint: string; readonly edge?: string | undefined }
+/** A terrain's look: its wash, and the edge or the drawing that tells it from other ground without colour. */
+export interface TerrainLook { readonly tint: string; readonly edge?: string | undefined; readonly drawing?: Drawing | undefined }
 /** A project's skin, as a board is given it. */
 export interface Skin {
   readonly theme: string;
@@ -93,7 +100,7 @@ export const THEME_MOTION = {
 // ---- the scene: what is on a board, as data. The SDK paints it.
 
 /** The puzzle's board on the sheet: its cells, as a grid. `x` and `y` are its top left corner, in cells. */
-export interface Field { readonly shape: "grid"; x: number; y: number; readonly width: number; readonly height: number; /** Whether the SDK paints each cell's terrain by the skin's look. A board that paints its own ground turns it off. */ terrain: boolean }
+export interface Field { readonly shape: "grid"; x: number; y: number; readonly width: number; readonly height: number; /** Whether the SDK paints each cell's terrain by the skin's look. A board that paints its own ground turns it off. */ terrain: boolean; /** Whether the SDK paints the pieces by the skin's drawings. A board that paints its own, on a canvas, turns it off. */ pieces: boolean }
 /** One of the puzzle's zones, as a strip of spots. */
 export interface Zone { readonly id: string; x: number; y: number; spots: number; across: boolean }
 /**
@@ -109,7 +116,7 @@ export interface Mark { readonly shape: "ring" | "span" | "line" | "wash"; reado
 /** A number or a text on the sheet, centred on `x`, `y`. `size` is its height in cells. */
 export interface Readout { x: number; y: number; text: string; size: number; tone: string; alpha: number; face: "body" | "mono"; scale: number }
 /** What a canvas is painted with: the frame's time, the theme's colours, and its own size in cells. */
-export interface Frame { readonly time: number; readonly width: number; readonly height: number; tone(token: string): string }
+export interface Frame { readonly time: number; readonly width: number; readonly height: number; tone(token: string): string; /** The theme's type by its face, as a font family a pen's `font` takes. */ face(face: "body" | "mono"): string; /** Paints one of the skin's drawings, a cell in size, centred on `x`, `y` in the canvas's cells. `turn` is in quarter turns, clockwise. Left without a tone it wears its own tint. */ draw(pen: Pen, drawing: string, at: { x: number; y: number; size?: number; turn?: number; flip?: boolean; count?: number; tone?: string; alpha?: number }): void }
 /**
  * A part of the sheet the board file paints by hand. The pen is the plain 2D canvas, set so that one unit is one
  * cell and the origin is the canvas's own corner. `under` is painted below the pieces.
@@ -138,6 +145,9 @@ export type By = "mouse" | "touch" | "keys";
  * - `tap`: a place was pressed and let go. By the keys: Enter or Space at the cursor.
  * - `swipe`: a press has moved most of a cell one way and is still down. A part that claims it ends the press.
  * - `drag`: a press began on one place and was let go on another.
+ * - `hold`: a press has stayed on one place a while and is still down. A part that claims it ends the press. By the keys: Shift with Enter or Space.
+ * - `pick`: a spot of a zone was pressed and let go.
+ * - `carry`: a press began on a zone's spot and was let go on a place.
  * - `leave`: the pointer left the board.
  * - `cancel`: Escape, or a press that was broken off.
  */
@@ -146,6 +156,9 @@ export type Gesture =
   | { readonly gesture: "tap"; readonly at: Cell; readonly by: By }
   | { readonly gesture: "swipe"; readonly from: Cell; readonly direction: Direction; readonly by: By }
   | { readonly gesture: "drag"; readonly from: Cell; readonly to: Cell; readonly by: By }
+  | { readonly gesture: "hold"; readonly at: Cell; readonly by: By }
+  | { readonly gesture: "pick"; readonly zone: string; readonly spot: number; readonly by: By }
+  | { readonly gesture: "carry"; readonly zone: string; readonly spot: number; readonly to: Cell; readonly by: By }
   | { readonly gesture: "leave" }
   | { readonly gesture: "cancel" };
 
@@ -176,7 +189,7 @@ export interface Sheet {
   /** The sheet's size, in cells. */
   size(width: number, height: number): void;
   /** Places the puzzle's board on the sheet. */
-  field(at?: { x?: number; y?: number; terrain?: boolean }): Field;
+  field(at?: { x?: number; y?: number; terrain?: boolean; pieces?: boolean }): Field;
   zone(id: string, at: { x: number; y: number; spots: number; across?: boolean }): void;
   readout(id: string, at: { x: number; y: number; text?: string; size?: number; tone?: string; face?: "body" | "mono" }): void;
   /** A part of the sheet painted by hand. Left without a place, it covers the field. */
@@ -185,14 +198,14 @@ export interface Sheet {
 
 /** How a part plays an event it claims. Everything it asks for runs on the SDK's clock. */
 export interface Playback {
-  /** Every event of the same cascade step, which play together, this one among them. */
+  /** Every event that plays with this one, this one among them: the events of one cascade step, or a run of one event in a row. */
   readonly together: readonly Event[];
   /**
    * Plays the event's board changes as the skin's motion has them, with any of these in their place. A length may
-   * be worked out from how many cells a piece goes. A part that claims an event and never asks for this has its
+   * be worked out from how many cells a piece goes, and `after` holds a change back by the place it happens at, in milliseconds. A part that claims an event and never asks for this has its
    * changes made at once. Gives back how long they take.
    */
-  changes(how?: { travel?: number | ((cells: number) => number); arrive?: number | ((cells: number) => number); leave?: number; ease?: Ease }): number;
+  changes(how?: { travel?: number | ((cells: number) => number); arrive?: number | ((cells: number) => number); leave?: number; ease?: Ease; after?: (place: Cell) => number }): number;
   /** Runs `step` every frame for `ms`, with how far through it is, from 0 to 1, eased. The board is held meanwhile. */
   tween(ms: number, step: (t: number) => void, ease?: Ease): void;
   /** As `tween`, and never holds the board: the next event plays, and touches are taken, while it runs. */
@@ -225,8 +238,8 @@ export interface BoardPart<S = any> {
   readonly state?: () => S;
   arrange?(sheet: Sheet, ctx: Ctx<S>): void;
   play?(event: Event, playback: Playback, ctx: Ctx<S>): boolean | void;
-  touch?(gesture: Gesture, hand: Moves, ctx: Ctx<S>): boolean | void;
-  rest?(time: number, ctx: Ctx<S>): void;
+  touch?(gesture: Gesture, moves: Moves, ctx: Ctx<S>): boolean | void;
+  rest?(time: number, ctx: Ctx<S>, moves: Moves): void;
 }
 
 /** What a board file exports: the document it draws, and its parts in order. */

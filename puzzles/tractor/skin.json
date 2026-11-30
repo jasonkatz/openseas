@@ -1,0 +1,989 @@
+{
+  "theme": "space",
+  "pieces": {
+    "loot": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "coin",
+          "kind": "disc",
+          "x": 12,
+          "y": 12,
+          "r": 9.2
+        }
+      ]
+    },
+    "loot-1": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "coin",
+          "kind": "disc",
+          "x": 12,
+          "y": 12,
+          "r": 9.2
+        }
+      ]
+    },
+    "loot-2": {
+      "tint": "sky",
+      "layers": [
+        {
+          "name": "bar",
+          "kind": "poly",
+          "points": [
+            6.4,
+            8.6,
+            17.6,
+            8.6,
+            21.4,
+            16.4,
+            2.6,
+            16.4
+          ],
+          "round": 2.4
+        }
+      ]
+    },
+    "loot-3": {
+      "tint": "rose",
+      "layers": [
+        {
+          "name": "gem",
+          "kind": "poly",
+          "points": [
+            12,
+            2.6,
+            20.8,
+            12,
+            12,
+            21.4,
+            3.2,
+            12
+          ],
+          "round": 2.2
+        }
+      ]
+    },
+    "loot-4": {
+      "tint": "moss",
+      "layers": [
+        {
+          "name": "bowl",
+          "kind": "poly",
+          "points": [
+            4,
+            3.4,
+            20,
+            3.4,
+            16.6,
+            12.4,
+            7.4,
+            12.4
+          ],
+          "round": 2.6
+        },
+        {
+          "name": "stem",
+          "kind": "rect",
+          "x": 10.4,
+          "y": 10.5,
+          "w": 3.2,
+          "h": 7.5,
+          "r": 1
+        },
+        {
+          "name": "foot",
+          "kind": "rect",
+          "x": 6.5,
+          "y": 17.6,
+          "w": 11,
+          "h": 3.6,
+          "r": 1.6
+        }
+      ]
+    },
+    "loot-5": {
+      "tint": "lilac",
+      "layers": [
+        {
+          "name": "crown",
+          "kind": "poly",
+          "points": [
+            3,
+            19.6,
+            3,
+            6.4,
+            8,
+            12,
+            12,
+            4.4,
+            16,
+            12,
+            21,
+            6.4,
+            21,
+            19.6
+          ],
+          "round": 1.8
+        }
+      ]
+    },
+    "loot-6": {
+      "tint": "teal",
+      "layers": [
+        {
+          "name": "head",
+          "kind": "disc",
+          "x": 12,
+          "y": 8.6,
+          "r": 6.2
+        },
+        {
+          "name": "body",
+          "kind": "rect",
+          "x": 5.8,
+          "y": 8.6,
+          "w": 12.4,
+          "h": 12.6,
+          "r": 1.6
+        }
+      ]
+    },
+    "loot-7": {
+      "tint": "slate",
+      "layers": [
+        {
+          "name": "bulb",
+          "kind": "disc",
+          "x": 12,
+          "y": 14.4,
+          "r": 7.2
+        },
+        {
+          "name": "neck",
+          "kind": "rect",
+          "x": 9.4,
+          "y": 2.8,
+          "w": 5.2,
+          "h": 8.6,
+          "r": 1.4
+        }
+      ]
+    },
+    "loot-8": {
+      "tint": "rust",
+      "layers": [
+        {
+          "name": "sheet",
+          "kind": "rect",
+          "x": 5,
+          "y": 6.4,
+          "w": 14,
+          "h": 11.2,
+          "r": 1
+        },
+        {
+          "name": "roll",
+          "kind": "rect",
+          "x": 2.4,
+          "y": 4.2,
+          "w": 4.6,
+          "h": 15.6,
+          "r": 2.3
+        },
+        {
+          "name": "roll",
+          "kind": "rect",
+          "x": 17,
+          "y": 4.2,
+          "w": 4.6,
+          "h": 15.6,
+          "r": 2.3
+        }
+      ]
+    },
+    "beacon": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "coin",
+          "kind": "disc",
+          "x": 12,
+          "y": 12,
+          "r": 9.2
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 12,
+          "y0": 8.6,
+          "x1": 12,
+          "y1": 15.4,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 8.6,
+          "y0": 12,
+          "x1": 15.4,
+          "y1": 12,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-1-cross": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "coin",
+          "kind": "disc",
+          "x": 12,
+          "y": 12,
+          "r": 9.2
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 12,
+          "y0": 8.6,
+          "x1": 12,
+          "y1": 15.4,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 8.6,
+          "y0": 12,
+          "x1": 15.4,
+          "y1": 12,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-1-saltire": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "coin",
+          "kind": "disc",
+          "x": 12,
+          "y": 12,
+          "r": 9.2
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 9.5,
+          "y0": 9.5,
+          "x1": 14.5,
+          "y1": 14.5,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 14.5,
+          "y0": 9.5,
+          "x1": 9.5,
+          "y1": 14.5,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-2-cross": {
+      "tint": "sky",
+      "layers": [
+        {
+          "name": "bar",
+          "kind": "poly",
+          "points": [
+            6.4,
+            8.6,
+            17.6,
+            8.6,
+            21.4,
+            16.4,
+            2.6,
+            16.4
+          ],
+          "round": 2.4
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 12,
+          "y0": 8.6,
+          "x1": 12,
+          "y1": 15.4,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 8.6,
+          "y0": 12,
+          "x1": 15.4,
+          "y1": 12,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-2-saltire": {
+      "tint": "sky",
+      "layers": [
+        {
+          "name": "bar",
+          "kind": "poly",
+          "points": [
+            6.4,
+            8.6,
+            17.6,
+            8.6,
+            21.4,
+            16.4,
+            2.6,
+            16.4
+          ],
+          "round": 2.4
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 9.5,
+          "y0": 9.5,
+          "x1": 14.5,
+          "y1": 14.5,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 14.5,
+          "y0": 9.5,
+          "x1": 9.5,
+          "y1": 14.5,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-3-cross": {
+      "tint": "rose",
+      "layers": [
+        {
+          "name": "gem",
+          "kind": "poly",
+          "points": [
+            12,
+            2.6,
+            20.8,
+            12,
+            12,
+            21.4,
+            3.2,
+            12
+          ],
+          "round": 2.2
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 12,
+          "y0": 8.6,
+          "x1": 12,
+          "y1": 15.4,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 8.6,
+          "y0": 12,
+          "x1": 15.4,
+          "y1": 12,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-3-saltire": {
+      "tint": "rose",
+      "layers": [
+        {
+          "name": "gem",
+          "kind": "poly",
+          "points": [
+            12,
+            2.6,
+            20.8,
+            12,
+            12,
+            21.4,
+            3.2,
+            12
+          ],
+          "round": 2.2
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 9.5,
+          "y0": 9.5,
+          "x1": 14.5,
+          "y1": 14.5,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 14.5,
+          "y0": 9.5,
+          "x1": 9.5,
+          "y1": 14.5,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-4-cross": {
+      "tint": "moss",
+      "layers": [
+        {
+          "name": "bowl",
+          "kind": "poly",
+          "points": [
+            4,
+            3.4,
+            20,
+            3.4,
+            16.6,
+            12.4,
+            7.4,
+            12.4
+          ],
+          "round": 2.6
+        },
+        {
+          "name": "stem",
+          "kind": "rect",
+          "x": 10.4,
+          "y": 10.5,
+          "w": 3.2,
+          "h": 7.5,
+          "r": 1
+        },
+        {
+          "name": "foot",
+          "kind": "rect",
+          "x": 6.5,
+          "y": 17.6,
+          "w": 11,
+          "h": 3.6,
+          "r": 1.6
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 12,
+          "y0": 4.2,
+          "x1": 12,
+          "y1": 11.0,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 8.6,
+          "y0": 7.6,
+          "x1": 15.4,
+          "y1": 7.6,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-4-saltire": {
+      "tint": "moss",
+      "layers": [
+        {
+          "name": "bowl",
+          "kind": "poly",
+          "points": [
+            4,
+            3.4,
+            20,
+            3.4,
+            16.6,
+            12.4,
+            7.4,
+            12.4
+          ],
+          "round": 2.6
+        },
+        {
+          "name": "stem",
+          "kind": "rect",
+          "x": 10.4,
+          "y": 10.5,
+          "w": 3.2,
+          "h": 7.5,
+          "r": 1
+        },
+        {
+          "name": "foot",
+          "kind": "rect",
+          "x": 6.5,
+          "y": 17.6,
+          "w": 11,
+          "h": 3.6,
+          "r": 1.6
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 9.5,
+          "y0": 5.1,
+          "x1": 14.5,
+          "y1": 10.1,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 14.5,
+          "y0": 5.1,
+          "x1": 9.5,
+          "y1": 10.1,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-5-cross": {
+      "tint": "lilac",
+      "layers": [
+        {
+          "name": "crown",
+          "kind": "poly",
+          "points": [
+            3,
+            19.6,
+            3,
+            6.4,
+            8,
+            12,
+            12,
+            4.4,
+            16,
+            12,
+            21,
+            6.4,
+            21,
+            19.6
+          ],
+          "round": 1.8
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 12,
+          "y0": 11.0,
+          "x1": 12,
+          "y1": 17.8,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 8.6,
+          "y0": 14.4,
+          "x1": 15.4,
+          "y1": 14.4,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-5-saltire": {
+      "tint": "lilac",
+      "layers": [
+        {
+          "name": "crown",
+          "kind": "poly",
+          "points": [
+            3,
+            19.6,
+            3,
+            6.4,
+            8,
+            12,
+            12,
+            4.4,
+            16,
+            12,
+            21,
+            6.4,
+            21,
+            19.6
+          ],
+          "round": 1.8
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 9.5,
+          "y0": 11.9,
+          "x1": 14.5,
+          "y1": 16.9,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 14.5,
+          "y0": 11.9,
+          "x1": 9.5,
+          "y1": 16.9,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-6-cross": {
+      "tint": "teal",
+      "layers": [
+        {
+          "name": "head",
+          "kind": "disc",
+          "x": 12,
+          "y": 8.6,
+          "r": 6.2
+        },
+        {
+          "name": "body",
+          "kind": "rect",
+          "x": 5.8,
+          "y": 8.6,
+          "w": 12.4,
+          "h": 12.6,
+          "r": 1.6
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 12,
+          "y0": 11.2,
+          "x1": 12,
+          "y1": 18.0,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 8.6,
+          "y0": 14.6,
+          "x1": 15.4,
+          "y1": 14.6,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-6-saltire": {
+      "tint": "teal",
+      "layers": [
+        {
+          "name": "head",
+          "kind": "disc",
+          "x": 12,
+          "y": 8.6,
+          "r": 6.2
+        },
+        {
+          "name": "body",
+          "kind": "rect",
+          "x": 5.8,
+          "y": 8.6,
+          "w": 12.4,
+          "h": 12.6,
+          "r": 1.6
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 9.5,
+          "y0": 12.1,
+          "x1": 14.5,
+          "y1": 17.1,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 14.5,
+          "y0": 12.1,
+          "x1": 9.5,
+          "y1": 17.1,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-7-cross": {
+      "tint": "slate",
+      "layers": [
+        {
+          "name": "bulb",
+          "kind": "disc",
+          "x": 12,
+          "y": 14.4,
+          "r": 7.2
+        },
+        {
+          "name": "neck",
+          "kind": "rect",
+          "x": 9.4,
+          "y": 2.8,
+          "w": 5.2,
+          "h": 8.6,
+          "r": 1.4
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 12,
+          "y0": 11.0,
+          "x1": 12,
+          "y1": 17.8,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 8.6,
+          "y0": 14.4,
+          "x1": 15.4,
+          "y1": 14.4,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-7-saltire": {
+      "tint": "slate",
+      "layers": [
+        {
+          "name": "bulb",
+          "kind": "disc",
+          "x": 12,
+          "y": 14.4,
+          "r": 7.2
+        },
+        {
+          "name": "neck",
+          "kind": "rect",
+          "x": 9.4,
+          "y": 2.8,
+          "w": 5.2,
+          "h": 8.6,
+          "r": 1.4
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 9.5,
+          "y0": 11.9,
+          "x1": 14.5,
+          "y1": 16.9,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 14.5,
+          "y0": 11.9,
+          "x1": 9.5,
+          "y1": 16.9,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-8-cross": {
+      "tint": "rust",
+      "layers": [
+        {
+          "name": "sheet",
+          "kind": "rect",
+          "x": 5,
+          "y": 6.4,
+          "w": 14,
+          "h": 11.2,
+          "r": 1
+        },
+        {
+          "name": "roll",
+          "kind": "rect",
+          "x": 2.4,
+          "y": 4.2,
+          "w": 4.6,
+          "h": 15.6,
+          "r": 2.3
+        },
+        {
+          "name": "roll",
+          "kind": "rect",
+          "x": 17,
+          "y": 4.2,
+          "w": 4.6,
+          "h": 15.6,
+          "r": 2.3
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 12,
+          "y0": 8.6,
+          "x1": 12,
+          "y1": 15.4,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 8.6,
+          "y0": 12,
+          "x1": 15.4,
+          "y1": 12,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "beacon-8-saltire": {
+      "tint": "rust",
+      "layers": [
+        {
+          "name": "sheet",
+          "kind": "rect",
+          "x": 5,
+          "y": 6.4,
+          "w": 14,
+          "h": 11.2,
+          "r": 1
+        },
+        {
+          "name": "roll",
+          "kind": "rect",
+          "x": 2.4,
+          "y": 4.2,
+          "w": 4.6,
+          "h": 15.6,
+          "r": 2.3
+        },
+        {
+          "name": "roll",
+          "kind": "rect",
+          "x": 17,
+          "y": 4.2,
+          "w": 4.6,
+          "h": 15.6,
+          "r": 2.3
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 9.5,
+          "y0": 9.5,
+          "x1": 14.5,
+          "y1": 14.5,
+          "width": 2.2,
+          "cut": true
+        },
+        {
+          "name": "mark",
+          "kind": "bar",
+          "x0": 14.5,
+          "y0": 9.5,
+          "x1": 9.5,
+          "y1": 14.5,
+          "width": 2.2,
+          "cut": true
+        }
+      ]
+    },
+    "cache": {
+      "tint": "cream",
+      "layers": [
+        {
+          "name": "box",
+          "kind": "rect",
+          "x": 2,
+          "y": 3.4,
+          "w": 20,
+          "h": 17.2,
+          "r": 2.4
+        },
+        {
+          "name": "band",
+          "kind": "rect",
+          "x": 2,
+          "y": 9.4,
+          "w": 20,
+          "h": 1.8,
+          "cut": true,
+          "r": 0
+        },
+        {
+          "name": "lock",
+          "kind": "rect",
+          "x": 9.6,
+          "y": 11.8,
+          "w": 4.8,
+          "h": 4.6,
+          "r": 1.2,
+          "cut": true
+        }
+      ]
+    }
+  },
+  "motion": {
+    "changes": {
+      "travel": {
+        "ms": 130,
+        "ease": "out"
+      },
+      "leave": {
+        "ms": 150,
+        "ease": "out",
+        "as": "shrink"
+      }
+    },
+    "lengths": {
+      "rise": 110
+    }
+  }
+}

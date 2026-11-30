@@ -47,9 +47,10 @@ export interface CodeExample {
   /**
    * How the code stands in a file: `file` is a whole file, `rules` is one or more hooks of a
    * rules object, and `body` is statements inside a hook, with `ctx`, `view`, `seat`, `side`
-   * and an event's `e` at hand.
+   * and an event's `e` at hand. In the board SDK, `file` is a whole board file and `part` is one or
+   * more hooks of a board part.
    */
-  readonly wrap: "file" | "rules" | "body";
+  readonly wrap: "file" | "rules" | "body" | "part";
   /** The rules' state the example assumes, as a type. An empty object where unsaid. */
   readonly state?: string;
   /** Helpers the example calls and does not show, as declarations. */
@@ -72,7 +73,7 @@ export interface Member {
   readonly need?: Need;
   readonly absent?: string;
   /** A hook only: what it is handed. */
-  readonly given?: "context" | "view" | "values";
+  readonly given?: "context" | "view" | "values" | "board";
   readonly stages?: readonly Stage[];
   /** A hook only: how often it is asked. */
   readonly asked?: string;
@@ -95,12 +96,16 @@ export interface Member {
   readonly from?: string;
 }
 
-export type SdkRootId = "hooks" | "view" | "context";
+export type SdkRootId = "hooks" | "view" | "context" | "board" | "board-context";
 
 export interface SdkRoot {
   readonly root: SdkRootId;
+  /** Which SDK it is of. Left out, the rules SDK. */
+  readonly sdk?: "board";
   /** The interface it is in the declarations. */
   readonly name: string;
+  /** Its type parameters, as written after its name. Left out, a puzzle and a state. */
+  readonly generic?: string;
   readonly title: string;
   readonly lede: string;
   readonly about: readonly string[];

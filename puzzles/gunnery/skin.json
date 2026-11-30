@@ -1,0 +1,842 @@
+{
+  "theme": "space",
+  "pieces": {
+    "cell-right": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "body",
+          "kind": "rect",
+          "x": 2,
+          "y": 6,
+          "w": 16.5,
+          "h": 12,
+          "r": 3
+        },
+        {
+          "name": "terminal",
+          "kind": "rect",
+          "x": 17,
+          "y": 9.2,
+          "w": 5,
+          "h": 5.6,
+          "r": 1.8
+        },
+        {
+          "name": "window",
+          "kind": "rect",
+          "x": 5.4,
+          "y": 9.6,
+          "w": 8,
+          "h": 4.8,
+          "r": 1.6,
+          "cut": true
+        }
+      ]
+    },
+    "cell-down": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "body",
+          "kind": "rect",
+          "x": 2,
+          "y": 6,
+          "w": 16.5,
+          "h": 12,
+          "r": 3,
+          "turn": 90
+        },
+        {
+          "name": "terminal",
+          "kind": "rect",
+          "x": 17,
+          "y": 9.2,
+          "w": 5,
+          "h": 5.6,
+          "r": 1.8,
+          "turn": 90
+        },
+        {
+          "name": "window",
+          "kind": "rect",
+          "x": 5.4,
+          "y": 9.6,
+          "w": 8,
+          "h": 4.8,
+          "r": 1.6,
+          "cut": true,
+          "turn": 90
+        }
+      ]
+    },
+    "cell-left": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "body",
+          "kind": "rect",
+          "x": 2,
+          "y": 6,
+          "w": 16.5,
+          "h": 12,
+          "r": 3,
+          "turn": 180
+        },
+        {
+          "name": "terminal",
+          "kind": "rect",
+          "x": 17,
+          "y": 9.2,
+          "w": 5,
+          "h": 5.6,
+          "r": 1.8,
+          "turn": 180
+        },
+        {
+          "name": "window",
+          "kind": "rect",
+          "x": 5.4,
+          "y": 9.6,
+          "w": 8,
+          "h": 4.8,
+          "r": 1.6,
+          "cut": true,
+          "turn": 180
+        }
+      ]
+    },
+    "cell-up": {
+      "tint": "sand",
+      "layers": [
+        {
+          "name": "body",
+          "kind": "rect",
+          "x": 2,
+          "y": 6,
+          "w": 16.5,
+          "h": 12,
+          "r": 3,
+          "turn": 270
+        },
+        {
+          "name": "terminal",
+          "kind": "rect",
+          "x": 17,
+          "y": 9.2,
+          "w": 5,
+          "h": 5.6,
+          "r": 1.8,
+          "turn": 270
+        },
+        {
+          "name": "window",
+          "kind": "rect",
+          "x": 5.4,
+          "y": 9.6,
+          "w": 8,
+          "h": 4.8,
+          "r": 1.6,
+          "cut": true,
+          "turn": 270
+        }
+      ]
+    },
+    "sabot-right": {
+      "tint": "moss",
+      "layers": [
+        {
+          "name": "cup",
+          "kind": "path",
+          "steps": [
+            {
+              "x": 5.5,
+              "y": 5.5
+            },
+            {
+              "x": 5.5,
+              "y": 12
+            },
+            {
+              "x": 12,
+              "y": 12,
+              "r": 6.5,
+              "from": 180,
+              "to": 0,
+              "ccw": true
+            },
+            {
+              "x": 18.5,
+              "y": 5.5
+            }
+          ],
+          "width": 6,
+          "cap": true,
+          "turn": 270
+        }
+      ]
+    },
+    "sabot-down": {
+      "tint": "moss",
+      "layers": [
+        {
+          "name": "cup",
+          "kind": "path",
+          "steps": [
+            {
+              "x": 5.5,
+              "y": 5.5
+            },
+            {
+              "x": 5.5,
+              "y": 12
+            },
+            {
+              "x": 12,
+              "y": 12,
+              "r": 6.5,
+              "from": 180,
+              "to": 0,
+              "ccw": true
+            },
+            {
+              "x": 18.5,
+              "y": 5.5
+            }
+          ],
+          "width": 6,
+          "cap": true
+        }
+      ]
+    },
+    "sabot-left": {
+      "tint": "moss",
+      "layers": [
+        {
+          "name": "cup",
+          "kind": "path",
+          "steps": [
+            {
+              "x": 5.5,
+              "y": 5.5
+            },
+            {
+              "x": 5.5,
+              "y": 12
+            },
+            {
+              "x": 12,
+              "y": 12,
+              "r": 6.5,
+              "from": 180,
+              "to": 0,
+              "ccw": true
+            },
+            {
+              "x": 18.5,
+              "y": 5.5
+            }
+          ],
+          "width": 6,
+          "cap": true,
+          "turn": 90
+        }
+      ]
+    },
+    "sabot-up": {
+      "tint": "moss",
+      "layers": [
+        {
+          "name": "cup",
+          "kind": "path",
+          "steps": [
+            {
+              "x": 5.5,
+              "y": 5.5
+            },
+            {
+              "x": 5.5,
+              "y": 12
+            },
+            {
+              "x": 12,
+              "y": 12,
+              "r": 6.5,
+              "from": 180,
+              "to": 0,
+              "ccw": true
+            },
+            {
+              "x": 18.5,
+              "y": 5.5
+            }
+          ],
+          "width": 6,
+          "cap": true,
+          "turn": 180
+        }
+      ]
+    },
+    "slug-right": {
+      "tint": "lilac",
+      "layers": [
+        {
+          "name": "round",
+          "kind": "poly",
+          "points": [
+            8,
+            20.5,
+            16,
+            20.5,
+            16,
+            10.5,
+            12,
+            3.5,
+            8,
+            10.5
+          ],
+          "round": 3,
+          "turn": 90
+        },
+        {
+          "name": "band",
+          "kind": "rect",
+          "x": 5,
+          "y": 14.4,
+          "w": 14,
+          "h": 3,
+          "r": 0,
+          "cut": true,
+          "turn": 90
+        }
+      ]
+    },
+    "slug-down": {
+      "tint": "lilac",
+      "layers": [
+        {
+          "name": "round",
+          "kind": "poly",
+          "points": [
+            8,
+            20.5,
+            16,
+            20.5,
+            16,
+            10.5,
+            12,
+            3.5,
+            8,
+            10.5
+          ],
+          "round": 3,
+          "turn": 180
+        },
+        {
+          "name": "band",
+          "kind": "rect",
+          "x": 5,
+          "y": 14.4,
+          "w": 14,
+          "h": 3,
+          "r": 0,
+          "cut": true,
+          "turn": 180
+        }
+      ]
+    },
+    "slug-left": {
+      "tint": "lilac",
+      "layers": [
+        {
+          "name": "round",
+          "kind": "poly",
+          "points": [
+            8,
+            20.5,
+            16,
+            20.5,
+            16,
+            10.5,
+            12,
+            3.5,
+            8,
+            10.5
+          ],
+          "round": 3,
+          "turn": 270
+        },
+        {
+          "name": "band",
+          "kind": "rect",
+          "x": 5,
+          "y": 14.4,
+          "w": 14,
+          "h": 3,
+          "r": 0,
+          "cut": true,
+          "turn": 270
+        }
+      ]
+    },
+    "slug-up": {
+      "tint": "lilac",
+      "layers": [
+        {
+          "name": "round",
+          "kind": "poly",
+          "points": [
+            8,
+            20.5,
+            16,
+            20.5,
+            16,
+            10.5,
+            12,
+            3.5,
+            8,
+            10.5
+          ],
+          "round": 3
+        },
+        {
+          "name": "band",
+          "kind": "rect",
+          "x": 5,
+          "y": 14.4,
+          "w": 14,
+          "h": 3,
+          "r": 0,
+          "cut": true
+        }
+      ]
+    },
+    "coolant-right": {
+      "tint": "sky",
+      "layers": [
+        {
+          "name": "arms",
+          "kind": "rect",
+          "x": 9.8,
+          "y": 2,
+          "w": 4.4,
+          "h": 20,
+          "r": 2.2,
+          "copies": 3,
+          "spread": 60
+        }
+      ]
+    },
+    "coolant-down": {
+      "tint": "sky",
+      "layers": [
+        {
+          "name": "arms",
+          "kind": "rect",
+          "x": 9.8,
+          "y": 2,
+          "w": 4.4,
+          "h": 20,
+          "r": 2.2,
+          "copies": 3,
+          "spread": 60,
+          "turn": 90
+        }
+      ]
+    },
+    "coolant-left": {
+      "tint": "sky",
+      "layers": [
+        {
+          "name": "arms",
+          "kind": "rect",
+          "x": 9.8,
+          "y": 2,
+          "w": 4.4,
+          "h": 20,
+          "r": 2.2,
+          "copies": 3,
+          "spread": 60,
+          "turn": 180
+        }
+      ]
+    },
+    "coolant-up": {
+      "tint": "sky",
+      "layers": [
+        {
+          "name": "arms",
+          "kind": "rect",
+          "x": 9.8,
+          "y": 2,
+          "w": 4.4,
+          "h": 20,
+          "r": 2.2,
+          "copies": 3,
+          "spread": 60,
+          "turn": 270
+        }
+      ]
+    }
+  },
+  "terrain": {
+    "wall": {
+      "tint": "slate",
+      "drawing": {
+        "tint": "ground",
+        "layers": [
+          {
+            "name": "block",
+            "kind": "rect",
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 24,
+            "r": 0
+          }
+        ]
+      }
+    },
+    "crate": {
+      "tint": "rust",
+      "drawing": {
+        "tint": "rust",
+        "layers": [
+          {
+            "name": "box",
+            "kind": "rect",
+            "x": 3,
+            "y": 3,
+            "w": 18,
+            "h": 18,
+            "r": 2
+          },
+          {
+            "name": "brace",
+            "kind": "bar",
+            "x0": 6,
+            "y0": 6,
+            "x1": 18,
+            "y1": 18,
+            "width": 2.4,
+            "cut": true
+          }
+        ]
+      }
+    },
+    "feeder": {
+      "tint": "sky",
+      "drawing": {
+        "tint": "sky",
+        "layers": [
+          {
+            "name": "mouth",
+            "kind": "bar",
+            "x0": 5,
+            "y0": 6,
+            "x1": 19,
+            "y1": 6,
+            "width": 3
+          },
+          {
+            "name": "drop",
+            "kind": "path",
+            "steps": [
+              {
+                "x": 7,
+                "y": 11
+              },
+              {
+                "x": 12,
+                "y": 17
+              },
+              {
+                "x": 17,
+                "y": 11
+              }
+            ],
+            "width": 3,
+            "cap": true
+          }
+        ]
+      }
+    },
+    "hatch": {
+      "tint": "dim",
+      "drawing": {
+        "tint": "dim",
+        "layers": [
+          {
+            "name": "grate",
+            "kind": "bar",
+            "x0": 5,
+            "y0": 7,
+            "x1": 19,
+            "y1": 7,
+            "width": 2,
+            "copies": 1
+          },
+          {
+            "name": "grate 2",
+            "kind": "bar",
+            "x0": 5,
+            "y0": 12,
+            "x1": 19,
+            "y1": 12,
+            "width": 2
+          },
+          {
+            "name": "grate 3",
+            "kind": "bar",
+            "x0": 5,
+            "y0": 17,
+            "x1": 19,
+            "y1": 17,
+            "width": 2
+          }
+        ]
+      }
+    },
+    "arrow-right": {
+      "tint": "amber",
+      "drawing": {
+        "tint": "amber",
+        "layers": [
+          {
+            "name": "chevron",
+            "kind": "path",
+            "steps": [
+              {
+                "x": 8,
+                "y": 6
+              },
+              {
+                "x": 15,
+                "y": 12
+              },
+              {
+                "x": 8,
+                "y": 18
+              }
+            ],
+            "width": 3,
+            "cap": true
+          }
+        ]
+      }
+    },
+    "arrow-down": {
+      "tint": "amber",
+      "drawing": {
+        "tint": "amber",
+        "layers": [
+          {
+            "name": "chevron",
+            "kind": "path",
+            "steps": [
+              {
+                "x": 8,
+                "y": 6
+              },
+              {
+                "x": 15,
+                "y": 12
+              },
+              {
+                "x": 8,
+                "y": 18
+              }
+            ],
+            "width": 3,
+            "cap": true,
+            "turn": 90
+          }
+        ]
+      }
+    },
+    "arrow-left": {
+      "tint": "amber",
+      "drawing": {
+        "tint": "amber",
+        "layers": [
+          {
+            "name": "chevron",
+            "kind": "path",
+            "steps": [
+              {
+                "x": 8,
+                "y": 6
+              },
+              {
+                "x": 15,
+                "y": 12
+              },
+              {
+                "x": 8,
+                "y": 18
+              }
+            ],
+            "width": 3,
+            "cap": true,
+            "turn": 180
+          }
+        ]
+      }
+    },
+    "arrow-up": {
+      "tint": "amber",
+      "drawing": {
+        "tint": "amber",
+        "layers": [
+          {
+            "name": "chevron",
+            "kind": "path",
+            "steps": [
+              {
+                "x": 8,
+                "y": 6
+              },
+              {
+                "x": 15,
+                "y": 12
+              },
+              {
+                "x": 8,
+                "y": 18
+              }
+            ],
+            "width": 3,
+            "cap": true,
+            "turn": 270
+          }
+        ]
+      }
+    },
+    "turret-empty": {
+      "tint": "teal",
+      "drawing": {
+        "tint": "teal",
+        "layers": [
+          {
+            "name": "ring",
+            "kind": "arc",
+            "x": 12,
+            "y": 12,
+            "r": 8.5,
+            "from": 0,
+            "to": 360,
+            "width": 2.4
+          }
+        ]
+      }
+    },
+    "turret-one": {
+      "tint": "teal",
+      "drawing": {
+        "tint": "teal",
+        "layers": [
+          {
+            "name": "ring",
+            "kind": "arc",
+            "x": 12,
+            "y": 12,
+            "r": 8.5,
+            "from": 0,
+            "to": 360,
+            "width": 2.4
+          },
+          {
+            "name": "pip",
+            "kind": "disc",
+            "x": 12,
+            "y": 12,
+            "r": 2.6
+          }
+        ]
+      }
+    },
+    "turret-two": {
+      "tint": "teal",
+      "drawing": {
+        "tint": "teal",
+        "layers": [
+          {
+            "name": "ring",
+            "kind": "arc",
+            "x": 12,
+            "y": 12,
+            "r": 8.5,
+            "from": 0,
+            "to": 360,
+            "width": 2.4
+          },
+          {
+            "name": "pip 1",
+            "kind": "disc",
+            "x": 8,
+            "y": 12,
+            "r": 2.4
+          },
+          {
+            "name": "pip 2",
+            "kind": "disc",
+            "x": 16,
+            "y": 12,
+            "r": 2.4
+          }
+        ]
+      }
+    },
+    "turret-full": {
+      "tint": "teal",
+      "drawing": {
+        "tint": "teal",
+        "layers": [
+          {
+            "name": "charged",
+            "kind": "disc",
+            "x": 12,
+            "y": 12,
+            "r": 9.5
+          }
+        ]
+      }
+    },
+    "turret-jammed": {
+      "tint": "danger",
+      "drawing": {
+        "tint": "danger",
+        "layers": [
+          {
+            "name": "ring",
+            "kind": "arc",
+            "x": 12,
+            "y": 12,
+            "r": 8.5,
+            "from": 0,
+            "to": 360,
+            "width": 2.4
+          },
+          {
+            "name": "cross",
+            "kind": "bar",
+            "x0": 8,
+            "y0": 8,
+            "x1": 16,
+            "y1": 16,
+            "width": 2.4
+          },
+          {
+            "name": "cross 2",
+            "kind": "bar",
+            "x0": 16,
+            "y0": 8,
+            "x1": 8,
+            "y1": 16,
+            "width": 2.4
+          }
+        ]
+      }
+    }
+  }
+}

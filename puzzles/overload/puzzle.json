@@ -1,0 +1,454 @@
+{
+  "id": "overload",
+  "version": "0.2",
+  "history": [
+    {
+      "version": "0.1",
+      "description": "Overload as a project: its rules and numbers moved from the prototype's engine, held to its example tick for tick"
+    },
+    {
+      "version": "0.2",
+      "description": "A chain says the order its capacitors burst in, so a board sets them off one at a time. No round changes"
+    }
+  ],
+  "mechanic": "Tap a capacitor to charge it; one that reaches four bursts into its neighbours, and everything one tap sets off is one chain",
+  "verb": "tap",
+  "round": {
+    "tempo": {
+      "kind": "ticking",
+      "tickMs": 100
+    },
+    "ends": [
+      {
+        "id": "clock",
+        "by": "clock",
+        "setting": "roundSeconds"
+      },
+      {
+        "id": "moves",
+        "by": "budget",
+        "setting": "maxMoves"
+      }
+    ],
+    "logLimit": 1000
+  },
+  "board": {
+    "shape": "grid",
+    "width": "width",
+    "height": "height",
+    "touch": 4,
+    "rim": false
+  },
+  "terrain": [],
+  "zones": [],
+  "settings": [
+    {
+      "id": "width",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "columns on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 6
+    },
+    {
+      "id": "height",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "rows on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 7
+    },
+    {
+      "id": "roundSeconds",
+      "type": "whole",
+      "min": 1,
+      "max": 3600,
+      "description": "seconds in a round",
+      "group": "tempo",
+      "unit": "seconds",
+      "default": 120
+    },
+    {
+      "id": "maxMoves",
+      "type": "whole",
+      "min": 1,
+      "max": 100000,
+      "description": "moves in a round",
+      "group": "tempo",
+      "unit": "moves",
+      "default": 1000
+    },
+    {
+      "id": "refill",
+      "type": "list",
+      "description": "how likely a fresh capacitor is to hold 0, 1, 2 or 3 charges, as weights",
+      "group": "scoring",
+      "default": [
+        30,
+        35,
+        25,
+        10
+      ],
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "boosterPermille",
+      "type": "whole",
+      "description": "chance in a thousand that a fresh capacitor is a booster, passing two charges a neighbour",
+      "group": "scoring",
+      "default": 40,
+      "min": 0,
+      "max": 500
+    },
+    {
+      "id": "tapCap",
+      "type": "whole",
+      "description": "the most taps held at once",
+      "group": "scoring",
+      "default": 5,
+      "min": 1,
+      "max": 12
+    },
+    {
+      "id": "startTaps",
+      "type": "whole",
+      "description": "taps the round opens with",
+      "group": "scoring",
+      "default": 5,
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "tapRegenTicks",
+      "type": "whole",
+      "description": "ticks for a tap to come back",
+      "group": "scoring",
+      "default": 25,
+      "min": 1,
+      "max": 10000
+    },
+    {
+      "id": "refundEvery",
+      "type": "whole",
+      "description": "bursts in a chain for each tap it gives back; 0 gives none",
+      "group": "scoring",
+      "default": 4,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "chainCap",
+      "type": "whole",
+      "description": "the bursts past which a chain grows by its size alone",
+      "group": "scoring",
+      "default": 20,
+      "min": 1,
+      "max": 1000
+    },
+    {
+      "id": "streakMin",
+      "type": "whole",
+      "description": "bursts a chain needs to build the streak; a shorter one breaks it",
+      "group": "scoring",
+      "default": 4,
+      "min": 1,
+      "max": 100
+    },
+    {
+      "id": "burstPoints",
+      "type": "whole",
+      "description": "points for each burst, times the chain's bursts up to the cap",
+      "group": "scoring",
+      "default": 1,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "streakPercent",
+      "type": "list",
+      "description": "what a long chain multiplies by, an entry for each in a row",
+      "group": "scoring",
+      "default": [
+        100,
+        125,
+        150,
+        175,
+        200,
+        225,
+        250,
+        275,
+        300
+      ],
+      "min": 100,
+      "max": 1000
+    }
+  ],
+  "relations": [],
+  "deal": {
+    "draws": [
+      {
+        "id": "bank",
+        "description": "each fresh capacitor's charge, by the refill weights, and whether it is a booster",
+        "gives": "piece",
+        "by": "weighted",
+        "when": "refill",
+        "reads": [
+          "refill",
+          "boosterPermille"
+        ]
+      }
+    ],
+    "checks": [],
+    "bounds": []
+  },
+  "layers": [
+    {
+      "id": "full",
+      "rule": "tap a capacitor to charge it; one that reaches four bursts into its neighbours, and everything one tap sets off is one chain",
+      "brings": {
+        "draws": [
+          "bank"
+        ],
+        "pieces": [
+          "capacitor",
+          "booster"
+        ],
+        "events": [
+          "fresh",
+          "tap",
+          "chain",
+          "short",
+          "back"
+        ],
+        "settings": [
+          "width",
+          "height",
+          "roundSeconds",
+          "maxMoves",
+          "refill",
+          "boosterPermille",
+          "tapCap",
+          "startTaps",
+          "tapRegenTicks",
+          "refundEvery",
+          "chainCap",
+          "streakMin",
+          "burstPoints",
+          "streakPercent"
+        ],
+        "payouts": [
+          "chain"
+        ],
+        "multipliers": [
+          "streak"
+        ]
+      }
+    }
+  ],
+  "ladder": [
+    {
+      "stage": "full",
+      "adds": [
+        "full"
+      ]
+    }
+  ],
+  "signals": {
+    "in": [],
+    "out": []
+  },
+  "pieces": [
+    {
+      "id": "capacitor",
+      "states": {
+        "count": 4
+      }
+    },
+    {
+      "id": "booster",
+      "states": {
+        "count": 4
+      }
+    }
+  ],
+  "moves": [
+    {
+      "id": "tap",
+      "description": "add a charge to the capacitor at a place, for a tap",
+      "gesture": "tap",
+      "fields": {
+        "at": "place"
+      }
+    }
+  ],
+  "controls": [],
+  "events": [
+    {
+      "id": "fresh",
+      "description": "a fresh capacitor was swapped in",
+      "fields": {
+        "at": "place",
+        "charge": "number"
+      },
+      "changes": [
+        "arrive"
+      ]
+    },
+    {
+      "id": "tap",
+      "description": "a tap charged a capacitor",
+      "fields": {
+        "at": "place",
+        "charge": "number"
+      },
+      "changes": [
+        "change"
+      ]
+    },
+    {
+      "id": "chain",
+      "description": "a tap set off a chain long enough to build the streak",
+      "fields": {
+        "at": "place",
+        "size": "number",
+        "reach": "number",
+        "order": "places",
+        "points": "points"
+      },
+      "changes": [
+        "leave",
+        "change"
+      ]
+    },
+    {
+      "id": "short",
+      "description": "a tap set off a chain too short to build the streak",
+      "fields": {
+        "at": "place",
+        "size": "number",
+        "reach": "number",
+        "order": "places",
+        "points": "points"
+      },
+      "changes": [
+        "leave",
+        "change"
+      ]
+    },
+    {
+      "id": "back",
+      "description": "a tap came back, with time or from a long chain",
+      "fields": {
+        "taps": "number"
+      }
+    }
+  ],
+  "payouts": [
+    {
+      "id": "chain",
+      "description": "chain",
+      "on": [
+        "chain",
+        "short"
+      ],
+      "counts": "reach",
+      "growth": "linear",
+      "reads": [
+        "burstPoints"
+      ]
+    }
+  ],
+  "multipliers": [
+    {
+      "id": "streak",
+      "description": "streak",
+      "scales": [
+        "chain"
+      ],
+      "on": "chain",
+      "by": {
+        "table": "streakPercent",
+        "index": "streak"
+      }
+    }
+  ],
+  "streak": {
+    "builds": {
+      "event": "chain"
+    },
+    "counts": "events",
+    "grace": 0,
+    "breaksOn": [
+      "short"
+    ]
+  },
+  "tasks": [],
+  "gauges": [
+    {
+      "id": "taps",
+      "description": "taps held",
+      "most": "tapCap"
+    }
+  ],
+  "stats": [
+    {
+      "id": "chains",
+      "description": "chains set off"
+    },
+    {
+      "id": "bursts",
+      "description": "bursts in all"
+    },
+    {
+      "id": "refunds",
+      "description": "taps a chain gave back"
+    }
+  ],
+  "texts": [
+    {
+      "key": "name"
+    },
+    {
+      "key": "how_to"
+    },
+    {
+      "key": "stage.full"
+    },
+    {
+      "key": "stage.full_intro"
+    },
+    {
+      "key": "piece.capacitor"
+    },
+    {
+      "key": "piece.booster"
+    },
+    {
+      "key": "callout.chain"
+    },
+    {
+      "key": "callout.overload"
+    },
+    {
+      "key": "reason.round_over"
+    },
+    {
+      "key": "reason.unknown_move"
+    },
+    {
+      "key": "reason.off_board"
+    },
+    {
+      "key": "reason.no_taps"
+    }
+  ],
+  "teaching": {
+    "preview": false,
+    "hint": true
+  }
+}

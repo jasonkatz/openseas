@@ -181,6 +181,9 @@ importers:
         specifier: ^19.1.0
         version: 19.3.0(react@19.3.0)
     devDependencies:
+      '@openseas/board':
+        specifier: workspace:*
+        version: link:../board
       '@openseas/projects':
         specifier: workspace:*
         version: link:../projects

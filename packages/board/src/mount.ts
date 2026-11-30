@@ -10,6 +10,8 @@ import { THEME_MOTION, type BoardDef, type BoardPart, type By, type CanvasItem, 
 export const CEILING = 1000;
 /** How long a finger rests on a place before it points at it. */
 export const HOLD = 220;
+/** How long a press stays on a place before it is a hold. */
+export const LONG = 420;
 /** How far a press moves, in cells, before it is a swipe. */
 export const SWIPE = 0.45;
 
@@ -62,7 +64,8 @@ export interface Mounted {
   /** A pointer, at a point of the sheet in cells. */
   pointer(kind: "down" | "move" | "up" | "leave", x: number, y: number, by?: "mouse" | "touch"): void;
   /** A key. Gives back whether the board took it. */
-  key(key: string): boolean;
+  /** A key pressed. `shift` says Shift was down with it: Enter or Space is then a hold. */
+  key(key: string, shift?: boolean): boolean;
   /** The places a hint points at, or null. */
   hint(places: readonly Cell[] | null): void;
 }
@@ -71,7 +74,7 @@ interface Track { readonly piece?: number; readonly delay: number; readonly ms: 
 interface Batch { readonly held: boolean; born: number | null; rank: number; moved: boolean }
 interface Group { readonly held: boolean; readonly batch: Batch; readonly start: number; end: number; tracks: Track[]; marks: string[]; leaving: ScenePiece[] }
 interface Fx { readonly id?: string; readonly start: number; readonly ms: number; readonly ease: Ease; step(t: number): void; done?(): void }
-type Motion = { readonly kind: "travel"; readonly piece: ScenePiece; readonly x: number; readonly y: number } | { readonly kind: "arrive"; readonly piece: ScenePiece; readonly from: string } | { readonly kind: "leave"; readonly piece: ScenePiece };
+type Motion = { readonly kind: "travel"; readonly piece: ScenePiece; readonly x: number; readonly y: number } | { readonly kind: "arrive"; readonly piece: ScenePiece; readonly from: string } | { readonly kind: "leave"; readonly piece: ScenePiece; readonly from: Cell };
 
 const same = (a: Cell | null | undefined, b: Cell | null | undefined): boolean => Boolean(a && b && a.x === b.x && a.y === b.y);
 const isCell = (v: unknown): v is Cell => typeof v === "object" && v !== null && typeof (v as Cell).x === "number" && typeof (v as Cell).y === "number";
@@ -153,7 +156,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
     if (!scene.field) {
       const b = document.board;
       const [width, height] = b.shape === "grid" ? [whole(b.width), whole(b.height)] : [whole(b.sectors), whole(b.rings)];
-      scene.field = { shape: "grid", x: 0, y: 0, width, height, terrain: true };
+      scene.field = { shape: "grid", x: 0, y: 0, width, height, terrain: true, pieces: true };
       scene.ground = Array.from({ length: height }, () => Array.from({ length: width }, () => null));
     }
     return scene.field;
@@ -169,6 +172,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
       if (at.x !== undefined) f.x = at.x;
       if (at.y !== undefined) f.y = at.y;
       if (at.terrain !== undefined) f.terrain = at.terrain;
+      if (at.pieces !== undefined) f.pieces = at.pieces;
       return f;
     },
     zone(id, at) {
@@ -199,13 +203,13 @@ export function mount(def: BoardDef, given: Given): Mounted {
 
   function lay(event: Event): Motion[] {
     const motions: Motion[] = [];
-    const leaves = event.changes.flatMap((c) => (c.change === "leave" ? [pieceAt(c.at)] : []));
+    const leaves = event.changes.flatMap((c) => (c.change === "leave" ? [{ p: pieceAt(c.at), from: c.at }] : []));
     const travels = event.changes.flatMap((c) => (c.change === "travel" ? [{ piece: pieceAt(c.from), to: c.to }] : []));
-    for (const p of leaves) {
+    for (const { p, from } of leaves) {
       if (!p) continue;
       p.at = null;
       p.leaving = true;
-      motions.push({ kind: "leave", piece: p });
+      motions.push({ kind: "leave", piece: p, from });
     }
     for (const { piece, to } of travels) {
       if (!piece) continue;
@@ -267,19 +271,20 @@ export function mount(def: BoardDef, given: Given): Mounted {
     });
   };
 
-  function start(item: { batch: Batch; events: Event[] }, at: number): Group {
+  function start(item: { batch: Batch; events: Event[] }, at: number, atOnce = false): Group {
     const { batch, events } = item;
     batch.born ??= at;
     // Past the ceiling whatever is left of an entry is made at once. Reduced motion cuts every change.
     const swift = batch.held && at - batch.born >= CEILING;
-    const quick = swift || mounted.reduced;
+    const quick = swift || atOnce || mounted.reduced;
     const group: Group = { held: batch.held, batch, start: at, end: at, tracks: [], marks: [], leaving: [] };
     let wait = 0;
     let cleared = 0;
     for (const event of events) {
       const motions = lay(event);
       for (const m of motions) if (m.kind === "leave") group.leaving.push(m.piece);
-      if (motions.some((m) => m.kind === "leave")) cleared++;
+      // What a tick takes off the board is heard only where it earned something: a piece rolling out of a hatch is silent.
+      if (motions.some((m) => m.kind === "leave") && (batch.held || (event.points ?? 0) > 0)) cleared++;
       if (!batch.moved && batch.held && motions.some((m) => m.kind === "travel")) {
         batch.moved = true;
         host.cue?.("move", { step: 0, size: 1 });
@@ -301,7 +306,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
             const given = skin.motion?.changes ?? {};
             const motion = { arrive: given.arrive ?? THEME_MOTION.arrive, leave: given.leave ?? THEME_MOTION.leave, travel: given.travel ?? THEME_MOTION.travel };
             const ease = how.ease;
-            const lengthOf = (asked: number | ((cells: number) => number) | undefined, fallback: number, cells: number): number => (quick ? 0 : tickMs > 0 && !batch.held ? tickMs : typeof asked === "function" ? asked(cells) : (asked ?? fallback));
+            const lengthOf = (asked: number | ((cells: number) => number) | undefined, fallback: number, cells: number): number => (quick ? 0 : typeof asked === "function" ? asked(cells) : (asked ?? (tickMs > 0 && !batch.held ? tickMs : fallback)));
             // Pieces that come in along one line come in together, as a column: each starts as many cells off as there are of them.
             const coming = new Map<string, number>();
             const lineOf = (from: string, at: Cell): string => `${from}/${from === "left" || from === "right" ? at.y : at.x}`;
@@ -309,12 +314,14 @@ export function mount(def: BoardDef, given: Given): Mounted {
             let longest = 0;
             for (const m of motions) {
               const p = m.piece;
+              // A change may wait its turn, by where it happens: a chain that goes off one burst at a time.
+              const delay = quick || !how.after ? 0 : Math.max(0, how.after(m.kind === "leave" ? m.from : p.at!));
               if (m.kind === "travel") {
                 const [x0, y0] = [p.x, p.y];
                 const ms = lengthOf(how.travel, motion.travel.ms, Math.max(Math.abs(m.x - x0), Math.abs(m.y - y0)));
                 // A tick's travel takes one tick at one speed, so a piece glides.
-                tracks.push({ piece: p.id, delay: 0, ms, ease: tickMs > 0 && !batch.held ? "linear" : (ease ?? motion.travel.ease ?? "out"), step: (t) => ((p.x = x0 + (m.x - x0) * t), (p.y = y0 + (m.y - y0) * t)) });
-                longest = Math.max(longest, ms);
+                tracks.push({ piece: p.id, delay, ms, ease: tickMs > 0 && !batch.held ? "linear" : (ease ?? motion.travel.ease ?? "out"), step: (t) => ((p.x = x0 + (m.x - x0) * t), (p.y = y0 + (m.y - y0) * t)) });
+                longest = Math.max(longest, delay + ms);
               } else if (m.kind === "arrive") {
                 const to = centre(p.at!);
                 const dir = ({ above: [0, -1], below: [0, 1], left: [-1, 0], right: [1, 0] } as Record<string, readonly [number, number]>)[m.from];
@@ -330,13 +337,13 @@ export function mount(def: BoardDef, given: Given): Mounted {
                       p.scale = t;
                       p.alpha = t;
                     };
-                tracks.push({ piece: p.id, delay: 0, ms, ease: ease ?? motion.arrive.ease ?? "out", step });
-                longest = Math.max(longest, ms);
+                tracks.push({ piece: p.id, delay, ms, ease: ease ?? motion.arrive.ease ?? "out", step });
+                longest = Math.max(longest, delay + ms);
               } else {
                 const ms = quick ? 0 : (how.leave ?? motion.leave.ms);
                 const fade = motion.leave.as === "fade";
-                tracks.push({ piece: p.id, delay: 0, ms, ease: "linear", step: (t) => ((p.alpha = 1 - t), (p.scale = fade ? 1 : 1 - t)) });
-                longest = Math.max(longest, ms);
+                tracks.push({ piece: p.id, delay, ms, ease: "linear", step: (t) => ((p.alpha = 1 - t), (p.scale = fade ? 1 : 1 - t)) });
+                longest = Math.max(longest, delay + ms);
               }
             }
             return longest;
@@ -432,7 +439,16 @@ export function mount(def: BoardDef, given: Given): Mounted {
 
   // ---- gestures
 
-  let press: { from: Cell; x: number; y: number; by: By; at: number; held: boolean; swiped: Direction | null } | null = null;
+  let press: { from: Cell; x: number; y: number; by: By; at: number; held: boolean; long: boolean; swiped: Direction | null } | null = null;
+  /** A press that began on a zone's spot. */
+  let lifted: { zone: string; spot: number; by: By } | null = null;
+  const spotAt = (x: number, y: number): { zone: string; spot: number } | null => {
+    for (const z of scene.zones) {
+      const [along, across] = z.across ? [x - z.x, y - z.y] : [y - z.y, x - z.x];
+      if (across >= 0 && across < 1 && along >= 0 && along < z.spots) return { zone: z.id, spot: Math.floor(along) };
+    }
+    return null;
+  };
   let hover: Cell | null = null;
   const cellAt = (x: number, y: number, clamp: boolean): Cell | null => {
     const c = { x: Math.floor(x - field.x), y: Math.floor(y - field.y) };
@@ -477,16 +493,28 @@ export function mount(def: BoardDef, given: Given): Mounted {
     push(events, cause = "entry") {
       if (events.length === 0) return;
       const batch: Batch = { held: cause === "entry", born: null, rank: 0, moved: false };
-      // Everything in one cascade step plays together, and the next step starts once it is done.
-      let group: Event[] = [];
+      // Everything in one cascade step plays together, and the next step starts once it is done. Everything one
+      // tick set off plays together too, within that tick. So does a run of one event in an entry, outside any step: a board
+      // dealt a cell at a time comes in as one, and never a piece after a piece.
+      const together = (a: Event, b: Event): boolean =>
+        (a.step !== undefined && a.step === b.step) || (!batch.held && a.tick !== undefined && a.tick === b.tick) || (batch.held && a.step === undefined && b.step === undefined && a.event === b.event);
+      const groups: Event[][] = [];
       for (const e of events) {
-        if (group.length > 0 && !(e.step !== undefined && e.step === group[0]!.step)) {
-          queue.push({ batch, events: group });
-          group = [];
-        }
-        group.push(e);
+        const group = groups.at(-1);
+        if (group && together(e, group[0]!)) group.push(e);
+        else groups.push([e]);
       }
-      queue.push({ batch, events: group });
+      const held = (current?.held ?? false) || queue.some((q) => q.batch.held);
+      if (!batch.held && !held) {
+        // A round on its own clock is shown as it stands. Whatever still waits is made at once, the tick that was
+        // gliding glides on beside the new one, and of what has come only the last tick plays out.
+        for (const waiting of queue.splice(0)) finish(start(waiting, now, true));
+        if (current) loose.push(current);
+        for (const group of groups.slice(0, -1)) finish(start({ batch, events: group }, now, true));
+        current = start({ batch, events: groups.at(-1)! }, now);
+        return;
+      }
+      for (const group of groups) queue.push({ batch, events: group });
       // A move never waits on a tick's glide: the glide plays on beside it.
       if (batch.held && current && !current.held) {
         loose.push(current);
@@ -526,12 +554,17 @@ export function mount(def: BoardDef, given: Given): Mounted {
         press.held = true;
         if (!mounted.busy) say({ gesture: "point", at: press.from, by: "touch" });
       }
+      // A press that stays on its place is a hold, and a part that claims it ends the press.
+      if (press && !press.long && press.swiped === null && now - press.at >= LONG) {
+        press.long = true;
+        if (!mounted.busy && say({ gesture: "hold", at: press.from, by: press.by })) press = null;
+      }
       if (!current) {
         resting = true;
         for (const part of def.parts) {
           if (!part.rest) continue;
           try {
-            part.rest(now, ctxs.get(part)!);
+            part.rest(now, ctxs.get(part)!, moves);
           } catch (e) {
             fault(part.name, "rest", e);
           }
@@ -541,21 +574,25 @@ export function mount(def: BoardDef, given: Given): Mounted {
     },
     pointer(kind, x, y, by = "mouse") {
       if (kind === "leave") {
-        if (press) say({ gesture: "cancel" });
-        press = null;
+        if (press || lifted) say({ gesture: "cancel" });
+        press = lifted = null;
         if (hover) say({ gesture: "leave" });
         hover = null;
         return;
       }
       if (!mounted.interactive) {
-        press = null;
+        press = lifted = null;
         return;
       }
       if (kind === "down") {
+        // A press on a zone's spot lifts what is there: let go on the spot it is a pick, and on a place a carry.
+        const spot = spotAt(x, y);
+        lifted = spot && !mounted.busy ? { ...spot, by } : null;
+        if (spot) return;
         const from = cellAt(x, y, false);
         // Until a board settles it takes no touch: a touch is dropped.
         if (!from || mounted.busy) return;
-        press = { from, x, y, by, at: now, held: false, swiped: null };
+        press = { from, x, y, by, at: now, held: false, long: false, swiped: null };
         cursor = from;
       } else if (kind === "move") {
         if (press) {
@@ -576,6 +613,18 @@ export function mount(def: BoardDef, given: Given): Mounted {
           }
         }
       } else {
+        const l = lifted;
+        lifted = null;
+        if (l && !mounted.busy) {
+          const to = cellAt(x, y, false);
+          const spot = spotAt(x, y);
+          if (to) {
+            cursor = to;
+            say({ gesture: "carry", zone: l.zone, spot: l.spot, to, by: l.by });
+          } else if (spot && spot.zone === l.zone && spot.spot === l.spot) say({ gesture: "pick", zone: l.zone, spot: l.spot, by: l.by });
+          else say({ gesture: "cancel" });
+          return;
+        }
         const p = press;
         press = null;
         if (!p || mounted.busy) return;
@@ -584,19 +633,24 @@ export function mount(def: BoardDef, given: Given): Mounted {
         say(same(p.from, to) ? { gesture: "tap", at: to, by: p.by } : { gesture: "drag", from: p.from, to, by: p.by });
       }
     },
-    key(key) {
+    key(key, shift = false) {
       if (!mounted.interactive) return false;
       const step = STEPS[key];
       if (step) {
+        if (mounted.busy) return true;
+        const from = cursor;
         const to = { x: cursor.x + step[0], y: cursor.y + step[1] };
-        if (!mounted.busy && onField(to)) {
+        if (onField(to)) {
           cursor = to;
-          say({ gesture: "point", at: to, by: "keys" });
+          if (say({ gesture: "point", at: to, by: "keys" })) return true;
+          cursor = from;
         }
+        // An arrow no part takes as a point is a swipe that way: a board whose move names no place is still played by keys.
+        say({ gesture: "swipe", from, direction: key === "ArrowLeft" ? "left" : key === "ArrowRight" ? "right" : key === "ArrowUp" ? "up" : "down", by: "keys" });
         return true;
       }
       if (key === " " || key === "Enter") {
-        if (!mounted.busy) say({ gesture: "tap", at: cursor, by: "keys" });
+        if (!mounted.busy) say({ gesture: shift ? "hold" : "tap", at: cursor, by: "keys" });
         return true;
       }
       if (key === "Escape") {

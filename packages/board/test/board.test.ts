@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { hint, play, read, start, type AnyMove, type Cell, type Event, type Round } from "@openseas/puzzle";
 import swap from "@openseas/puzzle/examples/swap";
 import gunnery from "@openseas/puzzle/examples/gunnery";
-import { CEILING, HOLD, board, drag, grid, mount, part, seenOf, settle, stockBoard, type BoardDef, type Gesture, type Mounted, type Skin } from "../src/index.js";
+import overload from "@openseas/puzzle/examples/overload";
+import { CEILING, HOLD, LONG, board, drag, drawingKeys, gauge, grid, mount, paintDrawing, paintScene, part, seenOf, settle, stockBoard, type BoardDef, type Gesture, type Mounted, type Skin } from "../src/index.js";
 import { impure } from "../scripts/check-purity.mjs";
 
 const skin: Skin = { theme: "space", pieces: {} };
@@ -239,6 +240,61 @@ describe("what the SDK keeps on every board", () => {
     expect(moves).toEqual([{ move: "swap", a: { x: 0, y: 0 }, b: { x: 0, y: 1 } }]);
   });
 
+  it("says a press that stays on its place is a hold, which ends the press for the part that claims it", () => {
+    const heard: Gesture[] = [];
+    let claims = true;
+    const ears = part({ name: "ears", touch: (g) => (heard.push(g), g.gesture === "hold" && claims) });
+    const { player } = seated(board(doc, [grid(), ears]), { preview: () => [] });
+    settle(player);
+    player.pointer("down", 1.5, 2.5);
+    player.frame(player.now + LONG);
+    player.pointer("up", 1.5, 2.5);
+    expect(heard).toEqual([{ gesture: "hold", at: { x: 1, y: 2 }, by: "mouse" }]);
+    // A hold no part claims is still a tap when the press is let go, and a press that has moved off is never one.
+    heard.length = 0;
+    claims = false;
+    player.pointer("down", 1.5, 2.5);
+    player.frame(player.now + LONG);
+    player.frame(player.now + LONG);
+    player.pointer("up", 1.5, 2.5);
+    player.pointer("down", 1.5, 2.5);
+    player.pointer("move", 2.2, 2.5);
+    player.frame(player.now + LONG);
+    player.pointer("up", 2.5, 2.5);
+    expect(heard.map((g) => g.gesture)).toEqual(["hold", "tap", "swipe", "drag"]);
+    // By the keys: Shift with Enter or Space, at the cursor.
+    heard.length = 0;
+    player.key("Enter", true);
+    expect(heard).toEqual([{ gesture: "hold", at: { x: 2, y: 2 }, by: "keys" }]);
+  });
+
+  it("says a press on a zone's spot is a pick, or a carry when it is let go on a place, and hands rest the moves", () => {
+    const heard: Gesture[] = [];
+    let asked = 0;
+    const hand = part({
+      name: "hand",
+      arrange(sheet) {
+        const field = sheet.field();
+        sheet.size(field.width, field.height + 1);
+        sheet.zone("hand", { x: 1, y: field.height, spots: 2 });
+      },
+      touch: (g) => (heard.push(g), true),
+      rest: (_time, _ctx, moves) => void (moves.preview({ move: "swap", a: { x: 0, y: 0 }, b: { x: 0, y: 1 } }), asked++),
+    });
+    const { player } = seated(board(doc, [hand]), { preview: () => [] });
+    settle(player);
+    expect(asked).toBeGreaterThan(0);
+    const foot = player.scene.field!.height + 0.5;
+    player.pointer("down", 2.5, foot, "touch");
+    player.pointer("up", 2.5, foot, "touch");
+    player.pointer("down", 1.5, foot, "touch");
+    player.pointer("up", 3.5, 2.5, "touch");
+    // Let go on neither the spot nor a place, the press is broken off.
+    player.pointer("down", 1.5, foot, "touch");
+    player.pointer("up", 4.5, foot, "touch");
+    expect(heard).toEqual([{ gesture: "pick", zone: "hand", spot: 1, by: "touch" }, { gesture: "carry", zone: "hand", spot: 0, to: { x: 3, y: 2 }, by: "touch" }, { gesture: "cancel" }]);
+  });
+
   it("glides a tick's travel over one tick, and a tick never holds the board", () => {
     const g = gunnery.document;
     const tickMs = g.round.tempo.kind === "ticking" ? g.round.tempo.tickMs : 0;
@@ -261,6 +317,167 @@ describe("what the SDK keeps on every board", () => {
     expect(player.scene.pieces[0]!.x).toBeCloseTo(1.25);
     player.frame(t0 + tickMs);
     expect(player.scene.pieces[0]).toMatchObject({ x: 1.5, y: 0.5 });
+  });
+
+  it("plays a run of one event in an entry together, and holds a change back by its place when a part asks", () => {
+    const starts: string[] = [];
+    const watch = part({
+      name: "watch",
+      play(e, playback) {
+        starts.push(`${e.event}:${playback.together.length}`);
+        if (e.event !== "burst") return;
+        // One burst at a time: each piece leaves 100 ms after the one to its left.
+        expect(playback.changes({ leave: 100, after: (place) => place.x * 100 })).toBe(300);
+        return true;
+      },
+    });
+    const player = mount(board(doc, [grid(), watch]), { settings: {}, skin, host: { move: () => undefined } });
+    const at = (x: number): Cell => ({ x, y: 0 });
+    // A board dealt a cell at a time comes in as one.
+    player.push([0, 1, 2].map((x) => ({ event: "fresh", fields: {}, changes: [{ change: "arrive" as const, at: at(x), piece: { id: x, piece: "kind", kind: 1 }, from: "place" }] })));
+    player.frame(0);
+    expect(starts).toEqual(["fresh:3", "fresh:3", "fresh:3"]);
+    settle(player);
+    const t0 = player.now;
+    player.push([{ event: "burst", fields: {}, changes: [0, 1, 2].map((x) => ({ change: "leave" as const, at: at(x) })) }]);
+    player.frame(t0);
+    player.frame(t0 + 150);
+    expect(player.scene.pieces.map((p) => p.scale)).toEqual([0, 0.5, 1]);
+    player.frame(t0 + 250);
+    expect(player.scene.pieces.map((p) => p.scale)).toEqual([0, 0, 0.5]);
+    settle(player);
+    expect(player.scene.pieces).toEqual([]);
+  });
+
+  it("plays what one tick set off together, and makes a backlog of ticks at once", () => {
+    const g = gunnery.document;
+    const tickMs = g.round.tempo.kind === "ticking" ? g.round.tempo.tickMs : 0;
+    const cues: string[] = [];
+    const player = mount(stockBoard(g), { settings: {}, skin, host: { move: () => undefined, cue: (name) => cues.push(name) } });
+    const shot = (id: number) => ({ id, piece: "shot" });
+    player.push([
+      { event: "deal", fields: {}, changes: [{ change: "arrive", at: { x: 0, y: 0 }, piece: shot(1), from: "place" }] },
+      { event: "deal", fields: {}, changes: [{ change: "arrive", at: { x: 0, y: 2 }, piece: shot(2), from: "place" }] },
+    ]);
+    settle(player);
+    const t0 = player.now;
+    const roll = (tick: number, y: number, x: number) => ({ event: "roll", fields: {}, tick, changes: [{ change: "travel" as const, from: { x: x - 1, y }, to: { x, y } }] });
+    // Two events of one tick: both pieces are half way after half a tick.
+    player.push([roll(1, 0, 1), roll(1, 2, 1)], "tick");
+    player.frame(t0);
+    player.frame(t0 + tickMs / 2);
+    expect(player.scene.pieces.map((p) => p.x)).toEqual([1, 1]);
+    // A piece a tick takes off the board for no points is not heard.
+    player.push([{ event: "exit", fields: {}, tick: 2, changes: [{ change: "leave", at: { x: 1, y: 2 } }] }], "tick");
+    // Ticks that come together are shown as the round stands: all but the last are made at once, and the last glides
+    // on from there.
+    player.push([roll(3, 0, 2), roll(4, 0, 3), roll(5, 0, 4)], "tick");
+    expect(player.scene.pieces.filter((p) => !p.leaving).map((p) => p.at)).toEqual([{ x: 4, y: 0 }]);
+    expect(player.scene.pieces.find((p) => !p.leaving)!.x).toBe(3.5);
+    player.frame(t0 + tickMs / 2 + tickMs);
+    expect(player.scene.pieces).toHaveLength(1);
+    expect(player.scene.pieces[0]).toMatchObject({ at: { x: 4, y: 0 }, x: 4.5 });
+    expect(cues).toEqual([]);
+    expect(player.busy).toBe(false);
+  });
+});
+
+describe("an arrow key", () => {
+  it("is a swipe that way when no part takes it as a point, and the cursor stays where it was", () => {
+    const seen: Gesture[] = [];
+    const swiper = part({ name: "swiper", touch: (g) => (g.gesture === "swipe" ? (seen.push(g), true) : false) });
+    const { player } = seated(board(doc, [grid(), swiper]));
+    settle(player);
+    expect(player.key("ArrowRight")).toBe(true);
+    expect(player.key("ArrowUp")).toBe(true);
+    expect(seen).toEqual([
+      { gesture: "swipe", from: { x: 0, y: 0 }, direction: "right", by: "keys" },
+      { gesture: "swipe", from: { x: 0, y: 0 }, direction: "up", by: "keys" },
+    ]);
+    expect(player.cursor).toEqual({ x: 0, y: 0 });
+    // A part that takes the point keeps the arrow: the cursor moves, and no swipe is made.
+    const { player: stock, moves } = seated(stockBoard(doc));
+    settle(stock);
+    stock.key("ArrowRight");
+    expect(stock.cursor).toEqual({ x: 1, y: 0 });
+    expect(moves).toEqual([]);
+  });
+});
+
+describe("a board that paints its own pieces", () => {
+  it("turns the SDK's painting of pieces off, and paints the skin's drawings on a canvas where it puts them", () => {
+    const own = part({
+      name: "own",
+      arrange(sheet) {
+        sheet.field({ pieces: false });
+        sheet.canvas("own", { paint: (pen, frame) => frame.draw(pen, "pod", { x: 1.5, y: 2.5, flip: true, count: 2 }) });
+      },
+    });
+    const worn: string[] = [];
+    const scaled: number[] = [];
+    const pen = new Proxy({ canvas: { width: 240, height: 240 } }, { get: (t, k) => (k === "canvas" ? t.canvas : k === "scale" ? (x: number) => scaled.push(Math.sign(x)) : () => undefined), set: () => true });
+    const look = { tone: (t: string) => t, worn: (p: { piece: string }) => (worn.push(p.piece), { drawing: { layers: [] }, tone: "cream" }), terrain: () => null, font: { body: "b", mono: "m" } };
+    for (const parts of [[grid()], [grid(), own]]) {
+      const { player } = seated(board(doc, parts));
+      settle(player);
+      worn.length = scaled.length = 0;
+      paintScene(pen as never, player.scene, look as never);
+      if (parts.length === 1) expect(worn.length).toBe(player.scene.pieces.length);
+      else {
+        // Only the drawing the canvas asked for is painted, mirrored.
+        expect(worn).toEqual(["pod"]);
+        expect(scaled).toContain(-1);
+      }
+    }
+  });
+});
+
+describe("the stock gauge", () => {
+  it("takes a row of its own above the board, and follows the gauge from what each event sets", () => {
+    const round = start(overload, { seed: "gauge" }) as Round<AnyMove>;
+    const player = mount(board(overload.document, [grid(), gauge("taps")]), { settings: round.settings, skin, host: { move: () => undefined } });
+    const size = read(round).board;
+    expect(player.scene.sheet).toEqual({ width: size[0]!.length, height: size.length + 1 });
+    expect(player.scene.field).toMatchObject({ x: 0, y: 1 });
+    player.push(round.last.events);
+    settle(player);
+    // The pips are painted by hand: a filled one for each tap held, of as many as the document's setting allows.
+    const pips = { filled: 0, hollow: 0 };
+    const pen = new Proxy({}, { get: (_t, k) => (k === "fill" ? () => pips.filled++ : k === "stroke" ? () => pips.hollow++ : () => undefined), set: () => true });
+    const paint = (): void => player.scene.canvases.find((c) => c.id === "gauge-taps")!.paint(pen as never, { time: 0, width: size[0]!.length, height: 1, tone: (t) => t, face: (f) => f, draw: () => undefined });
+    paint();
+    expect(pips).toEqual({ filled: read(round).gauges.taps, hollow: 0 });
+    const next = play(round, hint(round)!, { at: 0 });
+    player.push(next.last.events, "tick");
+    player.frame(player.now + 1);
+    pips.filled = pips.hollow = 0;
+    paint();
+    expect(pips.filled).toBe(read(next).gauges.taps);
+    expect(pips.filled + pips.hollow).toBe(round.settings.tapCap);
+    expect(player.faults).toEqual([]);
+  });
+});
+
+describe("a drawing with a count", () => {
+  it("paints its mark once for each one counted, spread evenly about where the mark is drawn", () => {
+    const at: number[] = [];
+    let shift = 0;
+    const pen = new Proxy({}, { get: (_t, k) => (k === "translate" ? (x: number) => (shift = x) : k === "arc" ? (x: number) => at.push(x + shift) : k === "restore" ? () => (shift = 0) : () => undefined), set: () => true });
+    const drawing = { layers: [{ kind: "disc" as const, x: 12, y: 12, r: 10 }], count: { layer: { kind: "disc" as const, x: 12, y: 12, r: 2 }, step: 6 } };
+    paintDrawing(pen as never, drawing, 3);
+    expect(at).toEqual([12, 6, 12, 18]);
+    at.length = 0;
+    paintDrawing(pen as never, drawing);
+    expect(at).toEqual([12]);
+  });
+});
+
+describe("the drawing a piece wears", () => {
+  it("is looked up by its kind in its state first, then its kind, its state, and its own", () => {
+    expect(drawingKeys({ piece: "beacon", kind: 3, state: "cross" })).toEqual(["beacon-3-cross", "beacon-3", "beacon-cross", "beacon"]);
+    expect(drawingKeys({ piece: "rod", kind: 2 })).toEqual(["rod-2", "rod"]);
+    // A count is no name: it is drawn by the drawing's count mark.
+    expect(drawingKeys({ piece: "spot", kind: 1, state: 2 })).toEqual(["spot-1", "spot"]);
   });
 });
 

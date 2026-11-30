@@ -1,8 +1,8 @@
-The reference is everything a puzzle can say, and everything its rules can call. It is not a tutorial: each page is laid out the way the thing it describes is, so that you can go straight to a key or a hook and read what it means. To learn the API from the start, begin with the [guides](/guides).
+The reference is everything a puzzle can say, everything its rules can call, and everything its board is written on. It is not a tutorial: each page is laid out the way the thing it describes is, so that you can go straight to a key or a hook and read what it means. To learn the API from the start, begin with the [guides](/guides).
 
 ## What it covers
 
-A puzzle is three kinds of document and one file of code. The reference has a page for each.
+A puzzle is three kinds of document, one file of rules, and a board file where it brings one. The reference has a page for each.
 
 | Page | What it is | Read it when |
 |---|---|---|
@@ -14,8 +14,11 @@ A puzzle is three kinds of document and one file of code. The reference has a pa
 | [The view](/reference/view) | What one seat may see of a round, handed to every question | A hook is asked something |
 | [The context](/reference/context) | The whole table, the draws and `emit`, handed to every hook that reports events | A hook changes the round |
 | [Types and functions](/reference/sdk) | `defineRules`, the generated puzzle types, and every type the SDK names | A signature names a type you want to know |
+| [A board part](/reference/board) | The four hooks of a board part, with the sheet, the playback and the moves each is handed | You are writing `board.ts` |
+| [A part's context](/reference/board-context) | The document, the settings, the skin, the scene, and a part's own state and marks | A board hook reads something |
+| [Board types and functions](/reference/board-sdk) | `board`, `part`, the stock parts, and every type the board SDK names | A board signature names a type you want to know |
 
-The documents say what exists. The rules say what a move does. The engine runs both, the same way for every puzzle.
+The documents say what exists. The rules say what a move does. The engine runs both, the same way for every puzzle. A board only presents: it draws what the round reports, and hands back moves.
 
 ## Reading a document
 
@@ -39,6 +42,12 @@ A key that is left out is left out of the file. It is never written as `null`.
 The rules object, the view and the context each have one page, with a section for every hook or member, such as [`canMove`](/reference/hooks#canmove) on the rules object and [`emit`](/reference/context#emit) on the context.
 
 A hook's section says when the loop asks it, which [stage of the loop](/guides/rules#the-loop) that is, how often, and what it is given: a view, a context, or plain values. Then its parameters, what it returns, and when the engine refuses what it returns. A member of a view or a context says the same of itself. Every type a signature names links to [Types and functions](/reference/sdk), and every id a hook may name is checked against the puzzle it is written for.
+
+## Reading the board SDK
+
+[A board part](/reference/board) and [its context](/reference/board-context) each have one page, laid out as the rules SDK's are. A hook's section says how often it is asked, what has happened before and what happens after, its parameters, what it returns and what must hold. What a hook is handed is defined inside its section: the sheet in [`arrange`](/reference/board#arrange), the playback in [`play`](/reference/board#play) and the moves in [`touch`](/reference/board#touch).
+
+Every type a signature names links to [Board types and functions](/reference/board-sdk). Its declarations are cut from the SDK's own source, and every example is compiled against them. To learn it from the start, read [Drawing the board](/guides/board).
 
 > [!PREVIEW]
 > The engine is being built to this design, a rung at a time. The documents and the names of the hooks are settled. Exact TypeScript signatures may still move while it is built.
