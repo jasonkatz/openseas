@@ -2,6 +2,8 @@
 
 Status: built. Prototype (ADR 0036, ADR 0083), in the studio at `/play/forging`. Untimed: the
 round ends when the plate is set or the press has nowhere to land, and no clock is shown.
+Also a project, `puzzles/forging/`, with a board file of its own on the board SDK, at
+`/projects/forging` (ADR 0114): the same rules, held to the same example.
 
 Forging is a successor, not one of the game's own new designs: it follows the original's
 Blacksmithing, the crafting puzzle in which a hot piece of metal is struck square by square and each

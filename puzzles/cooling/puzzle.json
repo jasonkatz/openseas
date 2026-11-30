@@ -697,6 +697,15 @@
     },
     {
       "key": "reason.along_row"
+    },
+    {
+      "key": "callout.double"
+    },
+    {
+      "key": "callout.triple"
+    },
+    {
+      "key": "callout.quad"
     }
   ],
   "teaching": {

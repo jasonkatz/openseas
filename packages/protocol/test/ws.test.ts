@@ -18,9 +18,9 @@ describe("protocol", () => {
   });
 
   it("keeps every field of a move on the wire so the server can narrow it per puzzle", () => {
-    const m = parseClientMessage({ type: "puzzle.move", sessionId: "abcdefgh12345678", seq: 0, move: { type: "end", tick: 12 }, hash: "deadbeef" });
-    expect(m?.type === "puzzle.move" && m.move).toEqual({ type: "end", tick: 12 });
-    expect(parseMoveFor("gunnery", { type: "end", tick: 12 })).toEqual({ type: "end", tick: 12 });
+    const m = parseClientMessage({ type: "puzzle.move", sessionId: "abcdefgh12345678", seq: 0, move: { type: "wait", tick: 12 }, hash: "deadbeef" });
+    expect(m?.type === "puzzle.move" && m.move).toEqual({ type: "wait", tick: 12 });
+    expect(parseMoveFor("navigation", { type: "wait", tick: 12 })).toEqual({ type: "wait", tick: 12 });
     expect(parseMoveFor("engines", { type: "swap", col: 0, row: 0 })).toBeNull();
   });
 
@@ -117,6 +117,12 @@ describe("a project's entries (ADR 0106)", () => {
     expect(parseMoveFor("engines", heat)).toBeNull();
     expect(parseClientMessage({ type: "puzzle.move", sessionId: "abcdefgh12345678", seq: 0, move: swap, hash: "0123abcd" })).toMatchObject({ move: swap });
     expect(parseServerMessage({ type: "duty.heat", sessionId: "abcdefgh12345678", row: 3 })).toEqual({ type: "duty.heat", sessionId: "abcdefgh12345678", row: 3 });
+  });
+
+  it("carry time passing alone on a ticking tempo, and nothing else beside it (ADR 0111)", () => {
+    expect(parseMoveFor("gunnery", { at: 4000 })).toEqual({ at: 4000 });
+    expect(parseMoveFor("gunnery", { at: 4000, points: 900 })).toBeNull();
+    expect(parseClientMessage({ type: "puzzle.move", sessionId: "abcdefgh12345678", seq: 3, move: { at: 4000 }, hash: "0123abcd" })).toMatchObject({ move: { at: 4000 } });
   });
 });
 

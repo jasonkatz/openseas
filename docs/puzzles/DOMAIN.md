@@ -129,7 +129,9 @@ No puzzle declares a move that ends a round.
 ### The log
 
 The **log** is the ordered record of a round's moves, signals and seat entries, each stamped with its
-time, closed by a final time mark. A move names the seat that made it. A host replays a round from its seed, settings and log, on the version it was
+time, closed by a final time mark. On a ticking tempo a host also writes time marks between entries,
+every few seconds, so what time alone did counts before the next move and a server can hold it to
+its own clock. A move names the seat that made it. A host replays a round from its seed, settings and log, on the version it was
 dealt on ([Versions](#versions)), and gets the same round every time. The end of a round is never written into the log: it follows from the endings. A stand-in's moves are never in it either.
 
 Every puzzle declares a fixed cap on the length of its log. It guards the host against a runaway
@@ -928,7 +930,9 @@ A player sees everything the rules know, except a piece in a place their seat ca
 
 A puzzle may offer **teaching**, and declares whether it does:
 
-- A **preview** tells what a move would do before it is made.
+- A **preview** tells what a move would do before it is made. It stops where luck comes in: it tells
+  nothing from the first event that brings a piece onto the board, so it never shows a piece the deal
+  has not dealt.
 - A **hint** offers a move worth making to a player who is stuck. A round that counts never hints.
 
 Both are questions asked of the rules, so neither changes a round ([Hooks](#hooks)).
@@ -1233,6 +1237,8 @@ A skin's **motion** says how everything plays:
   place fields to show a rule at work, and the place its points rise from;
 - a rank for callouts: an entry shows at most one, the highest it earned;
 - the beat's pulse;
+- its **lengths**, each by a name: how long the motion a board file plays its own way takes
+  ([Drawing the board](#drawing-the-board));
 - what it does for **reduced motion**, which the host passes on from the player.
 
 Motion the player makes, and motion while nothing happens, such as a path being drawn, a piece in hand,
@@ -1250,14 +1256,18 @@ board deals.
 - **Theme.** The skin names its one theme, and every colour it uses is one of that theme's.
 - **Drawings.** Every piece has a **drawing**, made of shapes on a 24-unit square. A piece with named
   states has one for each; a count is drawn by repeating one layer of the drawing. A family needs a
-  drawing for every kind its setting allows.
+  drawing for every kind its setting allows, and a family with named states one for every kind in
+  every state.
 - **Cues.** The skin holds its own copy of every **cue** it plays, each a short synthesized sound in the
   scale of its theme's sound frame. A new skin starts from a copy of its theme's cues. A cue's rules may
   read two things every event says of itself: its `step` of a cascade, and its `size`, how many places
   it touched.
 - **Terrain.** Every terrain the puzzle declares has a **look**: a tint, washed lightly over its
-  cells, and an **edge**, a line drawn where it meets other ground. The edge is what tells it from plain
-  ground without colour, so a look without one is refused. Plain ground has no look.
+  cells, with an **edge**, a line drawn where it meets other ground, or a **drawing** painted on each of
+  its cells, or both. One of them is what tells it from plain ground without colour, so a look with
+  neither is refused. A terrain with states has a look for each, keyed `<terrain>-<state>`, and each
+  has a drawing that differs from every other state's, so its states read apart without colour, as a
+  turret's load does. Plain ground has no look.
 - **Events.** For each event, the skin names the cues it plays, which may be none, its marks, where its
   points rise from, and its callout's rank. It also voices the host's start, countdown and end.
 - **Motion.** How each board change plays, the stagger, the beat's pulse on the puzzle's moment, and
@@ -1379,12 +1389,20 @@ hooks, and answers only the ones it needs.
 | `rest` | Each frame while nothing is playing | Changes how the scene looks, as a fuse that flickers does. It is handed the time |
 
 Every part's `arrange` runs, in the order of the list. An event or a gesture goes to the first part that
-claims it, so a puzzle's own part stands ahead of a stock one to play something its own way. A part may
+claims it, so a puzzle's own part stands ahead of a stock one to play something its own way. A part
+that claims an event may still have its board changes play by the skin's motion, with a length or an
+easing of its own in place of the skin's. It types no length: each is one of the skin's, read by its
+name. A part may
 keep state of its own, such as the piece in hand and how it is turned. That state starts again with
 every round and never reaches the log.
 
 The board SDK brings stock parts for what puzzles share: a field for each shape, a zone, a piece in
-hand, and each gesture.
+hand, a gauge, and each gesture.
+
+> Cooling's board file is the stock grid and three parts of its own. One draws the heat as a line that
+> eases to its row. One plays a swap under that line slowly and holds the board until it lands, a cost
+> the puzzle means, and calls out lines that clear together. One makes a swap a pair at a time, and
+> shows what it would clear first.
 
 > Plating's board file is two parts. Its own lays the hull above the tray and lifts a sealed breach's
 > plates off together. The stock part for a piece in hand takes a plate from the tray, turns and flips
@@ -1530,12 +1548,13 @@ A board's sizes, a zone's capacity and a gauge's most are each a number, or the 
 {
   "puzzle": "the puzzle's id",
   "theme": "the theme's id",
-  "pieces": { "<piece id, or family_kind>": "a drawing, or one per named state, or a drawing with a count layer" },
+  "pieces": { "<piece id, or family_kind, or family_kind_state>": "a drawing, or one per named state, or a drawing with a count layer" },
   "cues": { "<name>": "a whole cue" },
-  "terrain": { "<terrain id>": { "tint": "one of the theme's colours", "edge": "one of the theme's colours" } },
+  "terrain": { "<terrain id, or terrain-state>": { "tint": "one of the theme's colours", "edge": "one of the theme's colours, if any", "drawing": "a drawing, if any" } },
   "motion": {
     "changes": { "<arrive | leave | travel | change>": { "ms": "", "ease": "linear | in | out | in-out", "as": "leave only: shrink | fade" } },
     "stagger": "ms between the places of one event",
+    "lengths": { "<name>": "ms, for motion a board file plays its own way" },
     "beat": { "ms": "", "color": "one of the theme's colours", "strength": { "from": "", "to": "" } },
     "reduced": { "changes": "cut | as-is", "beat": "still | as-is" }
   },
@@ -1592,7 +1611,7 @@ never judged, and the game cannot deal it.
   brings a stand-in of its own. It names its absent stand-in, and says how its sides are placed.
 - The puzzle keeps witness rounds, each still giving the read recorded for it, and a history line for
   its current version.
-- The skin has a drawing for every piece, state and kind, a look with an edge for every terrain, a cue for every cue an event names, a text
+- The skin has a drawing for every piece, state and kind, a look with an edge or a drawing for every terrain and a drawing of its own for each of its states, a cue for every cue an event names, a text
   for every key with its placeholders kept, a beat cue, and a motion for every board change.
 
 A theme is ready when every fixed colour is filled, it has at least eight piece colours, every skin's

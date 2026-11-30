@@ -8,6 +8,7 @@ import { GLOSSARY } from "../src/domain/glossary.js";
 import { domainContent } from "../src/domain/guide.js";
 import { DOMAIN_PAGES, GLOSSARY_SLUG } from "../src/domain/pages.js";
 import { ALIASES, ROOTS, TYPES_PATH, pageAnchor, pagePath, pageView, pagesOf, refPath, rootNodes, rootPath, type RefTarget } from "../src/api/schema/index.js";
+import { BOARD_FUNCTIONS, BOARD_ROOTS, BOARD_TYPES_PATH, BOARD_TYPE_GROUPS } from "../src/api/board/index.js";
 import { FUNCTIONS, ID_TYPES, SDK_ROOTS, SDK_TYPES_PATH, TYPE_GROUPS, innerAnchor, memberAnchor, membersOf, sdkRootPath, typeAnchor } from "../src/api/sdk/index.js";
 
 const REF_TARGETS: readonly RefTarget[] = ["setting", "move", "control", "event", "phase", "payout", "layer", "piece", "zone", "gauge", "multiplier", "task", "draw", "check", "stand-in", "puzzle", "theme", "cue", "colour", "event field"];
@@ -96,13 +97,14 @@ describe("the guides and the reference", () => {
       // One page an object: its own fields, a section for each object inside it, and every field of each.
       anchors.set(rootPath(root.root), new Set([...[...rootNodes(root).values()].map((n) => n.anchor), ...pagesOf(root).flatMap((p) => [pageAnchor(p), ...pageView(p).all.map((n) => n.anchor)])]));
     }
-    for (const root of SDK_ROOTS) {
+    for (const root of [...SDK_ROOTS, ...BOARD_ROOTS]) {
       const ids = membersOf(root).flatMap((m) => [memberAnchor(m), ...(m.members ?? []).flatMap((g) => g.members.map((x) => innerAnchor(g.name, x.name)))]);
       // Every hook and member is a section of one page, so no two may share an anchor.
       expect(new Set(ids).size, root.root).toBe(ids.length);
       anchors.set(sdkRootPath(root.root), new Set(ids));
     }
     anchors.set(SDK_TYPES_PATH, new Set([...TYPE_GROUPS.flatMap((g) => g.types.map((d) => typeAnchor(d.name))), ...FUNCTIONS.map((f) => typeAnchor(f.name)), "ids", "functions", "a-generated-type", "how-a-field-reaches-the-rules", "how-a-setting-reaches-the-rules", "the-whole-surface"]));
+    anchors.set(BOARD_TYPES_PATH, new Set([...BOARD_TYPE_GROUPS.flatMap((g) => g.types.map((d) => typeAnchor(d.name))), ...BOARD_FUNCTIONS.map((f) => typeAnchor(f.name)), "functions", "the-whole-surface"]));
     anchors.set(TYPES_PATH, new Set(ALIASES.map((a) => a.name.replace(/\s+/g, "-"))));
 
     const check = (href: string, from: string, own: string): void => {
@@ -120,6 +122,8 @@ describe("the guides and the reference", () => {
     // The reference: what its sentences link to, where the ideas behind a page are, and where an id is declared.
     for (const text of sentences(ROOTS)) for (const m of text.matchAll(/\]\(([^)]+)\)/g)) check(m[1]!, "the reference", "/reference");
     for (const text of sentences(SDK_ROOTS)) for (const m of text.matchAll(/\]\(([^)]+)\)/g)) check(m[1]!, "the rules SDK", "/reference");
+    for (const text of sentences(BOARD_ROOTS)) for (const m of text.matchAll(/\]\(([^)]+)\)/g)) check(m[1]!, "the board SDK", "/reference");
+    for (const text of sentences([BOARD_FUNCTIONS, BOARD_TYPE_GROUPS])) for (const m of text.matchAll(/\]\(([^)]+)\)/g)) check(m[1]!, "the board SDK's types", BOARD_TYPES_PATH);
     for (const text of sentences([FUNCTIONS, TYPE_GROUPS, ID_TYPES])) for (const m of text.matchAll(/\]\(([^)]+)\)/g)) check(m[1]!, "the SDK's types", SDK_TYPES_PATH);
     for (const page of ROOTS.flatMap(pagesOf)) if (page.ideas) check(page.ideas.path, pagePath(page), rootPath(page.root));
     for (const to of REF_TARGETS) check(refPath(to), `id of ${to}`, "/reference");
@@ -131,6 +135,7 @@ describe("the guides and the reference", () => {
       if (page.slug === "paths") continue;
       expect(page.source, page.slug).not.toMatch(/\bADR\b|DOMAIN\.md|CONTEXT\.md|docs\/|packages\//);
     }
+    for (const text of sentences([BOARD_ROOTS, BOARD_FUNCTIONS, BOARD_TYPE_GROUPS])) expect(text).not.toMatch(/\bADR\b|DOMAIN\.md|CONTEXT\.md|docs\/|packages\//);
     for (const text of sentences([SDK_ROOTS, FUNCTIONS, TYPE_GROUPS])) expect(text).not.toMatch(/\bADR\b|DOMAIN\.md|CONTEXT\.md|docs\/|packages\//);
     for (const text of sentences(ROOTS)) expect(text).not.toMatch(/\bADR\b|DOMAIN\.md|CONTEXT\.md|docs\/|packages\//);
   });

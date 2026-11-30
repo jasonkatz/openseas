@@ -1,36 +1,59 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GRID_CELL, content, paintGrid, t } from "@openseas/boards";
+import { UNIT, mount, paintScene, settle } from "@openseas/board";
+import { content, lookOf, t } from "@openseas/boards";
 import { STARTER, nameOf, openProject, type Built, type Composition, type Project } from "@openseas/projects";
 import { ProjectIdSchema, type WorkingCopy } from "@openseas/protocol";
-import { read, start } from "@openseas/puzzle";
+import { start } from "@openseas/puzzle";
 import { Link, useRoute } from "../router.jsx";
 import { useMe } from "../service/me.js";
 import { signInUrl } from "../service/client.js";
-import { BUNDLED, STARTER_FILES, partsFor } from "./bundle.js";
+import { BUNDLED, STARTER_FILES, boardFor, partsFor } from "./bundle.js";
 
 /** The parts and the reason, as openProject takes them. */
 const opened = (b: Built): [Composition | null, string | undefined] => ("parts" in b ? [b, undefined] : [null, b.problem]);
 import { keepCopy, useCanCopy, useCopies } from "./copies.js";
 import { openCopy } from "./service.js";
 
-/** A picture of a project's board: its first deal, on a fixed seed, painted as a player sees it. */
+/** A picture of a project's board: its first deal, on a fixed seed, played out on its own board and painted as a player sees it. */
 function Thumb({ project }: { project: Project }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (!canvas.current || !project.composed || project.document?.board.shape !== "grid") return;
+    if (!canvas.current || !project.composed || !project.board || project.document?.board.shape !== "grid") return;
+    const show = (from: HTMLCanvasElement): void => {
+      const el = canvas.current!;
+      el.width = from.width;
+      el.height = from.height;
+      el.style.aspectRatio = `${from.width} / ${from.height}`;
+      el.getContext("2d")?.drawImage(from, 0, 0);
+    };
+    const painted = PAINTED.get(project);
+    if (painted) return show(painted);
     try {
-      const { board, ground } = read(start(project.composed, { seed: "thumb" }));
-      const el = canvas.current;
-      el.width = (board[0]?.length ?? 1) * GRID_CELL * 2;
-      el.height = board.length * GRID_CELL * 2;
-      el.style.aspectRatio = `${board[0]?.length ?? 1} / ${board.length}`;
-      paintGrid(el, board, project.skin.pieces, null, {}, ground, project.skin.terrain);
+      const round = start(project.composed, { seed: "thumb" });
+      const player = mount(project.board, { settings: round.settings, skin: project.skin, words: project.words, host: { move: () => undefined } });
+      player.reduced = true;
+      player.push(round.last.events);
+      settle(player);
+      const el = document.createElement("canvas");
+      const { width, height } = player.scene.sheet;
+      el.width = width * UNIT * 2;
+      el.height = height * UNIT * 2;
+      const ctx = el.getContext("2d");
+      if (!ctx) return;
+      paintScene(ctx, player.scene, lookOf(project.skin));
+      PAINTED.set(project, el);
+      show(el);
     } catch {
       /* a project that cannot deal shows no picture */
     }
   }, [project]);
   return <canvas ref={canvas} className="ws-thumb" width={96} height={96} aria-hidden="true" />;
 }
+
+/** Every project opened so far, by the files it was opened from: a project is what its files are, and no more. */
+const OPENED = new WeakMap<Readonly<Record<string, string>>, Project>();
+/** Each project's picture, painted once. */
+const PAINTED = new WeakMap<Project, HTMLCanvasElement>();
 
 /** Every project, merged ones and the person's own copies, each opened with the parts its parts file has. */
 function useProjects(copies: ReadonlyMap<string, WorkingCopy>): Project[] | null {
@@ -40,10 +63,26 @@ function useProjects(copies: ReadonlyMap<string, WorkingCopy>): Project[] | null
     for (const [id, c] of copies) all.set(id, c.files);
     return [...all.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [copies]);
-  const [projects, setProjects] = useState<Project[] | null>(null);
+  // A project opened once stays opened: coming back from a puzzle shows the list at once, with nothing opened again.
+  const kept = (): Project[] | null => {
+    const all = sources.map(([, files]) => OPENED.get(files));
+    return all.every((p) => p !== undefined) ? (all as Project[]) : null;
+  };
+  const [projects, setProjects] = useState<Project[] | null>(kept);
   useEffect(() => {
     let alive = true;
-    void Promise.all(sources.map(async ([id, files]) => openProject(id, files, ...opened(await partsFor(files["parts.ts"], files["puzzle.json"]))))).then((p) => alive && setProjects(p));
+    const ready = kept();
+    if (ready) return setProjects(ready);
+    void (async () => {
+      for (const [id, files] of sources) {
+        if (OPENED.has(files)) continue;
+        OPENED.set(files, openProject(id, files, ...opened(await partsFor(files["parts.ts"], files["puzzle.json"])), await boardFor(files["board.ts"], files["puzzle.json"])));
+        // Opening a project replays its rounds. A breath between two keeps a phone answering touches meanwhile.
+        await new Promise((done) => setTimeout(done));
+        if (!alive) return;
+      }
+      setProjects(kept());
+    })();
     return () => {
       alive = false;
     };

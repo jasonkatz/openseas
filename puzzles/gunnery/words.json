@@ -1,0 +1,15 @@
+{
+  "name": "Gunnery",
+  "how_to": "Pieces drop from the feeder and roll a cell at a time until something turns them; anything you don't steer rolls out a hatch. Lay arrows to steer them into the turrets: cell, then sabot, then slug, and the turret fires. Fire every turret for a broadside. A wrong piece jams a turret until coolant flushes it out. Drag from a deck tile toward a neighbour to point an arrow that way, or tap the tile and then the neighbour; tap a tile twice to lift its arrow.",
+  "stage.full": "Gunnery",
+  "stage.full_intro": "Steer every piece into the turret that wants it, and fire a broadside.",
+  "piece.cell": "Cell",
+  "piece.sabot": "Sabot",
+  "piece.slug": "Slug",
+  "piece.coolant": "Coolant",
+  "callout.broadside": "Broadside!",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the board.",
+  "reason.not_a_plank": "Arrows go on the deck, not on a wall, a crate or a turret."
+}

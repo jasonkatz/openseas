@@ -1,5 +1,5 @@
 import { Suspense, lazy, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { GridBoard, t } from "@openseas/boards";
+import { ProjectBoard, t } from "@openseas/boards";
 import { nameOf, type Project } from "@openseas/projects";
 import type { PullRef } from "@openseas/protocol";
 import type { Cell } from "@openseas/puzzle";
@@ -15,7 +15,7 @@ import { OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, type WorkspaceMode } from ".
 import { ReadyPanel, RulesPanel, ScoringPanel, SettingsPanel, TextPanel } from "./panels.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
 import { useProject, type EditState } from "./useProject.js";
-import { boardMove, cellsOf, useRound } from "./useRound.js";
+import { cellsOf, useRound } from "./useRound.js";
 import { useSkinCues } from "./useSkinCues.js";
 
 /** The code editor is large, and loaded only when Code is opened. */
@@ -49,7 +49,8 @@ function Stage({ project, seed, stage, onNew }: { project: Project; seed: string
   const [again, setAgain] = useState(0);
   const round = useRound(project.composed, seed, stage, `${hashOf(project.files["puzzle.json"] ?? "")}.${hashOf(project.files["parts.ts"] ?? "")}.${again}`);
   const [hinted, setHinted] = useState<{ key: string; cells: readonly Cell[] } | null>(null);
-  const move = boardMove(doc);
+  // A board with no part that reads touches takes no move: the stock board has no gesture for the document's moves.
+  const takes = project.board?.parts.some((p) => p.touch) ?? false;
   const now = round.now;
   // The skin is heard as it is seen (ADR 0136): each event sounds the cues the skin names for it.
   useSkinCues(project.skin, `${project.id}/${round.key}`, round.events, now !== null && now.ended !== null);
@@ -92,17 +93,26 @@ function Stage({ project, seed, stage, onNew }: { project: Project; seed: string
                   {now.score}
                 </span>
               </div>
-              <div className="stat">
-                <span className="stat-label">{now.movesLeft === null ? t("workspace.hud.moves") : t("workspace.hud.moves_left")}</span>
-                <span className="stat-value" data-testid="ws-moves">
-                  {now.movesLeft ?? now.movesMade}
-                </span>
-                {budget !== null && budget > 0 && (
-                  <span className="bar bar-moves" aria-hidden="true">
-                    <i style={{ width: `${(now.movesLeft! / budget) * 100}%` }} />
+              {round.live && now.msLeft !== null ? (
+                <div className="stat">
+                  <span className="stat-label">{t("workspace.hud.time")}</span>
+                  <span className="stat-value" data-testid="ws-time">
+                    {Math.ceil(now.msLeft / 1000)}
                   </span>
-                )}
-              </div>
+                </div>
+              ) : (
+                <div className="stat">
+                  <span className="stat-label">{now.movesLeft === null ? t("workspace.hud.moves") : t("workspace.hud.moves_left")}</span>
+                  <span className="stat-value" data-testid="ws-moves">
+                    {now.movesLeft ?? now.movesMade}
+                  </span>
+                  {budget !== null && budget > 0 && (
+                    <span className="bar bar-moves" aria-hidden="true">
+                      <i style={{ width: `${(now.movesLeft! / budget) * 100}%` }} />
+                    </span>
+                  )}
+                </div>
+              )}
               {now.tier && (
                 <div className="stat">
                   <span className="stat-label">{t("workspace.hud.tier")}</span>
@@ -115,19 +125,20 @@ function Stage({ project, seed, stage, onNew }: { project: Project; seed: string
           </header>
           <section className="board-wrap">
             <div className="ws-fit">
-              <GridBoard
-                width={width}
-                height={height}
+              <ProjectBoard
+                board={project.board!}
+                settings={round.round!.settings}
+                skin={project.skin}
+                words={project.words}
                 round={`${project.id}/${round.key}`}
                 events={round.events}
-                pieces={project.skin.pieces}
-                terrain={project.skin.terrain}
-                gesture={over ? null : (move?.gesture ?? null)}
+                interactive={!over}
                 hinted={hinted && hinted.key === `${round.key}/${round.events.length}` ? hinted.cells : null}
-                onCells={(cells) => {
+                onMove={(move) => {
                   setHinted(null);
-                  round.move(cells);
+                  round.move(move);
                 }}
+                preview={round.preview}
                 label={say("how_to", t("workspace.board_label"))}
                 testId="ws-canvas"
               />
@@ -148,7 +159,7 @@ function Stage({ project, seed, stage, onNew }: { project: Project; seed: string
             )}
           </section>
           <p className="ws-says-line" role="status" data-testid="ws-says">
-            {over ? "" : round.refused ? say(round.refused, round.refused) : move ? "" : t("workspace.no_gesture")}
+            {over ? "" : round.refused ? say(round.refused, round.refused) : takes ? "" : t("workspace.no_gesture")}
           </p>
         </div>
       </div>
@@ -164,8 +175,8 @@ function Stage({ project, seed, stage, onNew }: { project: Project; seed: string
         <button
           type="button"
           className="tp-btn"
-          disabled={over || !move}
-          onClick={() => setHinted({ key: `${round.key}/${round.events.length}`, cells: cellsOf(round.hint(), move?.fields ?? []) })}
+          disabled={over || !takes}
+          onClick={() => setHinted({ key: `${round.key}/${round.events.length}`, cells: cellsOf(round.hint()) })}
           aria-label={t("workspace.hint")}
           data-tip={t("workspace.hint")}
           data-testid="ws-hint"

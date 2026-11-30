@@ -26,8 +26,7 @@ export interface Preset {
 
 /**
  * Presets per puzzle. Every one must pass the engine's validateConfig and the protocol's config
- * schema on top of the content config; test/presets.test.ts checks that. Gunnery's per-deck
- * presets are built from content at runtime (deckPresets) since the deck list is content.
+ * schema on top of the content config; test/presets.test.ts checks that.
  */
 export const PRESETS: Readonly<Record<EnginePuzzleId, readonly Preset[]>> = {
   engines: [
@@ -44,12 +43,7 @@ export const PRESETS: Readonly<Record<EnginePuzzleId, readonly Preset[]>> = {
     { id: "one_breach", overrides: { breachesAtOnce: 1 } },
     { id: "five_plates", overrides: { maxMoves: 5 }, roundSeconds: 60 },
   ],
-  gunnery: [
-    { id: "slow_feeder", overrides: { spawnEveryTicks: 20, spawnEveryTicksMin: 16 } },
-    { id: "fast_feeder", overrides: { spawnEveryTicks: 3, spawnEveryTicksMin: 2 } },
-    { id: "quiet_deck", overrides: { spawnEveryTicks: 1000, spawnEveryTicksMin: 1000 } },
-    { id: "no_coolant", overrides: { bag: [2, 2, 2, 0] } },
-  ],
+
   navigation: [
     { id: "big_constellation", overrides: { startStars: 8 } },
     { id: "slow_falls", overrides: { fallTicks: 90, fallTicksMin: 90 } },
@@ -121,9 +115,4 @@ export const PRESETS: Readonly<Record<EnginePuzzleId, readonly Preset[]>> = {
 /** One preset per Space Battle board, so a fight can be pinned to a board the seed would not have picked. */
 export function boardPresets(boards: ReadonlyArray<readonly string[]>): Preset[] {
   return boards.map((board, i) => ({ id: `board_${i + 1}`, overrides: { boards: [board] } }));
-}
-
-/** One preset per Gunnery deck, so a round can be pinned to a deck the seed would not have picked. */
-export function deckPresets(decks: ReadonlyArray<readonly string[]>): Preset[] {
-  return decks.map((deck, i) => ({ id: `deck_${i + 1}`, overrides: { decks: [deck] } }));
 }

@@ -2,6 +2,8 @@
 
 Status: built. Prototype (ADR 0036, ADR 0085), in the studio at `/pouring`. Untimed moves; a round
 is 20 turns each, with a 300 second clock behind it that a round at a person's pace never reaches.
+Also a project, `puzzles/pouring/`, with a board file of its own on the board SDK, at
+`/projects/pouring` (ADR 0120): the same rules, held to the same example.
 
 Pouring is a successor, not one of the game's own new designs: it follows the original's Drinking,
 a tavern game a few pirates play around one board (DESIGN.md section 3 lists the parlor games as

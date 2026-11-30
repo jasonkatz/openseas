@@ -50,6 +50,7 @@
     "lint": "echo no lint"
   },
   "dependencies": {
+    "@openseas/board": "workspace:*",
     "@openseas/content": "workspace:*",
     "@openseas/engine": "workspace:*",
     "@openseas/protocol": "workspace:*",

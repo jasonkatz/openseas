@@ -1,6 +1,7 @@
 // A project, opened (ADR 0102): its folder's files read, its document composed with its parts, and judged
 // valid or ready. Nothing here reads a disk or a network: a host hands in the files and the parts.
 import { HOST_MOMENTS, ProjectSkinSchema, ProjectWordsSchema, type ProjectSkin, type ProjectWords } from "@openseas/protocol";
+import { board, stockBoard, type BoardDef, type BoardPart } from "@openseas/board";
 import { read, ready, rules, start, type Composed, type Document, type Part, type Setting, type SettingDecl, type Witness } from "@openseas/puzzle";
 
 /** The stock starter's id. Every new project is a copy of it or of another project. */
@@ -23,6 +24,13 @@ export interface Project {
   readonly witnesses: readonly Witness[];
   /** The document and the parts, composed: what the loop runs. Null for an invalid project. */
   readonly composed: Composed | null;
+  /**
+   * The board it is drawn and played on (ADR 0109): its board file's, or the stock board where it has none, or where
+   * its own cannot be had. Null only where there is no document to draw.
+   */
+  readonly board: BoardDef | null;
+  /** Why its board file's board cannot be had, when it holds one. The stock board draws it meanwhile. */
+  readonly boardProblem: string | null;
   /** Why it cannot be played. Empty for a valid project. */
   readonly invalid: readonly string[];
   /** What a valid project still lacks to be ready. */
@@ -64,16 +72,17 @@ export function drawingsNeeded(doc: Document): string[] {
     if (p.family) {
       const family = doc.settings.find((s) => s.id === p.family);
       const most = typeof family?.max === "number" ? family.max : typeof family?.default === "number" ? family.default : 1;
-      for (let k = 1; k <= most; k++) keys.push(`${p.id}-${k}`);
+      // A piece of a family that also has named states wears a drawing for each kind in each state.
+      for (let k = 1; k <= most; k++) for (const s of Array.isArray(p.states) ? p.states.map((x) => `-${x}`) : [""]) keys.push(`${p.id}-${k}${s}`);
     } else if (Array.isArray(p.states)) for (const s of p.states) keys.push(`${p.id}-${s}`);
     else keys.push(p.id);
   }
   return keys;
 }
 
-/** The drawing a piece wears: its kind's or its state's where the skin has one, else its own. */
+/** The drawing a piece wears: its kind's in its state, its kind's or its state's where the skin has one, else its own. */
 export function drawingKey(piece: string, kind?: number, state?: number | string): string[] {
-  return [...(kind === undefined ? [] : [`${piece}-${kind}`]), ...(typeof state === "string" ? [`${piece}-${state}`] : []), piece];
+  return [...(kind !== undefined && typeof state === "string" ? [`${piece}-${kind}-${state}`] : []), ...(kind === undefined ? [] : [`${piece}-${kind}`]), ...(typeof state === "string" ? [`${piece}-${state}`] : []), piece];
 }
 
 /** A drawing's outline alone: its shapes, with no colour and no names, so two drawings can be told apart without colour. */
@@ -83,11 +92,27 @@ const outline = (d: ProjectSkin["pieces"][string]): string =>
 /** What a skin lacks for a document: a drawing a piece needs, two drawings with one silhouette, or a look for a terrain. */
 export function skinLacks(doc: Document, skin: ProjectSkin): string[] {
   const lacks: string[] = [];
-  // A terrain's wash is colour; its edge is the line that tells it from plain ground without colour (ADR 0107).
+  // A terrain's wash is colour. Its edge or its drawing is what tells it from other ground without colour
+  // (ADR 0107, ADR 0111). A terrain with states wears a drawing for each, and no two of them share an outline.
   for (const t of doc.terrain) {
+    if (t.states && t.states.length > 0) {
+      const outlines = new Map<string, string>();
+      for (const state of t.states) {
+        const look = skin.terrain?.[`${t.id}-${state}`];
+        if (!look?.drawing) {
+          lacks.push(`its skin has no drawing for the terrain ${t.id} when it is ${state}`);
+          continue;
+        }
+        const o = outline(look.drawing);
+        const twin = outlines.get(o);
+        if (twin) lacks.push(`its terrain ${t.id} looks the same ${twin} and ${state}: each state must be told from every other without colour`);
+        else outlines.set(o, state);
+      }
+      continue;
+    }
     const look = skin.terrain?.[t.id];
     if (!look) lacks.push(`its skin has no look for the terrain ${t.id}`);
-    else if (!look.edge) lacks.push(`its terrain ${t.id} has no edge: a terrain must be told from plain ground without colour`);
+    else if (!look.edge && !look.drawing) lacks.push(`its terrain ${t.id} has no edge and no drawing: a terrain must be told from plain ground without colour`);
   }
   const keys = drawingsNeeded(doc);
   for (const k of keys) if (!skin.pieces[k]) lacks.push(`its skin has no drawing for ${k}`);
@@ -97,6 +122,8 @@ export function skinLacks(doc: Document, skin: ProjectSkin): string[] {
     if (!known.has(event)) lacks.push(`its skin voices ${event}, which is no event of the puzzle's`);
     for (const cue of plays.cues) if (!skin.cues?.[cue]) lacks.push(`its skin plays ${cue} for ${event}, and holds no cue of that name`);
   }
+  // A piece whose state is a count shows it by a mark, one for each counted.
+  for (const p of doc.pieces) if (p.states && !Array.isArray(p.states) && skin.pieces[p.id] && !skin.pieces[p.id]!.count) lacks.push(`its piece ${p.id} shows a count, and its drawing has no count mark`);
   const seen = new Map<string, string>();
   for (const k of keys) {
     const d = skin.pieces[k];
@@ -119,7 +146,7 @@ export type Composition = Pick<Composed, "parts" | "pointsFor">;
  * Opens a project from its files and the parts its parts file exports. Parts that cannot be had (a
  * working copy whose parts file changed and is not built yet) are null, and the project is invalid.
  */
-export function openProject(id: string, files: Readonly<Record<string, string>>, composition: Composition | null, why?: string): Project {
+export function openProject(id: string, files: Readonly<Record<string, string>>, composition: Composition | null, why?: string, boardFile?: { readonly parts: readonly BoardPart[] } | { readonly problem: string } | null): Project {
   const parts = composition?.parts ?? null;
   const invalid: string[] = [];
   const raw = parsed(files, "puzzle.json", invalid);
@@ -159,10 +186,31 @@ export function openProject(id: string, files: Readonly<Record<string, string>>,
       }
     }
   }
-  if (invalid.length > 0 || !composed) return { id, files, document, skin, words, witnesses, composed: null, invalid, lacks: [], state: "invalid" };
+  // The board: the board file's where the folder holds one and it can be had, else the stock board.
+  let drawn: BoardDef | null = null;
+  let boardProblem: string | null = null;
+  if (files["board.ts"] !== undefined) {
+    if (!boardFile) boardProblem = "its board is not built: the board file differs from every built one";
+    else if ("problem" in boardFile) boardProblem = boardFile.problem;
+    else if (document) {
+      try {
+        drawn = board(document, boardFile.parts);
+      } catch (e) {
+        boardProblem = (e as Error).message.replace(new RegExp(`^${id}: `), "");
+      }
+    }
+  }
+  if (!drawn && document) {
+    try {
+      drawn = stockBoard(composed?.document ?? document);
+    } catch {
+      drawn = null;
+    }
+  }
+  if (invalid.length > 0 || !composed) return { id, files, document, skin, words, witnesses, composed: null, board: drawn, boardProblem, invalid, lacks: [], state: "invalid" };
   document = composed.document;
-  const lacks = [...ready(composed, witnesses), ...skinLacks(document, skin), ...wordsLack(document, words)];
-  return { id, files, document, skin, words, witnesses, composed, invalid, lacks, state: lacks.length === 0 ? "ready" : "valid" };
+  const lacks = [...ready(composed, witnesses), ...skinLacks(document, skin), ...wordsLack(document, words), ...(boardProblem ? [`its board file draws nothing: ${boardProblem}`] : [])];
+  return { id, files, document, skin, words, witnesses, composed, board: drawn, boardProblem, invalid, lacks, state: lacks.length === 0 ? "ready" : "valid" };
 }
 
 /** A project's name, as its words say it, else its id. */

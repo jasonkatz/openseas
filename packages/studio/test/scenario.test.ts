@@ -4,7 +4,7 @@ import { PUZZLE_CONFIG_SCHEMAS } from "@openseas/protocol";
 import { loadContent } from "@openseas/content";
 import { EMPTY_SCENARIO, formatScenario, parseScenario, playLink } from "../src/scenario/codec.js";
 import { applyOverrides, diffConfig, getPath, leaves, pruneOverrides } from "../src/scenario/overrides.js";
-import { PRESETS, deckPresets } from "../src/scenario/presets.js";
+import { PRESETS } from "../src/scenario/presets.js";
 import { validateConfig } from "../src/scenario/validate.js";
 import type { StudioPuzzle } from "../src/puzzles.js";
 
@@ -103,7 +103,7 @@ describe("lab validation", () => {
 describe("presets", () => {
   for (const id of ENGINE_PUZZLE_IDS) {
     const base = content.puzzles[id].config as Record<string, unknown>;
-    const presets = id === "gunnery" ? [...deckPresets(content.puzzles.gunnery.config.decks), ...PRESETS.gunnery] : PRESETS[id];
+    const presets = PRESETS[id];
     it(`${id}: every preset passes the engine's validator, the wire schema, and creates a game`, () => {
       expect(presets.length).toBeGreaterThan(0);
       for (const p of presets) {

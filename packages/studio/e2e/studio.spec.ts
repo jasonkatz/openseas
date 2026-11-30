@@ -5,7 +5,7 @@ import { expectViewMatchesState, shown } from "./helpers.js";
  * A puzzle's studio page (DESIGN.md 3.14, ADR 0042): the board with the tuning panel beside it.
  * The studio is a desktop tool, so all but the last test run on the desktop profile only.
  */
-const PUZZLES = ["engines", "plating", "gunnery", "navigation", "battle", "swordfight", "salvage", "overload", "deflectors", "reactor", "scanner", "tug", "racks", "cutting", "tractor", "refining", "freefall", "showdown", "forging", "assembly", "pact", "pouring"];
+const PUZZLES = ["engines", "plating", "navigation", "battle", "swordfight", "salvage", "overload", "deflectors", "reactor", "scanner", "tug", "racks", "cutting", "tractor", "refining", "freefall", "showdown", "forging", "assembly", "pact", "pouring"];
 
 const desktopOnly = (): void => test.skip(test.info().project.name !== "desktop", "the studio is a desktop tool");
 /** What the seed dealt: Engines' core starts empty, so its injectors and pairs. */

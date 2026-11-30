@@ -1,0 +1,596 @@
+{
+  "id": "scanner",
+  "version": "0.1",
+  "history": [
+    {
+      "version": "0.1",
+      "description": "Scanner as a project: its rules and numbers moved from the prototype's engine, held to its example move for move. The plain arguments a sector is dealt by are its hint"
+    }
+  ],
+  "mechanic": "Ping for how far the nearest hidden contact is, and lock where one must be; a lock on empty space or a ping on a contact is a mistake",
+  "verb": "ping",
+  "round": {
+    "tempo": {
+      "kind": "still"
+    },
+    "ends": [
+      {
+        "id": "clock",
+        "by": "clock",
+        "setting": "roundSeconds"
+      },
+      {
+        "id": "moves",
+        "by": "budget",
+        "setting": "maxMoves"
+      }
+    ],
+    "logLimit": 1000
+  },
+  "board": {
+    "shape": "grid",
+    "width": "width",
+    "height": "height",
+    "touch": 4,
+    "rim": false
+  },
+  "terrain": [
+    {
+      "id": "miss"
+    }
+  ],
+  "zones": [],
+  "settings": [
+    {
+      "id": "width",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "columns on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 6
+    },
+    {
+      "id": "height",
+      "type": "whole",
+      "min": 3,
+      "max": 12,
+      "description": "rows on the board",
+      "group": "board",
+      "unit": "cells",
+      "default": 6
+    },
+    {
+      "id": "roundSeconds",
+      "type": "whole",
+      "min": 1,
+      "max": 3600,
+      "description": "seconds in a round",
+      "group": "tempo",
+      "unit": "seconds",
+      "default": 150
+    },
+    {
+      "id": "maxMoves",
+      "type": "whole",
+      "min": 1,
+      "max": 100000,
+      "description": "moves in a round",
+      "group": "tempo",
+      "unit": "moves",
+      "default": 2000
+    },
+    {
+      "id": "startContacts",
+      "type": "whole",
+      "description": "contacts in the first sector",
+      "group": "scoring",
+      "default": 3,
+      "min": 1,
+      "max": 12
+    },
+    {
+      "id": "growEvery",
+      "type": "whole",
+      "description": "sectors cleared for each contact more, up to the most",
+      "group": "scoring",
+      "default": 2,
+      "min": 1,
+      "max": 100
+    },
+    {
+      "id": "maxContacts",
+      "type": "whole",
+      "description": "the most contacts a sector holds",
+      "group": "scoring",
+      "default": 5,
+      "min": 1,
+      "max": 12
+    },
+    {
+      "id": "parBase",
+      "type": "whole",
+      "description": "pings a sector allows, besides its share for each contact",
+      "group": "scoring",
+      "default": 0,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "parPerContact",
+      "type": "whole",
+      "description": "pings a sector allows for each contact in it",
+      "group": "scoring",
+      "default": 2,
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "openingMin",
+      "type": "whole",
+      "description": "how far from every contact the opening ping is made, at least; 0 makes none",
+      "group": "scoring",
+      "default": 3,
+      "min": 0,
+      "max": 6
+    },
+    {
+      "id": "dealTries",
+      "type": "whole",
+      "description": "deals tried until the plain arguments can clear one from its opening ping",
+      "group": "scoring",
+      "default": 12,
+      "min": 1,
+      "max": 50
+    },
+    {
+      "id": "contactPoints",
+      "type": "whole",
+      "description": "points for each contact found by a lock",
+      "group": "scoring",
+      "default": 40,
+      "min": 0,
+      "max": 100000
+    },
+    {
+      "id": "savePoints",
+      "type": "whole",
+      "description": "points for each ping of the allowance a clean sector left",
+      "group": "scoring",
+      "default": 20,
+      "min": 0,
+      "max": 100000
+    },
+    {
+      "id": "overPoints",
+      "type": "whole",
+      "description": "points each ping past the allowance takes away",
+      "group": "scoring",
+      "default": -10,
+      "min": -100000,
+      "max": 0
+    },
+    {
+      "id": "wrongPoints",
+      "type": "whole",
+      "description": "points a lock on empty space takes away",
+      "group": "scoring",
+      "default": -60,
+      "min": -100000,
+      "max": 0
+    },
+    {
+      "id": "spookPoints",
+      "type": "whole",
+      "description": "points a ping on a contact takes away",
+      "group": "scoring",
+      "default": -60,
+      "min": -100000,
+      "max": 0
+    },
+    {
+      "id": "streakPercent",
+      "type": "list",
+      "description": "what a contact and a sector's savings multiply by, an entry for each clean sector behind them",
+      "group": "scoring",
+      "default": [
+        120,
+        140,
+        160,
+        180,
+        200
+      ],
+      "min": 100,
+      "max": 1000
+    }
+  ],
+  "relations": [],
+  "deal": {
+    "draws": [
+      {
+        "id": "sector",
+        "description": "where each contact hides, and where the opening ping is made",
+        "gives": "place",
+        "by": "even",
+        "when": "task",
+        "reads": [
+          "startContacts",
+          "openingMin",
+          "dealTries"
+        ]
+      }
+    ],
+    "checks": [],
+    "bounds": []
+  },
+  "layers": [
+    {
+      "id": "full",
+      "rule": "ping for how far the nearest hidden contact is, and lock where one must be; a lock on empty space or a ping on a contact is a mistake",
+      "brings": {
+        "draws": [
+          "sector"
+        ],
+        "pieces": [
+          "ping",
+          "contact"
+        ],
+        "events": [
+          "sector",
+          "ping",
+          "resound",
+          "find",
+          "spook",
+          "wrong",
+          "over",
+          "saved",
+          "clean",
+          "cleared"
+        ],
+        "settings": [
+          "width",
+          "height",
+          "roundSeconds",
+          "maxMoves",
+          "startContacts",
+          "growEvery",
+          "maxContacts",
+          "parBase",
+          "parPerContact",
+          "openingMin",
+          "dealTries",
+          "contactPoints",
+          "savePoints",
+          "overPoints",
+          "wrongPoints",
+          "spookPoints",
+          "streakPercent"
+        ],
+        "payouts": [
+          "find",
+          "saved",
+          "spook",
+          "wrong",
+          "over"
+        ],
+        "multipliers": [
+          "streak"
+        ]
+      }
+    }
+  ],
+  "ladder": [
+    {
+      "stage": "full",
+      "adds": [
+        "full"
+      ]
+    }
+  ],
+  "signals": {
+    "in": [],
+    "out": []
+  },
+  "pieces": [
+    {
+      "id": "ping",
+      "states": {
+        "count": 20
+      }
+    },
+    {
+      "id": "contact",
+      "states": [
+        "found",
+        "spooked"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "id": "ping",
+      "description": "ask how far the nearest hidden contact is from a place",
+      "gesture": "tap",
+      "fields": {
+        "at": "place"
+      }
+    },
+    {
+      "id": "lock",
+      "description": "say a contact is at a place",
+      "gesture": "press",
+      "fields": {
+        "at": "place"
+      }
+    }
+  ],
+  "controls": [],
+  "events": [
+    {
+      "id": "sector",
+      "description": "a sector was dealt, with the ping it opens with",
+      "fields": {
+        "contacts": "number"
+      },
+      "changes": [
+        "arrive"
+      ]
+    },
+    {
+      "id": "ping",
+      "description": "a ping on empty space answered",
+      "fields": {
+        "at": "place",
+        "distance": "number"
+      },
+      "changes": [
+        "arrive"
+      ]
+    },
+    {
+      "id": "resound",
+      "description": "a ping sounded again: the contact it heard became known",
+      "fields": {
+        "at": "place",
+        "distance": "number"
+      },
+      "changes": [
+        "change"
+      ]
+    },
+    {
+      "id": "find",
+      "description": "a lock found a contact",
+      "fields": {
+        "at": "place",
+        "points": "points"
+      },
+      "changes": [
+        "arrive"
+      ]
+    },
+    {
+      "id": "spook",
+      "description": "a ping landed on a contact and gave it away",
+      "fields": {
+        "at": "place",
+        "lost": "number",
+        "points": "points"
+      },
+      "changes": [
+        "arrive"
+      ],
+      "mistake": true
+    },
+    {
+      "id": "wrong",
+      "description": "a lock on empty space",
+      "fields": {
+        "at": "place",
+        "lost": "number",
+        "points": "points"
+      },
+      "changes": [
+        "change"
+      ],
+      "mistake": true
+    },
+    {
+      "id": "over",
+      "description": "a ping past the sector's allowance",
+      "fields": {
+        "at": "place",
+        "lost": "number",
+        "points": "points"
+      }
+    },
+    {
+      "id": "saved",
+      "description": "a clean sector paid for the pings it left",
+      "fields": {
+        "saved": "number",
+        "points": "points"
+      }
+    },
+    {
+      "id": "clean",
+      "description": "a sector was cleared within par with no mistake",
+      "fields": {
+        "pings": "number",
+        "par": "number"
+      },
+      "changes": [
+        "leave",
+        "change"
+      ]
+    },
+    {
+      "id": "cleared",
+      "description": "a sector was cleared, over par or with a mistake",
+      "fields": {
+        "pings": "number",
+        "par": "number"
+      },
+      "changes": [
+        "leave",
+        "change"
+      ]
+    }
+  ],
+  "payouts": [
+    {
+      "id": "find",
+      "description": "find",
+      "on": [
+        "find"
+      ],
+      "growth": "flat",
+      "reads": [
+        "contactPoints"
+      ]
+    },
+    {
+      "id": "saved",
+      "description": "saved",
+      "on": [
+        "saved"
+      ],
+      "counts": "saved",
+      "growth": "linear",
+      "reads": [
+        "savePoints"
+      ]
+    },
+    {
+      "id": "spook",
+      "description": "spook",
+      "on": [
+        "spook"
+      ],
+      "growth": "flat",
+      "reads": [
+        "spookPoints"
+      ]
+    },
+    {
+      "id": "wrong",
+      "description": "wrong",
+      "on": [
+        "wrong"
+      ],
+      "growth": "flat",
+      "reads": [
+        "wrongPoints"
+      ]
+    },
+    {
+      "id": "over",
+      "description": "over",
+      "on": [
+        "over"
+      ],
+      "growth": "flat",
+      "reads": [
+        "overPoints"
+      ]
+    }
+  ],
+  "multipliers": [
+    {
+      "id": "streak",
+      "description": "streak",
+      "scales": [
+        "find",
+        "saved"
+      ],
+      "on": "find or saved",
+      "by": {
+        "table": "streakPercent",
+        "index": "streak"
+      }
+    }
+  ],
+  "streak": {
+    "builds": {
+      "event": "clean"
+    },
+    "counts": "events",
+    "grace": 0,
+    "breaksOn": [
+      "spook",
+      "wrong",
+      "cleared"
+    ]
+  },
+  "tasks": [],
+  "gauges": [],
+  "stats": [
+    {
+      "id": "sectors",
+      "description": "sectors cleared"
+    },
+    {
+      "id": "found",
+      "description": "contacts found"
+    },
+    {
+      "id": "pings",
+      "description": "pings made"
+    }
+  ],
+  "texts": [
+    {
+      "key": "name"
+    },
+    {
+      "key": "how_to"
+    },
+    {
+      "key": "stage.full"
+    },
+    {
+      "key": "stage.full_intro"
+    },
+    {
+      "key": "piece.ping"
+    },
+    {
+      "key": "piece.contact"
+    },
+    {
+      "key": "reason.round_over"
+    },
+    {
+      "key": "reason.unknown_move"
+    },
+    {
+      "key": "reason.off_board"
+    },
+    {
+      "key": "reason.known"
+    },
+    {
+      "key": "reason.pinged"
+    },
+    {
+      "key": "reason.proven_empty"
+    },
+    {
+      "key": "callout.clean"
+    },
+    {
+      "key": "callout.cleared"
+    },
+    {
+      "key": "callout.spooked"
+    },
+    {
+      "key": "callout.miss"
+    }
+  ],
+  "teaching": {
+    "preview": false,
+    "hint": true
+  }
+}

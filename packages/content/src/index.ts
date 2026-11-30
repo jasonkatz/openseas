@@ -12,6 +12,7 @@ import coolingDocument from "@openseas/puzzles/cooling/puzzle.json" with { type:
 import engines from "../data/puzzles/engines.json" with { type: "json" };
 import plating from "../data/puzzles/plating.json" with { type: "json" };
 import gunnery from "../data/puzzles/gunnery.json" with { type: "json" };
+import gunneryDocument from "@openseas/puzzles/gunnery/puzzle.json" with { type: "json" };
 import navigation from "../data/puzzles/navigation.json" with { type: "json" };
 import battle from "../data/puzzles/battle.json" with { type: "json" };
 import swordfight from "../data/puzzles/swordfight.json" with { type: "json" };
@@ -23,7 +24,6 @@ import {
   ProjectPuzzleFileSchema,
   ProjectPuzzleContentSchema,
   PlatingContentSchema,
-  GunneryContentSchema,
   MessagesSchema,
   NamesSchema,
   NavigationContentSchema,
@@ -39,7 +39,6 @@ import {
   type PirateRules,
   type ProjectPuzzleContent,
   type PlatingContent,
-  type GunneryContent,
   type NavigationContent,
   type RatingTier,
   type EnginesContent,
@@ -57,7 +56,7 @@ export interface DutyPuzzleContent {
   readonly cooling: ProjectPuzzleContent;
   readonly engines: EnginesContent;
   readonly plating: PlatingContent;
-  readonly gunnery: GunneryContent;
+  readonly gunnery: ProjectPuzzleContent;
   readonly navigation: NavigationContent;
 }
 export type DutyPuzzleContentId = keyof DutyPuzzleContent;
@@ -132,7 +131,7 @@ export function loadContent(): Content {
     cooling: projectContent("puzzles/cooling", parse("puzzles/cooling", ProjectPuzzleFileSchema, cooling), coolingDocument, tiers),
     engines: parse("puzzles/engines", EnginesContentSchema, engines),
     plating: parse("puzzles/plating", PlatingContentSchema, plating),
-    gunnery: parse("puzzles/gunnery", GunneryContentSchema, gunnery),
+    gunnery: projectContent("puzzles/gunnery", parse("puzzles/gunnery", ProjectPuzzleFileSchema, gunnery), gunneryDocument, tiers),
     navigation: parse("puzzles/navigation", NavigationContentSchema, navigation),
     battle: parse("puzzles/battle", BattleContentSchema, battle),
     swordfight: parse("puzzles/swordfight", SwordfightContentSchema, swordfight),
@@ -286,7 +285,6 @@ export function contentProblems(content: Content): string[] {
     const p = puzzles[id];
     const where = `puzzles/${id}`;
     if (id === "engines") checkShapedPieces(where, puzzles.engines.pieces, puzzles.engines.config.pieceKinds, messages, problems);
-    else if (id === "gunnery") checkGunneryPieces(where, puzzles.gunnery.pieces, messages, problems);
     else if (id === "plating") checkPlatingPieces(where, puzzles.plating.pieces, puzzles.plating.config.pieceKinds, messages, problems);
     else if (id === "swordfight") checkSwordPieces(where, puzzles.swordfight.pieces, puzzles.swordfight.config.colors, messages, problems);
     for (const problem of thresholdProblems(p.thresholds, "parScore" in p ? p.parScore : undefined)) problems.push(`${where}: ${problem}`);
@@ -340,9 +338,6 @@ export function contentProblems(content: Content): string[] {
   }
   for (const sh of puzzles.plating.shapes) need(sh.nameKey, "plating shape");
   if (puzzles.plating.config.maxBreachPieces < puzzles.plating.config.minBreachPieces) problems.push("puzzles/plating: maxBreachPieces below minBreachPieces");
-  if (puzzles.gunnery.config.maxTick * puzzles.gunnery.config.tickMs < puzzles.gunnery.roundSeconds * 1000) {
-    problems.push("puzzles/gunnery: maxTick * tickMs must cover roundSeconds");
-  }
   if (puzzles.engines.config.injectorSpanMax > puzzles.engines.config.width) problems.push("puzzles/engines: injector span exceeds the board width");
   {
     const nav = puzzles.navigation;
@@ -383,18 +378,6 @@ function checkShapedPieces(where: string, pieces: ReadonlyArray<{ nameKey: strin
     shapes.add(p.shape);
     colors.add(p.color);
   }
-}
-
-/** Gunnery's four kinds are the engine's, in its order, each in a colour of its own: the shape is what tells kinds apart (rule 6). */
-function checkGunneryPieces(where: string, pieces: ReadonlyArray<{ nameKey: string; shape: string; color: string }>, messages: Record<string, string>, problems: string[]): void {
-  const order = ["cell", "sabot", "slug", "coolant"];
-  const colors = new Set<string>();
-  pieces.forEach((p, kind) => {
-    if (!(p.nameKey in messages)) problems.push(`${where}: missing message key "${p.nameKey}"`);
-    if (p.shape !== order[kind]) problems.push(`${where}: piece ${kind} must be drawn as "${order[kind]}", the engine's kind ${kind}`);
-    if (colors.has(p.color)) problems.push(`${where}: color "${p.color}" used twice`);
-    colors.add(p.color);
-  });
 }
 
 /** Every Plating metal must have a cut-out and a colour of its own: the cut-out is what tells metals apart (rule 6). */

@@ -1,7 +1,8 @@
 # Overload
 
 Status: built. Prototype (ADR 0036), in the studio at `/overload`. Ticked (ADR 0015): taps come
-back on the engine's clock. A 120 second round.
+back on the engine's clock. A 120 second round. Also a project, `puzzles/overload/`, with a board file of
+its own on the board SDK, at `/projects/overload` (ADR 0112): the same rules, held to the same example.
 
 ## The puzzle
 

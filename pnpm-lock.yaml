@@ -12,8 +12,26 @@ importers:
         specifier: ~5.9.3
         version: 5.9.3
 
+  packages/board:
+    devDependencies:
+      '@openseas/puzzle':
+        specifier: workspace:*
+        version: link:../puzzle
+      '@types/node':
+        specifier: ^22.18.0
+        version: 22.20.5
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.5)(tsx@4.23.15)
+
   packages/boards:
     dependencies:
+      '@openseas/board':
+        specifier: workspace:*
+        version: link:../board
       '@openseas/content':
         specifier: workspace:*
         version: link:../content
@@ -76,6 +94,9 @@ importers:
 
   packages/client:
     dependencies:
+      '@openseas/board':
+        specifier: workspace:*
+        version: link:../board
       '@openseas/boards':
         specifier: workspace:*
         version: link:../boards
@@ -160,6 +181,9 @@ importers:
         specifier: ^19.1.0
         version: 19.3.0(react@19.3.0)
     devDependencies:
+      '@openseas/board':
+        specifier: workspace:*
+        version: link:../board
       '@openseas/projects':
         specifier: workspace:*
         version: link:../projects
@@ -208,6 +232,9 @@ importers:
 
   packages/projects:
     dependencies:
+      '@openseas/board':
+        specifier: workspace:*
+        version: link:../board
       '@openseas/engine':
         specifier: workspace:*
         version: link:../engine
@@ -334,6 +361,9 @@ importers:
 
   packages/studio:
     dependencies:
+      '@openseas/board':
+        specifier: workspace:*
+        version: link:../board
       '@openseas/boards':
         specifier: workspace:*
         version: link:../boards
@@ -441,6 +471,9 @@ importers:
 
   puzzles:
     dependencies:
+      '@openseas/board':
+        specifier: workspace:*
+        version: link:../packages/board
       '@openseas/puzzle':
         specifier: workspace:*
         version: link:../packages/puzzle

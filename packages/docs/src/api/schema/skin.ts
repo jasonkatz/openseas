@@ -147,7 +147,7 @@ const pieces = page({
   ),
   rules: [
     "There is an entry for every piece the puzzle declares.",
-    "A family has an entry for every kind its setting's `max` allows, not only its default.",
+    "A family has an entry for every kind its setting's `max` allows, not only its default. A family with named states has one for every kind in every state, keyed `<piece>-<kind>-<state>`.",
     "A piece with named states has a drawing under every state's name.",
     "A piece whose state is a count has a drawing with `count`.",
     "A drawing has 1 to 32 layers, and at most one of them is a `cut`: a piece has one colour and one inner detail.",
@@ -161,20 +161,44 @@ const pieces = page({
 const terrain = page({
   key: "terrain",
   title: "terrain",
-  lede: "A look for every terrain the puzzle declares: a tint washed over its cells, and an edge where it meets other ground.",
+  lede: "A look for every terrain the puzzle declares, and for each of its states: a tint washed over its cells, with an edge where it meets other ground, a drawing on each cell, or both.",
   about: [
-    "Terrain is what a cell is, as opposed to the piece on it. The board washes each terrain's cells lightly in its tint, under the pieces, and draws its edge as a line on every side where the cell meets different ground. The board's own rim gets no line.",
-    "The edge is what tells a terrain from plain ground without colour, so it is required. Plain ground has no look.",
+    "Terrain is what a cell is, as opposed to the piece on it. The board washes each terrain's cells lightly in its tint, under the pieces, draws its edge as a line on every side where the cell meets different ground, and paints its drawing on each of its cells, over the wash and under the pieces. The board's own rim gets no line.",
+    "The edge or the drawing is what tells a terrain from plain ground without colour, so a look needs one of them. Plain ground has no look.",
+    "A terrain with states is looked up as `<terrain>-<state>` first, as `turret-full`. Each state needs a drawing of its own that differs from every other state's, so its states read apart without colour.",
   ],
   ideas: { title: "The skin", path: "/domain/skins-and-themes#the-skin" },
   need: { when: "the puzzle declares terrain" },
   type: map(
     "<terrain>",
-    "The id of one of the terrain the puzzle's [`terrain`](/reference/puzzle#terrain) declares.",
-    obj([req("tint", colourName, "The colour its cells are washed in, one of the theme's."), req("edge", colourName, "The colour of the line where it meets other ground, one of the theme's.")], "look"),
+    "The id of one of the terrain the puzzle's [`terrain`](/reference/puzzle#terrain) declares, or `<terrain>-<state>` for one of its states.",
+    obj(
+      [
+        req("tint", colourName, "The colour its cells are washed in, one of the theme's."),
+        opt("edge", colourName, "The colour of the line where it meets other ground, one of the theme's.", { absent: "No line is drawn: the drawing tells it from plain ground." }),
+        opt("drawing", drawing, "A drawing painted on each of its cells, as a piece's is.", { absent: "Nothing is painted: the edge tells it from plain ground." }),
+      ],
+      "look",
+    ),
   ),
-  rules: ["There is a look for every terrain the puzzle declares.", "Every look has an `edge`: a terrain is told from plain ground without colour.", "Every colour is one of the theme's."],
-  examples: [{ title: "Cooling's heat line in the space theme", value: { terrain: { hot: { tint: "danger", edge: "danger" } } } }],
+  rules: [
+    "There is a look for every terrain the puzzle declares.",
+    "Every look has an `edge` or a `drawing`: a terrain is told from plain ground without colour.",
+    "A terrain with states has a look with a drawing for each state, keyed `<terrain>-<state>`, and no two of its states' drawings are the same.",
+    "Every colour is one of the theme's.",
+  ],
+  examples: [
+    { title: "Cooling's heat line in the space theme", value: { terrain: { hot: { tint: "danger", edge: "danger" } } } },
+    {
+      title: "Two of a Gunnery turret's states",
+      value: {
+        terrain: {
+          "turret-empty": { tint: "teal", drawing: { tint: "teal", layers: [{ kind: "arc", x: 12, y: 12, r: 8.5, from: 0, to: 360, width: 2.4 }] } },
+          "turret-full": { tint: "teal", drawing: { tint: "teal", layers: [{ kind: "disc", x: 12, y: 12, r: 9.5 }] } },
+        },
+      },
+    },
+  ],
 });
 
 // ---------------------------------------------------------------- cues
@@ -312,6 +336,7 @@ export const MOTION: Type = obj(
       "How each of the four board changes plays.",
     ),
     req("stagger", ms(), "The gap between the places of one event, so a path plays in the order it was drawn. 0 to play them together."),
+    opt("lengths", map("<name>", "A name the puzzle's board file reads a length by.", ms()), "How long the motion a board file plays its own way takes, each length by a name. A board file types no length of its own.", { absent: "The board file plays nothing by a length of its own." }),
     req(
       "beat",
       obj([
@@ -440,7 +465,7 @@ export const SKIN: RootObject = {
     intro: "A host checks this whenever the puzzle's version rises.",
     items: [
       "A drawing for every piece, every named state and every kind a family's setting allows.",
-      "A look with an edge for every terrain the puzzle declares.",
+      "A look with an edge or a drawing for every terrain the puzzle declares, and a drawing of its own for each of its states.",
       "A cue for every cue an event names, and a `beat` cue.",
       "A motion for every board change.",
       "An entry in `events` for every event, and for the host's three.",

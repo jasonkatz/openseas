@@ -3,7 +3,6 @@ import type { EnginePuzzleId, PuzzleId } from "@openseas/engine";
 import shippedCues from "../data/cues.json" with { type: "json" };
 import enginesCues from "../data/cues/engines.json" with { type: "json" };
 import platingCues from "../data/cues/plating.json" with { type: "json" };
-import gunneryCues from "../data/cues/gunnery.json" with { type: "json" };
 import navigationCues from "../data/cues/navigation.json" with { type: "json" };
 import battleCues from "../data/cues/battle.json" with { type: "json" };
 import swordfightCues from "../data/cues/swordfight.json" with { type: "json" };
@@ -195,7 +194,7 @@ export type CueArgs<K extends CueName> = ArgsOf<(typeof CUE_PARAMS)[K]>;
 export const SHIPPED_CUES: Readonly<Record<CueName, CueData>> = CuesFileSchema.parse(shippedCues) as Record<CueName, CueData>;
 
 const PUZZLE_FILES: Readonly<Record<EnginePuzzleId, unknown>> = {
-  engines: enginesCues, plating: platingCues, gunnery: gunneryCues, navigation: navigationCues, battle: battleCues, swordfight: swordfightCues, salvage: salvageCues, overload: overloadCues, deflectors: deflectorsCues, reactor: reactorCues, scanner: scannerCues, tug: tugCues, racks: racksCues, cutting: cuttingCues, tractor: tractorCues, refining: refiningCues, freefall: freefallCues, showdown: showdownCues, forging: forgingCues, assembly: assemblyCues, pact: pactCues, pouring: pouringCues,
+  engines: enginesCues, plating: platingCues, navigation: navigationCues, battle: battleCues, swordfight: swordfightCues, salvage: salvageCues, overload: overloadCues, deflectors: deflectorsCues, reactor: reactorCues, scanner: scannerCues, tug: tugCues, racks: racksCues, cutting: cuttingCues, tractor: tractorCues, refining: refiningCues, freefall: freefallCues, showdown: showdownCues, forging: forgingCues, assembly: assemblyCues, pact: pactCues, pouring: pouringCues,
 };
 /**
  * Each puzzle's own cues as the build ships them: `data/cues/<puzzle>.json`, checked as they load,

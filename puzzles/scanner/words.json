@@ -1,0 +1,18 @@
+{
+  "name": "Scanner",
+  "how_to": "A fogged sector hides a few contacts. Tap a cell to ping it: the number says how many steps, up, down, left or right, the nearest hidden contact is, and the fog lifts from every cell nearer than that. Press and hold a cell to lock it, when a contact must be there. A lock on empty space and a ping on a contact both cost points and the streak. Tap a number to see where the contact it hears can still be. Find every contact and the next sector is dealt, and a sector cleared within its pings with no mistake pays for each ping left. With keys: arrows move, Space or Enter pings, and Shift with either locks.",
+  "stage.full": "Scanner",
+  "stage.full_intro": "Read the numbers, and lock only what they prove.",
+  "piece.ping": "Ping",
+  "piece.contact": "Contact",
+  "callout.clean": "Clean sweep",
+  "callout.cleared": "Sector cleared",
+  "callout.spooked": "Spooked",
+  "callout.miss": "Empty space",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the board.",
+  "reason.known": "That contact is already known.",
+  "reason.pinged": "That cell has been pinged.",
+  "reason.proven_empty": "The numbers say that cell is empty."
+}

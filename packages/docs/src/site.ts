@@ -1,6 +1,7 @@
 import { CORE_PUZZLE_IDS, PROTOTYPE_PUZZLE_IDS, PUZZLE_IDS, type PuzzleId } from "@openseas/engine";
 import { API_PAGES, GUIDE_GROUPS, REFERENCE_INTRO, apiContent, apiPath } from "./api/pages.js";
 import { ALIASES, ROOTS, rootOf, TYPES_PATH, isPage, nodePath, pagePath, pageView, pagesOf, rootNodes, rootPath } from "./api/schema/index.js";
+import { BOARD_FUNCTIONS, BOARD_ROOTS, BOARD_TYPES_PATH, BOARD_TYPE_DEFS } from "./api/board/index.js";
 import { FUNCTIONS, SDK_ROOTS, sdkRootOf, SDK_TYPES_PATH, TYPE_DEFS, innerAnchor, memberPagesOf, memberPath, membersOf, sdkRootPath, typeAnchor } from "./api/sdk/index.js";
 import { t } from "./content.js";
 import { GLOSSARY } from "./domain/glossary.js";
@@ -38,7 +39,7 @@ export function movedTo(path: string): string | null {
   if (area === "api") {
     if (slug === "") return "/guides";
     if (rootOf(slug) || sdkRootOf(slug) || slug === "types" || slug === "sdk") return `/reference/${slug}`;
-    if (API_PAGES.some((p) => p.area === "guides" && p.slug === slug)) return `/guides/${slug}`;
+    if (API_PAGES.some((p) => p.area === "guides" && p.slug === slug && !p.newer)) return `/guides/${slug}`;
     return null;
   }
   if (area === "guides" && isPuzzle(slug)) return guidePath(slug);
@@ -68,6 +69,7 @@ export function navOf(area: Area): NavGroup[] {
       { title: t("docs.ref.group.reference"), items: [{ path: apiPath(REFERENCE_INTRO), title: t("docs.ref.overview") }] },
       documentsNav(),
       { title: t("docs.sdk.group"), items: sdkNav() },
+      { title: t("docs.board.group"), items: boardNav() },
     ];
   }
   const items = (ids: readonly PuzzleId[]): NavItem[] => ids.map((id) => ({ path: guidePath(id), title: t(`${id}.title`) }));
@@ -94,6 +96,14 @@ function sdkNav(): NavItem[] {
   return [
     ...SDK_ROOTS.map((root): NavItem => ({ path: sdkRootPath(root.root), title: root.title, children: memberPagesOf(root).map((m) => ({ path: memberPath(root.root, m), title: m.name, code: true })) })),
     { path: SDK_TYPES_PATH, title: t("docs.sdk.types_title") },
+  ];
+}
+
+/** The board SDK: a board part and its context, each one page with a section for every hook or member, and its types. */
+function boardNav(): NavItem[] {
+  return [
+    ...BOARD_ROOTS.map((root): NavItem => ({ path: sdkRootPath(root.root), title: root.title, children: memberPagesOf(root).map((m) => ({ path: memberPath(root.root, m), title: m.name, code: true })) })),
+    { path: BOARD_TYPES_PATH, title: t("docs.board.types_title") },
   ];
 }
 
@@ -164,6 +174,15 @@ export function searchIndex(): Hit[] {
       for (const group of m.members ?? []) for (const inner of group.members) out.push({ title: `${group.name}.${inner.name}`, path: `${sdkRootPath(root.root)}#${innerAnchor(group.name, inner.name)}`, area: "reference", kind: "member", sub: clean(inner.description) });
     }
   }
+  for (const root of BOARD_ROOTS) {
+    out.push({ title: root.title, path: sdkRootPath(root.root), area: "reference", kind: "page", sub: clean(root.lede) });
+    for (const m of membersOf(root)) {
+      out.push({ title: root.root === "board" ? m.name : `ctx.${m.name}`, path: memberPath(root.root, m), area: "reference", kind: m.kind === "hook" ? "hook" : "member", sub: clean(m.description) });
+      for (const group of m.members ?? []) for (const inner of group.members) out.push({ title: `${group.name}.${inner.name}`, path: `${sdkRootPath(root.root)}#${innerAnchor(group.name, inner.name)}`, area: "reference", kind: "member", sub: clean(inner.description) });
+    }
+  }
+  for (const fn of BOARD_FUNCTIONS) out.push({ title: fn.name, path: `${BOARD_TYPES_PATH}#${typeAnchor(fn.name)}`, area: "reference", kind: "member", sub: clean(fn.description) });
+  for (const def of BOARD_TYPE_DEFS) out.push({ title: def.name, path: `${BOARD_TYPES_PATH}#${typeAnchor(def.name)}`, area: "reference", kind: "type", sub: clean(def.description) });
   for (const fn of FUNCTIONS) out.push({ title: fn.name, path: `${SDK_TYPES_PATH}#${typeAnchor(fn.name)}`, area: "reference", kind: "member", sub: clean(fn.description) });
   for (const def of TYPE_DEFS) out.push({ title: def.name, path: `${SDK_TYPES_PATH}#${typeAnchor(def.name)}`, area: "reference", kind: "type", sub: clean(def.description) });
   for (const id of PUZZLE_IDS) out.push({ title: t(`${id}.title`), path: guidePath(id), area: "puzzles", kind: "guide", sub: GUIDES[id].tagline });

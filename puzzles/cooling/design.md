@@ -1,7 +1,7 @@
 # Cooling
 
 Status: in the game, as a project (ADR 0106). Built in M1; restyled to the brand book in M10 (ADR 0061, ADR 0062). Moved into this folder
-in ADR 0103, and dealt by the game from it, drawn on the one board, since ADR 0106. In the studio at `/projects/cooling`.
+in ADR 0103, and dealt by the game from it since ADR 0106, drawn by its own board file since ADR 0110. In the studio at `/projects/cooling`.
 
 ## The puzzle
 
@@ -10,8 +10,8 @@ A 6 wide by 12 tall board of pieces. Swap two horizontally adjacent pieces. Matc
 multi-clears score higher. The heat line rises as
 the ship runs hot. Special pieces (equivalents of the original's crab, pufferfish, and
 jellyfish, renamed) ship in v1 because they define the skill ceiling. QoL: match preview on hover
-or touch-hold, a combo meter, tap-then-tap or drag-swap on touch. Since ADR 0106 the one board
-draws it, and of those it has tap-then-tap and drag-swap; the rest return as the board grows.
+or touch-hold, a combo meter, tap-then-tap or drag-swap on touch. Its board file (`board.ts`, ADR 0110)
+has the preview on hover, tap-then-tap and drag-swap; the combo meter waits on the puzzle naming its moment.
 
 ## Role
 
@@ -29,7 +29,7 @@ A duty station: the heat sinks. Its output vents the ship's heat each turn (DESI
 
 Seven ordinary piece kinds (cog, valve, bolt, fuse,
 crystal, coil, chip), each a pictogram with a silhouette of its own, named in `skin.json` and drawn
-by the one board (`docs/BRAND.md` section 3). A kind is told from every other by its
+by its board (`docs/BRAND.md` section 3). A kind is told from every other by its
 outline alone: a toothed cog in sand, a four-lobed valve wheel in teal, a hexagon bolt in sky, a
 capsule fuse in rust, a cut crystal in lilac, a coil spring in moss and a chip with pins in rose.
 The three specials are a four-pointed spark and a horseshoe in cream, and a lump of slag in slate.
@@ -59,15 +59,24 @@ else. A signal is no move: it counts toward nothing and breaks no combo. All num
 
 ## Input and feedback
 
-The one board draws it (ADR 0102, ADR 0106): each move plays back from the events the round
-reports, swap then every cascade step clearing and rising in turn. A drag from one piece to its
-neighbour swaps them, or a tap on each; on a keyboard the arrows move the cursor, Space or Enter
-picks a piece, and an arrow then swaps it that way. What the player is doing is drawn in cream (the
-cursor, a picked piece). The rows under the heat line are the terrain `hot`, laid on the event that moves
-the line, and the board washes them in the danger colour with a line along their top edge, so the
-line reads without colour (ADR 0107). The board does not yet slow the swaps under it, preview a
-swap, call out a double or pulse the beat; those were the old board's, and come back as the one
-board grows. Aboard ship the board plays its cues for a swap and for a clear.
+Its board file draws it (`board.ts`, ADR 0110): the stock grid and three parts of its own. Each move
+plays back from the events the round reports, swap then every cascade step clearing and rising in
+turn, the pieces of a rise coming up together and gathering speed.
+
+A swap is made a pair at a time. A mouse over a piece shows the pair it would swap in amber and rings
+in cream every piece the swap would clear, and a click swaps. A finger taps a piece and then the one
+beside it, or drags a piece sideways. On a keyboard the arrows move the pair, and Enter or Space swaps
+the piece under the cursor with the one to its right.
+
+The rows under the heat line are the terrain `hot` (ADR 0107). The board draws them as a tint under a
+line in the terrain's own colours, and the line eases to each new row without holding the board. A swap
+under the line goes slowly, marked in the danger colour, and the board takes no touch until it lands.
+Two, three or four lines that clear in one step are called out, by the keys `callout.double`,
+`callout.triple` and `callout.quad`. Every length is in `skin.json` under `motion.lengths`. Aboard ship
+the board asks for the shared cues for a swap and for a clear as each is seen.
+
+The board does not yet nudge a piece under a dragging finger, flash a swap refused while a slow one
+settles, pulse the beat or show a streak's milestones (ADR 0110).
 
 ## Rules in code
 

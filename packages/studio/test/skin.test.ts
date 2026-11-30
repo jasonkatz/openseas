@@ -52,11 +52,11 @@ describe("the theme's starting cues, as a skin copies them", () => {
 });
 
 describe("what the Sprites and Sounds panels write to a skin file", () => {
-  const file = `${JSON.stringify({ theme: "space", pieces: { a: { tint: "sand", layers: [{ kind: "disc", x: 12, y: 12, r: 8 }], count: { step: 4 } } }, motion: { lengths: { hop: 90 } } }, null, 2)}\n`;
+  const file = `${JSON.stringify({ theme: "space", pieces: { a: { tint: "sand", layers: [{ kind: "disc", x: 12, y: 12, r: 8 }], count: { layer: { kind: "disc", x: 12, y: 4, r: 1.5 }, step: 4 } } }, motion: { lengths: { hop: 90 } } }, null, 2)}\n`;
 
   it("redraws a piece and keeps what it does not know", () => {
     const next = JSON.parse(withPiece(file, "a", { tint: "teal", layers: [{ kind: "rect", x: 4, y: 4, w: 16, h: 16, r: 3 }] }));
-    expect(next.pieces.a).toEqual({ tint: "teal", layers: [{ kind: "rect", x: 4, y: 4, w: 16, h: 16, r: 3 }], count: { step: 4 } });
+    expect(next.pieces.a).toEqual({ tint: "teal", layers: [{ kind: "rect", x: 4, y: 4, w: 16, h: 16, r: 3 }], count: { layer: { kind: "disc", x: 12, y: 4, r: 1.5 }, step: 4 } });
     expect(next.motion).toEqual({ lengths: { hop: 90 } });
     expect(JSON.parse(withPiece(file, "b", { layers: [{ kind: "disc", x: 12, y: 12, r: 8 }] })).pieces.b).toEqual({ layers: [{ kind: "disc", x: 12, y: 12, r: 8 }] });
   });

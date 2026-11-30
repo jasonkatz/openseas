@@ -173,7 +173,8 @@ _Avoid_: action, input, command
 
 **Gesture**:
 How a player makes a move by touch, such as a tap on a cell or a path drawn through cells. Keys
-follow from the gesture.
+follow from the gesture. A board part is told a gesture as places: a point, a tap, a swipe, a drag,
+a leave or a cancel.
 _Avoid_: input, interaction
 
 **In hand**:
@@ -579,7 +580,7 @@ A player's ask for less motion. The host passes it on, and each skin answers it 
 ## Teaching
 
 **Preview**:
-What a move would do, told before it is made.
+What a move would do, told before it is made, up to the first piece the deal would bring.
 
 **Hint**:
 A move worth making, offered to a player who is stuck. Never in a round that counts.
@@ -670,6 +671,15 @@ _Avoid_: HUD, label
 **Canvas**:
 A part of a sheet that a board file paints by hand. A piece under it is still in the scene.
 _Avoid_: layer (a layer is a group of rules a stage switches on)
+
+**Playback**:
+What a board part is handed with an event it may play its own way: the event's board changes to play
+by the skin's motion or by a length of its own, a wait the puzzle means, a mark and a callout.
+_Avoid_: stage (a stage is a ladder's), animation, timeline
+
+**Length**:
+How long one motion takes, in milliseconds. A board file's own lengths are the skin's, each by a name.
+_Avoid_: duration, timing, speed
 
 **Board part**:
 One piece of a board file: an object answering some of the four hooks `arrange`, `play`, `touch` and

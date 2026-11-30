@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WritableFile, PullRef } from "@openseas/protocol";
-import { openProject, type Built, type Project } from "@openseas/projects";
-import { BUNDLED, isBuilt, partsFor } from "./bundle.js";
+import { openProject, type Built, type BuiltBoard, type Project } from "@openseas/projects";
+import { BUNDLED, boardFor, isBuilt, partsFor } from "./bundle.js";
 import { dropCopy, keepCopy, useCanCopy, useCopies } from "./copies.js";
 import { discardCopy, openCopy, saveCopy, writeFile, type Refusal } from "./service.js";
 
@@ -61,7 +61,7 @@ export function useProject(id: string): ProjectHandle {
   const bundled = BUNDLED.get(id) ?? null;
   const [pending, setPending] = useState<Record<string, string>>(() => readHere(id));
   const [state, setState] = useState<EditState>(() => (Object.keys(readHere(id)).length > 0 ? "here" : "merged"));
-  const [parts, setParts] = useState<{ source: string | undefined; doc: string | undefined; built: Built } | null>(null);
+  const [parts, setParts] = useState<{ source: string | undefined; doc: string | undefined; boardSource: string | undefined; built: Built; board: BuiltBoard | null } | null>(null);
   const queue = useRef<Record<string, { text: string; summary: string }>>({});
   const timer = useRef<number | null>(null);
   const writing = useRef<Promise<void>>(Promise.resolve());
@@ -72,18 +72,20 @@ export function useProject(id: string): ProjectHandle {
   // A built parts file reads its document only to be run, so only an unbuilt one is built again when the document changes.
   const doc = isBuilt(source) ? undefined : files?.["puzzle.json"];
 
+  const boardSource = files?.["board.ts"];
+
   useEffect(() => {
     let alive = true;
-    void partsFor(source, doc ?? files?.["puzzle.json"]).then((built) => alive && setParts({ source, doc, built }));
+    void Promise.all([partsFor(source, doc ?? files?.["puzzle.json"]), boardFor(boardSource, files?.["puzzle.json"])]).then(([built, board]) => alive && setParts({ source, doc, boardSource, built, board }));
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source, doc]);
+  }, [source, doc, boardSource]);
 
   const project = useMemo(
-    () => (files && parts && parts.source === source && parts.doc === doc ? openProject(id, files, "parts" in parts.built ? parts.built : null, "problem" in parts.built ? parts.built.problem : undefined) : null),
-    [id, files, parts, source, doc],
+    () => (files && parts && parts.source === source && parts.doc === doc && parts.boardSource === boardSource ? openProject(id, files, "parts" in parts.built ? parts.built : null, "problem" in parts.built ? parts.built.problem : undefined, parts.board) : null),
+    [id, files, parts, source, doc, boardSource],
   );
   const found: boolean | "loading" = base ? true : copies.state === "loading" ? "loading" : false;
 

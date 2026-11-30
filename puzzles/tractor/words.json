@@ -1,0 +1,18 @@
+{
+  "name": "Tractor",
+  "how_to": "Swap a piece with the one above or below it: drag it up or down, or tap it and then its neighbour. Three or more of one kind in a row or a column are beamed aboard, and longer runs are worth far more. Everything below rises to close the gap, and new loot drifts in at the bottom. A sealed cache cannot be swapped: clear what is above one and it rises, and a cache that reaches the top row is hauled aboard. Caches hauled in one swap count together. A beacon is loot with a mark cut in it: in a run, a cross sweeps its row and column and a saltire both its diagonals. With keys: arrows move, and Space or Enter swaps the piece with the one below.",
+  "stage.full": "Full haul",
+  "stage.full_intro": "Line your caches up and bring them aboard in one swap.",
+  "piece.loot": "Loot",
+  "piece.beacon": "Beacon",
+  "piece.cache": "Cache",
+  "callout.wave": "Chain!",
+  "callout.sweep": "Sweep!",
+  "callout.haul": "Hauled!",
+  "callout.scrambled": "Loot scrambled",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the board.",
+  "reason.no_below": "Nothing is under that piece.",
+  "reason.cache": "A cache cannot be swapped."
+}
