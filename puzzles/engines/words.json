@@ -1,0 +1,17 @@
+{
+  "name": "Engines",
+  "how_to": "Pairs of plasma, ion and fusion pellets are steered into the drive core. Point at a cell to see where the pair in hand would come to rest there, and tap to send it: it may be tucked under an injector, wherever it could slide. Tap the pair over the core, or swipe up or down, to turn it. Fill every outlined target of an injector with the pellet of its shape and it fires; dotted cells hold anything. Four or more of a kind in a line clear too, and what falls may clear again: each step of a chain is worth far more than the last. A core too full for the next pair flames out, which sweeps it and costs points. With keys: arrows move, Space or Enter sends the pair to rest at the cursor, and Shift with Enter turns it.",
+  "stage.full": "Engines",
+  "stage.full_intro": "Make one firing feed the next: a chain of three is worth more than many single firings.",
+  "piece.kind_1": "Plasma",
+  "piece.kind_2": "Ion",
+  "piece.kind_3": "Fusion",
+  "piece.kind_4": "Nova",
+  "callout.fire": "Injector",
+  "callout.chain": "Chain",
+  "callout.flameout": "Flameout",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the core.",
+  "reason.out_of_reach": "The pair cannot come to rest there."
+}

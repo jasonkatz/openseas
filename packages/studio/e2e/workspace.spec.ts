@@ -622,6 +622,33 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBe(before - 2);
   });
 
+  test("plays Engines on its board file: a pair sent by a click and by key (ADR 0128)", async ({ page }) => {
+    await page.goto("/projects/engines");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const pellets = async (): Promise<number> => (((await canvas.getAttribute("data-view")) ?? "").split(" | ")[0]!.match(/[1-9]/g) ?? []).length;
+    const before = await moves();
+    const box = (await canvas.boundingBox())!;
+    // The sheet is the core's twelve cells across and twenty-one rows: the strip, and the core's twenty.
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 0.5) * box.width) / 12, box.y + ((y + 1.5) * box.height) / 21];
+    // A tap aims the pair at the floor under the cell, and a tap on the same cell sends it.
+    await page.mouse.click(...at(1, 19));
+    if ((await moves()) === before) await page.mouse.click(...at(1, 19));
+    await expect.poll(moves).toBe(before - 1);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    await expect.poll(pellets).toBe(2);
+    // By key: the cursor is on the cell tapped. Shift with Enter turns the pair upright, an arrow aims it, and Enter sends it.
+    await canvas.focus();
+    await page.keyboard.press("Shift+Enter");
+    for (let n = 0; n < 4; n++) await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect.poll(moves).toBe(before - 2);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const rows = ((await canvas.getAttribute("data-view")) ?? "").split(" | ")[0]!.split("/");
+    expect(/[1-9]/.test(rows[18]![5]!) && /[1-9]/.test(rows[19]![5]!)).toBe(true);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 
