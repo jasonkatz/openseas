@@ -255,6 +255,27 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBeLessThan(made);
   });
 
+  test("plays Forging on its board file: a tap strikes a spot, by pointer and by key (ADR 0114)", async ({ page }) => {
+    await page.goto("/projects/forging");
+    const canvas = page.getByTestId("ws-canvas");
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    const moves = async (): Promise<number> => Number(await page.getByTestId("ws-moves").textContent());
+    const before = await moves();
+    // By pointer: the first strike lands anywhere.
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 12, box.y + box.height / 12);
+    await expect.poll(moves).toBe(before - 1);
+    await expect(canvas).toHaveAttribute("data-busy", "0");
+    // By key: the cursor walks the plate until a strike lands on a spot the press reaches.
+    await canvas.focus();
+    for (let i = 0; i < 12 && (await moves()) === before - 1; i++) {
+      await page.keyboard.press(i % 6 === 5 ? "ArrowDown" : "ArrowRight");
+      await page.keyboard.press("Space");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+    }
+    await expect.poll(moves).toBe(before - 2);
+  });
+
   test.describe("on a desktop", () => {
     test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 
