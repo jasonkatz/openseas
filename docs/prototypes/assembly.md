@@ -2,6 +2,8 @@
 
 Status: built. Prototype (ADR 0036, ADR 0084), in the studio at `/assembly`. Untimed moves; a 240
 second round.
+Also a project, `puzzles/assembly/`, with a board file of its own on the board SDK, at
+`/projects/assembly` (ADR 0121): the same rules, held to the same example.
 
 Assembly is a successor, not one of the game's own new designs: it follows the original's
 Shipwrightry, the crafting puzzle a shipyard runs to build a ship (DESIGN.md section 3 lists every

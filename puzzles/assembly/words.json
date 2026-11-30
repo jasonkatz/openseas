@@ -1,0 +1,23 @@
+{
+  "name": "Assembly",
+  "how_to": "Fit the blueprints in the tray over the parts they ask for. Tap a blueprint and then the bay, or drag it there: the cells it would cover are framed, in amber where it fits. Set the bay up with swaps first. Drag a part onto a neighbour, or tap one and then the other. A girder swaps sideways, a strut up or down, a cable corner to corner, and a panel only when its neighbour moves it. A core never moves, and stands for any part. A fit takes its parts and pays for each past the second, and fits with no swap between are a chain that pays more each time. With keys: arrows move, Space or Enter holds a part and then swaps it with the one under the cursor, the down arrow past the bay's foot picks a blueprint, and Shift with Enter fits here whatever fits.",
+  "stage.full": "Assembly",
+  "stage.full_intro": "Set up several fits, then take them one after another.",
+  "piece.panel": "Panel",
+  "piece.girder": "Girder",
+  "piece.strut": "Strut",
+  "piece.cable": "Cable",
+  "piece.core": "Core",
+  "callout.chain": "Chain",
+  "callout.big": "Full build",
+  "reason.round_over": "The round is over.",
+  "reason.unknown_move": "That is not a move of this puzzle.",
+  "reason.off_board": "That is off the bay.",
+  "reason.not_neighbours": "Those two parts are not side by side.",
+  "reason.core": "A core never moves.",
+  "reason.same_part": "Those are the same part.",
+  "reason.wrong_way": "Neither part moves that way.",
+  "reason.no_blueprint": "There is no blueprint in that slot.",
+  "reason.hangs_off": "The blueprint hangs off the bay there.",
+  "reason.no_match": "The parts there are not the ones the blueprint asks for."
+}
