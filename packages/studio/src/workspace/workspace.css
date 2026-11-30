@@ -97,7 +97,7 @@
 .studio.ws-studio.is-code {
   grid-template-columns: 48px minmax(0, 1.25fr) minmax(300px, 0.75fr);
 }
-/* Sprites and Sounds, wide (ADR 0122): as Code, the panel takes the middle and the board stands beside it.
+/* Sprites and Sounds, wide (ADR 0136): as Code, the panel takes the middle and the board stands beside it.
    The older page's wide grid has a chat's column and a banner's row this page has not. */
 .studio.ws-studio.is-wide {
   grid-template-columns: 48px minmax(0, 1.25fr) minmax(300px, 0.75fr);

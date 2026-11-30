@@ -37,7 +37,7 @@ export type TerrainLook = z.infer<typeof TerrainLookSchema>;
 export const SkinCueNameSchema = z.string().regex(/^[a-z][a-zA-Z0-9]*$/).max(32);
 
 /**
- * What a skin plays for one event (DOMAIN.md, "The skin"), as far as a board plays it today (ADR 0122): the cues
+ * What a skin plays for one event (DOMAIN.md, "The skin"), as far as a board plays it today (ADR 0136): the cues
  * it sounds, by their names in the skin, which may be none.
  */
 export const SkinEventSchema = z.object({ cues: z.array(SkinCueNameSchema).max(4) });
@@ -51,7 +51,7 @@ export const ProjectSkinSchema = z.object({
   pieces: z.record(z.string().regex(/^[a-z][a-zA-Z0-9-]*$/).max(48), DrawingSchema),
   /** Each terrain's look, by the terrain's id, or by `<terrain>-<state>` for a state of its own. */
   terrain: z.record(z.string().regex(/^[a-z][a-zA-Z0-9-]*$/).max(48), TerrainLookSchema).optional(),
-  /** The skin's own copy of every cue it plays, by its name (ADR 0122). A skin with none is silent. */
+  /** The skin's own copy of every cue it plays, by its name (ADR 0136). A skin with none is silent. */
   cues: z.record(SkinCueNameSchema, CueDataSchema).optional(),
   /** What each event plays, by the event's id, or `start` or `end` for the host's moments around a round. */
   events: z.record(z.string().regex(/^[a-z][a-zA-Z0-9_-]*$/).max(48), SkinEventSchema).optional(),

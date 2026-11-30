@@ -10,7 +10,7 @@ import { voicedMoments, withCue, withEventCues, withPiece } from "../src/workspa
 import { cuesFor } from "../src/workspace/useSkinCues.js";
 
 /**
- * A project's skin as the workspace's Sprites and Sounds modes read, change and play it (ADR 0122): the
+ * A project's skin as the workspace's Sprites and Sounds modes read, change and play it (ADR 0136): the
  * theme's cues a skin starts from, the edits the panels write to the skin file, and every merged skin's own
  * cues, held to the brand book's sound (docs/BRAND.md section 8) as the game's are in sound.test.ts.
  */
@@ -104,7 +104,7 @@ describe.each(FOLDERS)("the skin of %s", (id) => {
   });
 });
 
-describe("the modes of a project's page (ADR 0102, ADR 0122)", () => {
+describe("the modes of a project's page (ADR 0102, ADR 0136)", () => {
   it("has every mode on the rail once, Sprites and Sounds beside Text as on the older page", () => {
     const rail = WORKSPACE_RAIL.filter((m) => m !== null);
     expect([...rail].sort()).toEqual([...WORKSPACE_MODES].sort());

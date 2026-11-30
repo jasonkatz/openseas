@@ -1,4 +1,4 @@
-# 0122. Sprites and Sounds edit a project's skin, and a skin's cues are heard
+# 0136. Sprites and Sounds edit a project's skin, and a skin's cues are heard
 
 Status: Accepted. Builds on ADR 0102 decision 7, which left Sprites and Sounds off a project's page until
 they were made generic, and on ADR 0065, whose editors these are. Numbered after 0110 to 0121, which the

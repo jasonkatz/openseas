@@ -51,7 +51,7 @@ function Stage({ project, seed, stage, onNew }: { project: Project; seed: string
   const [hinted, setHinted] = useState<{ key: string; cells: readonly Cell[] } | null>(null);
   const move = boardMove(doc);
   const now = round.now;
-  // The skin is heard as it is seen (ADR 0122): each event sounds the cues the skin names for it.
+  // The skin is heard as it is seen (ADR 0136): each event sounds the cues the skin names for it.
   useSkinCues(project.skin, `${project.id}/${round.key}`, round.events, now !== null && now.ended !== null);
   const say = (key: string, fallback: string): string => project.words[key] ?? fallback;
   if (round.problem || !now)

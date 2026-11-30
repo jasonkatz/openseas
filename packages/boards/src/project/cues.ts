@@ -5,7 +5,7 @@ import { CUE_PARAMS, LIMITS, PROBES, SHIPPED_CUES, cueFrom, cueLength, type CueN
 import { cueProblemsWith, type LookProblem } from "../look/rules.js";
 
 /**
- * A skin's cues (DOMAIN.md, "The skin", ADR 0122). A skin holds its own copy of every cue it plays and
+ * A skin's cues (DOMAIN.md, "The skin", ADR 0136). A skin holds its own copy of every cue it plays and
  * names, for each event, the cues that event sounds. A skin's cue is played with what every event can
  * say of itself: which step of a cascade it is, and how many places it touched. Its rules name those two.
  */

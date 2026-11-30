@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { SERVICE } from "./standin.js";
 
 /**
- * The Sprites and Sounds modes of a project's page (ADR 0122): the older page's editors, on the project's
+ * The Sprites and Sounds modes of a project's page (ADR 0136): the older page's editors, on the project's
  * skin file. A piece redrawn is written to the working copy and drawn on the board at once. A cue is copied
  * from the theme, named for an event, and heard when the board plays that event. workspace.spec.ts holds
  * the rest of the page.

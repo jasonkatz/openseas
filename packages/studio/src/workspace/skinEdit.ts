@@ -2,7 +2,7 @@ import { DrawingSchema, HOST_MOMENTS, type CueData, type Drawing } from "@opense
 import { jsonFile } from "@openseas/projects";
 import type { Document } from "@openseas/puzzle";
 
-// What the Sprites and Sounds panels change a skin file by (ADR 0122). Each takes the file's text and gives
+// What the Sprites and Sounds panels change a skin file by (ADR 0136). Each takes the file's text and gives
 // its whole new text: the file is read as it is written, so a key these panels do not know is kept as it is.
 
 type Raw = Record<string, unknown>;

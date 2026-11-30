@@ -114,7 +114,7 @@ export interface CueEditorProps {
 
 /**
  * One cue's editor (ADR 0065): its voices on a roll of the one key's notes, the rows to hear it with, and
- * its rules. It reads and writes through its props, so a draft's cue and a project's skin's cue (ADR 0122)
+ * its rules. It reads and writes through its props, so a draft's cue and a project's skin's cue (ADR 0136)
  * are edited by the same hands.
  */
 export function CueEditor({ name, data, shipped, params, probes, limit, note, onChange }: CueEditorProps) {

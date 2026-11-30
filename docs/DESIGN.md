@@ -581,7 +581,7 @@ that section 3.14 describes, and the bench's tools are gone. What stands today:
   drawn as the older page for a puzzle is, with its panels built from its document. Edits land in a
   working copy (a branch, one commit an edit), Save opens a pull request, and New copies the stock
   starter or any project. Code edits the parts file, typed against the engine and built in the page
-  (ADR 0105). Sprites and Sounds edit its skin (ADR 0122): the older page's two editors, a piece redrawn
+  (ADR 0105). Sprites and Sounds edit its skin (ADR 0136): the older page's two editors, a piece redrawn
   and a cue copied from the theme and named for an event, each an edit to `skin.json`, and the page
   sounds the skin's cues as the board plays their events. Swap is the first project; the pages below stay until each puzzle moves, listed at
   `/legacy`. Cooling is the first the game deals from its folder (ADR 0106): the server replays its

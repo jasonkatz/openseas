@@ -25,7 +25,7 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 const BLANK: Drawing = { tint: "cream", layers: [{ kind: "disc", x: 12, y: 12, r: 8 }] };
 
 /**
- * The Sprites mode of a project's page (ADR 0122): every drawing in the project's skin, and the older
+ * The Sprites mode of a project's page (ADR 0136): every drawing in the project's skin, and the older
  * page's editor for one of them. A change is written to the skin file, as a number is to the document: the
  * board draws it at once. A piece is put back to what is merged.
  */
@@ -75,7 +75,7 @@ function PlayIcon() {
 }
 
 /**
- * The Sounds mode of a project's page (ADR 0122): the cues the project's skin holds, what each event of the
+ * The Sounds mode of a project's page (ADR 0136): the cues the project's skin holds, what each event of the
  * puzzle plays, and the older page's editor for one cue. A skin starts silent. A cue joins it as a copy of
  * one of its theme's, is the skin's own from then on, and is heard on the board as soon as an event names it.
  */

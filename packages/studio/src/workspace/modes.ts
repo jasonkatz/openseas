@@ -1,4 +1,4 @@
-/** The modes of a project's page (ADR 0102). Sprites and Sounds edit the project's skin (ADR 0122). */
+/** The modes of a project's page (ADR 0102). Sprites and Sounds edit the project's skin (ADR 0136). */
 export const WORKSPACE_MODES = ["play", "setup", "tuning", "scoring", "sprites", "sounds", "text", "rules", "code", "ready"] as const;
 export type WorkspaceMode = (typeof WORKSPACE_MODES)[number];
 

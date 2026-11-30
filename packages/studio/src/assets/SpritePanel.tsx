@@ -65,7 +65,7 @@ export interface PiecesPanelProps {
 
 /**
  * The pieces and the editor for one of them. It reads and writes through its props, so a draft's pieces
- * (ADR 0065) and a project's skin's (ADR 0122) are drawn with the same tools.
+ * (ADR 0065) and a project's skin's (ADR 0136) are drawn with the same tools.
  */
 export function PiecesPanel({ id, shipped, drawn, focus, onFocus, onChange }: PiecesPanelProps) {
   const names = Object.keys(shipped);

@@ -18,7 +18,7 @@ export function cuesFor(skin: ProjectSkin, moment: string): CueData[] {
 }
 
 /**
- * The page's side of a skin's sound (ADR 0122): each event of the round sounds the cues the skin names for
+ * The page's side of a skin's sound (ADR 0136): each event of the round sounds the cues the skin names for
  * it, in step with the board, which draws the events one after another; and the host's own moments, a
  * round's start and its end, sound theirs. The deal a round opens with is not a move and sounds only the
  * start. Nothing here reads the round's state or changes it.
