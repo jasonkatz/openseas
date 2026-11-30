@@ -785,7 +785,9 @@ test.describe("the puzzle workspace", () => {
       await settled(page);
       await page.getByTestId("ws-tab-rules").click();
       const editor = page.getByTestId("code-editor");
-      await expect(editor).toContainText("rules(document, [swap(), lines(), refill()])");
+      // The editor wraps long lines where its font runs out of room, and a runner without the page's
+      // fonts wraps inside a call, so the file is read with its whitespace taken out.
+      await expect.poll(async () => (await editor.textContent())?.replace(/\s+/g, "")).toContain("rules(document,[swap(),lines(),refill()])");
       await expect(page.getByTestId("code-problems")).toHaveAttribute("data-count", "0");
       // The preview beside the file: the parts it composes, and which part answers each hook.
       await expect(page.getByTestId("rules-parts")).toContainText("swap");
