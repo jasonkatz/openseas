@@ -4,7 +4,7 @@
  * Nothing in here is authoritative; the server replays every round (ADR 0003).
  */
 export { content, messageOverrideRevision, overrideMessages, shippedMessage, subscribeMessages, t } from "./content.js";
-export { sfx, isMuted, setMuted, auditionCue, auditionData, audioState, measureCues, type CueMeasure } from "./audio.js";
+export { sfx, isMuted, setMuted, auditionCue, auditionData, audioState, playCueData, measureCues, type CueMeasure } from "./audio.js";
 export { CUE_NAMES, CUE_PARAMS, LIMITS, NOTES, PROBES, SCALE, PUZZLE_SHIPPED_CUES, SHIPPED_CUES, cueDataOf, cueFrom, cueLength, cueOf, playCuesOf, shippedCue, shippedCueOf, cueOverrideRevision, overrideCues, subscribeCues, type Cue, type CueArgs, type CueName, type CueParam, type Voice } from "./cues.js";
 export { usePuzzleCues } from "./usePuzzleCues.js";
 export { SHIPPED_PIECES, drawingOf, overridePieces, pieceOverrideRevision, piecePaint, subscribePieces } from "./look/pieces.js";
@@ -12,7 +12,8 @@ export { paintDrawing, paintLayer } from "./kit/drawing.js";
 export { STOCK_KINDS, STOCK_PIECES, stockPiece } from "./look/stock.js";
 export { ProjectBoard, groundText, seenText, type ProjectBoardProps } from "./project/ProjectBoard.jsx";
 export { lookOf } from "./project/look.js";
-export { ROUNDEST, THINNEST, cueProblems, drawingProblems, type LookProblem } from "./look/rules.js";
+export { SKIN_CUE_PARAMS, SKIN_CUE_PROBES, STARTER_CUES, cueArgsOf, playSkinCue, skinCue, skinCueLength, skinCueProblems, starterCue } from "./project/cues.js";
+export { ROUNDEST, THINNEST, cueProblems, cueProblemsWith, drawingProblems, type LookProblem } from "./look/rules.js";
 export { LatencyMeter } from "./metrics.js";
 export { softwareRendered } from "./surface.js";
 export { SERVER_URL, wsUrl } from "./api/base.js";
