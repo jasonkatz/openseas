@@ -4,7 +4,7 @@ import { hint, play, read, start, type AnyMove, type Cell, type Event, type Roun
 import swap from "@openseas/puzzle/examples/swap";
 import gunnery from "@openseas/puzzle/examples/gunnery";
 import overload from "@openseas/puzzle/examples/overload";
-import { CEILING, HOLD, board, drag, drawingKeys, gauge, grid, mount, paintDrawing, part, seenOf, settle, stockBoard, type BoardDef, type Gesture, type Mounted, type Skin } from "../src/index.js";
+import { CEILING, HOLD, LONG, board, drag, drawingKeys, gauge, grid, mount, paintDrawing, part, seenOf, settle, stockBoard, type BoardDef, type Gesture, type Mounted, type Skin } from "../src/index.js";
 import { impure } from "../scripts/check-purity.mjs";
 
 const skin: Skin = { theme: "space", pieces: {} };
@@ -240,6 +240,34 @@ describe("what the SDK keeps on every board", () => {
     expect(moves).toEqual([{ move: "swap", a: { x: 0, y: 0 }, b: { x: 0, y: 1 } }]);
   });
 
+  it("says a press that stays on its place is a hold, which ends the press for the part that claims it", () => {
+    const heard: Gesture[] = [];
+    let claims = true;
+    const ears = part({ name: "ears", touch: (g) => (heard.push(g), g.gesture === "hold" && claims) });
+    const { player } = seated(board(doc, [grid(), ears]), { preview: () => [] });
+    settle(player);
+    player.pointer("down", 1.5, 2.5);
+    player.frame(player.now + LONG);
+    player.pointer("up", 1.5, 2.5);
+    expect(heard).toEqual([{ gesture: "hold", at: { x: 1, y: 2 }, by: "mouse" }]);
+    // A hold no part claims is still a tap when the press is let go, and a press that has moved off is never one.
+    heard.length = 0;
+    claims = false;
+    player.pointer("down", 1.5, 2.5);
+    player.frame(player.now + LONG);
+    player.frame(player.now + LONG);
+    player.pointer("up", 1.5, 2.5);
+    player.pointer("down", 1.5, 2.5);
+    player.pointer("move", 2.2, 2.5);
+    player.frame(player.now + LONG);
+    player.pointer("up", 2.5, 2.5);
+    expect(heard.map((g) => g.gesture)).toEqual(["hold", "tap", "swipe", "drag"]);
+    // By the keys: Shift with Enter or Space, at the cursor.
+    heard.length = 0;
+    player.key("Enter", true);
+    expect(heard).toEqual([{ gesture: "hold", at: { x: 2, y: 2 }, by: "keys" }]);
+  });
+
   it("glides a tick's travel over one tick, and a tick never holds the board", () => {
     const g = gunnery.document;
     const tickMs = g.round.tempo.kind === "ticking" ? g.round.tempo.tickMs : 0;
@@ -331,7 +359,7 @@ describe("the stock gauge", () => {
     // The pips are painted by hand: a filled one for each tap held, of as many as the document's setting allows.
     const pips = { filled: 0, hollow: 0 };
     const pen = new Proxy({}, { get: (_t, k) => (k === "fill" ? () => pips.filled++ : k === "stroke" ? () => pips.hollow++ : () => undefined), set: () => true });
-    const paint = (): void => player.scene.canvases.find((c) => c.id === "gauge-taps")!.paint(pen as never, { time: 0, width: size[0]!.length, height: 1, tone: (t) => t });
+    const paint = (): void => player.scene.canvases.find((c) => c.id === "gauge-taps")!.paint(pen as never, { time: 0, width: size[0]!.length, height: 1, tone: (t) => t, face: (f) => f });
     paint();
     expect(pips).toEqual({ filled: read(round).gauges.taps, hollow: 0 });
     const next = play(round, hint(round)!, { at: 0 });

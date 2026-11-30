@@ -1,0 +1,187 @@
+{
+  "theme": "space",
+  "pieces": {
+    "ping": {
+      "tint": "dim",
+      "layers": [
+        {
+          "name": "rule",
+          "kind": "bar",
+          "x0": 4,
+          "y0": 21.6,
+          "x1": 20,
+          "y1": 21.6,
+          "width": 0.5
+        }
+      ],
+      "count": {
+        "layer": {
+          "name": "step",
+          "kind": "disc",
+          "x": 12,
+          "y": 19.6,
+          "r": 0.7
+        },
+        "step": 2.1
+      }
+    },
+    "contact-found": {
+      "tint": "cream",
+      "layers": [
+        {
+          "name": "bracket",
+          "kind": "path",
+          "steps": [
+            {
+              "x": 3.5,
+              "y": 8
+            },
+            {
+              "x": 3.5,
+              "y": 3.5
+            },
+            {
+              "x": 8,
+              "y": 3.5
+            }
+          ],
+          "width": 3,
+          "cap": true
+        },
+        {
+          "name": "bracket",
+          "kind": "path",
+          "steps": [
+            {
+              "x": 20.5,
+              "y": 8
+            },
+            {
+              "x": 20.5,
+              "y": 3.5
+            },
+            {
+              "x": 16,
+              "y": 3.5
+            }
+          ],
+          "width": 3,
+          "cap": true
+        },
+        {
+          "name": "bracket",
+          "kind": "path",
+          "steps": [
+            {
+              "x": 20.5,
+              "y": 16
+            },
+            {
+              "x": 20.5,
+              "y": 20.5
+            },
+            {
+              "x": 16,
+              "y": 20.5
+            }
+          ],
+          "width": 3,
+          "cap": true
+        },
+        {
+          "name": "bracket",
+          "kind": "path",
+          "steps": [
+            {
+              "x": 3.5,
+              "y": 16
+            },
+            {
+              "x": 3.5,
+              "y": 20.5
+            },
+            {
+              "x": 8,
+              "y": 20.5
+            }
+          ],
+          "width": 3,
+          "cap": true
+        },
+        {
+          "name": "contact",
+          "kind": "disc",
+          "x": 12,
+          "y": 12,
+          "r": 4
+        }
+      ]
+    },
+    "contact-spooked": {
+      "tint": "danger",
+      "layers": [
+        {
+          "name": "contact",
+          "kind": "disc",
+          "x": 12,
+          "y": 12,
+          "r": 9.5
+        },
+        {
+          "name": "strike",
+          "kind": "bar",
+          "x0": 3,
+          "y0": 21,
+          "x1": 21,
+          "y1": 3,
+          "width": 3.6,
+          "cut": true
+        }
+      ]
+    }
+  },
+  "terrain": {
+    "miss": {
+      "tint": "danger",
+      "drawing": {
+        "tint": "danger",
+        "layers": [
+          {
+            "name": "stroke",
+            "kind": "bar",
+            "x0": 5,
+            "y0": 5,
+            "x1": 19,
+            "y1": 19,
+            "width": 4
+          },
+          {
+            "name": "stroke",
+            "kind": "bar",
+            "x0": 19,
+            "y0": 5,
+            "x1": 5,
+            "y1": 19,
+            "width": 4
+          }
+        ]
+      }
+    }
+  },
+  "motion": {
+    "changes": {
+      "arrive": {
+        "ms": 140,
+        "ease": "out"
+      },
+      "leave": {
+        "ms": 220,
+        "ease": "out",
+        "as": "shrink"
+      }
+    },
+    "lengths": {
+      "hold": 520
+    }
+  }
+}

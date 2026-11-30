@@ -134,6 +134,9 @@ const pairs = part<{ picked: Cell | null }>({
         pick(null);
         show(null, 0);
         return true;
+      case "hold":
+        // A press that rests is still a tap when it is let go.
+        return false;
       default:
         // A drag that never went up or down is no swap.
         return true;

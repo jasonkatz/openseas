@@ -106,6 +106,7 @@ export interface Moves {
  * - `tap`: a place was pressed and let go. By the keys: Enter or Space at the cursor.
  * - `swipe`: a press has moved most of a cell one way and is still down. A part that claims it ends the press.
  * - `drag`: a press began on one place and was let go on another.
+ * - `hold`: a press has stayed on one place a while and is still down. A part that claims it ends the press. By the keys: Shift with Enter or Space.
  * - `leave`: the pointer left the board.
  * - `cancel`: Escape, or a press that was broken off.
  */
@@ -114,6 +115,7 @@ export type Gesture =
   | { readonly gesture: "tap"; readonly at: Cell; readonly by: By }
   | { readonly gesture: "swipe"; readonly from: Cell; readonly direction: Direction; readonly by: By }
   | { readonly gesture: "drag"; readonly from: Cell; readonly to: Cell; readonly by: By }
+  | { readonly gesture: "hold"; readonly at: Cell; readonly by: By }
   | { readonly gesture: "leave" }
   | { readonly gesture: "cancel" };
 
@@ -161,7 +163,7 @@ export interface Readout { x: number; y: number; text: string; size: number; ton
 export interface CanvasItem { readonly id: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly under: boolean; paint(pen: Pen, frame: Frame): void }
 
 /** What a canvas is painted with: the frame's time, the theme's colours, and its own size in cells. */
-export interface Frame { readonly time: number; readonly width: number; readonly height: number; tone(token: string): string }
+export interface Frame { readonly time: number; readonly width: number; readonly height: number; tone(token: string): string; /** The theme's type by its face, as a font family a pen's `font` takes. */ face(face: "body" | "mono"): string }
 
 /**
  * The pen a board paints with: as much of the plain 2D canvas as a board uses, so the SDK needs no browser to be
