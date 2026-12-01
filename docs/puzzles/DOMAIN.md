@@ -214,7 +214,7 @@ A **setting** is a named number a puzzle is tuned by. Each declares:
 | min, max | The bounds every host holds it to |
 | description | One plain sentence on what it does |
 | group | What it decides. Board: the board's size and what stands on it. Deal: what luck brings, and how often. Tempo: how long things last. Scoring: what pays, and how much |
-| unit | What it counts: seconds, ticks, moves, cells, pieces or points. Absent for a plain count, a percent, a permille or a flag |
+| unit | What it counts, as one plain word: seconds, ticks, moves, cells, pieces or points, or the puzzle's own neutral word, such as rows. Absent for a plain count, a percent, a permille or a flag |
 | entries | A list only: the least and most entries, or the setting or count that fixes how many, and the bounds of each entry |
 | map | Maps only: the board each map fills and the check every map must pass, such as every port reachable |
 | role | True when a role may set it for a round, within its bounds. Absent otherwise |
@@ -242,9 +242,10 @@ that layer is on.
 ### Signals in
 
 A **signal in** is a value from outside the puzzle that steers what it does. It is never a move, but
-the log keeps it, so a replay sees it. Each declares an id, what it carries (a number, a flag, an
-outcome, or typed fields of its own, as a move's), whether it is for one seat, and when it flows (on
-change, sampled, or at the end).
+the log keeps it, so a replay sees it. Each declares an id, a description, what it carries (a number, a
+flag, an outcome, or typed fields of its own, as a move's), whether it is for one seat, and when it flows
+(on change, sampled, or at the end). A number may declare its least and its most, and the loop refuses
+one outside them.
 
 > Swap (Cooling) takes `level`, a number on change: how many rows of the board are overheated. While
 > a role wires it, the puzzle stops moving the line itself. Space Battle takes `supply` for one seat,
@@ -255,7 +256,7 @@ change, sampled, or at the end).
 ### Events
 
 An **event** is something the rules report happened. A puzzle declares each with an id, a description, and
-its typed fields: place, places, piece, seat, side, number or points, and the board changes it can
+its typed fields: place, places, direction, piece, seat, side, number, flag or points, and the board changes it can
 carry ([Motion](#motion)). It also says, where it does, that it is a step of a cascade, the phase it
 closes, and the zones it reveals. Every number a player sees counted on the board arrives on an event, so nothing
 outside the rules works out a score, and every change to the board arrives on one too.
@@ -709,7 +710,7 @@ waits on the host. Nothing a player is shown is ever false.
 ### Layers
 
 A **layer** is a named group of rules that is either on or off. It brings the pieces, events,
-settings, zones, gauges, stats, controls, payouts, multipliers, tasks and draws that exist only while it is on. What a layer's rules cause elsewhere, such as a par rising
+settings, zones, gauges, stats, controls, payouts, multipliers, tasks, draws and terrain that exist only while it is on. What a layer's rules cause elsewhere, such as a par rising
 because there is more to plan around, is not the layer's concern.
 
 Until a round's stage reaches a layer, an event or a draw the layer brings is refused, and its payouts
@@ -1537,7 +1538,7 @@ Each puzzle is two documents: the **puzzle** and its default **skin**. Every ski
   "terrain": [{ "id": "", "states": "names, if it has any" }],
   "zones": [{ "id": "", "holds": "how many pieces", "player": "watches | takes", "each": "round | seat | side", "seenBy": "everyone | seat | side | nobody" }],
   "settings": [{ "id": "", "type": "whole | percent | permille | list | flag | maps", "default": "", "min": "", "max": "", "description": "", "group": "board | deal | tempo | scoring",
-                 "unit": "seconds | ticks | moves | cells | pieces | points", "entries": "list: { least, most } or { count }, and { min, max } each",
+                 "unit": "one word: seconds, ticks, moves, cells, pieces, points, or the puzzle's own", "entries": "list: { least, most } or { count }, and { min, max } each",
                  "map": "maps: { board, check }", "role": "true when a role may set it" }],
   "relations": [{ "is": "at-most | below | ascending | fits", "a": "a setting", "b": "a setting, or the board" }],
   "deal": {
@@ -1547,15 +1548,15 @@ Each puzzle is two documents: the **puzzle** and its default **skin**. Every ski
     "bounds": [{ "setting": "", "caps": "a draw id" }]
   },
   "layers": [{ "id": "", "rule": "one line", "brings": { "pieces": [], "events": [], "settings": [], "zones": [], "gauges": [], "controls": [],
-             "payouts": [], "multipliers": [], "tasks": [], "draws": [], "stats": [] } }],
+             "payouts": [], "multipliers": [], "tasks": [], "draws": [], "stats": [], "terrain": [] } }],
   "ladder": [{ "stage": "", "adds": ["layer ids"], "advance": { "measure": "best-round | average-of-last | wins-over-stand-in | rounds-played", "threshold": "in the measure's unit" } }],
   "evaluation": { "tierStarts": "judged by score: { steady, sharp, masterful, legendary }", "by": "between sides: outcome | score", "paceWindowSeconds": "" },
-  "signals": { "in": [{ "id": "", "type": "number | flag | outcome", "fields": { "<name>": "in place of a type: typed as a move's" }, "seat": "true when it is for one seat", "when": "on-change | sampled | at-end" }], "out": ["the same"] },
+  "signals": { "in": [{ "id": "", "description": "", "type": "number | flag | outcome", "min": "a number's least, if any", "max": "its most, or the setting that holds it, if any", "fields": { "<name>": "in place of a type: typed as a move's" }, "seat": "true when it is for one seat", "when": "on-change | sampled | at-end" }], "out": ["the same"] },
   "pieces": [{ "id": "", "footprint": "one cell, or the cells it covers", "family": "the setting that counts its kinds, or one for each family it belongs to", "of": "the piece it is based on", "states": "names, or { count }" }],
   "moves": [{ "id": "", "description": "", "gesture": "tap | long-press | draw | drag | swipe | slice | turn | hold", "inHand": "true when built in hand",
               "fields": { "<name>": "place | places | direction | piece | number | flag" } }],
   "controls": [{ "id": "", "move": "the move it makes, or none for a switch", "key": "its letter" }],
-  "events": [{ "id": "", "description": "", "fields": { "<name>": "place | places | direction | piece | seat | side | number | points" }, "mistake": "true when it is one",
+  "events": [{ "id": "", "description": "", "fields": { "<name>": "place | places | direction | piece | seat | side | number | flag | points" }, "mistake": "true when it is one",
               "changes": ["arrive | leave | travel | change: the board changes it can carry"],
               "step": "true when it counts as a cascade step", "closes": "a phase id", "reveals": ["zone ids, or the board"] }],
   "moment": { "event": "the event id", "when": "an optional condition on it", "size": "its number field, or a places field, counted", "most": "a number or a setting: the biggest" },
@@ -1620,6 +1621,8 @@ A board's sizes, a zone's capacity and a gauge's most are each a number, or the 
 A puzzle is **valid** when it can be played. There is no state past valid: a puzzle is never ready,
 finished or approved. What a puzzle may leave out is said key by key, with what a round is without it.
 
+- Its document has the shape of one: every key a document must have, no key a document does not have,
+  and each value of its kind. A list nothing reads yet is empty.
 - It has a board, a piece, a move and an ending.
 - The rules answer `onStart`, `canMove` and `onMove`, from a part or by hand.
 - Every id it names is declared, and no id is declared twice.

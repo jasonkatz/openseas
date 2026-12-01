@@ -2,7 +2,7 @@
 // valid or not (ADR 0142). Nothing here reads a disk or a network: a host hands in the files and the parts.
 import { HOST_MOMENTS, ProjectSkinSchema, ProjectWordsSchema, type ProjectSkin, type ProjectWords } from "@openseas/protocol";
 import { board, stockBoard, type BoardDef, type BoardPart } from "@openseas/board";
-import { TEXT_FORMS, read, rules, start, witnessProblems, type Composed, type Document, type Part, type Setting, type SettingDecl, type TextDecl, type Witness } from "@openseas/puzzle";
+import { read, rules, shapeProblems, start, witnessProblems, type Composed, type Document, type Part, type Setting, type SettingDecl, type TextDecl, type Witness } from "@openseas/puzzle";
 
 /** The stock starter's id. Every new project is a copy of it or of another project. */
 export const STARTER = "starter";
@@ -167,14 +167,9 @@ export function wordsLack(doc: Document, words: ProjectWords): string[] {
   return lacks;
 }
 
-/** What its text keys lack: each says what its text is, for whoever writes it, and whether it is one line or prose (ADR 0140). */
+/** What its text keys lack: each says what its text is, for whoever writes it (ADR 0140). A key with no description or no form at all is no document (ADR 0145). */
 export function textsLack(doc: Document): string[] {
-  const lacks: string[] = [];
-  for (const text of doc.texts) {
-    if (typeof text.description !== "string" || text.description.trim() === "") lacks.push(`its text key ${text.key} has no description, so nobody writing its words knows what it is`);
-    if (!(TEXT_FORMS as readonly unknown[]).includes(text.form)) lacks.push(`its text key ${text.key} does not say whether it is a line or prose`);
-  }
-  return lacks;
+  return doc.texts.filter((text) => text.description.trim() === "").map((text) => `its text key ${text.key} has no description, so nobody writing its words knows what it is`);
 }
 
 /** What a parts file exports, as a project is opened with it: its parts, and the puzzle's own last word on points. */
@@ -202,6 +197,8 @@ export function openProject(id: string, files: Readonly<Record<string, string>>,
 
   let document: Document | null = raw && typeof raw === "object" ? (raw as Document) : null;
   let composed: Composed | null = null;
+  // Every way its shape is off, not only the first: whoever mends it mends it once (ADR 0145).
+  if (document) invalid.push(...shapeProblems(document).map((wrong) => `its document is not a puzzle document: ${wrong}`));
   if (document && document.id !== id) invalid.push(`its document is called ${String(document.id)}, and its folder ${id}: they must be one name`);
   if (!parts) invalid.push(why ?? "its parts are not built: the parts file differs from every built one");
   if (document && parts && invalid.length === 0) {

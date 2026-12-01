@@ -2,6 +2,7 @@
 // A part is a slice of the puzzle document plus the hooks that work it. puzzle() merges parts into
 // one whole document and one flat rules object, which is all the loop ever sees.
 import { eventsNamed } from "./loop.js";
+import { shapeProblems } from "./shape.js";
 import { whenProblem } from "./when.js";
 import type { AnyMove, AnySignal, CheckDecl, Ctx, Document, DrawDecl, EndDecl, Evaluation, Event, EventDecl, GaugeDecl, LayerDecl, Moment, MoveDecl, MultiplierDecl, PayoutDecl, PieceDecl, Puzzle, Rules, Setting, SettingDecl, SignalDecl, StageDecl, StatDecl, StreakDecl, TaskDecl, TerrainDecl, TextDecl, Tick, View } from "./types.js";
 
@@ -231,8 +232,11 @@ function gather<T extends { id: string }>(what: string, sources: readonly (reado
 
 const list = <T>(x: T | readonly T[] | undefined): T[] => (x === undefined ? [] : Array.isArray(x) ? [...x] : [x as T]);
 
-/** What is wrong with what a document declares, its history and its scoring, or nothing. Every id it names must be one the puzzle has. */
+/** What is wrong with a document's shape, with what it declares, its history and its scoring, or nothing. Every id it names must be one the puzzle has. */
 export function documentProblem(doc: Document): string | null {
+  // Its shape first: everything below reads it as a document (ADR 0145).
+  const off = shapeProblems(doc);
+  if (off.length > 0) return off[0]!;
   // A version with no line in the history is a change nobody was told of (ADR 0079).
   if (!Array.isArray(doc.history) || !doc.history.some((h) => h.version === doc.version)) return `its history has no line for version ${doc.version}`;
   const settings = doc.settings.map((s) => s.id);

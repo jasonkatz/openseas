@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { budget, expand, grid, lines, puzzle, refill, swap } from "@openseas/puzzle";
+import { STARTER } from "@openseas/projects";
+import { filesOf, folderOf, projectIds } from "@openseas/projects/node";
+import { DOCUMENT, budget, expand, grid, lines, puzzle, refill, swap, type Shape } from "@openseas/puzzle";
 import gunnery from "@openseas/puzzle/examples/gunnery";
 import paths from "@openseas/puzzle/examples/paths";
 import { describe, expect, it } from "vitest";
@@ -161,5 +163,38 @@ describe("a puzzle of seven lines", () => {
     const document = JSON.parse(expand(gunnery)) as Record<string, unknown>;
     expect(check(document, typeOf(PUZZLE), "gunnery")).toEqual([]);
     expect(document.round).toMatchObject({ tempo: { kind: "ticking", tickMs: 200 } });
+  });
+});
+
+/** Every reference type a value at this place may be: an alias, a lazy type or a union opened to what it holds. */
+function forms(type: Type): Type[] {
+  if (type.kind === "lazy") return forms(type.get());
+  if (type.kind === "union") return type.of.flatMap((alt) => forms(alt.type));
+  return [type];
+}
+
+/** Every key the engine's shape has that the reference has no field for, by where it is. */
+function unwritten(shape: Shape, types: readonly Type[], at: string, out: string[] = []): string[] {
+  const all = types.flatMap(forms);
+  if (shape.is === "either") for (const s of shape.of) unwritten(s, all, at, out);
+  if (shape.is === "list") unwritten(shape.each, all.flatMap((t) => (t.kind === "array" ? [t.of] : [])), `${at}[]`, out);
+  if (shape.is === "table") unwritten(shape.each, all.flatMap((t) => (t.kind === "map" ? [t.of] : [])), `${at}.*`, out);
+  if (shape.is !== "keys") return out;
+  const fields = all.flatMap((t): readonly Pick<Field, "name" | "type">[] => (t.kind === "object" ? t.fields : t.kind === "variants" ? [...t.common, ...t.variants.flatMap((v) => v.fields), { name: t.on, type: { kind: "string" } }] : []));
+  for (const [key, inner] of Object.entries({ ...shape.keys, ...shape.optional })) {
+    const found = fields.filter((f) => f.name === key);
+    if (found.length === 0) out.push(`${at}.${key}`);
+    else unwritten(inner, found.map((f) => f.type), `${at}.${key}`, out);
+  }
+  return out;
+}
+
+describe("the reference and the engine's one shape of a document (ADR 0145)", () => {
+  it("has a field for every key the engine reads, however deep", () => {
+    expect(unwritten(DOCUMENT, [typeOf(PUZZLE)], "puzzle")).toEqual([]);
+  });
+
+  it.each([...projectIds(), STARTER])("takes the document of the project %s as its file is written", (id) => {
+    expect(check(JSON.parse(filesOf(folderOf(id))["puzzle.json"]!), typeOf(PUZZLE), id)).toEqual([]);
   });
 });

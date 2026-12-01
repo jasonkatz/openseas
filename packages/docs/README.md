@@ -48,6 +48,10 @@ The puzzle, skin and theme objects are typed data in `src/api/schema/` (`puzzle.
 | `/reference/<object>#<key>` | The section of one object that belongs to it. A field inside it is at `#<key>-<path>` |
 | `/reference/types` | The primitive values and the named types fields share |
 
+- **The puzzle object is held to the engine and to every real document** (ADR 0145). The engine writes the shape
+  it reads once, in `packages/puzzle/src/shape.ts`. `test/reference.test.ts` fails when the reference has no field
+  for a key of that shape, and when it refuses the `puzzle.json` of any folder in `puzzles/`. The reference is the
+  target and may be wider than the engine, never narrower.
 - **A field** is `req`, `opt` or `when` (required in one case, refused in every other), with a type built from
   `src/api/schema/types.ts` and one description. An optional field says what leaving it out means (`absent`).
   What must hold between fields goes in its `only`, `never` and `must`, or in the section's `rules`.

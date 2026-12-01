@@ -33,6 +33,7 @@ const REF_PATHS: Record<RefTarget, string> = {
   layer: "/reference/puzzle#layers",
   piece: "/reference/puzzle#pieces",
   zone: "/reference/puzzle#zones",
+  terrain: "/reference/puzzle#terrain",
   gauge: "/reference/puzzle#gauges",
   stat: "/reference/puzzle#stats",
   multiplier: "/reference/puzzle#multipliers",

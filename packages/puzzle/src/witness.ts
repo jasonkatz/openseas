@@ -3,6 +3,7 @@
 // `rules` builds the puzzle from that document.
 import { advance, hint, listMoves, play, read, replay, start, type Entry, type Read, type Round } from "./loop.js";
 import { expand } from "./expand.js";
+import { shapeProblems } from "./shape.js";
 import { documentProblem, mergeHooks, type Composed, type Part } from "./puzzle.js";
 import type { AnyMove, Document, Event, Setting } from "./types.js";
 
@@ -85,10 +86,12 @@ const DECLARED = ["settings", "pieces", "terrain", "moves", "events", "draws", "
  * The parts are listed in the order they are asked in.
  */
 export function rules<const P extends readonly Part<any>[]>(read: object, parts: P, opts: { pointsFor?: (event: Event, paid: number) => number } = {}): Composed<P[number] extends Part<infer M, any> ? M : never> {
-  // A document read from its file is typed as loosely as any JSON. It is held to a document's rules here.
+  // A document read from its file is typed as loosely as any JSON. It is held to a document's shape and rules here.
   const document = read as Document;
   const id = document.id;
-  if (typeof id !== "string" || !Array.isArray(document.ladder) || !Array.isArray(document.layers)) throw new Error("rules: this is no puzzle document");
+  if (typeof id !== "string") throw new Error("rules: this is no puzzle document");
+  const off = shapeProblems(document);
+  if (off.length > 0) throw new Error(`${id}: this is no puzzle document: ${off[0]}`);
   const wrong = documentProblem(document);
   if (wrong) throw new Error(`${id}: ${wrong}`);
   const names = parts.map((p) => p.name);

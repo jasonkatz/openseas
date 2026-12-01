@@ -221,15 +221,8 @@ const settingFields: readonly Field[] = [
   ),
   opt(
     "unit",
-    en(
-      ["seconds", "A length of time on the clock."],
-      ["ticks", "A length of time counted in the puzzle's ticks."],
-      ["moves", "A number of moves."],
-      ["cells", "A size or a distance on the board."],
-      ["pieces", "A number of pieces."],
-      ["points", "A number of points."],
-    ),
-    "What a whole number or a list counts.",
+    str("one word", "^[a-z]+$"),
+    "What a whole number or a list counts, as one plain word a tuning panel shows after the number: `seconds`, `ticks`, `moves`, `cells`, `pieces` or `points`, or the puzzle's own neutral word for what it counts, such as `rows`.",
     { absent: "It is a plain count, such as a number of kinds.", never: "A setting whose `type` is `percent`, `permille`, `flag` or `maps`." },
   ),
   when(
@@ -747,6 +740,7 @@ const BRINGS: readonly (readonly [string, Parameters<typeof ref>[0], string])[] 
   ["multipliers", "multiplier", "multipliers"],
   ["tasks", "task", "tasks"],
   ["draws", "draw", "draws"],
+  ["terrain", "terrain", "terrain"],
 ];
 
 const layers = page({
@@ -851,12 +845,15 @@ const evaluation = page({
 const signal: Type = obj(
   [
     req("id", id, "The signal's id."),
+    req("description", sentence, "What it is, and what it steers or tells."),
     when("it carries one value", "type", fieldTypes("number", "flag", "outcome"), "What it carries, where that is one value.", { never: "Together with `fields`." }),
     when("it carries several values", "fields", map("<field>", "A name for the value.", fieldTypes("place", "places", "direction", "piece", "number", "flag")), "What it carries, where that is several values. Each is typed as a move's field is.", {
       never: "Together with `type`.",
     }),
     opt("seat", bool, "True when it is for one seat: a signal in names the seat it is for, and a signal out the seat it is about.", { absent: "False: it is the round's." }),
     req("when", en(["on-change", "Whenever its value changes."], ["sampled", "Whenever whatever reads it asks."], ["at-end", "Once, when the round ends."]), "When it flows."),
+    opt("min", int(), "The least a number may be. The loop refuses a signal below it.", { absent: "It has no least.", only: "With `type` `number`." }),
+    opt("max", amount, "The most a number may be, or the setting that holds it. The loop refuses a signal above it.", { absent: "It has no most.", only: "With `type` `number`." }),
   ],
   "signal",
 );
@@ -874,8 +871,8 @@ const signals = page({
   type: obj([req("in", arr(signal), "The signals the puzzle takes. The list may be empty."), req("out", arr(signal), "The signals the puzzle gives. The list may be empty.")]),
   rules: ["A signal has `type` or `fields`, and never both.", "An `outcome` is carried only by a signal out, at the end, in a puzzle between sides.", "An attack from one board to another is part of the rules, not a signal. Signals only cross the puzzle's edge."],
   examples: [
-    { title: "A level in, a pace out", value: { signals: { in: [{ id: "level", type: "number", when: "on-change" }], out: [{ id: "pace", type: "number", when: "sampled" }] } } },
-    { title: "Several values for one seat, and an outcome", value: { signals: { in: [{ id: "supply", fields: { shots: "number", tokens: "number" }, seat: true, when: "on-change" }], out: [{ id: "outcome", type: "outcome", when: "at-end" }] } } },
+    { title: "A level in, a pace out", value: { signals: { in: [{ id: "level", description: "how many rows are overheated", type: "number", when: "on-change", min: 0, max: "height" }], out: [{ id: "pace", description: "how fast the puzzle is being played", type: "number", when: "sampled" }] } } },
+    { title: "Several values for one seat, and an outcome", value: { signals: { in: [{ id: "supply", description: "what a seat has left to spend", fields: { shots: "number", tokens: "number" }, seat: true, when: "on-change" }], out: [{ id: "outcome", description: "how the round ended between its sides", type: "outcome", when: "at-end" }] } } },
   ],
 });
 
@@ -961,7 +958,7 @@ const events = page({
       [
         req("id", id, "The event's id. The rules report it by this id.", { never: "`start`, `countdown` or `end`. Those three are the host's." }),
         req("description", sentence, "What happened."),
-        req("fields", map("<field>", "A name for the value.", fieldTypes("place", "places", "direction", "piece", "seat", "side", "number", "points")), "What it carries. An empty object for an event that carries nothing.", {
+        req("fields", map("<field>", "A name for the value.", fieldTypes("place", "places", "direction", "piece", "seat", "side", "number", "flag", "points")), "What it carries. An empty object for an event that carries nothing.", {
           never: "More than one field of type `points`.",
         }),
         opt("mistake", bool, "True when it is a mistake: something a player who plays well can always avoid. It costs points through a penalty payout, the streak, or both. What luck alone deals is never a mistake.", {

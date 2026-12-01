@@ -2,6 +2,9 @@
 // They follow docs/puzzles/DOMAIN.md and the docs site's rules SDK, as far as rungs 0 to 3 reach:
 // one seat on a grid. Each later rung widens these and narrows nothing.
 
+import type * as shape from "./shape.js";
+import type { Infer } from "./shape.js";
+
 export type Cell = { readonly x: number; readonly y: number };
 /** A piece's state is one of its named forms, or a number it shows, such as the moves a fuse has left. */
 export interface Piece { readonly id: number; readonly piece: string; readonly kind?: number; readonly state?: number | string }
@@ -11,7 +14,7 @@ export type MapRows = readonly (readonly string[])[];
 export type Setting = number | boolean | readonly number[] | readonly MapRows[];
 export type Settings = Readonly<Record<string, Setting>>;
 
-export type ChangeKind = "arrive" | "leave" | "travel" | "change";
+export type ChangeKind = (typeof shape.CHANGE_KINDS)[number];
 export type Change =
   | { readonly change: "arrive"; readonly at: Cell; readonly piece: Piece; readonly from: string }
   | { readonly change: "leave"; readonly at: Cell }
@@ -46,84 +49,54 @@ export type AnyMove = { readonly move: string } & Readonly<Record<string, unknow
 export type AnySignal = { readonly signal: string } & Readonly<Record<string, unknown>>;
 
 // ---- the puzzle document, as the guide writes it. Every key is present in an expanded puzzle.
+// Its shape is written once, in shape.ts, and every type here is read from it (ADR 0145).
 
 /** `label` is the setting's name in a tuning panel, a few words. Left out, a panel shows its id. */
-export interface SettingDecl { id: string; label?: string; type: "whole" | "list" | "flag" | "maps"; default: Setting; min?: number; max?: number; description: string; group: "board" | "deal" | "tempo" | "scoring"; unit?: string; entries?: { least: number; most: number } }
-export interface MoveDecl { id: string; description: string; gesture: string; fields: Record<string, "place" | "places" | "direction" | "number" | "flag"> }
-export interface EventDecl { id: string; description: string; fields: Record<string, "place" | "places" | "direction" | "number" | "flag" | "points">; changes?: ChangeKind[]; step?: true; mistake?: true }
-export interface DrawDecl { id: string; description: string; gives: "kind" | "piece" | "place" | "map" | "number"; by: "even" | "weighted" | "bag" | "pick"; when: "start" | "refill" | "task" | "tick" | { every: string }; reads: string[] }
+export type SettingDecl = Infer<typeof shape.SETTING>;
+export type MoveDecl = Infer<typeof shape.MOVE>;
+export type EventDecl = Infer<typeof shape.EVENT>;
+export type DrawDecl = Infer<typeof shape.DRAW>;
 /** `needs: "settled"` asks only that nothing is left to happen by itself. Left out, a check also asks for a move worth making. */
-export interface CheckDecl { id: string; description: string; draws: string[]; tries: number; needs?: "settled"; fallback: string; during?: string }
+export type CheckDecl = Infer<typeof shape.CHECK>;
 /** A number, or the id of the setting that holds it. */
 export type Amount = number | string;
-export interface PayoutDecl { id: string; description: string; on: string[]; counts?: string; growth: "flat" | "linear" | "superlinear" | "stepped"; cap?: Amount; reads: string[] }
+export type PayoutDecl = Infer<typeof shape.PAYOUT>;
 /** `on` names the events it applies on: `every`, or ids joined by `or`, with an optional `when <condition>` after them. */
-export interface MultiplierDecl { id: string; description: string; scales: string[]; on: string; by: { percent: string } | { table: string; index: "streak" | "step" } | { table: string; index: "field"; field: string } }
+export type MultiplierDecl = Infer<typeof shape.MULTIPLIER>;
 /**
  * `builds.event` names one event, or several joined by `or`. `counts: "events"` is for a puzzle whose successes
  * are not moves: every event that builds it counts, nothing is a miss, and each is paid at the streak it leaves.
  */
-export interface StreakDecl { builds: { event: string; when?: string }; counts?: "moves" | "events"; grace: Amount; breaksOn: string[] }
-export interface TerrainDecl { id: string; states?: string[] }
+export type StreakDecl = Infer<typeof shape.STREAK>;
+export type TerrainDecl = Infer<typeof shape.TERRAIN>;
 /** `of` names the piece it is based on. `states` is the number it shows, up to a count, or its named forms. */
-export interface PieceDecl { id: string; family?: string; of?: string; states?: { count: Amount } | string[] }
-export interface GaugeDecl { id: string; description: string; most?: Amount; danger?: Amount }
-export interface StatDecl { id: string; description: string }
-export interface TaskDecl { id: string; description: string; open: number; ends: ("done")[]; graded: "none"; grades: string[] }
-export interface LayerDecl { id: string; rule: string; brings: Record<string, string[]> }
-export interface StageDecl { stage: string; adds: string[]; advance?: { measure: "best-round" | "average" | "wins" | "rounds"; threshold: number } }
+export type PieceDecl = Infer<typeof shape.PIECE>;
+export type GaugeDecl = Infer<typeof shape.GAUGE>;
+export type StatDecl = Infer<typeof shape.STAT>;
+export type TaskDecl = Infer<typeof shape.TASK>;
+export type LayerDecl = Infer<typeof shape.LAYER>;
+export type StageDecl = Infer<typeof shape.STAGE>;
 /**
  * A text key: a text a skin must give. `description` says what the text is and where a player reads it, for
  * whoever writes it. `form` is `line`, a name, a label or a callout, which never breaks over lines, or `prose`,
  * running text that may. `placeholders` are the values the text may show, each written in it in braces.
  */
-export interface TextDecl { key: string; description: string; form: "line" | "prose"; placeholders?: string[] }
-/** The two forms a text takes. */
-export const TEXT_FORMS = ["line", "prose"] as const;
-/** The five tiers every puzzle shares. Green starts at zero, and a puzzle says where the other four start. */
-export const TIERS = ["green", "steady", "sharp", "masterful", "legendary"] as const;
-export type Tier = (typeof TIERS)[number];
-export interface Evaluation { tierStarts: Record<Exclude<Tier, "green">, number>; paceWindowSeconds: number }
+export type TextDecl = Infer<typeof shape.TEXT>;
+export { GESTURES, TEXT_FORMS, TIERS } from "./shape.js";
+export type Tier = (typeof shape.TIERS)[number];
+export type Evaluation = Infer<typeof shape.EVALUATION>;
 /** The puzzle's biggest event: which one, and the field that says how big each is. `most` is the size that counts as biggest. */
-export interface Moment { event: string; when?: string; size: string; most: Amount }
+export type Moment = Infer<typeof shape.MOMENT>;
 /** A value from outside the puzzle that steers it. It is never a move, and the log keeps it. `number` and `flag` carry a `value`. */
-export interface SignalDecl { id: string; description: string; type: "number" | "flag"; when: "on-change" | "sampled" | "at-end"; min?: number; max?: Amount }
-export interface EndDecl { id: string; by: "budget" | "clock"; setting: string }
+export type SignalDecl = Infer<typeof shape.SIGNAL>;
+export type EndDecl = Infer<typeof shape.END>;
 
-export interface Document {
-  id: string;
-  version: string;
-  history: { version: string; description: string }[];
-  mechanic: string;
-  verb: string;
-  round: { tempo: { kind: "still" } | { kind: "ticking"; tickMs: number }; ends: EndDecl[]; logLimit: number };
-  /** A ring board's cells are written with `x` the sector, counted clockwise from the top, and `y` the ring, counted from the innermost. */
-  board: { shape: "grid"; width: string; height: string; touch: 4 | 8; rim: boolean } | { shape: "rings"; rings: string; sectors: string };
-  terrain: TerrainDecl[];
-  zones: never[];
-  settings: SettingDecl[];
-  relations: never[];
-  deal: { draws: DrawDecl[]; checks: CheckDecl[]; bounds: never[] };
-  layers: LayerDecl[];
-  ladder: StageDecl[];
-  signals: { in: SignalDecl[]; out: never[] };
-  pieces: PieceDecl[];
-  moves: MoveDecl[];
-  controls: never[];
-  events: EventDecl[];
-  payouts: PayoutDecl[];
-  multipliers: MultiplierDecl[];
-  streak?: StreakDecl;
-  tasks: TaskDecl[];
-  gauges: GaugeDecl[];
-  stats: StatDecl[];
-  texts: TextDecl[];
-  /** Where its tiers start. Without it a round is scored and never judged. */
-  evaluation?: Evaluation;
-  /** Its biggest event. Without it no skin plays a beat. */
-  moment?: Moment;
-  teaching: { preview: boolean; hint: boolean };
-}
+/**
+ * The puzzle document. A ring board's cells are written with `x` the sector, counted clockwise from the top, and
+ * `y` the ring, counted from the innermost. Without `evaluation` a round is scored and never judged, and without
+ * `moment` no skin plays a beat.
+ */
+export type Document = Infer<typeof shape.DOCUMENT>;
 
 // ---- the rules: the top rung. The loop knows these and nothing about parts.
 

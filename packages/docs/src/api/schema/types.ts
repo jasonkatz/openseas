@@ -18,6 +18,7 @@ export type RefTarget =
   | "layer"
   | "piece"
   | "zone"
+  | "terrain"
   | "gauge"
   | "stat"
   | "multiplier"

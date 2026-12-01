@@ -4,7 +4,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { drawingKeys, mount, seenOf, settle, type Mounted } from "@openseas/board";
-import { advance, groundAfter, hint, listMoves, play, preview, read, replay, seenAfter, seenEmpty, signal, start, witnessProblem, type AnyMove, type Cell, type Composed, type Entry, type Event, type Round, type Seen, type SeenGround } from "@openseas/puzzle";
+import { advance, groundAfter, hint, listMoves, play, preview, read, replay, seenAfter, seenEmpty, shapeProblems, signal, start, witnessProblem, type AnyMove, type Cell, type Composed, type Entry, type Event, type Round, type Seen, type SeenGround } from "@openseas/puzzle";
 import { STARTER, boardProblems, buildBoard, buildParts, cellsOf, partsProblems, skinLacks, wordsLack, type Project } from "../src/index.js";
 import { DEALT } from "@openseas/puzzles/dealt";
 import { filesOf, folderOf, loadProject, projectIds, strayFiles } from "../src/node.js";
@@ -42,6 +42,10 @@ describe.each(ids)("the project %s", (id) => {
     expect(strayFiles(files)).toEqual([]);
     expect(Object.keys(files)).toEqual(expect.arrayContaining(["puzzle.json", "parts.ts", "skin.json", "words.json"]));
     expect(JSON.parse(files["puzzle.json"]!).id).toBe(id);
+  });
+
+  it("is a puzzle document as its file is written: every key a document has, none it does not, each of its kind (ADR 0145)", () => {
+    expect(shapeProblems(JSON.parse(filesOf(folderOf(id))["puzzle.json"]!))).toEqual([]);
   });
 
   it("says what every text is for and whether it is a line or prose, and keeps every line on one line (ADR 0140)", () => {
