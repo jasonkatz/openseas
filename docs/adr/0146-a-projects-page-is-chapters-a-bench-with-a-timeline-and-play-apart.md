@@ -63,8 +63,8 @@ meets it.
    whether the project can be saved. Checks also holds the whole document, read and never edited there, and
    its state is a chip in the top bar. What Measure holds is left to its own decision.
 10. **Play is apart from the rail.** A control in the top bar fills the screen with the board and the puzzle's
-    own controls, and everything else is gone. It deals a fresh round on the seed and stage the timeline
-    shows, or, asked to play from here, branches at the playhead. Leaving it returns to the bench, and what
+    own controls, and everything else is gone. It has two buttons. One deals a fresh round on the seed and
+    stage the timeline shows. The other plays from here: it branches at the playhead and plays the new take. Leaving it returns to the bench, and what
     was played is on the timeline as a take. A phone's page is Play alone.
 11. **Left to right: the rail, the chapter, the bench, the chat.** On a narrow window one side shows at a
     time.

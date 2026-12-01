@@ -16,7 +16,8 @@ a step of a ladder), canvas, viewport
 
 **Play**:
 The board alone, filling the screen, with only the puzzle's own controls: the puzzle as a player meets
-it. It is entered and left by a control of its own and is no part of the bench.
+it. It is entered and left by a control of its own and is no part of the bench. It starts a fresh round, or
+branches at the playhead and plays on from there.
 _Avoid_: present, fullscreen, test mode
 
 **Timeline**:
