@@ -24,20 +24,46 @@ The strip under the board that lays a take out from its start to its end, with a
 set anywhere on it. A still puzzle's is measured in moves and a ticking puzzle's in time.
 _Avoid_: transport (the buttons that deal and drive a round, which the timeline holds), scrubber, history
 
+**Rail**:
+The list down a project's page of what can be changed, one entry a chapter.
+_Avoid_: sidebar, nav, mode bar
+
+**Chapter**:
+One entry of the rail, holding everything of one concern that a project declares and every number it
+reads: Round, Board, Deal, Scoring, Judgement, Skin and Code. The first five are chapters of the
+puzzle's domain guide.
+_Avoid_: mode (a mode was a panel of the older page, sliced by file), tab, section (a section is a part
+of a chapter)
+
+**Measure**:
+What the bench shows in place of one round when many are wanted: rounds played by bots over seeds, and
+what they scored. Any round in it opens on the timeline as a take.
+
 ### What is recorded
 
 **Take**:
-One recorded playthrough: a seed, a stage and a log. It holds no numbers of its own, so it is replayed
-on the project as it now stands, and what it shows changes when the project does.
+One recorded playthrough: a seed, a stage and a log, with a record of what each move did when it was
+played. It holds no numbers of its own, so it is replayed on the project as it now stands, and what it
+shows changes when the project does. A person or a bot may have played it.
 _Avoid_: recording, replay, run, session, round (a round is what a take makes each time it is replayed)
 
 **Track**:
-A take as it is drawn on the timeline. Takes that share a start are drawn as tracks that share it.
-_Avoid_: lane, branch (to branch is the act of starting a new take from a point on another), layer
+A take as it is drawn on the timeline. Tracks are stacked, and a take that was branched from another
+is drawn from where it left, so the start they share is drawn once.
+_Avoid_: lane, layer, row
+
+**Branch**:
+To start a new take at the playhead of another, sharing everything before it. It is the only way to
+play from the middle of a take: a board being reviewed takes no touch, so no take is ever overwritten.
+_Avoid_: fork, overwrite, punch in
 
 **Pin**:
 A marked point on a take.
 _Avoid_: bookmark, anchor, marker, keyframe
+
+**Snippet**:
+The stretch of a take between two pins, played on repeat while the project is changed.
+_Avoid_: loop (the loop is the puzzle's: the stages every round runs), region, clip
 
 **Scenario**:
 A pin saved under a name into the project's folder, so it travels with the project. It follows the
@@ -49,7 +75,7 @@ round is the puzzle's: frozen on its version and its own settings, and held by a
 
 **Holds**:
 A take holds when, replayed on the project as it now stands, every move is taken and the board is the
-one that was played on. What its moves paid may differ.
+one its record says was played on. What its moves paid may differ.
 
 **Diverges**:
 A take diverges at the first point where its moves are still taken and the board is no longer the one
@@ -60,3 +86,7 @@ _Avoid_: drifts, desyncs
 A take breaks at the first move the rules refuse. What comes before that move still holds or diverges;
 what comes after is no round at all.
 _Avoid_: fails, invalid (invalid is a project that cannot be played)
+
+**Accept**:
+To make what a take does now its record, so a change that was meant no longer reads as a divergence.
+_Avoid_: rebase, re-record (to record again is to play again), approve
