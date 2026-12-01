@@ -1052,6 +1052,93 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-speed-1")).toHaveCount(0);
     });
 
+    test("keeps each round as a take: scrubbed back move by move, the board locked, branched, and played back at a gap (ADR 0147)", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/projects/reactor?seed=3");
+      const canvas = page.getByTestId("ws-canvas");
+      const line = page.getByTestId("ws-timeline");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      await expect(line).toHaveAttribute("data-take", /\d+/);
+      const first = Number(await line.getAttribute("data-take"));
+      // Each move played at the end extends the take, a cell a move.
+      await canvas.focus();
+      for (let i = 0; i < 8 && Number(await line.getAttribute("data-end")) < 3; i++)
+        for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+          await page.keyboard.press(key);
+          await expect(canvas).toHaveAttribute("data-busy", "0");
+        }
+      const end = Number(await line.getAttribute("data-end"));
+      expect(end).toBeGreaterThanOrEqual(3);
+      await expect(line).toHaveAttribute("data-reviewing", "0");
+      const atEnd = await settled(page);
+      // A move back: the board is drawn as that move left it, and takes no touch.
+      await page.getByTestId("tl-prev").click();
+      await expect(line).toHaveAttribute("data-head", String(end - 1));
+      await expect(line).toHaveAttribute("data-reviewing", "1");
+      await expect(page.getByTestId("ws-says")).toContainText("Branch");
+      const back = await settled(page);
+      await canvas.focus();
+      for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) await page.keyboard.press(key);
+      await expect(line).toHaveAttribute("data-end", String(end));
+      expect((await settled(page)).board).toBe(back.board);
+      // To the deal and on again by the keys of the track, and to the end, where the board is the one played.
+      await page.getByTestId("tl-start").click();
+      await expect(line).toHaveAttribute("data-head", "0");
+      await expect(page.getByTestId("ws-score")).toHaveText("0");
+      await page.getByTestId("tl-track").press("ArrowRight");
+      await expect(line).toHaveAttribute("data-head", "1");
+      await page.getByTestId("tl-end").click();
+      await expect(line).toHaveAttribute("data-reviewing", "0");
+      expect((await settled(page)).board).toBe(atEnd.board);
+      // Branch: a new take at the playhead, sharing what came before it, played on from there.
+      await page.getByTestId("tl-prev").click();
+      await page.getByTestId("tl-prev").click();
+      await page.getByTestId("tl-branch").click();
+      await expect(line).toHaveAttribute("data-take", String(first + 1));
+      await expect(line).toHaveAttribute("data-reviewing", "0");
+      await expect(line).toHaveAttribute("data-end", String(end - 2));
+      await expect(page.getByTestId("tl-take").locator("option")).toHaveCount(2);
+      // The take branched from is kept as it was, and opened again on its seed.
+      await page.getByTestId("tl-take").selectOption({ index: 1 });
+      await expect(line).toHaveAttribute("data-take", String(first));
+      await expect(line).toHaveAttribute("data-end", String(end));
+      await expect(page.getByTestId("ws-seed")).toHaveValue("3");
+      // Played back from its deal at the bench's gap, it comes to its end and can be played on.
+      await page.getByTestId("ws-gap").selectOption("500");
+      await page.getByTestId("tl-play").click();
+      await expect(line).toHaveAttribute("data-playing", "1");
+      await expect(line).toHaveAttribute("data-head", "1", { timeout: 3_000 });
+      await expect(line).toHaveAttribute("data-reviewing", "0", { timeout: 10_000 });
+      expect((await settled(page)).board).toBe(atEnd.board);
+    });
+
+    test("a ticking take is measured in its own time: scrubbed, played back, and held at its end for its clock (ADR 0147)", async ({ page }) => {
+      await page.goto("/projects/gunnery");
+      const line = page.getByTestId("ws-timeline");
+      const bar = page.getByTestId("ws-transport");
+      await expect(line).toHaveAttribute("data-unit", "time");
+      await expect.poll(async () => Number(await line.getAttribute("data-end"))).toBeGreaterThan(1500);
+      // Pressed halfway along, the board is shown there and its clock stands.
+      const box = (await page.getByTestId("tl-track").boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(line).toHaveAttribute("data-reviewing", "1");
+      await expect(page.getByTestId("ws-play")).toBeDisabled();
+      await expect(page.getByTestId("ws-held")).toHaveCount(0);
+      const head = Number(await line.getAttribute("data-head"));
+      const end = Number(await line.getAttribute("data-end"));
+      await page.waitForTimeout(600);
+      await expect(line).toHaveAttribute("data-head", String(head));
+      // Played back, it runs on to where it was left, and waits there held.
+      await page.getByTestId("tl-play").click();
+      await expect.poll(async () => Number(await line.getAttribute("data-head"))).toBeGreaterThan(head);
+      await expect(line).toHaveAttribute("data-reviewing", "0", { timeout: 10_000 });
+      await expect(bar).toHaveAttribute("data-paused", "1");
+      expect(Number(await line.getAttribute("data-head"))).toBe(end);
+      await page.getByTestId("ws-held").click();
+      await expect(bar).toHaveAttribute("data-paused", "0");
+      await expect.poll(async () => Number(await line.getAttribute("data-head"))).toBeGreaterThan(end);
+    });
+
     test("Play is the board alone: no panel, the stage and the seed on the transport, and what the round paid beside it (ADR 0141)", async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/projects/reactor");

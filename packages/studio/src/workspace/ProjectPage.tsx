@@ -21,6 +21,7 @@ import { CODE_MODES, FINDS, OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, isCodeMod
 import { ProjectChat } from "./ProjectChat.jsx";
 import { ChecksPanel, RatingPanel, ScoringPanel, SettingsPanel, TextPanel, stateLine } from "./panels.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
+import { Timeline, timelineNote } from "./Timeline.jsx";
 import { ProjectTransport } from "./Transport.jsx";
 import { useProject, type EditState } from "./useProject.js";
 import { cellsOf, useRound } from "./useRound.js";
@@ -54,16 +55,26 @@ function Cannot({ testId, children }: { testId?: string; children: ReactNode }) 
 function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver }: { project: Project; seed: string; stage: string; setSeed(s: string): void; setStage(s: string): void; bench: boolean; rounds: readonly Ended[]; onOver(round: Ended): void }) {
   const doc = project.document!;
   const [again, setAgain] = useState(0);
-  const round = useRound(project.composed, seed, stage, `${hashOf(project.files["puzzle.json"] ?? "")}.${hashOf(project.files["parts.ts"] ?? "")}.${again}`);
+  // A take opened from the timeline puts its seed and stage on the transport, and deals nothing.
+  const onOpen = useCallback(
+    (s: string, st: string): void => {
+      setSeed(s);
+      setStage(st);
+    },
+    [setSeed, setStage],
+  );
+  const round = useRound(project.id, project.composed, seed, stage, `${hashOf(project.files["puzzle.json"] ?? "")}.${hashOf(project.files["parts.ts"] ?? "")}`, again, onOpen);
+  const line = round.timeline;
+  const reviewing = line?.reviewing ?? false;
   const [hinted, setHinted] = useState<{ key: string; cells: readonly Cell[] } | null>(null);
   // A board with no part that reads touches takes no move: the stock board has no gesture for the document's moves.
   const takes = project.board?.parts.some((p) => p.touch) ?? false;
   const now = round.now;
   // The skin is heard as it is seen (ADR 0136): each event sounds the cues the skin names for it.
-  useSkinCues(project.skin, `${project.id}/${round.key}`, round.events, now !== null && now.ended !== null);
+  useSkinCues(project.skin, `${project.id}/${round.key}`, round.events, now !== null && now.ended !== null, line?.seek ?? 0);
   const say = (key: string, fallback: string): string => project.words[key] ?? fallback;
   // A round that ends is told to the page once, for Rating's scale: where play landed against the tiers.
-  const endedScore = now && now.ended !== null ? now.score : null;
+  const endedScore = now && now.ended !== null && !reviewing ? now.score : null;
   useEffect(() => {
     if (endedScore !== null) onOver({ round: round.key, seed, score: endedScore, tier: now?.tier ?? null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -90,10 +101,12 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver 
   const width = sheet?.w ?? now.board[0]?.length ?? 0;
   const budget = now.movesLeft === null ? null : now.movesLeft + now.movesMade;
   const over = now.ended !== null;
-  const held = round.clock !== null && round.clock.paused && !over;
+  // A take reviewed away from its end is shown, not played: the board takes no touch, and no veil covers it.
+  const held = round.clock !== null && round.clock.paused && !over && !reviewing && line?.broke === null;
+  const locked = reviewing || (line?.broke ?? null) !== null;
   return (
     <>
-      <div className="studio-device ws-device" style={{ "--w": width, "--h": height } as CSSProperties}>
+      <div className={`studio-device ws-device${locked ? " is-reviewing" : ""}`} style={{ "--w": width, "--h": height } as CSSProperties}>
         <div className="page puzzle puzzle-compact play ws-play">
           <header className="puzzle-bar puzzle-bar-compact ws-bar">
             <section
@@ -152,7 +165,8 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver 
                 words={project.words}
                 round={`${project.id}/${round.key}`}
                 events={round.events}
-                interactive={!over && !held}
+                seek={line?.seek ?? 0}
+                interactive={!over && !held && !locked}
                 hinted={hinted && hinted.key === `${round.key}/${round.events.length}` ? hinted.cells : null}
                 onMove={(move) => {
                   setHinted(null);
@@ -163,7 +177,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver 
                 testId="ws-canvas"
               />
             </div>
-            {over && (
+            {over && !locked && (
               <div className="board-veil">
                 <div className="veil-card" data-testid="ws-result">
                   <p className="eyebrow">{t("workspace.round_over")}</p>
@@ -179,7 +193,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver 
             )}
           </section>
           <p className="ws-says-line" role="status" data-testid="ws-says">
-            {over ? "" : round.refused ? say(round.refused, round.refused) : takes ? "" : t("workspace.no_gesture")}
+            {locked ? timelineNote(line) : over ? "" : round.refused ? say(round.refused, round.refused) : takes ? "" : t("workspace.no_gesture")}
           </p>
         </div>
         {held && (
@@ -192,7 +206,8 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver 
       <ProjectTransport
         clock={round.clock}
         over={over}
-        canHint={!over && !held && takes}
+        reviewing={locked}
+        canHint={!over && !held && !locked && takes}
         stages={doc.ladder.map((s) => ({ stage: s.stage, name: say(`stage.${s.stage}`, s.stage) }))}
         stage={stage}
         seed={seed}
@@ -201,7 +216,9 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver 
         onNew={onNew}
         onAgain={() => setAgain(again + 1)}
         onHint={() => setHinted({ key: `${round.key}/${round.events.length}`, cells: cellsOf(round.hint()) })}
+        gap={line && !round.live ? { value: line.gap, set: line.setGap } : undefined}
       />
+      {line && <Timeline line={line} />}
     </>
   );
 }
@@ -376,7 +393,8 @@ export function ProjectPage({ id }: { id: string }) {
   const [query, setQuery] = useState("");
   // The rounds finished on the page, by the round's own name, for Rating's scale.
   const [ended, setEnded] = useState<readonly Ended[]>([]);
-  const onOver = useCallback((round: Ended): void => setEnded((all) => (all.some((r) => r.round === round.round) ? all : [...all, round])), []);
+  // A take replayed on a change ends again, perhaps on another score: it keeps its one line, with the score it ends on now.
+  const onOver = useCallback((round: Ended): void => setEnded((all) => (all.some((r) => r.round === round.round) ? all.map((r) => (r.round === round.round ? round : r)) : [...all, round])), []);
   const scores = useMemo(() => ended.map((r) => r.score), [ended]);
   // The edge of a panel opened over the middle stands where it was last dragged to, from the first paint.
   const [width] = useState(keptWidth);
