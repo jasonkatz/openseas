@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { buildParts, openProject, type ProjectEntry } from "@openseas/projects";
 import { listMoves, play, read, start, type AnyMove, type Composed, type Round } from "@openseas/puzzle";
-import { TAKES_KEPT, branched, dealt, endOf, kept, recordOf, replayed, stepFrom, type Take } from "../src/workspace/takes.js";
+import { TAKES_KEPT, accepted, branched, dealt, endOf, kept, pinned, recordOf, replayed, snippetAt, standing, stepFrom, type Take } from "../src/workspace/takes.js";
 
 const PUZZLES = join(fileURLToPath(import.meta.url), "../../../../puzzles");
 const composedOf = (id: string): Composed => {
@@ -90,5 +90,46 @@ describe("a take (ADR 0147)", () => {
     expect(stepFrom(take, true, 2000, 1)).toBe(3000);
     expect(stepFrom(take, true, 2000, -1)).toBe(1500);
     expect(stepFrom(take, true, 1000, -1)).toBe(0);
+  });
+
+  it("holds, diverges or breaks on the project as it stands, and Accept makes now its record", () => {
+    const { take } = played(swap, 6);
+    expect(standing(swap, take)).toMatchObject({ diverged: null, broke: null });
+    // A record of another board at the fourth move: the take is still taken, and diverges there.
+    const moved = { ...take, records: take.records.map((r, i) => (i >= 3 ? { ...r, board: `${r.board}x` } : r)) };
+    const stands = standing(swap, moved);
+    expect(stands).toMatchObject({ diverged: 3, broke: null });
+    expect(stands.now).toEqual(take.records);
+    expect(standing(swap, accepted(moved, stands))).toMatchObject({ diverged: null, broke: null });
+    // What a move paid is no part of holding.
+    const repaid = { ...take, records: take.records.map((r) => ({ ...r, score: r.score + 5 })) };
+    expect(standing(swap, repaid).diverged).toBeNull();
+    // A refused entry breaks it; what came before still holds, and Accept leaves the lost entries' records alone.
+    const bad = { ...take, log: [...take.log.slice(0, 2), { move: { move: "nothing" }, at: 0 } as unknown as ProjectEntry, ...take.log.slice(3)] };
+    const broken = standing(swap, bad);
+    expect(broken).toMatchObject({ diverged: null, broke: 2 });
+    expect(accepted(bad, broken).records).toEqual(bad.records);
+  });
+
+  it("is pinned at a point, and the pins around the playhead make the snippet", () => {
+    let { take } = played(swap, 8);
+    expect(snippetAt(take, 4, 8)).toBeNull();
+    expect(pinned(take, 0).pins ?? []).toEqual([]);
+    take = pinned(pinned(take, 6), 3);
+    expect(take.pins).toEqual([{ at: 3 }, { at: 6 }]);
+    expect(snippetAt(take, 4, 8)).toEqual([3, 6]);
+    expect(snippetAt(take, 3, 8)).toEqual([3, 6]);
+    expect(snippetAt(take, 1, 8)).toEqual([0, 3]);
+    expect(snippetAt(take, 7, 8)).toEqual([6, 8]);
+    expect(snippetAt(take, 8, 8)).toEqual([6, 8]);
+    expect(pinned(take, 3).pins).toEqual([{ at: 6 }]);
+  });
+
+  it("is kept past the twenty while it has a name or a pin", () => {
+    const { take } = played(swap, 1);
+    let takes: Take[] = [{ ...pinned(take, 1), id: "pinned", n: 100 }, { ...take, id: "named", n: 101, name: "the opening" }];
+    for (let i = 0; i < TAKES_KEPT + 5; i++) takes = kept(takes, { ...take, id: `x${i}`, n: i + 1 });
+    expect(takes.map((t) => t.id)).toEqual(expect.arrayContaining(["pinned", "named"]));
+    expect(takes).toHaveLength(TAKES_KEPT + 2);
   });
 });
