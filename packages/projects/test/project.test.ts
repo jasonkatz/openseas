@@ -107,12 +107,14 @@ describe("a project's words, held to the keys its document declares (ADR 0140)",
     expect(lacksWith({ name: "Round {count}" }, shown)).toEqual([]);
   });
 
-  it("lacks what a text key is for, and its form, while the key says neither", () => {
+  it("lacks what a text key is for while its description is empty, and is no document while the key says neither that nor its form (ADR 0145)", () => {
+    const empty: Document = { ...doc, texts: doc.texts.map((x) => (x.key === "name" ? { ...x, description: " " } : x)) };
+    expect(openProject(STARTER, withDoc(empty), { parts }).lacks).toContain("its text key name has no description, so nobody writing its words knows what it is");
+    expect(openProject(STARTER, withDoc(empty), { parts }).state).toBe("valid");
     const bare = { ...doc, texts: doc.texts.map((x) => (x.key === "name" ? { key: x.key } : x)) } as unknown as Document;
-    const lacks = openProject(STARTER, withDoc(bare), { parts }).lacks;
-    expect(lacks).toContain("its text key name has no description, so nobody writing its words knows what it is");
-    expect(lacks).toContain("its text key name does not say whether it is a line or prose");
-    expect(openProject(STARTER, withDoc(bare), { parts }).state).toBe("valid");
+    const opened = openProject(STARTER, withDoc(bare), { parts });
+    expect(opened.state).toBe("invalid");
+    expect(opened.invalid).toEqual(["its document is not a puzzle document: texts[name] has no description", "its document is not a puzzle document: texts[name] has no form"]);
     expect(openProject(STARTER, files, { parts }).lacks.filter((l) => l.includes("text key"))).toEqual([]);
   });
 });

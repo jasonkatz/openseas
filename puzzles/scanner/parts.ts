@@ -133,7 +133,7 @@ const sector = part<Move, Sector>({
   pieces: [{ id: "ping", states: { count: 20 } }, { id: "contact", states: ["found", "spooked"] }],
   moves: [
     { id: "ping", description: "ask how far the nearest hidden contact is from a place", gesture: "tap", fields: { at: "place" } },
-    { id: "lock", description: "say a contact is at a place", gesture: "press", fields: { at: "place" } },
+    { id: "lock", description: "say a contact is at a place", gesture: "long-press", fields: { at: "place" } },
   ],
   events: [
     { id: "sector", description: "a sector was dealt, with the ping it opens with", fields: { contacts: "number" }, changes: ["arrive"] },

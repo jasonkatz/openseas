@@ -98,7 +98,7 @@ Vitest with property-based determinism tests on engines, Playwright smoke on all
 - A pull request saved from the studio is a draft holding numbers and the chat agent's edits (ADR 0049). Whoever
   takes it on finishes it by the `puzzles` skill's "Changing a puzzle" before marking it ready.
 - A change to `docs/puzzles/DOMAIN.md` is also a change to the docs site: a new section is given a page in
-  `packages/docs/src/domain/pages.ts`, and a key added to a document's shape gets its typed field in the reference,
+  `packages/docs/src/domain/pages.ts`, and a key added to a document's shape is written once in `packages/puzzle/src/shape.ts`, where its types are read from (ADR 0145), and gets its typed field in the reference,
   `packages/docs/src/api/schema/`. A hook added to the guide's list gets its declaration and its section in the
   rules SDK. The site's tests fail without them.
 - A change to the board SDK's types is also a change to the docs site: `pnpm --filter @openseas/docs board-dts` cuts its

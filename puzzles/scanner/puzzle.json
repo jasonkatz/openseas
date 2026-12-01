@@ -1,10 +1,14 @@
 {
   "id": "scanner",
-  "version": "0.1",
+  "version": "0.2",
   "history": [
     {
       "version": "0.1",
       "description": "Scanner as a project: its rules and numbers moved from the prototype's engine, held to its example move for move. The plain arguments a sector is dealt by are its hint"
+    },
+    {
+      "version": "0.2",
+      "description": "Its lock is made by a long press, one of the eight gestures a document may name: it was written press, a word no gesture has. Nothing plays differently"
     }
   ],
   "mechanic": "Ping for how far the nearest hidden contact is, and lock where one must be; a lock on empty space or a ping on a contact is a mistake",
@@ -319,7 +323,7 @@
     {
       "id": "lock",
       "description": "say a contact is at a place",
-      "gesture": "press",
+      "gesture": "long-press",
       "fields": {
         "at": "place"
       }
