@@ -1,6 +1,6 @@
 # Forging
 
-Status: a project, valid and not ready. A prototype (ADR 0036, ADR 0083) whose rules moved into this folder in
+Status: a project. A prototype (ADR 0036, ADR 0083) whose rules moved into this folder in
 ADR 0114, held strike for strike to the example they moved from. In the studio at `/projects/forging`. The
 prototype's own page, engine and board are still at `/play/forging` until this folder replaces them.
 
@@ -31,3 +31,11 @@ Its board file draws it (`board.ts`): the stock grid, the stock tap and one part
 Not here yet, and in the prototype's board: the strip of the three marks to come, the chain and the set in the
 making shown as they build, and a spot's glow by its heat. The marks to come are the deal's own stream and the
 chain and the set are the anvil's state, so they are not in what the board is told.
+
+## Tiers
+
+Set between the three generic bots (ADR 0144), over 6 seeds at the defaults: Steady 2220, Sharp 2530,
+Masterful 3970, Legendary 5140. The bots' mean scores were 1903 at random, 2528 taking the best move in
+sight and 3973 planning ahead, and the best round any of them played scored 4675. The bots see every move
+at once, so these may sit above what a person reaches. `pnpm --filter @openseas/bots starts forging` plays
+them again.

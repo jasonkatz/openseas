@@ -12,8 +12,8 @@ What is built: rungs 0 to 4 for one seat, on a grid or on rings, with signals in
 | `src/when.ts` | A condition: one comparison over an event's fields and the settings |
 | `src/stock.ts` | The stock parts (`swap`, `lines`, `refill`), `grid`, `rings`, `budget`, `clock`, and the plain board helpers they are built from |
 | `src/expand.ts` | `expand` prints the document. `explain` prints which part answers each hook |
-| `src/ready.ts` | Valid, ready and promoted: `ready` says what a puzzle lacks, `witnessOf`, `witnessPlayed` and `witnessProblem` keep its witness rounds, `promote` gives its document and the lines its file shrinks to, and `rules(document, parts)` is a promoted puzzle |
-| `scripts/promote.mjs` | The commands `ready`, `witness` and `promote`: the only file here that reads or writes one |
+| `src/witness.ts` | Witness rounds and promotion: `witnessOf`, `witnessPlayed`, `witnessProblem` and `witnessProblems` keep its witness rounds, `promote` gives its document and the lines its file shrinks to, and `rules(document, parts)` is a promoted puzzle |
+| `scripts/promote.mjs` | The commands `witness` and `promote`: the only file here that reads or writes one |
 | `src/seen.ts` | A board drawn from events alone: what a screen holds, held to the loop by the tests |
 | `src/types.ts` | The document, the rules and a round's events |
 | `src/prng.ts` | The same generator `engine` uses. Each draw has a stream seeded from `<seed>/<draw id>` |
@@ -35,10 +35,9 @@ Plating weld for weld, Engines pair for pair and Navigation tick for tick, and `
 to the shipped engine aboard a ship too, with the ship's heat coming in between swaps. `test/rungs.test.ts` runs the samples the docs site teaches rungs 2 and 3 with. The docs
 site's tests hold the expanded Swap, Paths and Gunnery to the typed reference.
 
-`test/ready.test.ts` holds Paths ready with the witness rounds it keeps, promotes it, and plays it again
+`test/witness.test.ts` holds Paths to the witness rounds it keeps, promotes it, and plays it again
 from its document and its parts.
 
-    pnpm --filter @openseas/puzzle ready examples/swap.puzzle.ts
     pnpm --filter @openseas/puzzle witness examples/paths.puzzle.ts
     pnpm --filter @openseas/puzzle promote examples/paths.puzzle.ts --out /tmp/paths
 

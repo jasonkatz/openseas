@@ -19,8 +19,9 @@
     "build": "tsc --noEmit",
     "test": "vitest run",
     "lint": "echo no lint",
-    "ready": "tsx scripts/project.mjs ready",
-    "witness": "tsx scripts/project.mjs witness"
+    "check": "tsx scripts/project.mjs check",
+    "witness": "tsx scripts/project.mjs witness",
+    "versions": "tsx scripts/versions.mjs"
   },
   "dependencies": {
     "@openseas/board": "workspace:*",

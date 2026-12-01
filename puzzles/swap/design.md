@@ -5,8 +5,8 @@ everything else. It is the proof of the workspace (ADR 0102), not a puzzle the g
 
 ## Role
 
-None yet. Swap is valid and not ready: it has one stage, no tier starts and no moment, so its rounds
-are scored and never judged. It could take any role a short solo puzzle can, once it is deepened.
+None yet. Swap has one stage and no moment. It could take any role a short solo puzzle can, once it
+is deepened.
 
 ## Rules
 
@@ -26,3 +26,11 @@ move worth making, and dealt again when no move is left.
 Skill, in the order a player learns it: seeing a swap that clears; taking the swap that clears more;
 setting up a second line that a rising piece will complete; working low on the board so the risen
 pieces cascade.
+
+## Tiers
+
+Set between the three generic bots (ADR 0144), over 6 seeds at the defaults: Steady 126, Sharp 240,
+Masterful 260, Legendary 330. The bots' mean scores were 7 at random, 245 taking the best move in
+sight and 261 planning ahead, and the best round any of them played scored 299. The bots see every move
+at once, so these may sit above what a person reaches. `pnpm --filter @openseas/bots starts swap` plays
+them again.

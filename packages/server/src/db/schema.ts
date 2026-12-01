@@ -175,7 +175,16 @@ export const puzzleRound = pgTable(
       .notNull()
       .references(() => pirate.id, { onDelete: "cascade" }),
     puzzle: text().notNull(),
+    /**
+     * The puzzle's version the round was dealt and judged on (ADR 0079, ADR 0143). Null for a puzzle whose
+     * engine is written by hand in `engine`, which has none.
+     */
+    version: text(),
     seed: text().notNull(),
+    /** Every setting's value the round was dealt with, not only those changed from a default, so a later change to a default never changes what the round was. */
+    settings: jsonb().notNull().$type<unknown>(),
+    /** The stage of the puzzle's ladder the round was dealt at. Null for a puzzle with no ladder. */
+    stage: text(),
     score: integer().notNull(),
     moves: integer().notNull(),
     bestCombo: integer().notNull(),

@@ -1,10 +1,14 @@
 {
   "id": "racks",
-  "version": "0.1",
+  "version": "0.2",
   "history": [
     {
       "version": "0.1",
       "description": "Racks as a project: its rules and numbers moved from the prototype's engine, held to its example move for move. A crate that is hung says the cells it holds"
+    },
+    {
+      "version": "0.2",
+      "description": "Tier starts set from the three generic bots, so its rounds are judged"
     }
   ],
   "mechanic": "Lift the top run of one rack onto another with room; a rack full of one kind ships, and a crate lands on its marked rack as its count runs out",
@@ -524,5 +528,14 @@
   "teaching": {
     "preview": false,
     "hint": true
+  },
+  "evaluation": {
+    "tierStarts": {
+      "steady": 138,
+      "sharp": 280,
+      "masterful": 330,
+      "legendary": 610
+    },
+    "paceWindowSeconds": 10
   }
 }

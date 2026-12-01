@@ -1,6 +1,6 @@
 # Overload
 
-Status: a project, valid and not ready. A prototype (ADR 0036) whose rules moved into this folder in ADR 0112,
+Status: a project. A prototype (ADR 0036) whose rules moved into this folder in ADR 0112,
 held tick for tick to the example they moved from. In the studio at `/projects/overload`. The prototype's own
 page, engine and board are still at `/play/overload` until this folder replaces them.
 
@@ -31,3 +31,11 @@ Its board file draws it (`board.ts`): the stock grid, the stock gauge, the stock
 Not here yet, and in the prototype's board: the dot of charge that runs from a burst to each neighbour, the tap
 that is coming back filling as it comes, and the idle hint's plus on a capacitor worth charging. A neighbour's
 new charge shows as the chain starts, not as the burst beside it goes.
+
+## Tiers
+
+Set between the three generic bots (ADR 0144), over 6 seeds at the defaults: Steady 920, Sharp 1840,
+Masterful 2030, Legendary 4140. The bots' mean scores were 3 at random, 1837 taking the best move in
+sight and 2034 planning ahead, and the best round any of them played scored 3767. The bots see every move
+at once, so these may sit above what a person reaches. `pnpm --filter @openseas/bots starts overload` plays
+them again.

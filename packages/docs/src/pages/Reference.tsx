@@ -348,7 +348,7 @@ export function RootRefPage({ root }: { root: RootObject }) {
               title: group.title,
               items: group.fields.map((f) => (isPage(f) ? { name: f.key, anchor: pageAnchor(f) } : { name: f.name, anchor: own.get(f)!.anchor })),
             }))}
-            tail={[{ title: t("docs.ref.ready"), anchor: "when-it-is-ready" }]}
+            tail={[{ title: t("docs.ref.held"), anchor: "what-it-is-held-to" }]}
           />
         </article>
         <Examples examples={[root.example]} width={52} />
@@ -380,14 +380,14 @@ export function RootRefPage({ root }: { root: RootObject }) {
       ))}
       <div className="ref">
         <div className="prose ref-main">
-          <h2 id="when-it-is-ready">{t("docs.ref.ready")}</h2>
-          <p><Line text={root.ready.intro} /></p>
+          <h2 id="what-it-is-held-to">{t("docs.ref.held")}</h2>
+          <p><Line text={root.held.intro} /></p>
           <ul className="holds">
-            {root.ready.items.map((item, i) => (
+            {root.held.items.map((item, i) => (
               <li key={i}><Line text={item} /></li>
             ))}
           </ul>
-          {root.ready.outro && <p><Line text={root.ready.outro} /></p>}
+          {root.held.outro && <p><Line text={root.held.outro} /></p>}
           <Pager area="reference" path={rootPath(root.root)} />
         </div>
       </div>

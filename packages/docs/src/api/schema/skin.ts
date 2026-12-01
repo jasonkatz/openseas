@@ -446,7 +446,7 @@ export const SKIN: RootObject = {
   lede: "Everything that dresses one puzzle in one theme: a drawing for every piece, a look for every terrain, the sounds, the motion and the words.",
   about: [
     "The skin object is one JSON file, `<id>.skin.json`. A puzzle has one skin for each theme it is dressed in, and its default skin is its skin in the default theme.",
-    "A skin never sets a number and never changes a round: not even how many kinds a board deals. It has no version of its own. It must be ready against its puzzle's current version.",
+    "A skin never sets a number and never changes a round: not even how many kinds a board deals. It has no version of its own. It must be missing nothing its puzzle's current version needs.",
   ],
   groups: [
     {
@@ -461,7 +461,7 @@ export const SKIN: RootObject = {
     { title: "Motion", fields: [motion, events] },
     { title: "Words", fields: [texts] },
   ],
-  ready: {
+  held: {
     intro: "A host checks this whenever the puzzle's version rises.",
     items: [
       "A drawing for every piece, every named state and every kind a family's setting allows.",

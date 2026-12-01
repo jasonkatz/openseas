@@ -1,6 +1,6 @@
 # Deflectors
 
-Status: a project, valid and not ready. A prototype (ADR 0036) whose rules moved into this folder in ADR 0125,
+Status: a project. A prototype (ADR 0036) whose rules moved into this folder in ADR 0125,
 held tick for tick to the example they moved from. In the studio at `/projects/deflectors`. The prototype's own
 page, engine and board are still at `/play/deflectors` until this folder replaces them.
 

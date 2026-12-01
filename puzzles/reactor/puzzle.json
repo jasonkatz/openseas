@@ -1,10 +1,14 @@
 {
   "id": "reactor",
-  "version": "0.1",
+  "version": "0.2",
   "history": [
     {
       "version": "0.1",
       "description": "Reactor as a project: its rules and numbers moved from the prototype's engine, held to its example swipe for swipe"
+    },
+    {
+      "version": "0.2",
+      "description": "Tier starts set from the three generic bots, so its rounds are judged"
     }
   ],
   "mechanic": "Swipe and every rod slides; two of one grade fuse into the next, and a hot rod leaves through an open port it is pushed against",
@@ -517,5 +521,14 @@
   "teaching": {
     "preview": false,
     "hint": true
+  },
+  "evaluation": {
+    "tierStarts": {
+      "steady": 610,
+      "sharp": 730,
+      "masterful": 1010,
+      "legendary": 2410
+    },
+    "paceWindowSeconds": 10
   }
 }

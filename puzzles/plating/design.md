@@ -1,6 +1,6 @@
 # Plating
 
-Status: a project, valid and not ready. One of the game's own puzzles, whose rules were written again on the
+Status: a project. One of the game's own puzzles, whose rules were written again on the
 puzzle engine as an example and moved into this folder in ADR 0130, held plate for plate to that example. In
 the studio at `/projects/plating`. The game still deals Plating from its own engine and board
 (`packages/engine/src/plating/`, `boards/src/plating/`): dealing it from this folder is a promotion, with an
@@ -48,3 +48,11 @@ plate's mark lies along its brushing and is turned with it.
 
 Not here yet, and in the game's board: a plate carried under the finger as it is dragged, the cells a weld
 would waste marked before it is made, the jump to the best fit, and the count of flawless seals in a row.
+
+## Tiers
+
+Set between the three generic bots (ADR 0144), over 6 seeds at the defaults: Steady 1090, Sharp 1440,
+Masterful 1850, Legendary 2260. The bots' mean scores were 731 at random, 1440 taking the best move in
+sight and 1851 planning ahead, and the best round any of them played scored 2057. The bots see every move
+at once, so these may sit above what a person reaches. `pnpm --filter @openseas/bots starts plating` plays
+them again.

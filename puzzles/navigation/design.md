@@ -1,6 +1,6 @@
 # Navigation
 
-Status: a project, valid and not ready. One of the game's own puzzles, whose rules were written again on the
+Status: a project. One of the game's own puzzles, whose rules were written again on the
 puzzle engine as an example and moved into this folder in ADR 0129, held tick for tick to that example. In the
 studio at `/projects/navigation`. The game still deals Navigation from its own engine and board
 (`packages/engine/src/navigation/`, `boards/src/navigation/`): dealing it from this folder is a promotion,

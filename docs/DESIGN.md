@@ -588,7 +588,7 @@ that section 3.14 describes, and the bench's tools are gone. What stands today:
   and a cue copied from the theme and named for an event, each an edit to `skin.json`, and the page
   sounds the skin's cues as the board plays their events. The chat's agent works in the working copy
   (ADR 0137), held to the project's folder, for the signed-in owner: what it wrote is built and shown
-  when its turn ends. Any mode but Play and Ready opens its panel wide over the middle, by the older
+  when its turn ends. Any mode but Play and Checks opens its panel wide over the middle, by the older
   page's switch and motion, at one width with one edge to drag, and the transport under the board holds,
   steps and speeds the clock of a round that runs on one; what is changed from merged is marked on its
   row and on the rail, and put back by a button (ADR 0138). Its numbers are in the older page's four modes (ADR 0139): Setup the board and the round's length, Tuning the deal and the pace, Scoring each payout, multiplier and the streak with the settings that size it, and Rating where each tier starts, on a scale. Text is built from the document's text keys (ADR 0140): each says what its text is for, and a key that is a line is typed on one line. Play has no panel (ADR 0141): the board stands alone in the middle, the stage and the seed are on the transport under it in every mode, and a bench beside it reads what the round paid and the rounds finished. Swap is the first project; the pages below stay until each puzzle moves, listed at

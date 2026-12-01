@@ -1,47 +1,29 @@
-The rungs are about reaching a round you can play, quickly. Everything that protects a player is asked later, in one place, when a puzzle is promoted.
+The rungs are about reaching a round you can play, quickly. A puzzle that plays is valid, and there is no state past valid: nothing is asked of it later in one place. What it may leave out is said key by key.
 
-## Three states
+## Valid, and what a round is without
 
-| State | What it takes | What it allows |
-|---|---|---|
-| Valid | A board, a piece, a move and an ending | Play in the studio. Rounds are scored and never judged. The game cannot deal it |
-| Ready | Everything below | Promotion |
-| Promoted | One command | The game may deal it to players |
+| Left out | What a round is without it |
+|---|---|
+| Tier starts | Scored and never judged. A host that judges every round, as the game does, deals no such puzzle. See [`evaluation`](/reference/puzzle#evaluation) |
+| The moment | Played with no beat. See [`moment`](/reference/puzzle#moment) |
+| A fallback for a check | Refused at the start when luck fails every try. See [`onFallback`](/reference/hooks#onfallback) |
+| More than one stage | Met whole from the first round. See [`ladder`](/reference/puzzle#ladder) |
 
 The seven lines of the [quickstart](/guides/quickstart) are valid.
 
-## What ready asks
+## What a project is held to
 
-| It asks | Why |
-|---|---|
-| At least two stages | A new player meets a puzzle a few rules at a time. See [`ladder`](/reference/puzzle#ladder) |
-| Where its tiers start | A round that counts is judged on the scale every puzzle shares. See [`evaluation`](/reference/puzzle#evaluation) |
-| Its biggest moment, named | Every skin plays its beat on the same event. See [`moment`](/reference/puzzle#moment) |
-| A fallback for every check | When luck fails every try, the rules lay a board that is sure to pass. See [`onFallback`](/reference/hooks#onfallback) |
-| Every payout sized by a setting | So nothing a player earns is a number nobody can tune |
-| A text for every key and a skin of its own | The stock skin and words made from ids are for building, not for players |
-| Witness rounds, and a version | Recorded rounds that must keep replaying the same, so a change cannot quietly move an old score |
-
-[A puzzle is ready when](/domain/documents#a-puzzle-is-ready-when) lists every condition.
-
-## Ask what is missing
-
-One command says what a puzzle still lacks, a line for each thing.
+A project is also held to missing nothing a player would see or a change could quietly move: a drawing and a silhouette for every piece, a cue for every cue an event names, a text for every key, what each text key is for, a board file that draws, and witness rounds that still replay. One test holds every folder to that, and one command says it for a single project, a line for each thing.
 
 ```sh
-pnpm --filter @openseas/puzzle ready swap.puzzle.ts
+pnpm --filter @openseas/projects check swap
 ```
 
 ```text
-swap is not ready:
-  - its ladder has one stage: a player meets a puzzle over two to four
-  - it does not say where its tiers start, so its rounds cannot be judged
-  - it names no moment, so no skin can play its beat
-  - its payout clear is sized by no setting, so nobody can tune it
-  - it keeps no witness rounds
+swap is valid, and lacks nothing.
 ```
 
-The same answer is a function, `ready(puzzle, witnesses)`, for a host that wants it. It holds the puzzle and its rules. A skin and its words are the host's to check.
+[What a puzzle is held to](/domain/documents#what-a-puzzle-is-held-to) lists every condition.
 
 ## Tiers and the moment
 
@@ -59,7 +41,7 @@ With tier starts a round is judged: `read(round).tier` is the tier its score sta
 
 ## Witness rounds
 
-A witness round is a recorded round: its seed, stage, settings and log, and the read it gave. Played again, it must give the same read. A puzzle keeps its witness rounds in a file beside its source.
+A witness round is a recorded round: the version it was recorded on, its seed, stage, settings and log, and the read it gave. Played again, it must give the same read, and it replays only within its major. A puzzle keeps its witness rounds in a file beside its source.
 
 ```sh
 pnpm --filter @openseas/puzzle witness paths.puzzle.ts
@@ -73,7 +55,7 @@ paths: recorded 4 witness rounds in paths.witness.json
   full: 79 moves, score 1041, steady
 ```
 
-The command plays one round at each stage with the puzzle's own hint. They are rounds to hold the puzzle to, not good ones, and rounds people played can be kept in the same file. A witness holds the settings it was played with, so tuning a number moves none. A change to a rule or to the scoring does, and `ready` names the round and what moved:
+The command plays one round at each stage with the puzzle's own hint. They are rounds to hold the puzzle to, not good ones, and rounds people played can be kept in the same file. A witness holds the settings it was played with, so tuning a number moves none. A change to a rule or to the scoring does, and `witnessProblems(puzzle, witnesses)` names the round and what moved:
 
 ```text
   - the witness round on seed witness-paths at stage paths no longer gives the read recorded for it: score changed (the score was 711 and is 237)
@@ -85,7 +67,7 @@ The command plays one round at each stage with the puzzle's own hint. They are r
 pnpm --filter @openseas/puzzle promote paths.puzzle.ts
 ```
 
-Before promotion, your code is the puzzle's source, written as briefly as its defaults allow. Promotion writes the whole document to `paths.puzzle.json`, once, with the witness rounds beside it. It refuses a puzzle that is not ready, and one that is already promoted. From then on that file is the only place the puzzle's numbers and declarations are, and the code shrinks to its parts and your own hooks.
+Before promotion, your code is the puzzle's source, written as briefly as its defaults allow. Promotion writes the whole document to `paths.puzzle.json`, once, with the witness rounds beside it. It refuses a puzzle whose witness rounds no longer replay, and one that is already promoted. From then on that file is the only place the puzzle's numbers and declarations are, and the code shrinks to its parts and your own hooks.
 
 ```ts title=swap.puzzle.ts
 // After promotion. Every number is now in swap.puzzle.json.

@@ -19,7 +19,6 @@
     "build": "tsc --noEmit",
     "test": "vitest run",
     "lint": "node ./scripts/check-purity.mjs",
-    "ready": "tsx scripts/promote.mjs ready",
     "witness": "tsx scripts/promote.mjs witness",
     "promote": "tsx scripts/promote.mjs promote"
   },

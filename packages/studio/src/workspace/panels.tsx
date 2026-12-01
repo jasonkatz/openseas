@@ -487,8 +487,11 @@ export function TextPanel({ project, edit, merged, query }: { project: Project; 
   );
 }
 
-/** Ready: what the project still lacks, and a button that records its witness rounds. */
-export function ReadyPanel({ project, edit }: { project: Project; edit: Edit }) {
+/** The line that says where a project stands: it cannot be played, it plays and is missing something, or it plays. */
+export const stateLine = (project: Pick<Project, "state" | "lacks">): string => (project.state === "invalid" ? "workspace.checks.invalid" : project.lacks.length > 0 ? "workspace.checks.lacking" : "workspace.checks.valid");
+
+/** Checks: why the project cannot be played, or what it is missing, and a button that records its witness rounds (ADR 0142). */
+export function ChecksPanel({ project, edit }: { project: Project; edit: Edit }) {
   const record = (): void => {
     if (!project.composed) return;
     const rounds = project.composed.document.ladder.map((s) => witnessPlayed(project.composed!, `witness-${s.stage}`, s.stage));
@@ -498,12 +501,12 @@ export function ReadyPanel({ project, edit }: { project: Project; edit: Edit }) 
   return (
     <div className="tune">
       <section className="panel-sec">
-        <p className={`ws-state-line is-${project.state}`} data-testid="ready-state">
-          <i className={`status-dot ${project.state === "invalid" ? "is-refused" : project.state === "valid" ? "is-busy" : ""}`} aria-hidden="true" />
-          {t(`workspace.ready.${project.state}`)}
+        <p className={`ws-state-line is-${project.state}`} data-testid="checks-state">
+          <i className={`status-dot ${project.state === "invalid" ? "is-refused" : project.lacks.length > 0 ? "is-busy" : ""}`} aria-hidden="true" />
+          {t(stateLine(project))}
         </p>
         {list.length > 0 && (
-          <ul className="ws-lacks" data-testid="ready-lacks">
+          <ul className="ws-lacks" data-testid="checks-lacks">
             {list.map((line) => (
               <li key={line}>{line}</li>
             ))}

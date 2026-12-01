@@ -1,7 +1,7 @@
 // Opening a project, and the panels its document describes, on the stock starter: it has a project's shape
 // and is no project.
 import { describe, expect, it } from "vitest";
-import type { Composed, Document } from "@openseas/puzzle";
+import { witnessPlayed, type Composed, type Document, type Witness } from "@openseas/puzzle";
 import { FIRST_TIER_STARTS, STARTER, asLine, copyFiles, isLine, jsonFile, openProject, readList, scoringBy, sectionOf, settingsIn, wordsLack, withEvaluation, withPayout, withSetting } from "../src/index.js";
 import { STARTER_DIR, filesOf } from "../src/node.js";
 
@@ -11,11 +11,21 @@ const doc = JSON.parse(files["puzzle.json"]!) as Document;
 const withDoc = (d: Document): Record<string, string> => ({ ...files, "puzzle.json": jsonFile(d) });
 
 describe("opening a project", () => {
-  it("is valid and not ready, and says what it lacks", () => {
+  it("is valid and lacks nothing, with one stage, no tier starts and no witness round: nothing past valid is asked (ADR 0142)", () => {
     const p = openProject(STARTER, files, { parts });
     expect(p.state).toBe("valid");
-    expect(p.lacks).toContain("it does not say where its tiers start, so its rounds cannot be judged");
-    expect(p.lacks).toContain("it keeps no witness rounds");
+    expect(p.document!.evaluation).toBeUndefined();
+    expect(p.witnesses).toEqual([]);
+    expect(p.lacks).toEqual([]);
+  });
+
+  it("lacks a witness round that no longer gives the read recorded for it, and plays all the same", () => {
+    const kept = witnessPlayed(openProject(STARTER, files, { parts }).composed!, "kept", "full");
+    const held = (w: Witness) => openProject(STARTER, { ...files, "witness.json": jsonFile([w]) }, { parts });
+    expect(held(kept).lacks).toEqual([]);
+    const moved = held({ ...kept, read: { ...kept.read, score: kept.read.score + 1 } });
+    expect(moved.state).toBe("valid");
+    expect(moved.lacks).toEqual([`the witness round on seed kept at stage full no longer gives the read recorded for it: score changed (the score was ${kept.read.score + 1} and is ${kept.read.score})`]);
   });
 
   it("is invalid when its document and its folder disagree on its name", () => {
@@ -97,7 +107,7 @@ describe("a project's words, held to the keys its document declares (ADR 0140)",
     expect(lacksWith({ name: "Round {count}" }, shown)).toEqual([]);
   });
 
-  it("is not ready while a text key says nothing of what it is for, or of its form", () => {
+  it("lacks what a text key is for, and its form, while the key says neither", () => {
     const bare = { ...doc, texts: doc.texts.map((x) => (x.key === "name" ? { key: x.key } : x)) } as unknown as Document;
     const lacks = openProject(STARTER, withDoc(bare), { parts }).lacks;
     expect(lacks).toContain("its text key name has no description, so nobody writing its words knows what it is");
@@ -148,7 +158,6 @@ describe("the panels a document describes", () => {
     const judged = withEvaluation(doc, { tier: "sharp", at: 250 });
     expect(judged.evaluation).toEqual({ ...FIRST_TIER_STARTS, tierStarts: { ...FIRST_TIER_STARTS.tierStarts, sharp: 250 } });
     expect(withEvaluation(judged, null).evaluation).toBeUndefined();
-    expect(openProject(STARTER, withDoc(judged), { parts }).lacks).not.toContain("it does not say where its tiers start, so its rounds cannot be judged");
   });
 
   it("reads a list typed as text", () => {

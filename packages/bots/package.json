@@ -2,7 +2,7 @@
   "name": "@openseas/bots",
   "version": "0.1.0",
   "private": true,
-  "description": "Bots that play any prototype engine and print its ladder table (M11, ADR 0067). A tool, never shipped.",
+  "description": "Bots that play any prototype engine and print its ladder table (M11, ADR 0067), and any project, to say where its tiers start (ADR 0144). A tool, never shipped.",
   "type": "module",
   "exports": {
     ".": {
@@ -12,6 +12,7 @@
   },
   "scripts": {
     "ladder": "tsx src/cli.ts",
+    "starts": "tsx src/starts-cli.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit",
     "test": "vitest run",
@@ -19,7 +20,9 @@
   },
   "dependencies": {
     "@openseas/content": "workspace:*",
-    "@openseas/engine": "workspace:*"
+    "@openseas/engine": "workspace:*",
+    "@openseas/projects": "workspace:*",
+    "@openseas/puzzle": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",

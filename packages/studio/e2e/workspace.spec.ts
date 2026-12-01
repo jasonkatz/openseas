@@ -7,7 +7,7 @@ import { SERVICE } from "./standin.js";
 /**
  * The puzzle workspace (ADR 0102): the home list found by reading the folders, a project's page with the
  * each board drawn from events, panels built from the document, a working copy written as you edit, Save to
- * a pull request, New as a copy, and the read-only Rules and Ready modes. The stand-in below answers for
+ * a pull request, New as a copy, and the read-only Rules and Checks modes. The stand-in below answers for
  * the studio's service; packages/studio-server/test/workspace.test.ts holds the real one to the same calls.
  */
 
@@ -161,7 +161,7 @@ test.describe("the puzzle workspace", () => {
 
   test("lists Cooling, the project the game deals, and draws its round on its own board", async ({ page }) => {
     await page.goto("/projects");
-    await expect(page.getByTestId("ws-card-cooling")).toHaveAttribute("data-state", /valid|ready/);
+    await expect(page.getByTestId("ws-card-cooling")).toHaveAttribute("data-state", "valid");
     await page.getByTestId("ws-card-cooling").getByRole("link").click();
     await expect(page).toHaveURL(/\/projects\/cooling$/);
     const dealt = await settled(page);
@@ -759,7 +759,7 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("tier-sharp")).toHaveValue("585");
       await expect(page.getByTestId("ws-tab-dot-rating")).toHaveCount(0);
       // A puzzle that says nowhere where its tiers start is given them from here.
-      await page.goto("/projects/swap");
+      await page.goto("/projects/tug");
       await settled(page);
       await page.getByTestId("ws-tab-rating").click();
       await expect(page.getByTestId("unjudged")).toBeVisible();
@@ -835,15 +835,16 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-card-my-swap")).toHaveAttribute("data-copy", "1");
     });
 
-    test("says what the project lacks to be ready, and records a witness round", async ({ page }) => {
+    test("says the project is valid and lacks nothing, and records a witness round (ADR 0142)", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);
-      await page.getByTestId("ws-tab-ready").click();
-      await expect(page.getByTestId("ready-state")).toContainText("Valid");
-      await expect(page.getByTestId("ready-lacks")).toContainText("it keeps no witness rounds");
+      await page.getByTestId("ws-tab-checks").click();
+      await expect(page.getByTestId("checks-state")).toContainText("Valid");
+      await expect(page.getByTestId("checks-lacks")).toHaveCount(0);
+      await expect(page.getByTestId("witness-count")).toContainText("0");
       await page.getByTestId("record-witness").click();
       await expect(page.getByTestId("witness-count")).toContainText("1");
-      await expect(page.getByTestId("ready-lacks")).not.toContainText("it keeps no witness rounds");
+      await expect(page.getByTestId("checks-lacks")).toHaveCount(0);
     });
 
     test("Rules holds the parts file in the editor with its preview: checked as it is typed, built and played only when the file is saved", async ({ page }) => {
@@ -1104,7 +1105,7 @@ test.describe("the puzzle workspace", () => {
       await expect(canvas).toHaveAttribute("data-busy", "0");
     });
 
-    test("any mode but Play and Ready opens wide over the middle, by button and by key, and the board stands still beside the code (ADR 0138)", async ({ page }) => {
+    test("any mode but Play and Checks opens wide over the middle, by button and by key, and the board stands still beside the code (ADR 0138)", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);
       const project = page.getByTestId("ws-project");
@@ -1129,7 +1130,7 @@ test.describe("the puzzle workspace", () => {
       const coded = (await canvas.boundingBox())!;
       expect(Math.abs(coded.x - wide.x)).toBeLessThan(2);
       expect(Math.abs(coded.width - wide.width)).toBeLessThan(2);
-      // Shut by key, it stays shut in every mode; Ready and Play never open.
+      // Shut by key, it stays shut in every mode; Checks and Play never open.
       await page.getByTestId("ws-tab-setup").click();
       await expect(page.getByTestId("code-divider")).toBeVisible();
       await page.keyboard.press("Alt+Backslash");
@@ -1138,7 +1139,7 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(async () => (await page.getByTestId("ws-panel-setup").boundingBox())!.width).toBeLessThan(beside + 2);
       await page.getByTestId("ws-tab-text").click();
       await expect(project).toHaveAttribute("data-wide", "0");
-      await page.getByTestId("ws-tab-ready").click();
+      await page.getByTestId("ws-tab-checks").click();
       await expect(page.getByTestId("ws-panel-wide")).toHaveCount(0);
       await page.getByTestId("ws-tab-text").click();
       await page.getByTestId("ws-panel-wide").click();

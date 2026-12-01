@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { drawingKeys, mount, seenOf, settle, type Mounted } from "@openseas/board";
 import { advance, groundAfter, hint, listMoves, play, preview, read, replay, seenAfter, seenEmpty, signal, start, witnessProblem, type AnyMove, type Cell, type Composed, type Entry, type Event, type Round, type Seen, type SeenGround } from "@openseas/puzzle";
 import { STARTER, boardProblems, buildBoard, buildParts, cellsOf, partsProblems, skinLacks, wordsLack, type Project } from "../src/index.js";
+import { DEALT } from "@openseas/puzzles/dealt";
 import { filesOf, folderOf, loadProject, projectIds, strayFiles } from "../src/node.js";
 
 const ids = [...projectIds(), STARTER];
@@ -56,6 +57,10 @@ describe.each(ids)("the project %s", (id) => {
 
   it("is valid: its document and parts compose, its settings keep their bounds, and a round starts", () => {
     expect(projects.get(id)!.invalid).toEqual([]);
+  });
+
+  it("lacks nothing: every drawing, cue and text it needs, a board that draws, and witness rounds that still replay (ADR 0142)", () => {
+    expect(projects.get(id)!.lacks).toEqual([]);
   });
 
   it("keeps the rules a parts file keeps, and builds in the studio to the parts it builds with the host", () => {
@@ -249,10 +254,12 @@ describe("a skin's terrain (ADR 0107)", () => {
   });
 
   const mark = (x: number) => ({ layers: [{ kind: "disc" as const, x, y: 12, r: 3 }] });
-  it("needs a count mark on the drawing of a piece whose state is a count (ADR 0112)", () => {
+  it("needs a count mark on the drawing of a piece whose state is a count (ADR 0112), or a drawing for each number it shows", () => {
     const counted = { ...projects.get("swap")!.document!, pieces: [{ id: "cell", states: { count: 4 } }] };
     expect(skinLacks(counted, { ...skin, pieces: { cell: mark(12) } })).toContain("its piece cell shows a count, and its drawing has no count mark");
     expect(skinLacks(counted, { ...skin, pieces: { cell: { ...mark(12), count: { layer: mark(12).layers[0]!, step: 4 } } } })).toEqual([]);
+    const each = Object.fromEntries([0, 1, 2, 3].map((n) => [`cell-${n}`, mark(4 + n * 4)]));
+    expect(skinLacks(counted, { ...skin, pieces: { cell: mark(12), ...each } }).filter((l) => l.includes("count"))).toEqual([]);
   });
 
   it("takes a drawing in place of an edge (ADR 0111)", () => {
@@ -266,5 +273,16 @@ describe("a skin's terrain (ADR 0107)", () => {
       "its terrain mirror looks the same rising and falling: each state must be told from every other without colour",
     );
     expect(skinLacks(flips, { ...skin, terrain: { "mirror-rising": { tint: "sky", drawing: mark(8) }, "mirror-falling": { tint: "sky", drawing: mark(16) } } }).filter((l) => l.includes("terrain"))).toEqual([]);
+  });
+});
+
+// Dealing is the host's fact (ADR 0106, ADR 0142). The game judges every round it deals and keeps it, so what it deals
+// says where its tiers start and keeps a round to be held to. Nothing else is asked of a puzzle before it is dealt.
+describe.each(Object.keys(DEALT))("%s, which the game deals", (id) => {
+  it("is valid, says where its tiers start, and keeps a witness round", () => {
+    const p = projects.get(id)!;
+    expect(p.state).toBe("valid");
+    expect(p.document!.evaluation, "the game judges every round it deals").toBeDefined();
+    expect(p.witnesses.length).toBeGreaterThan(0);
   });
 });

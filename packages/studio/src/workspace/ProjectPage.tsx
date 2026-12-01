@@ -19,7 +19,7 @@ import { Divider, keptWidth } from "./Divider.jsx";
 import { WorkspaceIcon } from "./icons.jsx";
 import { CODE_MODES, FINDS, OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, isCodeMode, type WorkspaceMode } from "./modes.js";
 import { ProjectChat } from "./ProjectChat.jsx";
-import { RatingPanel, ReadyPanel, ScoringPanel, SettingsPanel, TextPanel } from "./panels.jsx";
+import { ChecksPanel, RatingPanel, ScoringPanel, SettingsPanel, TextPanel, stateLine } from "./panels.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
 import { ProjectTransport } from "./Transport.jsx";
 import { useProject, type EditState } from "./useProject.js";
@@ -352,7 +352,7 @@ function ProjectMenu({ id, name }: { id: string; name: string }) {
  * down the left edge with that mode's panel beside it, built from the project's own files, the board in
  * the middle in every mode with the transport under it, and a status line under it all. Play has no panel
  * (ADR 0141): the board stands alone in the middle, the stage and the seed are on the transport, and what the
- * round paid and the rounds finished are read beside it. Any other mode but Ready opens its panel wide over
+ * round paid and the rounds finished are read beside it. Any other mode but Checks opens its panel wide over
  * the middle, the board flying to its place beside it (ADR 0138); Rules and Board always do. The edge between
  * the two is dragged. On a phone it is the board alone.
  */
@@ -394,7 +394,7 @@ export function ProjectPage({ id }: { id: string }) {
 
   const playable = project !== null && project.state !== "invalid";
   // An invalid project cannot be played or tuned: its page opens on what is wrong with it.
-  const shownMode: WorkspaceMode = playable || OPEN_WHEN_INVALID.includes(mode) ? mode : "ready";
+  const shownMode: WorkspaceMode = playable || OPEN_WHEN_INVALID.includes(mode) ? mode : "checks";
   const widened = wide && WIDENS.includes(shownMode);
   // Over the middle: a mode opened wide, and the two that hold code, which always are.
   const over = widened || isCodeMode(shownMode);
@@ -525,7 +525,7 @@ export function ProjectPage({ id }: { id: string }) {
           ) : (
             <button key={m} type="button" role="tab" className="rail-btn" aria-selected={shownMode === m} aria-label={t(`workspace.mode.${m}`)} data-tip={t(`workspace.mode.${m}`)} onClick={() => goto(m)} disabled={!playable && !OPEN_WHEN_INVALID.includes(m)} data-testid={`ws-tab-${m}`}>
               <WorkspaceIcon mode={m} />
-              {m === "ready" && project.state === "invalid" ? <i className="rail-dot ws-rail-wrong" /> : changed.has(m) && <i className="rail-dot" data-testid={`ws-tab-dot-${m}`} />}
+              {m === "checks" && project.state === "invalid" ? <i className="rail-dot ws-rail-wrong" /> : changed.has(m) && <i className="rail-dot" data-testid={`ws-tab-dot-${m}`} />}
             </button>
           ),
         )}
@@ -585,7 +585,7 @@ export function ProjectPage({ id }: { id: string }) {
             )}
           </WidePanel.Provider>
           {isCodeMode(shownMode) && <CodePanel project={project} file={CODE_MODES[shownMode]} files={handle.files ?? project.files} merged={BUNDLED.get(id)?.files ?? null} edit={handle.edit} />}
-          {shownMode === "ready" && <ReadyPanel project={project} edit={handle.edit} />}
+          {shownMode === "checks" && <ChecksPanel project={project} edit={handle.edit} />}
         </div>
         {over && panel && <Divider panel={panel} />}
       </aside>
@@ -599,8 +599,8 @@ export function ProjectPage({ id }: { id: string }) {
 
       <footer className="studio-status st" data-testid="ws-status">
         <span className={project.state === "invalid" ? "is-refused" : ""}>
-          <i className={`status-dot ${project.state === "invalid" ? "is-refused" : project.state === "valid" ? "is-busy" : ""}`} aria-hidden="true" />
-          {t(`workspace.ready.${project.state}`)}
+          <i className={`status-dot ${project.state === "invalid" ? "is-refused" : project.lacks.length > 0 ? "is-busy" : ""}`} aria-hidden="true" />
+          {t(stateLine(project))}
         </span>
         <span className="mono">{playable ? t("play.seed", { seed }) : id}</span>
       </footer>

@@ -1,4 +1,4 @@
-// Valid, ready and promoted (ADR 0096): what a puzzle still lacks, the witness rounds it keeps, and a promoted
+// Witness rounds and promotion (ADR 0096, ADR 0142): the rounds a puzzle keeps and is held to, and a promoted
 // puzzle built from its document alone.
 import { describe, expect, it } from "vitest";
 import cooling from "../examples/cooling.puzzle.js";
@@ -6,7 +6,7 @@ import gunnery from "../examples/gunnery.puzzle.js";
 import paths from "../examples/paths.puzzle.js";
 import kept from "../examples/paths.witness.json" with { type: "json" };
 import swap from "../examples/swap.puzzle.js";
-import { advance, expand, hint, lines, play, promote, read, ready, refill, rules, start, swap as swapPart, witnessOf, witnessPlayed, witnessProblem, type AnyMove, type Composed, type Document, type Event, type Round, type Witness } from "../src/index.js";
+import { advance, expand, hint, lines, play, promote, read, refill, rules, start, swap as swapPart, witnessOf, witnessPlayed, witnessProblem, witnessProblems, type AnyMove, type Composed, type Document, type Event, type Round, type Witness } from "../src/index.js";
 
 const WITNESSES = kept as unknown as Witness[];
 const documentOf = (p: Composed): Document => JSON.parse(expand(p)) as Document;
@@ -22,19 +22,13 @@ function eventsOf(p: Composed, seed: string, moves: number): Event[] {
   return events;
 }
 
-describe("a valid puzzle says what it still lacks", () => {
-  it("names everything the seven lines of Swap leave for later", () => {
-    expect(ready(swap)).toEqual([
-      "its ladder has one stage: a player meets a puzzle over two to four",
-      "it does not say where its tiers start, so its rounds cannot be judged",
-      "it names no moment, so no skin can play its beat",
-      "its payout clear is sized by no setting, so nobody can tune it",
-      "it keeps no witness rounds",
-    ]);
-    expect(promote(swap, []).lacks).toHaveLength(5);
+describe("a puzzle of seven lines", () => {
+  it("is whole as it is: nothing past valid is asked of it, and it is promoted with no witness round", () => {
+    expect(witnessProblems(swap, [])).toEqual([]);
+    expect(promote(swap, []).lacks).toBeNull();
   });
 
-  it("plays all the same: its rounds are scored and never judged", () => {
+  it("says no tier starts, so its rounds are scored and never judged", () => {
     expect(read(start(swap, { seed: "1" })).tier).toBeNull();
   });
 
@@ -45,12 +39,16 @@ describe("a valid puzzle says what it still lacks", () => {
     expect(again({ moment: { event: "loop", size: "prizes", most: "kindsOfPrize" } })).toThrow("the moment's most is kindsOfPrize");
     expect(again({ evaluation: { tierStarts: { steady: 900, sharp: 800, masterful: 4800, legendary: 8400 }, paceWindowSeconds: 10 } })).toThrow("the tier starts are whole numbers that rise");
   });
+
+  it("refuses a version its history has no line for", () => {
+    expect(() => rules({ ...documentOf(paths), version: "0.2" }, paths.parts)).toThrow("paths: its history has no line for version 0.2");
+  });
 });
 
-describe("a ready puzzle", () => {
+describe("a puzzle that keeps witness rounds", () => {
   it("is Paths, with the witness rounds it keeps", () => {
     expect(WITNESSES.map((w) => w.stage)).toEqual(["paths", "streak", "loops", "full"]);
-    expect(ready(paths, WITNESSES)).toEqual([]);
+    expect(witnessProblems(paths, WITNESSES)).toEqual([]);
   });
 
   it("is judged: a round's score stands in a tier", () => {
@@ -64,14 +62,10 @@ describe("a ready puzzle", () => {
     expect(JSON.stringify(witnessPlayed(paths, "witness-loops", "loops"))).toBe(JSON.stringify(WITNESSES[2]));
   });
 
-  it("is not ready without a witness of the whole puzzle", () => {
-    expect(ready(paths, WITNESSES.slice(0, 3))).toEqual(["none of its witness rounds is played on the whole puzzle"]);
-  });
-
   it("names the witness round a change has moved, and what moved", () => {
     const document = documentOf(paths);
     document.payouts.find((p) => p.id === "path")!.growth = "linear";
-    const lacks = ready(rules(document, paths.parts), WITNESSES);
+    const lacks = witnessProblems(rules(document, paths.parts), WITNESSES);
     expect(lacks).toHaveLength(4);
     expect(lacks[0]).toBe("the witness round on seed witness-paths at stage paths no longer gives the read recorded for it: score changed (the score was 711 and is 237)");
   });
@@ -79,7 +73,19 @@ describe("a ready puzzle", () => {
   it("holds a witness to the settings it was played with, so a number tuned later moves none", () => {
     const document = documentOf(paths);
     document.settings.find((s) => s.id === "pathPoints")!.default = 2;
-    expect(ready(rules(document, paths.parts), WITNESSES)).toEqual([]);
+    expect(witnessProblems(rules(document, paths.parts), WITNESSES)).toEqual([]);
+  });
+
+  it("stamps a witness with the version it was recorded on, and takes one only within its major (ADR 0143)", () => {
+    expect(WITNESSES.map((w) => w.version)).toEqual(["0.1", "0.1", "0.1", "0.1"]);
+    expect(witnessPlayed(paths, "w", "full").version).toBe("0.1");
+    const document = documentOf(paths);
+    const at = (version: string): Composed => rules({ ...document, version, history: [...document.history, { version, description: "A change" }] }, paths.parts);
+    // A minor moves no stored round, so a witness of the same major still stands.
+    expect(witnessProblems(at("0.2"), WITNESSES)).toEqual([]);
+    expect(witnessProblem(at("1.0"), WITNESSES[0]!)).toBe("the witness round on seed witness-paths at stage paths was recorded on version 0.1, and the puzzle is at 1.0: a round replays only within its major, so record it again");
+    const { version: _, ...bare } = WITNESSES[0]!;
+    expect(witnessProblem(paths, bare as Witness)).toBe("the witness round on seed witness-paths at stage paths says no version: record it again");
   });
 
   it("names a witness round that no longer plays at all", () => {
@@ -100,6 +106,9 @@ describe("a ready puzzle", () => {
 
 describe("a promoted puzzle is built from its document", () => {
   it("promotes Paths: the document whole, and the few lines its file shrinks to", () => {
+    const moved = documentOf(paths);
+    moved.payouts.find((p) => p.id === "path")!.growth = "linear";
+    expect(promote(rules(moved, paths.parts), WITNESSES).lacks).toHaveLength(4);
     const promotion = promote(paths, WITNESSES);
     expect(promotion.lacks).toBeNull();
     if (promotion.lacks !== null) return;
@@ -110,7 +119,7 @@ describe("a promoted puzzle is built from its document", () => {
 
   it("plays the same rounds from the document and the parts as from the code", () => {
     const promoted = rules(documentOf(paths), paths.parts);
-    expect(ready(promoted, WITNESSES)).toEqual([]);
+    expect(witnessProblems(promoted, WITNESSES)).toEqual([]);
     expect(expand(promoted)).toBe(expand(paths));
     for (const [p, parts] of [[swap, [swapPart(), lines(), refill()]], [gunnery, gunnery.parts]] as const) {
       const again = rules(documentOf(p), parts);

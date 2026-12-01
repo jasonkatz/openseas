@@ -1,10 +1,14 @@
 {
   "id": "tractor",
-  "version": "0.1",
+  "version": "0.2",
   "history": [
     {
       "version": "0.1",
       "description": "Tractor as a project: its rules and numbers moved from the prototype's engine, held to its example swap for swap"
+    },
+    {
+      "version": "0.2",
+      "description": "Tier starts set from the three generic bots, so its rounds are judged"
     }
   ],
   "mechanic": "Swap a piece with the one below; runs of three are beamed aboard and the field rises, a beacon sweeps its lines, and a cache is hauled at the top",
@@ -535,5 +539,14 @@
   "teaching": {
     "preview": false,
     "hint": true
+  },
+  "evaluation": {
+    "tierStarts": {
+      "steady": 6380,
+      "sharp": 12330,
+      "masterful": 15920,
+      "legendary": 20900
+    },
+    "paceWindowSeconds": 10
   }
 }

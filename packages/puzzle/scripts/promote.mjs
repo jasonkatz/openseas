@@ -1,14 +1,13 @@
-// The three commands that take a puzzle from valid to promoted (ADR 0096). Run through tsx, so a puzzle's
-// TypeScript loads as it is written. Everything that decides anything is in src/ready.ts: this file only
+// The two commands that keep a puzzle's witness rounds and promote it (ADR 0096, ADR 0142). Run through tsx, so a puzzle's
+// TypeScript loads as it is written. Everything that decides anything is in src/witness.ts: this file only
 // reads and writes.
 //
-//   pnpm --filter @openseas/puzzle ready   <file>             what the puzzle still lacks
 //   pnpm --filter @openseas/puzzle witness <file>             record a witness round at each stage
 //   pnpm --filter @openseas/puzzle promote <file> [--out dir] write its document out whole, once
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { promote, ready, witnessPlayed } from "../src/index.ts";
+import { promote, witnessPlayed } from "../src/index.ts";
 
 /** Witness rounds as they are kept: a round a line, so a change to one reads as one line changed. */
 const written = (rounds) => `[\n${rounds.map((w) => JSON.stringify(w)).join(",\n")}\n]\n`;
@@ -18,7 +17,7 @@ const stop = (text) => {
   console.error(text);
   process.exit(1);
 };
-if (!["ready", "witness", "promote"].includes(command) || !given) stop("usage: ready | witness | promote <a puzzle's file> [--out <dir>]");
+if (!["witness", "promote"].includes(command) || !given) stop("usage: witness | promote <a puzzle's file> [--out <dir>]");
 
 // pnpm runs a script from its package, so a path is taken from where the command was typed.
 const file = resolve(process.env.INIT_CWD ?? process.cwd(), given);
@@ -28,17 +27,13 @@ if (!puzzle?.document || !puzzle.rules || !puzzle.parts) stop(`${given} does not
 const id = puzzle.document.id;
 const kept = join(dirname(file), `${id}.witness.json`);
 const witnesses = existsSync(kept) ? JSON.parse(readFileSync(kept, "utf8")) : [];
-const said = (lacks) => `${id} is not ready:\n${lacks.map((line) => `  - ${line}`).join("\n")}`;
+const said = (lacks) => `${id} no longer plays as its witness rounds were recorded:\n${lacks.map((line) => `  - ${line}`).join("\n")}`;
 
 if (command === "witness") {
   const rounds = puzzle.document.ladder.map((s) => witnessPlayed(puzzle, `witness-${s.stage}`, s.stage));
   writeFileSync(kept, written(rounds));
   console.log(`${id}: recorded ${rounds.length} witness ${rounds.length === 1 ? "round" : "rounds"} in ${kept}`);
   for (const w of rounds) console.log(`  ${w.stage}: ${w.log.length} moves, score ${w.read.score}${w.read.tier ? `, ${w.read.tier}` : ""}`);
-} else if (command === "ready") {
-  const lacks = ready(puzzle, witnesses);
-  if (lacks.length > 0) stop(said(lacks));
-  console.log(`${id} is ready. Its skin and its words are the host's to check.`);
 } else {
   const out = rest[0] === "--out" && rest[1] ? resolve(process.env.INIT_CWD ?? process.cwd(), rest[1]) : dirname(file);
   const document = join(out, `${id}.puzzle.json`);

@@ -1,10 +1,14 @@
 {
   "id": "cutting",
-  "version": "0.1",
+  "version": "0.2",
   "history": [
     {
       "version": "0.1",
       "description": "Cutting as a project: its rules and numbers moved from the prototype's engine, held to its example cut for cut. A piece that comes onto the table says its number and its corners"
+    },
+    {
+      "version": "0.2",
+      "description": "Tier starts set from the three generic bots, so its rounds are judged"
     }
   ],
   "mechanic": "Cut a piece in two along a grid line across it; a piece of one ore banks for its area squared, and the slab is graded against the best plan",
@@ -551,5 +555,14 @@
   "teaching": {
     "preview": false,
     "hint": true
+  },
+  "evaluation": {
+    "tierStarts": {
+      "steady": 1770,
+      "sharp": 2990,
+      "masterful": 5000,
+      "legendary": 6730
+    },
+    "paceWindowSeconds": 10
   }
 }

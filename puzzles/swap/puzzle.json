@@ -1,10 +1,14 @@
 {
   "id": "swap",
-  "version": "0.1",
+  "version": "0.2",
   "history": [
     {
       "version": "0.1",
       "description": "First version"
+    },
+    {
+      "version": "0.2",
+      "description": "Tier starts set from the three generic bots, so its rounds are judged"
     }
   ],
   "mechanic": "Swap two touching pieces; 3 or more of a kind in a line clear; the pieces below rise and new ones come in",
@@ -351,5 +355,14 @@
   "teaching": {
     "preview": false,
     "hint": true
+  },
+  "evaluation": {
+    "tierStarts": {
+      "steady": 126,
+      "sharp": 240,
+      "masterful": 260,
+      "legendary": 330
+    },
+    "paceWindowSeconds": 10
   }
 }

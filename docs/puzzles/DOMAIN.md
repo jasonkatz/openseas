@@ -659,7 +659,7 @@ when the deal lays terrain. So a puzzle with a check answers `listMoves`: it is 
 way to ask whether a move is left without knowing the mechanic.
 
 When every try fails, the rules are asked for the fallback, in `onFallback`. What it deals is taken
-as it is, so it must pass. A puzzle that is valid and not yet ready may leave the fallback out
+as it is, so it must pass. A puzzle may leave the fallback out
 ([A puzzle is valid when](#a-puzzle-is-valid-when)). Its round then refuses to start, with an error
 that names the check, and no player is ever dealt a board that fails.
 
@@ -759,6 +759,13 @@ between them. No host or role can move a puzzle's tier starts.
 
 > Paths' tier starts: Steady 850, Sharp 2450, Masterful 4800, Legendary 8400.
 
+Tier starts are measured, not chosen. Three stand-ins play the whole puzzle at its defaults, over the same
+seeds: one that moves at random, one that takes the best move in sight, and one that plans a few moves on.
+Steady starts halfway from the first's mean score to the second's, Sharp at the second's, Masterful at the
+third's, and Legendary a tenth above the best round any of them played. So play at random reads Green, and
+no stand-in reaches Legendary. Where the three do not come apart, the puzzle has no tier starts, and the
+answer is in its rules.
+
 **Pace** is performance over the recent stretch of a round, read while it is played. The puzzle
 declares its **pace window**, the length of that stretch: about two of its scoring events.
 
@@ -795,8 +802,8 @@ too, and a puzzle promoted into a world keeps its version running.
 | **Minor** | Any other number in the puzzle changes: a setting's default or bounds, a relation, tier starts, the ladder, the pace window | |
 
 Wording raises nothing: a setting's description or the mechanic. Skins raise nothing either, since a drawing,
-cue, text or motion changes no round. A skin has no version of its own; it must be ready against the
-puzzle's current version, and that is checked whenever the version rises.
+cue, text or motion changes no round. A skin has no version of its own; it must be missing nothing the
+puzzle's current version needs, and that is checked whenever the version rises.
 
 The version rises once for each change that merges, never at each save of a draft. The puzzle's
 **history** keeps one plain line for each version, and a host may show the newest line when a player
@@ -808,8 +815,8 @@ first meets a new version.
 ### Stored rounds
 
 A **stored round** is what a host keeps of a judged round: the puzzle and its version, the seed, every
-setting's value (not only those changed from a default) and the layers on, the log, and the score,
-performance and tier it judged. Because every value is kept, a later change to a default never changes
+setting's value (not only those changed from a default) and the stage, which says the layers on, the log,
+and the score, performance and tier it judged. Because every value is kept, a later change to a default never changes
 what an old round was.
 
 A judged round is final. It is never judged again, even when a later version would score its log
@@ -831,10 +838,21 @@ differently, and the standing and ladder places built from it stand.
 
 ### Witness rounds
 
-Each puzzle keeps a few **witness rounds**: recorded rounds, each a seed, a stage, settings, log and the
-read it must give. At least one is played on the whole puzzle. A witness holds the settings it was played
-with, so tuning a number moves none. A change that alters any of them without raising the major fails the checks, so the rule
-above does not rest on anyone noticing. Raising the major records them again.
+A puzzle keeps **witness rounds**: recorded rounds, each the version it was recorded on, a seed, a stage,
+settings, log and the read it must give. A witness holds the settings it was played with, so tuning a number
+moves none. A witness replays only within its major: one recorded on another is refused, and is recorded
+again.
+
+Every change is measured against the puzzle as it was merged, so the rule above does not rest on anyone
+noticing:
+
+- A witness round kept before the change must still give its read, unless the major has risen. A minor
+  will not do.
+- Where the document differs in anything but wording, the version has risen.
+- A version never falls, and a new major starts at minor 0.
+
+A change that moves a round no witness plays is not caught. A puzzle is held only as far as its witness
+rounds reach, so a rule worth keeping has a round that uses it.
 
 ## Sides
 
@@ -1472,9 +1490,9 @@ but the round's, no timer and nothing of a host. The studio edits it in its code
 engine, and builds it in the page as it is typed, so a rule is played the moment it is written. A round
 played on a rules file built that way is a studio round: a host deals only what is merged.
 
-A project is valid as soon as its files parse and its rules answer ([Valid](#the-rules)), and the
-studio plays it from then on. It is ready when it has everything a player is owed. One test reads every
-folder and holds each project to valid, and holds a ready one to ready.
+A project is valid as soon as its files parse and its rules answer ([Valid](#a-puzzle-is-valid-when)), and the
+studio plays it from then on. One test reads every folder and holds each project to valid and to missing
+nothing ([What a puzzle is held to](#what-a-puzzle-is-held-to)).
 
 A new project starts as a copy: of the **stock starter**, a small project kept beside the code that
 plays from the first minute, or of any project already in the folder. A copy shares nothing with what
@@ -1599,49 +1617,52 @@ A board's sizes, a zone's capacity and a gauge's most are each a number, or the 
 
 ### A puzzle is valid when
 
-A puzzle is **valid** when it can be played, and **ready** when it can be dealt to players. Valid asks
-little, so a first round is close. Everything that protects a player is asked at ready.
+A puzzle is **valid** when it can be played. There is no state past valid: a puzzle is never ready,
+finished or approved. What a puzzle may leave out is said key by key, with what a round is without it.
 
 - It has a board, a piece, a move and an ending.
 - The rules answer `onStart`, `canMove` and `onMove`, from a part or by hand.
 - Every id it names is declared, and no id is declared twice.
 - Where it declares a check, the rules answer `listMoves`.
+- Its history has a line for its current version.
 
-A valid puzzle plays wherever a round counts for nothing, as in the studio. Its rounds are scored and
-never judged, and the game cannot deal it.
+A valid puzzle plays wherever a host deals it. Three keys change what its rounds are:
 
-### A puzzle is ready when
+| Left out | What a round is without it |
+|---|---|
+| Tier starts, in its evaluation | Scored and never judged. A host that judges every round, as the game does, deals no such puzzle |
+| The moment | Played with no beat |
+| A fallback for a check | Refused at the start when every try fails, with an error that names the check |
 
-- It is valid, and every key of the puzzle document is filled in.
-- Its evaluation gives the tier starts.
-- The ladder has two to four stages, each layer is added by exactly one, and the last is `full`.
-- The rules know every layer, setting, relation, terrain, zone, piece, state, move, control, event,
-  gauge, payout, multiplier, task, draw, check, phase, ending and signal the puzzle declares, and declare nothing it lacks. A host checks this before it runs a round.
-- The moment names one of the puzzle's events and a number field of it.
-- Every draw has a stream of its own, every check has a fallback that passes and the rules answer
-  `onFallback`, and every place that hides something has an event that reveals it.
-- Every phase can close, every move belongs to a phase where the puzzle has phases, and every ending
-  has a reason.
-- A puzzle between sides can list the moves a round allows, so it takes every type of stand-in, or it
-  brings a stand-in of its own. It names its absent stand-in, and says how its sides are placed.
-- The puzzle keeps witness rounds, each still giving the read recorded for it, and a history line for
-  its current version.
+A ladder has one to four stages, each layer is added by exactly one, and the last is `full`. One stage,
+`full`, is a whole ladder.
+
+### What a puzzle is held to
+
+Past valid, a puzzle is held to a list of things it may be **missing**: each one is a plain line that says
+what is wrong, and none stops a round. One test holds every project's list to empty, so a project that is
+missing something does not merge.
+
 - Every text key has a description and says its form.
-- The skin has a drawing for every piece, state and kind, a look with an edge or a drawing for every terrain and a drawing of its own for each of its states, a cue for every cue an event names, a text
-  for every key with its placeholders kept and, where the key is a line, on one line, a beat cue, and a motion for every board change.
+- The skin has a drawing for every piece, state and kind, each with a silhouette of its own; a look with an
+  edge or a drawing for every terrain and a drawing of its own for each of its states; and a cue for every
+  cue an event names. A piece that shows a count wears a count mark, or a drawing for each number it shows.
+- The words have a text for every key, with only the placeholders the key declares and, where the key is a
+  line, on one line.
+- Its board file, where it has one, draws.
+- Every witness round it keeps still gives the read recorded for it.
 
-A theme is ready when every fixed colour is filled, it has at least eight piece colours, every skin's
-colours name its palette, every starting cue's notes are in its scale and within its limits, its type
+A theme is held to its own list: every fixed colour is filled, it has at least eight piece colours, every
+skin's colours name its palette, every starting cue's notes are in its scale and within its limits, its type
 names its faces and sizes, it has a text for every host key, and it has a skin for every puzzle the
 host deals. A host checks this before it uses a theme.
 
-A puzzle that is not ready can still be edited and dressed, and a valid one can be played. A puzzle
-with no rules yet cannot be played.
+A puzzle with no rules yet cannot be played.
 
 ### Promotion
 
-**Promotion** is the one step that lets the game deal a puzzle, and only a ready puzzle takes it. It
-also changes where the puzzle is kept.
+**Promotion** is the one step that lets the game deal a puzzle. A puzzle whose witness rounds no longer
+replay does not take it. It also changes where the puzzle is kept.
 
 | | Where its numbers and declarations are | What its code holds |
 |---|---|---|

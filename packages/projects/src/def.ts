@@ -41,6 +41,8 @@ export function summarizeRound(round: Round): PuzzleSummary {
 export function projectDef(id: PuzzleId, p: Composed): PuzzleDef<Round, ProjectEntry, ProjectSettings> {
   return {
     id,
+    version: p.document.version,
+    stageOf: (round) => round.stage,
     defaultConfig: defaultsOf(p),
     validateConfig(settings) {
       for (const s of p.document.settings) {

@@ -1,10 +1,14 @@
 {
   "id": "plating",
-  "version": "0.1",
+  "version": "0.2",
   "history": [
     {
       "version": "0.1",
       "description": "Plating as a project: its rules and numbers moved from its example, held to it plate for plate"
+    },
+    {
+      "version": "0.2",
+      "description": "Tier starts set from the three generic bots, so its rounds are judged"
     }
   ],
   "mechanic": "Weld five-cell plates from a tray over breaches in the hull; a breach is sealed when every cell is covered, and rated by the plates it took",
@@ -602,5 +606,14 @@
   "teaching": {
     "preview": false,
     "hint": true
+  },
+  "evaluation": {
+    "tierStarts": {
+      "steady": 1090,
+      "sharp": 1440,
+      "masterful": 1850,
+      "legendary": 2260
+    },
+    "paceWindowSeconds": 10
   }
 }

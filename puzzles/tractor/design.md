@@ -1,6 +1,6 @@
 # Tractor
 
-Status: a project, valid and not ready. A prototype (ADR 0036, ADR 0078) whose rules moved into this folder in
+Status: a project. A prototype (ADR 0036, ADR 0078) whose rules moved into this folder in
 ADR 0115, held swap for swap to the example they moved from. In the studio at `/projects/tractor`. The
 prototype's own page, engine and board are still at `/play/tractor` until this folder replaces them.
 
@@ -34,3 +34,11 @@ Its board file draws it (`board.ts`): the stock grid and two parts of its own.
 Not here yet, and in the prototype's board: the count of caches out, the swaps to the next beacon, a preview's
 points, and a long run's own callout. The first two are the hold's own state, so they are not in what the board
 is told.
+
+## Tiers
+
+Set between the three generic bots (ADR 0144), over 6 seeds at the defaults: Steady 6380, Sharp 12330,
+Masterful 15920, Legendary 20900. The bots' mean scores were 435 at random, 12329 taking the best move in
+sight and 15918 planning ahead, and the best round any of them played scored 18996. The bots see every move
+at once, so these may sit above what a person reaches. `pnpm --filter @openseas/bots starts tractor` plays
+them again.

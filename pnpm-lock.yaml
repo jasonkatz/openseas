@@ -78,6 +78,12 @@ importers:
       '@openseas/engine':
         specifier: workspace:*
         version: link:../engine
+      '@openseas/projects':
+        specifier: workspace:*
+        version: link:../projects
+      '@openseas/puzzle':
+        specifier: workspace:*
+        version: link:../puzzle
     devDependencies:
       '@types/node':
         specifier: ^22.18.0

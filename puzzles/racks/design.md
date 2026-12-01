@@ -1,6 +1,6 @@
 # Racks
 
-Status: a project, valid and not ready. A prototype (ADR 0036) whose rules moved into this folder in ADR 0123,
+Status: a project. A prototype (ADR 0036) whose rules moved into this folder in ADR 0123,
 held move for move to the example they moved from. In the studio at `/projects/racks`. The prototype's own
 page, engine and board are still at `/play/racks` until this folder replaces them.
 
@@ -39,3 +39,11 @@ Its board file draws it (`board.ts`): the stock grid and one part of its own, th
 Not here yet, and in the prototype's board: the strip that says what the crate will do and what the chain
 would pay, the lifted cells shown raised, and a mark for the hint. A hint names racks and no places, so the
 studio's hint has nothing to ring.
+
+## Tiers
+
+Set between the three generic bots (ADR 0144), over 6 seeds at the defaults: Steady 138, Sharp 280,
+Masterful 330, Legendary 610. The bots' mean scores were 0 at random, 275 taking the best move in
+sight and 333 planning ahead, and the best round any of them played scored 550. The bots see every move
+at once, so these may sit above what a person reaches. `pnpm --filter @openseas/bots starts racks` plays
+them again.

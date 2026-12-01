@@ -41,6 +41,11 @@ jobs:
         run: pnpm test
         env:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/openseas_test
+      - name: Each project's version follows its changes
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          pnpm --filter @openseas/projects versions FETCH_HEAD
       - name: Migrations are up to date with the schema
         run: |
           pnpm --filter @openseas/server db:generate

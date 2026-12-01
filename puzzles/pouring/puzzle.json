@@ -1,10 +1,14 @@
 {
   "id": "pouring",
-  "version": "0.1",
+  "version": "0.2",
   "history": [
     {
       "version": "0.1",
       "description": "Pouring as a project: its rules and numbers moved from the prototype's engine, held to its example move for move. The player's hand is said as it is dealt"
+    },
+    {
+      "version": "0.2",
+      "description": "Tier starts set from the three generic bots, so its rounds are judged"
     }
   ],
   "mechanic": "Set a drink down where it suits every drink beside it, or down it; a row or column that fills is served",
@@ -569,5 +573,14 @@
   "teaching": {
     "preview": false,
     "hint": true
+  },
+  "evaluation": {
+    "tierStarts": {
+      "steady": 480,
+      "sharp": 610,
+      "masterful": 830,
+      "legendary": 2000
+    },
+    "paceWindowSeconds": 10
   }
 }
