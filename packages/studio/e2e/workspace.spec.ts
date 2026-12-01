@@ -1087,6 +1087,9 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-score")).toHaveText("0");
       await page.getByTestId("tl-track").press("ArrowRight");
       await expect(line).toHaveAttribute("data-head", "1");
+      // A press on a cell sets the playhead on that move, however little of the track the cells fill.
+      await page.getByTestId("tl-cell").nth(end - 1).click();
+      await expect(line).toHaveAttribute("data-head", String(end - 1));
       await page.getByTestId("tl-end").click();
       await expect(line).toHaveAttribute("data-reviewing", "0");
       expect((await settled(page)).board).toBe(atEnd.board);

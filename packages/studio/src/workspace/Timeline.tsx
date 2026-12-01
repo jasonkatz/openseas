@@ -42,10 +42,23 @@ export function Timeline({ line }: { line: Line }) {
   useAltKey("KeyB", () => line.reviewing && line.branch());
 
   /** Where on the take a point of the track falls, in the take's own measure. */
+  /**
+   * Where on the take a press of the track falls, in the take's own measure. A still take is cut into cells that
+   * need not fill the track, so a press picks the cell nearest it; a ticking take is the strip of time itself.
+   */
   const at = (e: PointerEvent<HTMLDivElement>): number => {
-    const box = e.currentTarget.getBoundingClientRect();
-    const f = Math.max(0, Math.min(1, (e.clientX - box.left) / Math.max(1, box.width)));
-    return still ? Math.round(f * end) : f * end;
+    if (still) {
+      let best = 0;
+      let gap = Infinity;
+      e.currentTarget.querySelectorAll<HTMLElement>(".tl-cell").forEach((cell, i) => {
+        const r = cell.getBoundingClientRect();
+        const d = Math.abs(e.clientX - (r.left + r.width / 2));
+        if (d < gap) [best, gap] = [i, d];
+      });
+      return best;
+    }
+    const box = (e.currentTarget.querySelector(".tl-time") ?? e.currentTarget).getBoundingClientRect();
+    return Math.max(0, Math.min(1, (e.clientX - box.left) / Math.max(1, box.width))) * end;
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>): void => {
     const go: Record<string, () => void> = { ArrowLeft: () => line.step(-1), ArrowRight: () => line.step(1), Home: () => line.to(0), End: () => line.to(end) };
