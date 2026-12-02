@@ -44,7 +44,7 @@ interface Drag {
   dead: boolean;
 }
 /** How long a swap is waited on before the drag stops asking: one the rules refused never comes back. */
-const WAIT_MS = 600;
+const WAIT_MS = 2000;
 type SwapMove = { move: "swap"; at: Cell; dir: number };
 const same = (a: Cell | null, b: Cell): boolean => a !== null && a.x === b.x && a.y === b.y;
 

@@ -426,6 +426,8 @@ test.describe("the puzzle workspace", () => {
     const view = async (): Promise<string> => (await canvas.getAttribute("data-view")) ?? "";
     await expect.poll(async () => (await view()).length).toBeGreaterThan(0);
     await expect(canvas).toHaveAttribute("data-busy", "0");
+    // The clock at half speed, so no draw moves the tower while the drag below is worked out and made, however slow the machine.
+    await page.getByTestId("ws-speed-0.5").click();
     const box = (await canvas.boundingBox())!;
     // The sheet is the tower's ten columns across and 10.5 rows: the strip, and nine rows with a dropped column's half.
     const [W, H, SH] = [10, 9, 10.5];
@@ -468,16 +470,32 @@ test.describe("the puzzle workspace", () => {
     const carried = await view();
     await page.mouse.click(box.x + ((W - 0.5) * box.width) / W, box.y + (0.5 * box.height) / SH);
     await expect.poll(view, { timeout: 4000 }).not.toBe(carried);
-    // By key: Enter trades the piece under the cursor with the one up and to its right, and Shift with it the one down. Not every pair may, so try down the column, and then the next.
-    // A tap on the top of the column beside the outlet puts the cursor there, and Escape lets the piece go again.
-    await page.mouse.click(...at(W - 2, 0));
+    // By key: Enter trades the piece under the cursor with the one up and to its right. The arrows bring the cursor to
+    // the bottom-left corner, which they cannot go past, and from there to a piece that may trade that way. Which columns
+    // sit low turns over with each draw, and the clock may have drawn too, so a piece for either is tried.
     await canvas.focus();
-    await page.keyboard.press("Escape");
+    for (let i = 0; i < Math.max(W, H); i++) for (const key of ["ArrowDown", "ArrowLeft"]) await page.keyboard.press(key);
     const drawn = await view();
-    for (let i = 0; i < 4 * H && (await view()) === drawn; i++) {
-      await page.keyboard.press(i % 2 === 0 ? "Enter" : "Shift+Enter");
-      await page.waitForTimeout(150);
-      if (i % 2 === 1 && (await view()) === drawn) await page.keyboard.press(i % (2 * H) === 2 * H - 1 ? "ArrowLeft" : "ArrowDown");
+    const now = grid(drawn);
+    let cursor: [number, number] = [0, H - 1];
+    for (const parity of [1, 0]) {
+      const lowNow = (x: number): boolean => ((x + parity) & 1) === 1;
+      const pair = (x: number, y: number): [number, number] => [x + 1, lowNow(x) ? y : y - 1];
+      const legal = (x: number, y: number): boolean => {
+        const [ox, oy] = pair(x, y);
+        if (oy < 0) return false;
+        const [u, d] = [cycle[now[oy]![ox]!], cycle[now[y]![x]!]];
+        return u !== undefined && d !== undefined && d === (u + 2) % 3;
+      };
+      const target = Array.from({ length: (W - 1) * H }, (_, i): [number, number] => [i % (W - 1), Math.floor(i / (W - 1))]).find(([x, y]) => legal(x, y));
+      if (!target) continue;
+      for (; cursor[0] < target[0]; cursor = [cursor[0] + 1, cursor[1]]) await page.keyboard.press("ArrowRight");
+      for (; cursor[0] > target[0]; cursor = [cursor[0] - 1, cursor[1]]) await page.keyboard.press("ArrowLeft");
+      for (; cursor[1] < target[1]; cursor = [cursor[0], cursor[1] + 1]) await page.keyboard.press("ArrowDown");
+      for (; cursor[1] > target[1]; cursor = [cursor[0], cursor[1] - 1]) await page.keyboard.press("ArrowUp");
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(300);
+      if ((await view()) !== drawn) break;
     }
     expect(await view()).not.toBe(drawn);
   });
