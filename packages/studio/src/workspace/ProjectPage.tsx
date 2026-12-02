@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ProjectBoard, t } from "@openseas/boards";
 import { nameOf, type Project } from "@openseas/projects";
 import type { PullRef } from "@openseas/protocol";
@@ -21,10 +22,11 @@ import { CODE_MODES, FINDS, OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, isCodeMod
 import { ProjectChat } from "./ProjectChat.jsx";
 import { ChecksPanel, RatingPanel, ScoringPanel, SettingsPanel, TextPanel, stateLine } from "./panels.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
-import { Timeline, timelineNote } from "./Timeline.jsx";
+import { Timeline, timelineNote, type Scenarios } from "./Timeline.jsx";
 import { ProjectTransport } from "./Transport.jsx";
-import { useProject, type EditState } from "./useProject.js";
-import { entriesAt, under, type Take, type Under } from "./takes.js";
+import { useProject, type EditState, type ProjectHandle } from "./useProject.js";
+import { readScenarios, saved as savedScenarios, scenarioOf, scenarioStands, takeOf, writeScenarios } from "./scenarios.js";
+import { accepted, entriesAt, secondsOf, under, type Take, type Under } from "./takes.js";
 import { cellsOf, useRound } from "./useRound.js";
 import { useSkinCues } from "./useSkinCues.js";
 
@@ -53,7 +55,7 @@ function Cannot({ testId, children }: { testId?: string; children: ReactNode }) 
  * it, the transport (ADR 0138): a new round, the same round again and a hint, and the clock of a round that
  * runs on one. A held round stands under a veil that takes every press, as on the older page.
  */
-function Stage({ project, seed, stage, setSeed, setStage, bench, onOver }: { project: Project; seed: string; stage: string; setSeed(s: string): void; setStage(s: string): void; bench: boolean; onOver(round: Ended): void }) {
+function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, play }: { project: Project; seed: string; stage: string; setSeed(s: string): void; setStage(s: string): void; bench: boolean; onOver(round: Ended): void; edit: ProjectHandle["edit"]; play?: { readonly slot: HTMLElement | null; readonly on: boolean; set(on: boolean): void } | undefined }) {
   const doc = project.document!;
   const [again, setAgain] = useState(0);
   // A take opened from the timeline puts its seed and stage on the transport, and deals nothing.
@@ -93,6 +95,41 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver }: { pro
     if (w && h && w > 0 && h > 0) setSheet((was) => (was && was.of === sheetOf && was.w === w && was.h === h ? was : { of: sheetOf, w, h }));
   }, [sheetOf, project.board, project.skin, project.words]);
   const onNew = (): void => setSeed(String((Number(seed) || 0) + 1));
+  // The project's scenarios (ADR 0147 decision 14): read from its folder, each replayed on the project as it stands.
+  const scenariosText = project.files["scenarios.json"];
+  const kept = useMemo(() => readScenarios(scenariosText), [scenariosText]);
+  const scenarioRows = useMemo(
+    () =>
+      kept.map((s) => {
+        const st = project.composed ? scenarioStands(project.composed, s) : null;
+        const at = !st ? 1 : st.broke !== null ? st.broke + 1 : st.diverged !== null ? st.diverged + 1 : null;
+        return { name: s.name, state: !st || st.broke !== null ? ("breaks" as const) : st.diverged !== null ? ("diverges" as const) : ("holds" as const), at, entries: s.log.length };
+      }),
+    [kept, project.composed],
+  );
+  const scenarios: Scenarios = {
+    list: scenarioRows,
+    open: (name) => {
+      const s = kept.find((k) => k.name === name);
+      if (s) line?.adopt(takeOf(s));
+    },
+    save: (take, at, name) => edit("scenarios.json", writeScenarios(savedScenarios(kept, scenarioOf(take, at, name, round.live))), `Scenario "${name}" saved`),
+    remove: (name) => edit("scenarios.json", writeScenarios(kept.filter((k) => k.name !== name)), `Scenario "${name}" removed`),
+    accepted: (take, stands) => {
+      const s = kept.find((k) => k.name === take.scenario);
+      if (s) edit("scenarios.json", writeScenarios(savedScenarios(kept, { ...s, records: accepted(take, stands).records.slice(0, s.log.length) })), `Scenario "${s.name}" accepted as it plays now`);
+    },
+  };
+  // Play (ADR 0146 decision 10): the board alone. It is left by its button or by Escape, and what was played is a take on the timeline.
+  const inPlay = play?.on ?? false;
+  useEffect(() => {
+    if (!inPlay) return;
+    const key = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") play?.set(false);
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [inPlay, play]);
   if (round.problem || !now)
     return (
       <Cannot>
@@ -191,9 +228,20 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver }: { pro
                   <h2>{t("workspace.ended", { score: now.score })}</h2>
                   {now.tier && <p className="how">{t(`workspace.tier.${now.tier}`)}</p>}
                   <div className="stack">
-                    <button type="button" className="btn btn-brass" onClick={onNew} data-testid="ws-result-new">
-                      {t("workspace.new_round")}
-                    </button>
+                    {inPlay ? (
+                      <>
+                        <button type="button" className="btn btn-brass" onClick={() => setAgain(again + 1)} data-testid="ws-play-again">
+                          {t("workspace.play.again")}
+                        </button>
+                        <button type="button" className="btn" onClick={() => play?.set(false)} data-testid="ws-play-back">
+                          {t("workspace.play.leave")}
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className="btn btn-brass" onClick={onNew} data-testid="ws-result-new">
+                        {t("workspace.new_round")}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -208,7 +256,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver }: { pro
             <span>{t("studio.transport.held")}</span>
           </button>
         )}
-        {bench && line && <Readouts doc={doc} now={now} at={at} take={line.take} say={say} />}
+        {bench && line && !inPlay && <Readouts doc={doc} now={now} at={at} take={line.take} say={say} />}
       </div>
       <ProjectTransport
         clock={round.clock}
@@ -225,7 +273,49 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver }: { pro
         onHint={() => setHinted({ key: `${round.key}/${round.events.length}`, cells: cellsOf(round.hint()) })}
         gap={line && !round.live ? { value: line.gap, set: line.setGap } : undefined}
       />
-      {line && <Timeline line={line} now={now} fold={folded ? <Fold at={at} live={round.live} /> : undefined} />}
+      {line && <Timeline line={line} now={now} fold={folded ? <Fold at={at} live={round.live} /> : undefined} scenarios={scenarios} />}
+      {inPlay && line && (
+        <div className="ws-play-top st" data-testid="ws-play-top">
+          <span className="ws-play-lead">{line.take.from ? t("workspace.timeline.row_from", { n: String(line.take.n), seed: line.take.seed, from: String(line.take.from.n), at: String(line.take.from.at) }) : t("workspace.timeline.row", { n: String(line.take.n), seed: line.take.seed })}</span>
+          <button type="button" className="btn btn-mini" onClick={() => play?.set(false)} data-testid="ws-play-leave">
+            {t("workspace.play.leave")} · Esc
+          </button>
+        </div>
+      )}
+      {play?.slot &&
+        line &&
+        createPortal(
+          <span className="ws-play-pair" role="group" aria-label={t("workspace.play")}>
+            <button
+              type="button"
+              className="btn btn-mini"
+              title={t("workspace.play.fresh_hint")}
+              onClick={() => {
+                setAgain(again + 1);
+                play.set(true);
+              }}
+              data-testid="ws-play-fresh"
+            >
+              <Tool icon="play" />
+              {t("workspace.play")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-mini"
+              disabled={line.broke !== null || (over && !reviewing)}
+              title={t("workspace.play.here_hint")}
+              onClick={() => {
+                // Mid-take it branches at the playhead; at a take's end it plays on and extends it.
+                if (line.reviewing) line.branch();
+                play.set(true);
+              }}
+              data-testid="ws-play-here"
+            >
+              {round.live ? t("workspace.play.from_time", { s: secondsOf(line.head) }) : line.head === 0 ? t("workspace.play.from_deal") : t("workspace.play.from_move", { n: String(line.head) })}
+            </button>
+          </span>,
+          play.slot,
+        )}
     </>
   );
 }
@@ -446,6 +536,10 @@ export function ProjectPage({ id }: { id: string }) {
   const [cue, setCue] = useState<string | null>(null);
   const [wide, setWide] = useState(readWide);
   const [query, setQuery] = useState("");
+  // Play is apart from the rail (ADR 0146 decision 10): entered from the top bar, where the stage puts its two buttons.
+  const [inPlay, setInPlay] = useState(false);
+  const [playSlot, setPlaySlot] = useState<HTMLElement | null>(null);
+  const play = useMemo(() => ({ slot: playSlot, on: inPlay, set: setInPlay }), [playSlot, inPlay]);
   // The rounds finished on the page, by the round's own name, for Rating's scale.
   const [ended, setEnded] = useState<readonly Ended[]>([]);
   // A take replayed on a change ends again, perhaps on another score: it keeps its one line, with the score it ends on now.
@@ -508,7 +602,7 @@ export function ProjectPage({ id }: { id: string }) {
   };
 
   const stageView = playable ? (
-    <Stage project={project} seed={seed} stage={shownStage} setSeed={setSeed} setStage={setStage} bench={bare && desktop} onOver={onOver} />
+    <Stage project={project} seed={seed} stage={shownStage} setSeed={setSeed} setStage={setStage} bench={bare && desktop} onOver={onOver} edit={handle.edit} play={desktop ? play : undefined} />
   ) : (
     <Cannot testId="ws-invalid">
       <p className="ws-wrong">{t("workspace.invalid")}</p>
@@ -535,7 +629,7 @@ export function ProjectPage({ id }: { id: string }) {
 
   return (
     <main
-      className={`studio ws-studio${isCodeMode(shownMode) ? " is-code" : ""}${widened ? " is-wide" : ""}${over ? " is-over" : ""}${bare ? " is-bare" : ""}${chats ? " has-chat" : ""}`}
+      className={`studio ws-studio${inPlay && playable ? " is-playing" : ""}${isCodeMode(shownMode) ? " is-code" : ""}${widened ? " is-wide" : ""}${over ? " is-over" : ""}${bare ? " is-bare" : ""}${chats ? " has-chat" : ""}`}
       style={width ? ({ "--ws-code-w": width } as CSSProperties) : undefined}
       data-testid="ws-project"
       data-project={id}
@@ -543,6 +637,7 @@ export function ProjectPage({ id }: { id: string }) {
       data-mode={shownMode}
       data-edit={handle.state}
       data-wide={widened ? "1" : "0"}
+      data-playing={inPlay && playable ? "1" : "0"}
     >
       <header className="studio-top st">
         <div className="top-side">
@@ -557,6 +652,7 @@ export function ProjectPage({ id }: { id: string }) {
           </span>
         </div>
         <div className="top-side">
+          <span ref={setPlaySlot} className="ws-play-slot" />
           <span className={`draft-status ws-edit is-${handle.state}`} data-testid="ws-edit">
             <i className={`status-dot ${STATE_DOT[handle.state]}`} aria-hidden="true" />
             <span>{t(STATE_KEY[handle.state])}</span>

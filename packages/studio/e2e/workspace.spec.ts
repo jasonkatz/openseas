@@ -1190,6 +1190,117 @@ test.describe("the puzzle workspace", () => {
       await expect(row(first)).toHaveCount(0);
     });
 
+    test("a pin is named and saved as a scenario from its card, found again in the menu and opened as a take (ADR 0149)", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/projects/reactor?seed=3");
+      const canvas = page.getByTestId("ws-canvas");
+      const line = page.getByTestId("ws-timeline");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      await expect(line).toHaveAttribute("data-take", /\d+/);
+      const first = Number(await line.getAttribute("data-take"));
+      await canvas.focus();
+      for (let i = 0; i < 8 && Number(await line.getAttribute("data-end")) < 4; i++)
+        for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+          await page.keyboard.press(key);
+          await expect(canvas).toHaveAttribute("data-busy", "0");
+        }
+      // No scenario yet: the menu is not there. A pin pressed opens its card.
+      await expect(page.getByTestId("menu-scenarios")).toHaveCount(0);
+      await page.getByTestId("tl-cell").nth(2).click();
+      await page.getByTestId("tl-pin-here").click();
+      await expect(page.getByTestId("tl-card")).toHaveCount(0);
+      await page.getByTestId("tl-pin").click();
+      await expect(page.getByTestId("tl-card")).toBeVisible();
+      // A pin with no name cannot be saved. Named, it is saved into the project's files, which is an edit.
+      await expect(page.getByTestId("tl-card-save")).toBeDisabled();
+      await page.getByTestId("tl-card-name").fill("two moves in");
+      await page.getByTestId("tl-card-save").click();
+      await expect(page.getByTestId("tl-card")).toHaveCount(0);
+      await expect(page.getByTestId("ws-project")).not.toHaveAttribute("data-edit", "merged");
+      // It is listed in the menu with how it stands, and opened it is a take of its own, named for it, at its end.
+      await page.getByTestId("menu-scenarios").click();
+      const listed = page.getByTestId("tl-scenario");
+      await expect(listed).toHaveCount(1);
+      await expect(listed).toHaveAttribute("data-state", "holds");
+      await expect(listed).toContainText("two moves in");
+      await listed.locator(".tl-scenario").click();
+      await expect(line).toHaveAttribute("data-take", String(first + 1));
+      await expect(line).toHaveAttribute("data-end", "2");
+      await expect(line).toHaveAttribute("data-reviewing", "0");
+      await expect(page.locator(`[data-testid=tl-row][data-take="${first + 1}"]`)).toContainText("two moves in");
+      // Saving under its name again asks before it replaces, and the pin's card removes the pin.
+      await page.locator(`[data-testid=tl-row][data-take="${first}"]`).getByTestId("tl-pin").click();
+      await page.getByTestId("tl-card-save").click();
+      await expect(page.getByTestId("tl-card-save")).toHaveText("Replace the scenario");
+      await page.getByTestId("tl-card-remove").click();
+      await expect(page.locator(`[data-testid=tl-row][data-take="${first}"]`)).toHaveAttribute("data-pins", "0");
+      // Removed from the menu, it is gone from the project, and the menu with it.
+      await page.getByTestId("menu-scenarios").click();
+      await page.getByTestId("tl-scenario-remove").click();
+      await expect(page.getByTestId("menu-scenarios")).toHaveCount(0);
+    });
+
+    test("Play is apart: a fresh round or on from the playhead, the board alone, and back to the bench with the take kept (ADR 0146, ADR 0149)", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/projects/reactor?seed=3");
+      const project = page.getByTestId("ws-project");
+      const canvas = page.getByTestId("ws-canvas");
+      const line = page.getByTestId("ws-timeline");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      await expect(line).toHaveAttribute("data-take", /\d+/);
+      const first = Number(await line.getAttribute("data-take"));
+      // The rail's first entry is the bench; Play is the pair in the top bar.
+      await expect(page.getByTestId("ws-tab-play")).toHaveAttribute("aria-label", "Bench");
+      await expect(page.getByTestId("ws-play-here")).toHaveText("From the deal");
+      await canvas.focus();
+      for (let i = 0; i < 8 && Number(await line.getAttribute("data-end")) < 3; i++)
+        for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+          await page.keyboard.press(key);
+          await expect(canvas).toHaveAttribute("data-busy", "0");
+        }
+      const end = Number(await line.getAttribute("data-end"));
+      // From the middle of a take it branches at the playhead, and everything but the board is gone.
+      await page.getByTestId("tl-cell").nth(1).click();
+      await expect(page.getByTestId("ws-play-here")).toHaveText("From move 1");
+      await page.getByTestId("ws-play-here").click();
+      await expect(project).toHaveAttribute("data-playing", "1");
+      await expect(line).toHaveAttribute("data-take", String(first + 1));
+      await expect(line).toBeHidden();
+      await expect(page.getByTestId("ws-transport")).toBeHidden();
+      await expect(page.locator(".studio-rail")).toBeHidden();
+      await expect(canvas).toBeVisible();
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      // It takes moves there, and Escape goes back to the bench, where what was played is a take.
+      await canvas.focus();
+      for (let i = 0; i < 8 && Number(await line.getAttribute("data-end")) < 2; i++)
+        for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+          await page.keyboard.press(key);
+          await expect(canvas).toHaveAttribute("data-busy", "0");
+        }
+      await page.keyboard.press("Escape");
+      await expect(project).toHaveAttribute("data-playing", "0");
+      await expect(line).toBeVisible();
+      await expect(page.getByTestId("tl-row")).toHaveCount(2);
+      expect(Number(await line.getAttribute("data-end"))).toBeGreaterThanOrEqual(2);
+      // A fresh round is a new take on the same seed, and the button there leaves Play.
+      await page.getByTestId("ws-play-fresh").click();
+      await expect(project).toHaveAttribute("data-playing", "1");
+      await expect(line).toHaveAttribute("data-take", String(first + 2));
+      await expect(line).toHaveAttribute("data-end", "0");
+      await page.getByTestId("ws-play-leave").click();
+      await expect(project).toHaveAttribute("data-playing", "0");
+      await expect(page.getByTestId("ws-seed")).toHaveValue("3");
+      // At a take's end the second button plays on and extends that take: it branches nothing.
+      await page.locator(`[data-testid=tl-row][data-take="${first}"] .tl-n`).click();
+      await expect(line).toHaveAttribute("data-end", String(end));
+      const rows = await page.getByTestId("tl-row").count();
+      await page.getByTestId("ws-play-here").click();
+      await expect(project).toHaveAttribute("data-playing", "1");
+      await expect(line).toHaveAttribute("data-take", String(first));
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("tl-row")).toHaveCount(rows);
+    });
+
     test("a ticking take is measured in its own time: scrubbed, played back, and held at its end for its clock (ADR 0147)", async ({ page }) => {
       await page.goto("/projects/gunnery");
       const line = page.getByTestId("ws-timeline");
