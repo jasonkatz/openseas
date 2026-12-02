@@ -120,7 +120,7 @@
 }
 /* Alone, the board is drawn as large as the stage's height lets it be. */
 .studio.ws-studio.is-bare .studio-device.ws-device {
-  width: min(620px, 100%, calc((100cqh - 150px) * var(--w) / var(--h) + 16px));
+  width: min(620px, 100%, calc((100cqh - var(--ws-under)) * var(--w) / var(--h) + 16px));
 }
 /* The board beside it is as large as its column lets it be: the older page's wide board is held smaller, above a chat. */
 .studio.ws-studio.is-wide .studio-device.ws-device {
@@ -253,10 +253,11 @@
   font-size: 17px;
 }
 /* The device is as wide as its board can be drawn in the room the stage has, and as tall as that makes
-   it: a board keeps its shape, and nothing stands empty over or under it. The 150px is what stands with
-   the board in the stage's height: the HUD, the line the round speaks on, the transport and the gaps. */
+   it: a board keeps its shape, and nothing stands empty over or under it. --ws-under is what stands with
+   the board in the stage's height: the HUD, the line the round speaks on, the transport, the timeline and the gaps. */
 .ws-studio .studio-stage,
 .ws-phone .studio-stage {
+  --ws-under: 236px;
   container-type: size;
   justify-content: center;
 }
@@ -264,7 +265,7 @@
   flex: 0 0 auto;
   height: auto;
   max-width: none;
-  width: min(460px, 100%, calc((100cqh - 150px) * var(--w) / var(--h) + 16px));
+  width: min(460px, 100%, calc((100cqh - var(--ws-under)) * var(--w) / var(--h) + 16px));
 }
 .studio-device.ws-device.is-cannot {
   width: min(460px, 100%);
@@ -998,7 +999,7 @@ body:has(.ws-phone) {
   padding: 6px 8px max(8px, env(safe-area-inset-bottom));
 }
 .ws-phone .studio-device.ws-device {
-  width: min(100%, calc((100cqh - 150px) * var(--w) / var(--h) + 16px));
+  width: min(100%, calc((100cqh - var(--ws-under)) * var(--w) / var(--h) + 16px));
 }
 .studio.ws-studio.has-chat.is-over .studio-rest {
   margin-top: 10px;
@@ -1150,4 +1151,165 @@ body:has(.ws-phone) {
   .ws-bench {
     display: none;
   }
+}
+
+/* ---- the timeline under the transport (ADR 0147): the take on the board, a cell a move or a strip of time, and
+   the playhead on it. Away from the end the device wears a ring, and the board takes no touch. */
+.studio-device.ws-device.is-reviewing {
+  box-shadow: 0 0 0 2px var(--st-accent-bg), var(--st-float);
+}
+.ws-timeline {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  width: min(620px, 100%);
+  padding: 4px 6px 6px;
+  border-radius: 14px;
+  background: var(--st-surface);
+  box-shadow: var(--st-float);
+  color: var(--st-fg);
+  font-family: var(--st-ui);
+  font-size: 12px;
+}
+.tl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.st .tl-take select {
+  max-width: 110px;
+}
+.tl-where {
+  padding: 0 6px;
+  color: var(--st-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tl-grow {
+  flex: 1;
+}
+.tp-btn.tl-branch {
+  display: flex;
+  gap: 6px;
+  width: auto;
+  padding: 0 12px 0 9px;
+  font-family: var(--st-ui);
+  font-size: 12px;
+  font-weight: 500;
+}
+.tp-btn.tl-branch:not(:disabled) {
+  background: var(--st-accent-bg);
+  color: var(--st-accent-ink);
+}
+.tl-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--st-hover);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.tl-track:focus-visible {
+  outline: 2px solid var(--st-accent-bg);
+  outline-offset: 2px;
+}
+.tl-name {
+  flex: none;
+  color: var(--st-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tl-cells {
+  flex: 1;
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  min-width: 0;
+}
+.tl-cell {
+  flex: 1 1 0;
+  min-width: 2px;
+  max-width: 22px;
+  border-radius: 3px;
+  background: var(--st-accent-bg);
+}
+.tl-cell.is-deal {
+  flex: none;
+  width: 6px;
+  background: var(--st-muted);
+}
+.tl-cell.is-shared {
+  opacity: 0.7;
+}
+/* The moves ahead of the playhead are still the take's: drawn in its colour, hollow, so what is left to replay is seen. */
+.tl-cell.is-after {
+  background: color-mix(in srgb, var(--st-accent-bg) 22%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--st-accent-bg);
+}
+.tl-cell.is-lost {
+  background: transparent;
+  box-shadow: none;
+  outline: 1px dashed var(--st-faint);
+  outline-offset: -1px;
+}
+.tl-cell.is-head {
+  outline: 2px solid var(--st-fg);
+  outline-offset: 1px;
+}
+.tl-time {
+  position: relative;
+  flex: 1;
+  height: 14px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--st-accent-bg) 22%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--st-accent-bg);
+}
+.tl-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background: var(--st-accent-bg);
+}
+.tl-lost {
+  position: absolute;
+  inset: 0 0 0 auto;
+  outline: 1px dashed var(--st-faint);
+  outline-offset: -1px;
+  background: var(--st-surface);
+}
+.tl-tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--st-fg);
+  opacity: 0.6;
+}
+.tl-tick.is-lost {
+  opacity: 0.25;
+}
+.tl-head {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--st-fg);
+}
+.tl-note {
+  margin: 0;
+  color: var(--st-muted);
+  font-size: 11px;
+}
+.tl-note.is-broke {
+  color: var(--st-danger);
 }

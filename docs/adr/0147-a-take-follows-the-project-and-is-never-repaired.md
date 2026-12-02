@@ -1,8 +1,10 @@
 # 0147. A take follows the project and is never repaired
 
-Status: Accepted. Decided with the owner and not yet built. Builds on ADR 0146, whose bench holds the
-timeline, on ADR 0003, since a round is its seed, settings and log, on ADR 0110, whose board draws from
-events alone, and on ADR 0143, whose witness rounds this leaves as they are. The words are in
+Status: Accepted. Decided with the owner. A first slice is built, on the page as it stands: decision 1 for
+the rounds played on the page, decisions 2, 5, 8, 10, 11 and 13, and of decision 4 only the break, where
+replay stops. Holds and diverges, Accept, stacked tracks, pins, snippets, scenarios, stepping within a
+cascade, Play's takes and Measure's are not. Builds on ADR 0146, whose bench holds the timeline, on ADR
+0003, since a round is its seed, settings and log, on ADR 0110, whose board draws from events alone, and on ADR 0143, whose witness rounds this leaves as they are. The words are in
 `packages/studio/CONTEXT.md`.
 
 ## Context
