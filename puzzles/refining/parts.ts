@@ -69,15 +69,19 @@ function draw(ctx: Ctx<Tower>, tick: number, early: boolean): Tower {
   // The score never goes below zero: a foul column takes what the score holds, up to its cost.
   const lost = grade === "foul" ? Math.min(Math.max(0, ctx.score + ctx.pending), -n.foulPoints! * (tar + smoke)) : 0;
   const fresh = Array.from({ length: H }, () => feed(ctx, "feed"));
+  // The grade is one event and the fresh feed another, so a board asking what a draw would do now is told the grade
+  // and what it pays: what is fed in is luck, and the preview stops where luck comes in.
   ctx.emit(grade, { ...fields, run: ctx.streak + 1, lost }, (e: Changes) => {
     for (let y = 0; y < H; y++) {
       e.leave({ x: W - 1, y });
       for (let x = W - 2; x >= 0; x--) e.travel({ x, y }, { x: x + 1, y });
-      e.arrive({ x: 0, y }, { piece: fresh[y]! }, "feed");
     }
     e.set("draws", ctx.value("draws") + 1);
     const stat = STAT_OF[grade];
     if (stat) e.set(stat, ctx.value(stat) + 1);
+  });
+  ctx.emit("refill", { count: H }, (e: Changes) => {
+    for (let y = 0; y < H; y++) e.arrive({ x: 0, y }, { piece: fresh[y]! }, "feed");
   });
   const spilled = state.spilled + (up ? 0 : vapour);
   if (n.smokeEvery! > 0) {
@@ -105,12 +109,13 @@ const tower = part<Move, Tower>({
   events: [
     { id: "deal", description: "the tower was dealt", fields: { count: "number" }, changes: ["arrive"] },
     { id: "swap", description: "two fractions on a diagonal swapped", fields: { at: "place", other: "place" }, changes: ["travel"] },
-    { id: "clear", description: "a column of vapour rose to the tank, and extended the clear run", fields: { early: "flag", run: "number", catalysts: "number", fouls: "number", lost: "number", points: "points" }, changes: ["leave", "travel", "arrive"] },
-    { id: "smooth", description: "a column rose with no tar or smoke and more vapour than oil", fields: { early: "flag", run: "number", catalysts: "number", fouls: "number", lost: "number", points: "points" }, changes: ["leave", "travel", "arrive"] },
-    { id: "plain", description: "a column rose with no tar or smoke, but mostly oil", fields: { early: "flag", run: "number", catalysts: "number", fouls: "number", lost: "number" }, changes: ["leave", "travel", "arrive"] },
-    { id: "foul", description: "a column rose with tar or smoke in it", fields: { early: "flag", run: "number", catalysts: "number", fouls: "number", lost: "number", points: "points" }, changes: ["leave", "travel", "arrive"], mistake: true },
-    { id: "dump", description: "a column with no vapour sank to the sump", fields: { early: "flag", run: "number", catalysts: "number", fouls: "number", lost: "number" }, changes: ["leave", "travel", "arrive"] },
-    { id: "spill", description: "a column sank and spilled its vapour", fields: { early: "flag", run: "number", catalysts: "number", fouls: "number", lost: "number" }, changes: ["leave", "travel", "arrive"] },
+    { id: "clear", description: "a column of vapour rose to the tank, and extended the clear run", fields: { early: "flag", run: "number", catalysts: "number", fouls: "number", lost: "number", points: "points" }, changes: ["leave", "travel"] },
+    { id: "smooth", description: "a column rose with no tar or smoke and more vapour than oil", fields: { early: "flag", run: "number", catalysts: "number", fouls: "number", lost: "number", points: "points" }, changes: ["leave", "travel"] },
+    { id: "plain", description: "a column rose with no tar or smoke, but mostly oil", fields: { early: "flag", run: "number", catalysts: "number", fouls: "number", lost: "number" }, changes: ["leave", "travel"] },
+    { id: "foul", description: "a column rose with tar or smoke in it", fields: { early: "flag", run: "number", catalysts: "number", fouls: "number", lost: "number", points: "points" }, changes: ["leave", "travel"], mistake: true },
+    { id: "dump", description: "a column with no vapour sank to the sump", fields: { early: "flag", run: "number", catalysts: "number", fouls: "number", lost: "number" }, changes: ["leave", "travel"] },
+    { id: "spill", description: "a column sank and spilled its vapour", fields: { early: "flag", run: "number", catalysts: "number", fouls: "number", lost: "number" }, changes: ["leave", "travel"] },
+    { id: "refill", description: "fresh feed came in at the far side", fields: { count: "number" }, changes: ["arrive"] },
     { id: "smoke", description: "spilled vapour came back as smoke", fields: { at: "place" }, changes: ["change"] },
   ],
   draws: [

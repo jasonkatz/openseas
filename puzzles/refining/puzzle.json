@@ -1,6 +1,6 @@
 {
   "id": "refining",
-  "version": "0.2",
+  "version": "0.3",
   "history": [
     {
       "version": "0.1",
@@ -9,6 +9,10 @@
     {
       "version": "0.2",
       "description": "Tier starts set from the three generic bots, so its rounds are judged"
+    },
+    {
+      "version": "0.3",
+      "description": "A wider tower, eight columns, and a three-minute round; the grade and the fresh feed are two events, so the lamp can be told how a draw would go; tier starts set again from the three generic bots"
     }
   ],
   "mechanic": "Swap a fraction past its partner on a diagonal; the outlet column is drawn on a clock and graded by what it holds",
@@ -50,7 +54,7 @@
       "description": "columns on the board",
       "group": "board",
       "unit": "cells",
-      "default": 6
+      "default": 8
     },
     {
       "id": "height",
@@ -70,7 +74,7 @@
       "description": "seconds in a round",
       "group": "tempo",
       "unit": "seconds",
-      "default": 120
+      "default": 180
     },
     {
       "id": "maxMoves",
@@ -249,6 +253,7 @@
           "foul",
           "dump",
           "spill",
+          "refill",
           "smoke"
         ],
         "settings": [
@@ -358,8 +363,7 @@
       },
       "changes": [
         "leave",
-        "travel",
-        "arrive"
+        "travel"
       ]
     },
     {
@@ -375,8 +379,7 @@
       },
       "changes": [
         "leave",
-        "travel",
-        "arrive"
+        "travel"
       ]
     },
     {
@@ -391,8 +394,7 @@
       },
       "changes": [
         "leave",
-        "travel",
-        "arrive"
+        "travel"
       ]
     },
     {
@@ -408,8 +410,7 @@
       },
       "changes": [
         "leave",
-        "travel",
-        "arrive"
+        "travel"
       ],
       "mistake": true
     },
@@ -425,8 +426,7 @@
       },
       "changes": [
         "leave",
-        "travel",
-        "arrive"
+        "travel"
       ]
     },
     {
@@ -441,7 +441,16 @@
       },
       "changes": [
         "leave",
-        "travel",
+        "travel"
+      ]
+    },
+    {
+      "id": "refill",
+      "description": "fresh feed came in at the far side",
+      "fields": {
+        "count": "number"
+      },
+      "changes": [
         "arrive"
       ]
     },
@@ -642,10 +651,10 @@
   },
   "evaluation": {
     "tierStarts": {
-      "steady": 24,
-      "sharp": 32,
-      "masterful": 92,
-      "legendary": 187
+      "steady": 30,
+      "sharp": 43,
+      "masterful": 88,
+      "legendary": 250
     },
     "paceWindowSeconds": 10
   }

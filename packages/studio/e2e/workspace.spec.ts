@@ -420,18 +420,54 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBe(before - 2);
   });
 
-  test("plays Refining on its board file: the lamp draws the outlet, and a swap is made by key (ADR 0122)", async ({ page }) => {
+  test("plays Refining on its board file: the lamp draws the outlet, a drag carries a piece several steps, and a swap is made by key (ADR 0122)", async ({ page }) => {
     await page.goto("/projects/refining");
     const canvas = page.getByTestId("ws-canvas");
     const view = async (): Promise<string> => (await canvas.getAttribute("data-view")) ?? "";
     await expect.poll(async () => (await view()).length).toBeGreaterThan(0);
     await expect(canvas).toHaveAttribute("data-busy", "0");
     const box = (await canvas.boundingBox())!;
-    // The sheet is the tower's six columns across and 6.5 rows: the strip, and five rows with a dropped column's half.
-    const dealt = await view();
+    // The sheet is the tower's eight columns across and 6.5 rows: the strip, and five rows with a dropped column's half.
+    const [W, H, SH] = [8, 5, 6.5];
+    const grid = (v: string): string[][] => v.split("/").map((row) => row.match(/vapour|oil|tar|smoke|catalyst/g)!);
+    // A drag carries its piece: through a path of pieces it may trade with in turn, worked out from what the board
+    // holds, it swaps at each and ends where the press is let go. Every other column sits half a piece low until the first draw.
+    const low = (x: number): boolean => x % 2 === 1;
+    const rise = (y: number, x: number): number => y + (low(x) ? 0.5 : 0);
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 0.5) * box.width) / W, box.y + ((1 + rise(y, x) + 0.5) * box.height) / SH];
+    const cycle: Record<string, number> = { vapour: 0, oil: 1, tar: 2, smoke: 0 };
+    const trades = (g: string[][], a: [number, number], b: [number, number]): boolean => {
+      const [up, down] = rise(a[1], a[0]) < rise(b[1], b[0]) ? [a, b] : [b, a];
+      const [u, d] = [cycle[g[up[1]]![up[0]]!], cycle[g[down[1]]![down[0]]!]];
+      return u !== undefined && d !== undefined && d === (u + 2) % 3;
+    };
+    const touching = ([x, y]: [number, number]): [number, number][] =>
+      [x - 1, x + 1].flatMap((nx) => [low(x) ? y : y - 1, low(x) ? y + 1 : y].map((ny): [number, number] => [nx, ny])).filter(([nx, ny]) => nx >= 0 && nx < W && ny >= 0 && ny < H);
+    const dealt = grid(await view());
+    let path: [number, number][] = [];
+    let after: string[][] = dealt;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const g = dealt.map((row) => [...row]);
+        const walk: [number, number][] = [[x, y]];
+        for (let here = walk[0]!; ; ) {
+          const next = touching(here).find((n) => !walk.some((w) => w[0] === n[0] && w[1] === n[1]) && trades(g, here, n));
+          if (!next) break;
+          [g[here[1]]![here[0]], g[next[1]]![next[0]]] = [g[next[1]]![next[0]]!, g[here[1]]![here[0]]!];
+          walk.push((here = next));
+        }
+        if (walk.length > path.length) [path, after] = [walk, g];
+      }
+    expect(path.length).toBeGreaterThan(2);
+    await page.mouse.move(...at(...path[0]!));
+    await page.mouse.down();
+    for (const step of path.slice(1)) await page.mouse.move(...at(...step), { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => grid(await view()), { timeout: 4000 }).toEqual(after);
     // A tap on the lamp over the outlet draws its column now: every column moves one place toward it.
-    await page.mouse.click(box.x + (5.5 * box.width) / 6, box.y + (0.5 * box.height) / 6.5);
-    await expect.poll(view, { timeout: 4000 }).not.toBe(dealt);
+    const carried = await view();
+    await page.mouse.click(box.x + ((W - 0.5) * box.width) / W, box.y + (0.5 * box.height) / SH);
+    await expect.poll(view, { timeout: 4000 }).not.toBe(carried);
     // By key: Enter trades the piece under the cursor with the one up and to its right, and Shift with it the one down. Not every pair may, so try down the column.
     await canvas.focus();
     const drawn = await view();

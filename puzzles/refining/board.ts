@@ -2,10 +2,12 @@
 // the field's columns are dropped and the SDK draws the fractions, the marks and the touches by that. Which columns
 // sit low turns over with every draw, and the board counts the draws it plays. A line joins every pair that may swap
 // and the lamp over the outlet says how its column would go: both are the rules' to say, so the board asks them. A
-// swap is a drag onto a touching piece, or a tap on one and then the other. A tap on the lamp draws the outlet now.
+// drag carries its piece: each time it comes over a piece it may trade with, the two swap and the drag goes on from
+// there, so one drag takes a piece several steps. A tap on one piece and then the other swaps them too. A tap on the
+// lamp draws the outlet now.
 // By the keys Enter trades a piece with the one up and to its right, and Shift with Enter the one down and to its right.
 // Every drawing and every length is in skin.json, and every word is in words.json.
-import { board, part, type Cell, type Moves } from "@openseas/board";
+import { board, part, type Cell, type Ctx, type Moves } from "@openseas/board";
 import document from "./puzzle.json" with { type: "json" };
 
 const GRADES = ["clear", "smooth", "plain", "foul", "dump", "spill"] as const;
@@ -18,6 +20,8 @@ interface Tower {
   run: number;
   /** The piece held for a swap. */
   held: Cell | null;
+  /** The drag under way, if any. */
+  drag: Drag | null;
   /** Every pair that may swap, how the outlet would go if drawn now, and whether both must be asked for again. */
   links: [Cell, Cell][];
   outlet: Grade | null;
@@ -25,18 +29,34 @@ interface Tower {
   /** When the count to the next draw began, in the frame's time. Null until a frame has seen it. */
   since: number | null;
 }
+/**
+ * A drag that carries its piece: where the press began, where the piece is now, the places the press has come onto
+ * that the piece has still to follow it through, and whether it has been let go. A swap waits on the one before it to come back, `since` it was made; a draw while the
+ * press is down moves the piece away from the finger, and the drag is then `dead` until it is let go.
+ */
+interface Drag {
+  from: Cell;
+  carried: Cell;
+  path: Cell[];
+  waiting: boolean;
+  since: number | null;
+  done: boolean;
+  dead: boolean;
+}
+/** How long a swap is waited on before the drag stops asking: one the rules refused never comes back. */
+const WAIT_MS = 600;
+type SwapMove = { move: "swap"; at: Cell; dir: number };
 const same = (a: Cell | null, b: Cell): boolean => a !== null && a.x === b.x && a.y === b.y;
 
 const tower = part<Tower>({
   name: "tower",
-  state: () => ({ draws: 0, run: 0, held: null, links: [], outlet: null, stale: true, since: null }),
+  state: () => ({ draws: 0, run: 0, held: null, drag: null, links: [], outlet: null, stale: true, since: null }),
   arrange(sheet, ctx) {
     const drop = (column: number): number => (((column + ctx.state.draws) & 1) === 1 ? 0.5 : 0);
     const field = sheet.field({ y: 1, terrain: false, drop });
     const [width, rows] = [field.width, field.height];
     sheet.size(width, rows + 1.5);
     sheet.zone(LAMP, { x: width - 1, y: 0, spots: 1 });
-    ctx.mark("cursor", { shape: "ring", places: [{ x: 0, y: 0 }], tone: "cream" });
 
     // The strip: a pip for each clear column the run pays for, filled for each in the run, and the outlet's lamp.
     sheet.canvas("strip", {
@@ -120,6 +140,7 @@ const tower = part<Tower>({
         pen.stroke();
       },
     });
+
   },
 
   play(event, playback, ctx) {
@@ -128,11 +149,21 @@ const tower = part<Tower>({
     s.stale = true;
     if (event.event === "deal") {
       s.draws = s.run = 0;
-      s.held = null;
+      s.held = s.drag = null;
       s.since = null;
       ctx.mark("held", null);
+      ctx.mark("carried", null);
       playback.changes();
       return true;
+    }
+    if (event.event === "swap") {
+      // The swap a drag waits on has come back: the drag may take its next step.
+      // The piece it carries wears the amber ring where it now stands.
+      if (s.drag) {
+        s.drag.waiting = false;
+        if (!s.drag.done && !s.drag.dead) ctx.mark("carried", { shape: "ring", places: [s.drag.carried], tone: "amber" });
+      }
+      return;
     }
     if (event.event === "smoke") {
       playback.changes();
@@ -145,6 +176,9 @@ const tower = part<Tower>({
     s.draws++;
     s.since = null;
     s.held = null;
+    // A draw moves every piece, the one under the finger too: a drag under way lets go rather than swap a piece it did not pick up.
+    if (s.drag) s.drag.dead = true;
+    ctx.mark("carried", null);
     ctx.mark("held", null);
     if (grade === "clear") s.run = event.fields.run as number;
     else if (grade !== "dump") s.run = 0;
@@ -160,41 +194,59 @@ const tower = part<Tower>({
     const s = ctx.state;
     const field = ctx.scene.field;
     if (!field) return false;
-    /** How high a cell's centre stands on the sheet. */
-    const height = (c: Cell): number => c.y + (field.drop?.(c.x) ?? 0);
     const hold = (at: Cell | null): void => {
       s.held = at;
       ctx.mark("held", at ? { shape: "ring", places: [at], tone: "amber" } : null);
     };
-    /** Swaps two pieces that touch across two columns. The move is the left one's, up or down. */
+    /** Swaps two pieces that touch across two columns. */
     const swap = (a: Cell, b: Cell): boolean => {
-      const [left, right] = a.x < b.x ? [a, b] : [b, a];
-      if (right.x - left.x !== 1 || Math.abs(height(right) - height(left)) !== 0.5) return false;
+      const move = swapOf(field, a, b);
+      if (!move) return false;
       hold(null);
-      moves.make({ move: "swap", at: left, dir: height(right) > height(left) ? 1 : 0 });
+      moves.make(move);
       return true;
     };
-    /** The piece touching a cell on the side, and the half, a drag went toward. */
-    const toward = (from: Cell, to: Cell): Cell | null => {
-      const x = from.x + Math.sign(to.x - from.x);
-      if (x === from.x || x < 0 || x >= field.width) return null;
-      const y = height(from) + (height(to) > height(from) ? 0.5 : -0.5) - (field.drop?.(x) ?? 0);
-      return y >= 0 && y < field.height ? { x, y } : null;
+    /** A press that has begun carrying its piece, or a fresh drag from where this press began. */
+    const dragging = (from: Cell): Drag => {
+      if (!s.drag || !same(s.drag.from, from) || s.drag.done) {
+        hold(null);
+        s.drag = { from, carried: from, path: [], waiting: false, since: null, done: false, dead: false };
+        ctx.mark("carried", { shape: "ring", places: [from], tone: "amber" });
+      }
+      return s.drag;
     };
     switch (g.gesture) {
       case "point":
         if (g.by === "keys") ctx.mark("cursor", { shape: "ring", places: [g.at], tone: "cream" });
         return true;
+      case "cross": {
+        // The press has come onto another piece: the carried piece goes to it, a swap at a time, as the rules allow.
+        const d = dragging(g.from);
+        if (!d.dead) d.path.push(g.at);
+        return true;
+      }
+      case "drag": {
+        // Let go: the carried piece goes on to where the press ended, and the drag is done once it is there.
+        const d = dragging(g.from);
+        if (!d.dead && !same(d.path.at(-1) ?? d.carried, g.to)) d.path.push(g.to);
+        d.done = true;
+        if (d.dead) s.drag = null;
+        ctx.mark("carried", null);
+        return true;
+      }
       case "tap":
+        // A press that went out and came back to where it began is a drag let go, not a tap.
+        if (g.by !== "keys" && s.drag && same(s.drag.from, g.at) && !s.drag.done) {
+          if (!s.drag.dead && !same(s.drag.path.at(-1) ?? s.drag.carried, g.at)) s.drag.path.push(g.at);
+          s.drag.done = true;
+          if (s.drag.dead) s.drag = null;
+          ctx.mark("carried", null);
+          return true;
+        }
         // By the keys a piece trades with the one up and to its right, and with Shift the one down and to its right.
         if (g.by === "keys") moves.make({ move: "swap", at: g.at, dir: 0 });
         else if (!(s.held && !same(s.held, g.at) && swap(s.held, g.at))) hold(same(s.held, g.at) ? null : g.at);
         return true;
-      case "drag": {
-        const other = toward(g.from, g.to);
-        if (other) swap(g.from, other);
-        return true;
-      }
       case "pick":
         if (g.zone !== LAMP) return false;
         moves.make({ move: "draw" });
@@ -205,12 +257,14 @@ const tower = part<Tower>({
         moves.make({ move: "swap", at: g.at, dir: 1 });
         return true;
       case "swipe":
-        // A drag is read when it is let go, so it may go up or down a diagonal. The up arrow past the tower's top draws the outlet now.
+        // A press is followed by its crosses, so it may go up or down a diagonal. The up arrow past the tower's top draws the outlet now.
         if (g.by !== "keys") return false;
         if (g.direction === "up") moves.make({ move: "draw" });
         return true;
       case "cancel":
         hold(null);
+        s.drag = null;
+        ctx.mark("carried", null);
         return true;
       default:
         return true;
@@ -227,9 +281,51 @@ const tower = part<Tower>({
       const drawn = moves.preview({ move: "draw" })?.find((e) => GRADES.some((g) => g === e.event));
       s.outlet = (drawn?.event as Grade | undefined) ?? null;
     }
+    carry(s, field, moves, time, ctx);
     if (ctx.hinted) ctx.mark("hint", { shape: "ring", places: ctx.hinted, tone: "cream", alpha: 0.35 + 0.4 * (0.5 + 0.5 * Math.sin(time * 0.006)) });
   },
 });
+
+type Field = NonNullable<Ctx<Tower>["scene"]["field"]>;
+/** How high a cell's centre stands on the sheet. */
+const heightOf = (field: Field, c: Cell): number => c.y + (field.drop?.(c.x) ?? 0);
+/** The swap of two pieces that touch across two columns, or null when they do not. The move is the left one's, up or down. */
+function swapOf(field: Field, a: Cell, b: Cell): SwapMove | null {
+  const [left, right] = a.x < b.x ? [a, b] : [b, a];
+  if (right.x - left.x !== 1 || Math.abs(heightOf(field, right) - heightOf(field, left)) !== 0.5) return null;
+  return { move: "swap", at: left, dir: heightOf(field, right) > heightOf(field, left) ? 1 : 0 };
+}
+/** The piece touching `from` on the side, and the half, toward `to`: the next step on the way there. */
+function toward(field: Field, from: Cell, to: Cell): Cell | null {
+  const x = from.x + Math.sign(to.x - from.x);
+  if (x === from.x || x < 0 || x >= field.width) return null;
+  const y = heightOf(field, from) + (heightOf(field, to) > heightOf(field, from) ? 0.5 : -0.5) - (field.drop?.(x) ?? 0);
+  return y >= 0 && y < field.height ? { x, y } : null;
+}
+
+/**
+ * Takes a drag's piece one step on toward where the press is, once the swap before has come back. A step the rules
+ * would refuse stops the piece where it stands until the press moves to another piece.
+ */
+function carry(s: Tower, field: Field | null, moves: Moves, time: number, ctx: Ctx<Tower>): void {
+  const d = s.drag;
+  if (!d || !field) return;
+  if (d.waiting && d.since !== null && time - d.since > WAIT_MS) d.waiting = false;
+  while (d.path.length > 0 && same(d.path[0]!, d.carried)) d.path.shift();
+  const want = d.path[0];
+  if (!d.dead && !d.waiting && want) {
+    const next = swapOf(field, d.carried, want) ? want : toward(field, d.carried, want);
+    const move = next ? swapOf(field, d.carried, next) : null;
+    if (next && move && moves.preview(move)) {
+      moves.make(move);
+      d.carried = next;
+      d.waiting = true;
+      d.since = time;
+    } else d.path = [];
+  }
+  if (d.done && (d.dead || d.path.length === 0) && !d.waiting) s.drag = null;
+  if (d.done || d.dead) ctx.mark("carried", null);
+}
 
 /** Every pair the rules would swap: each cell with the one up and the one down of it in the column to its right. */
 function linked(moves: Moves, width: number, height: number): [Cell, Cell][] {
