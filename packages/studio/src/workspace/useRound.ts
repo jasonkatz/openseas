@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hint, play, preview, read, type AnyMove, type Composed, type Event, type Read, type Round } from "@openseas/puzzle";
 import { shownAfter, ticks, type ProjectEntry, type Shown } from "@openseas/projects";
-import { branched, dealt, endOf, kept, loadTakes, marksOf, recordOf, replayed, saveTakes, stageOf, stepFrom, type Take } from "./takes.js";
+import { accepted, branched, dealt, endOf, kept, loadTakes, marksOf, pinned, recordOf, replayed, saveTakes, snippetAt, stageOf, standing, stepFrom, type Standing, type Take } from "./takes.js";
 
 export { cellsOf } from "@openseas/projects";
 
@@ -75,9 +75,32 @@ export interface Timeline {
   toggle(): void;
   /** Starts a new take at the playhead, sharing everything before it, and plays it on. */
   branch(): void;
-  /** Puts a kept take on the board, at its end. */
-  open(id: string): void;
+  /** Puts a kept take on the board: at its end, or with the playhead at `at`. On the take already there it sets the playhead. */
+  open(id: string, at?: number): void;
+  /** How each kept take stands on the project as it is now, by the take's id (ADR 0147 decision 4). A take just dealt has none yet. */
+  readonly stands: Readonly<Record<string, Standing>>;
+  /** Makes what a take does now its record (decision 6). */
+  accept(id: string): void;
+  /** Drops a take. Dropping the one on the board deals a fresh take on its seed. */
+  discard(id: string): void;
+  /** Sets a pin at the playhead, or removes the one there (decision 12). */
+  pin(): void;
+  /** Whether playback repeats the snippet. */
+  readonly loop: boolean;
+  setLoop(on: boolean): void;
+  /** The snippet the playhead is in: the stretch between the pins around it. Null on a take with no pin. */
+  readonly snippet: readonly [number, number] | null;
 }
+
+/** A take read against its record, or nothing where the project cannot deal it at all. */
+function stood(composed: Composed, take: Take): Standing | null {
+  try {
+    return standing(composed, take);
+  } catch {
+    return null;
+  }
+}
+const standsOf = (composed: Composed, takes: readonly Take[]): Record<string, Standing> => Object.fromEntries(takes.flatMap((t) => { const st = stood(composed, t); return st ? [[t.id, st] as const] : []; }));
 
 /** How long a still take waits between two moves as it plays back, unless the owner says otherwise (ADR 0147 decision 11). */
 export const GAP_MS = 2000;
@@ -110,6 +133,9 @@ interface State {
   readonly refused: string | null;
   readonly problem: string | null;
   readonly seek: number;
+  /** The working copy the takes were last read against their records on, and how each stood. */
+  readonly stood: string;
+  readonly stands: Readonly<Record<string, Standing>>;
 }
 
 /**
@@ -122,11 +148,14 @@ interface State {
  */
 export function useRound(project: string, composed: Composed | null, seed: string, stage: string, generation: string, again: number, onOpen: (seed: string, stage: string) => void): Playing {
   const dealKey = `${seed}/${stage}/${again}`;
-  const [state, setState] = useState<State>(() => ({ takes: loadTakes(project), id: "", dealt: "", basis: "", at: null, broke: null, head: null, view: null, playing: false, refused: null, problem: null, seek: 0 }));
+  const [state, setState] = useState<State>(() => ({ takes: loadTakes(project), id: "", dealt: "", basis: "", at: null, broke: null, head: null, view: null, playing: false, refused: null, problem: null, seek: 0, stood: "", stands: {} }));
   const time = useRef({ base: 0, anchor: performance.now(), rate: 1, paused: false });
   const [paused, setPaused] = useState(false);
   const [speed, setSpeedState] = useState(1);
   const [gap, setGapState] = useState(readGap);
+  const [loop, setLoopState] = useState(false);
+  /** The snippet being repeated, held while it plays so that reaching its far pin does not move it on. */
+  const looping = useRef<readonly [number, number] | null>(null);
 
   // Reconcile what the page asks for with what the board holds: a new deal is a new take, and a new working
   // copy replays the take on the board where it stands.
@@ -149,6 +178,8 @@ export function useRound(project: string, composed: Composed | null, seed: strin
       current = { ...current, basis, at: null, broke: null, view: null, problem: (e as Error).message };
     }
   }
+  // Every kept take is read against its record on each change (ADR 0147 decision 2), so each track says how it stands.
+  if (composed && current.stood !== generation) current = { ...current, stood: generation, stands: standsOf(composed, current.takes) };
   if (current !== state) setState(current);
 
   const take = current.takes.find((t) => t.id === current.id) ?? null;
@@ -210,7 +241,7 @@ export function useRound(project: string, composed: Composed | null, seed: strin
 
   /** Sets the playhead. `jump` says the board is drawn there at once, rather than played on to it. */
   const goTo = useCallback(
-    (to: number, jump: boolean): void => {
+    (to: number, jump: boolean, stay = false): void => {
       const s = latest.current;
       let t = s.takes.find((x) => x.id === s.id);
       if (!composed || !t || !s.at) return;
@@ -226,7 +257,8 @@ export function useRound(project: string, composed: Composed | null, seed: strin
       const last = endOf(t, live);
       const head = Math.max(0, Math.min(reachOf(t, s.broke), Math.round(to)));
       const seek = jump ? s.seek + 1 : s.seek;
-      if (head >= last && s.broke === null) {
+      // A snippet that runs to the take's end is shown there and repeated, so `stay` keeps the board reviewed.
+      if (head >= last && s.broke === null && !stay) {
         // At the end the take is played on. A ticking one waits there, held, for its clock to be let go.
         if (s.head === null) return;
         if (live) hold(last);
@@ -241,7 +273,7 @@ export function useRound(project: string, composed: Composed | null, seed: strin
       // A ticking playhead that runs on through time alone runs on from what is shown; anything else is replayed from the deal.
       const from = s.head !== null && head >= s.head ? s.view : null;
       const view = live && from && t.log.every((e) => e.at <= s.head! || e.at > head) ? shownAfter(from, from.round, head) : replayed(composed, t, head).shown;
-      const playing = s.playing && head < reachOf(t, s.broke);
+      const playing = s.playing && (head < reachOf(t, s.broke) || (stay && s.broke === null));
       setState({ ...s, takes, head, view, playing, seek });
     },
     [composed, live, hold, settle, playedTo, reachOf],
@@ -255,12 +287,18 @@ export function useRound(project: string, composed: Composed | null, seed: strin
       () => {
         const s = latest.current;
         if (s.head === null) return;
-        goTo(live ? s.head + tickMs : s.head + 1, false);
+        const t = s.takes.find((x) => x.id === s.id);
+        const next = live ? s.head + tickMs : s.head + 1;
+        const range = loop && t ? (looping.current ??= snippetAt(t, s.head, endOf(t, live))) : null;
+        if (!range) return goTo(next, false);
+        // The snippet on repeat (ADR 0147 decision 12): played to its far pin, then drawn again from its near one.
+        if (s.head >= range[1]) return goTo(range[0], true, true);
+        goTo(Math.min(next, range[1]), false, true);
       },
       live ? tickMs / speed : gap,
     );
     return () => window.clearInterval(id);
-  }, [playing, take, live, tickMs, speed, gap, goTo]);
+  }, [playing, take, live, tickMs, speed, gap, goTo, loop]);
 
   const clock = useMemo<RoundClock | null>(
     () =>
@@ -305,7 +343,11 @@ export function useRound(project: string, composed: Composed | null, seed: strin
       if (next.last.refused) return setState({ ...current, refused: next.last.refused });
       // Playing on at the end extends the take: its log is the round's, and what the move did is its record.
       const grown: Take = { ...take, log: next.log as readonly ProjectEntry[], records: [...take.records, recordOf(next as Round)], until: live ? next.state.time : 0 };
-      setState({ ...current, takes: kept(current.takes, grown), at: { logged: next as Round, shown: shownAfter(at.shown, next as Round) }, refused: null });
+      // What it just did is its record, so it stands as it stood, a move longer.
+      const was = current.stands[take.id];
+      const now = read(next as Round);
+      const stands = { ...current.stands, [take.id]: { diverged: was?.diverged ?? null, broke: null, now: [...(was?.now ?? take.records), grown.records.at(-1)!], score: now.score, tier: now.tier } };
+      setState({ ...current, takes: kept(current.takes, grown), stands, at: { logged: next as Round, shown: shownAfter(at.shown, next as Round) }, refused: null });
     },
     [current, take, live, elapsed],
   );
@@ -338,14 +380,27 @@ export function useRound(project: string, composed: Composed | null, seed: strin
           // Kept for this page only.
         }
       },
-      to: (h) => goTo(h, true),
+      to: (h) => {
+        looping.current = null;
+        goTo(h, true);
+      },
       step: (by) => {
+        looping.current = null;
         const s = latest.current;
         const t = live && s.head === null ? { ...take, until: playedTo(s) } : take;
         goTo(stepFrom(t, live, s.head ?? reachOf(t, s.broke), by), by < 0);
       },
       toggle: () => {
         const s = latest.current;
+        if (s.playing && s.head !== null) return setState((x) => ({ ...x, playing: false }));
+        const last = endOf(take, live);
+        const range = loop ? snippetAt(take, s.head ?? last, last) : null;
+        looping.current = range;
+        if (range) {
+          // The snippet plays from the playhead where it is inside it, else from its near pin.
+          if (s.head === null || s.head >= range[1]) goTo(range[0], true, true);
+          return setState((x) => ({ ...x, playing: true }));
+        }
         if (s.head === null) {
           // A still take at its end plays back from its deal.
           if (live || endOf(take, false) === 0) return;
@@ -364,18 +419,57 @@ export function useRound(project: string, composed: Composed | null, seed: strin
           time.current = { ...time.current, base: s.head, anchor: performance.now(), paused: false };
           setPaused(false);
         }
-        setState({ ...s, takes: kept(s.takes, made), id: made.id, basis: `${generation}|${made.id}`, at: { logged: r.logged, shown: r.shown }, broke: r.broke, head: null, view: null, playing: false, refused: null, seek: s.seek + 1 });
+        const st = stood(composed, made);
+        setState({ ...s, stands: st ? { ...s.stands, [made.id]: st } : s.stands, takes: kept(s.takes, made), id: made.id, basis: `${generation}|${made.id}`, at: { logged: r.logged, shown: r.shown }, broke: r.broke, head: null, view: null, playing: false, refused: null, seek: s.seek + 1 });
       },
-      open: (id) => {
+      open: (id, at) => {
         const s = latest.current;
         const t = s.takes.find((x) => x.id === id);
-        if (!t || t.id === s.id) return;
-        if (live) hold(endOf(t, true));
-        setState({ ...s, id: t.id, dealt: `${t.seed}/${t.stage}/${again}`, basis: "", head: null, view: null, playing: false, refused: null, seek: s.seek + 1 });
+        if (!t) return;
+        looping.current = null;
+        if (t.id === s.id) return at === undefined ? undefined : goTo(at, true);
+        // Leaving the end of a ticking take keeps how far it was played.
+        const takes = live && s.head === null ? s.takes.map((x) => (x.id === s.id ? { ...x, until: playedTo(s) } : x)) : s.takes;
+        const last = endOf(t, live);
+        const broke = s.stands[id]?.broke ?? null;
+        const head = at === undefined || (at >= last && broke === null) ? null : Math.max(0, Math.min(reachOf(t, broke), Math.round(at)));
+        if (live) hold(last);
+        setState({ ...s, takes, id: t.id, dealt: `${t.seed}/${t.stage}/${again}`, basis: "", head, view: null, playing: false, refused: null, seek: s.seek + 1 });
         onOpen(t.seed, t.stage);
       },
+      stands: current.stands,
+      accept: (id) => {
+        const s = latest.current;
+        const t = s.takes.find((x) => x.id === id);
+        const st = s.stands[id];
+        if (!t || !st || !composed) return;
+        const next = accepted(t, st);
+        const now = stood(composed, next);
+        setState({ ...s, takes: s.takes.map((x) => (x.id === id ? next : x)), stands: now ? { ...s.stands, [id]: now } : s.stands });
+      },
+      discard: (id) => {
+        const s = latest.current;
+        const takes = s.takes.filter((x) => x.id !== id);
+        const stands = Object.fromEntries(Object.entries(s.stands).filter(([k]) => k !== id));
+        if (id !== s.id) return setState({ ...s, takes, stands });
+        // The take on the board: a fresh one is dealt in its place, on its seed.
+        setState({ ...s, takes, stands, id: "", dealt: "", basis: "", head: null, view: null, playing: false, refused: null });
+      },
+      pin: () => {
+        const s = latest.current;
+        const at = Math.round(s.head ?? (live ? playedTo(s) : endOf(take, false)));
+        const next = { ...pinned(take, at), until: live ? Math.max(take.until, at) : take.until };
+        looping.current = null;
+        setState({ ...s, takes: s.takes.map((x) => (x.id === take.id ? next : x)) });
+      },
+      loop,
+      setLoop: (on) => {
+        looping.current = null;
+        setLoopState(on);
+      },
+      snippet: (current.playing && loop ? looping.current : null) ?? snippetAt(take, current.head ?? end, end),
     };
-  }, [take, current, live, end, reach, reviewing, gap, goTo, playedTo, reachOf, hold, composed, generation, again, onOpen]);
+  }, [take, current, live, end, reach, reviewing, gap, loop, goTo, playedTo, reachOf, hold, composed, generation, again, onOpen]);
 
   const shownRound = shown?.round ?? null;
   return {

@@ -1,4 +1,4 @@
-import { read, start, type Composed, type Round } from "@openseas/puzzle";
+import { read, start, type Composed, type Event, type Read, type Round } from "@openseas/puzzle";
 import { playEntry, shownAfter, ticks, type ProjectEntry, type Shown } from "@openseas/projects";
 
 /**
@@ -19,7 +19,7 @@ export interface Take {
   /** How far a ticking take was played, in milliseconds of the round's own time. 0 for a still take. */
   readonly until: number;
   /** The take this one was branched from, by number, and where: after how many of its entries. */
-  readonly from: { readonly n: number; readonly at: number } | null;
+  readonly from: { readonly n: number; readonly at: number; /** On a ticking take, the time it left at. */ readonly ms?: number } | null;
   /** The points marked on it, in the timeline's own measure (ADR 0147 decision 12). Left out where it has none. */
   readonly pins?: readonly Pin[];
   /** What the owner called it. A take with a name is kept until it is deleted. */
@@ -64,7 +64,7 @@ export function dealt(takes: readonly Take[], seed: string, stage: string): Take
  */
 export function branched(takes: readonly Take[], of: Take, at: number, until: number): Take {
   const n = Math.max(0, ...takes.map((t) => t.n)) + 1;
-  return { id: `t${n}`, n, seed: of.seed, stage: of.stage, log: of.log.slice(0, at), records: of.records.slice(0, at), until, from: { n: of.n, at } };
+  return { id: `t${n}`, n, seed: of.seed, stage: of.stage, log: of.log.slice(0, at), records: of.records.slice(0, at), until, from: { n: of.n, at, ...(until > 0 ? { ms: until } : {}) } };
 }
 
 /**
@@ -132,6 +132,9 @@ export interface Standing {
   readonly broke: number | null;
   /** What each entry does now, as far as the rules take them: what Accept makes the take's record. */
   readonly now: readonly TakeRecord[];
+  /** Where the take stands at the last entry the rules take: its score, and the tier that score is in. */
+  readonly score: number;
+  readonly tier: string | null;
 }
 
 /**
@@ -161,7 +164,90 @@ export function standing(composed: Composed, take: Take): Standing {
     now.push(record);
     if (diverged === null && take.records[i] !== undefined && take.records[i]!.board !== record.board) diverged = i;
   }
-  return { diverged, broke, now };
+  const end = read(round);
+  return { diverged, broke, now, score: end.score, tier: end.tier };
+}
+
+/**
+ * What a take paid when it was played against what it pays now, read at the last entry both have: null where
+ * the two agree. A take that holds may still pay differently (decision 4), and that is all this says.
+ */
+export function repaid(take: Take, stands: Standing): { readonly then: number; readonly now: number } | null {
+  const i = Math.min(take.records.length, stands.now.length) - 1;
+  if (i < 0) return null;
+  const then = take.records[i]!.score;
+  const now = stands.now[i]!.score;
+  return then === now ? null : { then, now };
+}
+
+/** A take's row in the stack: how deep it hangs under the takes it was branched from, and the one it left, where that is still kept. */
+export interface Row {
+  readonly take: Take;
+  readonly depth: number;
+  readonly parent: Take | null;
+}
+
+/**
+ * The takes in the order their tracks are stacked (decision 9): a branch directly under the take it left, the
+ * family with the newest take on top. A branch whose parent is gone stands as a family of its own.
+ */
+export function stacked(takes: readonly Take[]): Row[] {
+  const byN = new Map(takes.map((t) => [t.n, t]));
+  const parentOf = (t: Take): Take | null => (t.from ? (byN.get(t.from.n) ?? null) : null);
+  const kids = new Map<number, Take[]>();
+  const roots: Take[] = [];
+  for (const t of takes) {
+    const p = parentOf(t);
+    if (p) kids.set(p.n, [...(kids.get(p.n) ?? []), t]);
+    else roots.push(t);
+  }
+  const newest = (t: Take): number => Math.max(t.n, ...(kids.get(t.n) ?? []).map(newest));
+  const rows: Row[] = [];
+  const walk = (t: Take, depth: number): void => {
+    rows.push({ take: t, depth, parent: parentOf(t) });
+    for (const k of [...(kids.get(t.n) ?? [])].sort((a, b) => a.n - b.n)) walk(k, depth + 1);
+  };
+  for (const r of [...roots].sort((a, b) => newest(b) - newest(a))) walk(r, 0);
+  return rows;
+}
+
+/** The entry under the playhead as the readouts say it (ADR 0146 decision 7): what it reported, and the round it left. */
+export interface Under {
+  /** Its place in the log; -1 at the deal. */
+  readonly index: number;
+  /** The move's or the signal's id, or null for an entry that is neither. */
+  readonly name: string | null;
+  readonly events: readonly Event[];
+  /** What the score gained across it. */
+  readonly gained: number;
+  /** The round as the entry left it. */
+  readonly after: Read;
+}
+
+/** How many of a take's entries stand at or before a playhead. */
+export const entriesAt = (take: Take, live: boolean, head: number): number => (live ? take.log.filter((e) => e.at <= head).length : Math.min(take.log.length, Math.max(0, Math.floor(head))));
+
+/**
+ * The entry under the playhead, replayed on the project as it stands: the events the engine reported for it
+ * and what the score gained. It reads the round and computes nothing of it. Null where the rules refuse an
+ * entry before it.
+ */
+export function under(composed: Composed, take: Take, count: number): Under | null {
+  let round = start(composed, { seed: take.seed, stage: stageOf(composed, take.stage) }) as Round;
+  let before = read(round).score;
+  for (let i = 0; i < count; i++) {
+    before = read(round).score;
+    try {
+      round = playEntry(round, take.log[i]!);
+    } catch {
+      return null;
+    }
+    if (round.last.refused) return null;
+  }
+  const after = read(round);
+  if (count === 0) return { index: -1, name: null, events: [], gained: 0, after };
+  const entry = take.log[count - 1] as unknown as { move?: { move?: string }; signal?: { signal?: string } };
+  return { index: count - 1, name: entry.move?.move ?? entry.signal?.signal ?? null, events: round.last.events, gained: after.score - before, after };
 }
 
 /**

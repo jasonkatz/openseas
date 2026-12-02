@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { buildParts, openProject, type ProjectEntry } from "@openseas/projects";
 import { listMoves, play, read, start, type AnyMove, type Composed, type Round } from "@openseas/puzzle";
-import { TAKES_KEPT, accepted, branched, dealt, endOf, kept, pinned, recordOf, replayed, snippetAt, standing, stepFrom, type Take } from "../src/workspace/takes.js";
+import { TAKES_KEPT, accepted, branched, dealt, endOf, kept, pinned, recordOf, repaid, replayed, snippetAt, stacked, standing, stepFrom, under, type Take } from "../src/workspace/takes.js";
 
 const PUZZLES = join(fileURLToPath(import.meta.url), "../../../../puzzles");
 const composedOf = (id: string): Composed => {
@@ -131,5 +131,45 @@ describe("a take (ADR 0147)", () => {
     for (let i = 0; i < TAKES_KEPT + 5; i++) takes = kept(takes, { ...take, id: `x${i}`, n: i + 1 });
     expect(takes.map((t) => t.id)).toEqual(expect.arrayContaining(["pinned", "named"]));
     expect(takes).toHaveLength(TAKES_KEPT + 2);
+  });
+
+  it("is stacked with a branch under the take it left, the newest family on top", () => {
+    const { take } = played(swap, 6);
+    const one = { ...take, id: "t1", n: 1 };
+    const two = { ...take, id: "t2", n: 2 };
+    const three = branched([one, two], one, 3, 0);
+    const four = branched([one, two, three], three, 4, 0);
+    const five = branched([one, two, three, four], one, 2, 0);
+    expect(stacked([one, two, three, four, five]).map((r) => [r.take.n, r.depth, r.parent?.n ?? null])).toEqual([
+      [1, 0, null],
+      [3, 1, 1],
+      [4, 2, 3],
+      [5, 1, 1],
+      [2, 0, null],
+    ]);
+    // A branch whose parent is gone stands as a family of its own.
+    expect(stacked([two, three]).map((r) => [r.take.n, r.depth, r.parent])).toEqual([
+      [3, 0, null],
+      [2, 0, null],
+    ]);
+  });
+
+  it("says what it paid when played against what it pays now, and reads the entry under the playhead", () => {
+    const { take, rounds } = played(swap, 5);
+    const stands = standing(swap, take);
+    expect(repaid(take, stands)).toBeNull();
+    expect(stands.score).toBe(read(rounds[5]!).score);
+    const then = { ...take, records: take.records.map((r) => ({ ...r, score: r.score + 4 })) };
+    expect(repaid(then, standing(swap, then))).toEqual({ then: take.records[4]!.score + 4, now: take.records[4]!.score });
+    // The deal has no entry under it; each move has the events the engine reported and what the score gained.
+    expect(under(swap, take, 0)).toMatchObject({ index: -1, events: [], gained: 0 });
+    for (let k = 1; k <= 5; k++) {
+      const u = under(swap, take, k)!;
+      expect(u.index).toBe(k - 1);
+      expect(u.name).toBe("swap");
+      expect(u.events).toEqual(rounds[k]!.last.events);
+      expect(u.gained).toBe(read(rounds[k]!).score - read(rounds[k - 1]!).score);
+      expect(u.after.score).toBe(read(rounds[k]!).score);
+    }
   });
 });

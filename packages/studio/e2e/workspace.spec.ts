@@ -1100,9 +1100,9 @@ test.describe("the puzzle workspace", () => {
       await expect(line).toHaveAttribute("data-take", String(first + 1));
       await expect(line).toHaveAttribute("data-reviewing", "0");
       await expect(line).toHaveAttribute("data-end", String(end - 2));
-      await expect(page.getByTestId("tl-take").locator("option")).toHaveCount(2);
-      // The take branched from is kept as it was, and opened again on its seed.
-      await page.getByTestId("tl-take").selectOption({ index: 1 });
+      await expect(page.getByTestId("tl-row")).toHaveCount(2);
+      // The take branched from is kept as it was, a track over the branch, and opened again on its seed.
+      await page.locator(`[data-testid=tl-row][data-take="${first}"] .tl-n`).click();
       await expect(line).toHaveAttribute("data-take", String(first));
       await expect(line).toHaveAttribute("data-end", String(end));
       await expect(page.getByTestId("ws-seed")).toHaveValue("3");
@@ -1113,6 +1113,81 @@ test.describe("the puzzle workspace", () => {
       await expect(line).toHaveAttribute("data-head", "1", { timeout: 3_000 });
       await expect(line).toHaveAttribute("data-reviewing", "0", { timeout: 10_000 });
       expect((await settled(page)).board).toBe(atEnd.board);
+    });
+
+    test("stacks its takes as tracks: pinned, a snippet repeated, a press on any track, and a take marked where it diverges until accepted (ADR 0147, ADR 0148)", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/projects/reactor?seed=3");
+      const canvas = page.getByTestId("ws-canvas");
+      const line = page.getByTestId("ws-timeline");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      await expect(line).toHaveAttribute("data-take", /\d+/);
+      const first = Number(await line.getAttribute("data-take"));
+      const row = (n: number) => page.locator(`[data-testid=tl-row][data-take="${n}"]`);
+      await canvas.focus();
+      for (let i = 0; i < 8 && Number(await line.getAttribute("data-end")) < 4; i++)
+        for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+          await page.keyboard.press(key);
+          await expect(canvas).toHaveAttribute("data-busy", "0");
+        }
+      const end = Number(await line.getAttribute("data-end"));
+      expect(end).toBeGreaterThanOrEqual(4);
+      // The readouts follow the playhead: the move under it beside the board, and the deal at the start.
+      await expect(page.getByTestId("ws-bench-paid").locator("[data-index]")).toHaveAttribute("data-index", String(end - 1));
+      await page.getByTestId("tl-start").click();
+      await expect(page.getByTestId("ws-bench-line")).toHaveCount(0);
+      await expect(page.getByTestId("ws-bench-score")).toHaveText("0");
+      // With no pin there is no snippet to repeat. A pin marks the playhead, and the pins around it make the snippet.
+      await expect(page.getByTestId("tl-loop")).toBeDisabled();
+      await page.getByTestId("tl-cell").nth(end - 2).click();
+      await expect(line).toHaveAttribute("data-head", String(end - 2));
+      await page.getByTestId("tl-pin-here").click();
+      await expect(row(first)).toHaveAttribute("data-pins", "1");
+      await expect(page.getByTestId("tl-pin")).toHaveCount(1);
+      await page.getByTestId("tl-loop").click();
+      await expect(line).toHaveAttribute("data-loop", "1");
+      await expect(page.getByTestId("tl-snip")).toBeVisible();
+      // Played, the snippet runs to the take's end and starts again at the pin: the board stays reviewed.
+      await page.getByTestId("ws-gap").selectOption("500");
+      await page.getByTestId("tl-play").click();
+      await expect(line).toHaveAttribute("data-head", String(end), { timeout: 4_000 });
+      await expect(line).toHaveAttribute("data-head", String(end - 2), { timeout: 4_000 });
+      await expect(line).toHaveAttribute("data-playing", "1");
+      await expect(line).toHaveAttribute("data-reviewing", "1");
+      await page.getByTestId("tl-play").click();
+      await page.getByTestId("tl-loop").click();
+      // A branch is a track under the take it left, and a press on a move of the other track opens that take there.
+      await page.getByTestId("tl-cell").nth(2).click();
+      await page.getByTestId("tl-branch").click();
+      await expect(page.getByTestId("tl-row")).toHaveCount(2);
+      await expect(row(first + 1)).toHaveAttribute("data-on", "1");
+      await row(first).locator('[data-i="1"]').click();
+      await expect(line).toHaveAttribute("data-take", String(first));
+      await expect(line).toHaveAttribute("data-head", "1");
+      // A record of another board: the take diverges there, marked on its track, until Accept makes now its record.
+      // A record of another score alone still holds, and says so by a dot at the track's end.
+      await page.evaluate((n) => {
+        const key = "openseas.studio.takes.reactor";
+        const takes = JSON.parse(window.localStorage.getItem(key)!) as { n: number; records: { score: number; board: string }[] }[];
+        const take = takes.find((t) => t.n === n)!;
+        take.records = take.records.map((r, i) => (i >= 2 ? { ...r, board: `${r.board}x` } : { ...r, score: r.score + 5 }));
+        window.localStorage.setItem(key, JSON.stringify(takes.filter((t) => t.n === n)));
+      }, first);
+      await page.goto("/projects/reactor?seed=3");
+      await expect(row(first)).toHaveAttribute("data-state", "diverges");
+      await expect(row(first).getByTestId("tl-diverged")).toHaveCount(1);
+      await expect(page.getByTestId("tl-accept")).toHaveCount(0);
+      await row(first).locator(".tl-n").click();
+      await expect(line).toHaveAttribute("data-take", String(first));
+      await page.getByTestId("tl-accept").click();
+      await expect(row(first)).toHaveAttribute("data-state", "holds");
+      await expect(page.getByTestId("tl-accept")).toHaveCount(0);
+      // A take can be discarded from its track.
+      const rows = await page.getByTestId("tl-row").count();
+      await row(first).hover();
+      await row(first).getByTestId("tl-discard").click();
+      await expect(page.getByTestId("tl-row")).toHaveCount(rows > 1 ? rows - 1 : 1);
+      await expect(row(first)).toHaveCount(0);
     });
 
     test("a ticking take is measured in its own time: scrubbed, played back, and held at its end for its clock (ADR 0147)", async ({ page }) => {
