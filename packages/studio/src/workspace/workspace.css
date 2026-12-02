@@ -1534,17 +1534,18 @@ body:has(.ws-phone) {
   color: var(--st-danger);
 }
 
-/* ---- a pin's card (ADR 0148): its name, saved as a scenario, or the pin removed. It floats over the board's foot while a pin is
-   pressed, as the scenarios' sheet does, and moves nothing under it. */
+/* ---- a pin's card (ADR 0148): its name, saved as a scenario, or the pin removed. It floats just over its pin while the pin is
+   pressed, kept inside the timeline's width, and moves nothing under it. */
 .ws-timeline {
   position: relative;
 }
 .tl-card {
   position: absolute;
   z-index: 5;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 6px);
+  --tl-w: min(400px, 100%);
+  left: clamp(0px, calc(var(--tl-x, 0px) - 22px), calc(100% - var(--tl-w)));
+  bottom: calc(100% - var(--tl-y, 0px) + 6px);
+  width: var(--tl-w);
   display: flex;
   align-items: center;
   gap: 4px;

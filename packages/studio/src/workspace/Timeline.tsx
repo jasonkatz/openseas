@@ -62,7 +62,7 @@ function stretch(row: Row, live: boolean): { start: number; end: number } {
  * a press on any other puts that take on the board at the move pressed. Where a take diverges or breaks is
  * marked on it, and its pins stand over it.
  */
-function Track({ line, row, span, now, accept, onPin }: { line: Line; row: Row; span: number; now: { score: number; tier: string | null } | null; accept(take: Take): void; onPin(take: Take, at: number): void }) {
+function Track({ line, row, span, now, accept, onPin }: { line: Line; row: Row; span: number; now: { score: number; tier: string | null } | null; accept(take: Take): void; onPin(take: Take, at: number, pin: HTMLElement): void }) {
   const { take } = row;
   const still = line.unit === "moves";
   const live = !still;
@@ -126,7 +126,7 @@ function Track({ line, row, span, now, accept, onPin }: { line: Line; row: Row; 
       e.stopPropagation();
       if (on) line.to(at);
       else line.open(take.id, at);
-      onPin(take, at);
+      onPin(take, at, e.currentTarget);
     },
   });
   const pinTip = (p: { at: number; name?: string }, where: string): string => (p.name ? t("workspace.timeline.pin_named", { name: p.name, where }) : t("workspace.timeline.pin_at", { where }));
@@ -228,7 +228,8 @@ export function Timeline({ line, now, fold, scenarios }: { line: Line; now?: { s
 
   const menu = useMenu();
   // The pin whose card is open: its take and where it stands. Saving over a scenario of its name takes a second press.
-  const [card, setCard] = useState<{ id: string; at: number } | null>(null);
+  const [card, setCard] = useState<{ id: string; at: number; x: number; y: number } | null>(null);
+  const whole = useRef<HTMLDivElement>(null);
   const [replacing, setReplacing] = useState(false);
   const cardTake = card ? line.takes.find((k) => k.id === card.id) : undefined;
   const cardPin = card ? cardTake?.pins?.find((p) => p.at === card.at) : undefined;
@@ -255,7 +256,7 @@ export function Timeline({ line, now, fold, scenarios }: { line: Line; now?: { s
   const divergedTip = diverged === null ? "" : t("workspace.timeline.accept_hint", { n: String(diverged + 1) });
 
   return (
-    <div className="ws-timeline st" data-testid="ws-timeline" data-head={Math.round(head)} data-end={Math.round(end)} data-reviewing={line.reviewing ? "1" : "0"} data-playing={line.playing ? "1" : "0"} data-take={take.n} data-unit={line.unit} data-takes={rows.length} data-loop={line.loop ? "1" : "0"} onMouseDown={(e) => !(e.target instanceof HTMLInputElement) && e.preventDefault()}>
+    <div ref={whole} className="ws-timeline st" data-testid="ws-timeline" data-head={Math.round(head)} data-end={Math.round(end)} data-reviewing={line.reviewing ? "1" : "0"} data-playing={line.playing ? "1" : "0"} data-take={take.n} data-unit={line.unit} data-takes={rows.length} data-loop={line.loop ? "1" : "0"} onMouseDown={(e) => !(e.target instanceof HTMLInputElement) && e.preventDefault()}>
       <div className="tl-bar" role="toolbar" aria-label={t("workspace.timeline")}>
         <button type="button" className="tp-btn" disabled={head <= 0} onClick={() => line.to(0)} aria-label={t("workspace.timeline.start")} data-tip={t("workspace.timeline.start")} data-testid="tl-start">
           <Mark mark="start" />
@@ -330,6 +331,7 @@ export function Timeline({ line, now, fold, scenarios }: { line: Line; now?: { s
       {card && cardTake && cardPin && (
         <form
           className="tl-card"
+          style={{ "--tl-x": `${card.x}px`, "--tl-y": `${card.y}px` } as CSSProperties}
           data-testid="tl-card"
           onSubmit={(e) => {
             e.preventDefault();
@@ -384,9 +386,12 @@ export function Timeline({ line, now, fold, scenarios }: { line: Line; now?: { s
             span={span}
             now={now && !line.reviewing ? now : null}
             accept={accept}
-            onPin={(k, at) => {
+            onPin={(k, at, pin) => {
+              // The card opens at its pin: where the pin stands in the timeline, measured as it is pressed.
+              const box = whole.current?.getBoundingClientRect();
+              const mark = pin.getBoundingClientRect();
               setReplacing(false);
-              setCard({ id: k.id, at });
+              setCard({ id: k.id, at, x: box ? mark.left + mark.width / 2 - box.left : 0, y: box ? mark.top - box.top : 0 });
             }}
           />
         ))}

@@ -1212,7 +1212,7 @@ test.describe("the puzzle workspace", () => {
       const before = await page.getByTestId("ws-timeline").boundingBox();
       await page.getByTestId("tl-pin").click();
       await expect(page.getByTestId("tl-card")).toBeVisible();
-      // The card floats over the board's foot: the timeline under it does not move.
+      // The card floats at its pin: the timeline under it does not move.
       expect(await page.getByTestId("ws-timeline").boundingBox()).toEqual(before);
       // A pin with no name cannot be saved. Named, it is saved into the project's files, which is an edit.
       await expect(page.getByTestId("tl-card-save")).toBeDisabled();
