@@ -12,7 +12,7 @@
     },
     {
       "version": "0.3",
-      "description": "A wider tower, eight columns, and a three-minute round; the grade and the fresh feed are two events, so the lamp can be told how a draw would go; tier starts set again from the three generic bots"
+      "description": "A bigger tower, ten columns by nine rows, a draw every twelve seconds and a three-minute round; the grade and the fresh feed are two events, so the lamp can be told how a draw would go"
     }
   ],
   "mechanic": "Swap a fraction past its partner on a diagonal; the outlet column is drawn on a clock and graded by what it holds",
@@ -54,7 +54,7 @@
       "description": "columns on the board",
       "group": "board",
       "unit": "cells",
-      "default": 8
+      "default": 10
     },
     {
       "id": "height",
@@ -64,7 +64,7 @@
       "description": "rows on the board",
       "group": "board",
       "unit": "cells",
-      "default": 5
+      "default": 9
     },
     {
       "id": "roundSeconds",
@@ -118,7 +118,7 @@
       "type": "whole",
       "description": "ticks between draws; a draw by hand starts the count again",
       "group": "tempo",
-      "default": 80,
+      "default": 120,
       "min": 5,
       "max": 10000
     },

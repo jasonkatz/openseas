@@ -17,10 +17,11 @@ Every round reads the same as the example's.
 
 ## Size and clock
 
-The folder's tower is eight columns wide and five tall, and its round three minutes, where the prototype's is six
-by five over two minutes. The wider tower gives every column eight draws to be sorted on its way to the outlet and
-puts more on the board to read. A taller one was tried, eight by six: a clear column then needs six vapour, and the
-bots' scores fell by half, so the height stays at five.
+The folder's tower is ten columns wide and nine tall, a column is drawn every twelve seconds, and a round is three
+minutes, where the prototype's is six by five, eight seconds and two minutes. The owner chose the size and the
+draw. Every column has ten draws to be sorted on its way to the outlet, but a clear column needs nine vapour (eight
+with a catalyst), which a feed of 45 vapour in a hundred rarely gives: the generic bots score almost nothing (see
+Tiers). Eight by five was tried first and played as before.
 
 ## Input and feedback
 
@@ -55,9 +56,8 @@ carries no points), and the six keys that step round the honeycomb.
 
 ## Tiers
 
-Set between the three generic bots (ADR 0144), over 12 seeds at the defaults (eight by five, three minutes):
-Steady 30, Sharp 43, Masterful 88, Legendary 250. The bots' mean scores were 18 at random, 43 taking the best
-move in sight and 88 planning ahead, and the best round any of them played scored 230. At eight by six they were
-10, 15 and 48. The bots see every move
-at once, so these may sit above what a person reaches. `pnpm --filter @openseas/bots starts refining` plays
-them again.
+At ten by nine the three generic bots (ADR 0144) do not come apart, so `starts` sets none: over 12 seeds they
+averaged 2 at random, 9 taking the best move in sight and 2 planning ahead, and the best round any of them played
+scored 70. The starts stand where they were set at eight by five, a draw every eight seconds: Steady 30, Sharp 43,
+Masterful 88, Legendary 250 (the bots' means then were 18, 43 and 88). Whether a person scores at this size is for
+play to say; if not, the feed's vapour or what makes a column clear is the puzzle's to answer, not a number's.

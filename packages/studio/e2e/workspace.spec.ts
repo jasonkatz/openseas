@@ -427,8 +427,8 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(async () => (await view()).length).toBeGreaterThan(0);
     await expect(canvas).toHaveAttribute("data-busy", "0");
     const box = (await canvas.boundingBox())!;
-    // The sheet is the tower's eight columns across and 6.5 rows: the strip, and five rows with a dropped column's half.
-    const [W, H, SH] = [8, 5, 6.5];
+    // The sheet is the tower's ten columns across and 10.5 rows: the strip, and nine rows with a dropped column's half.
+    const [W, H, SH] = [10, 9, 10.5];
     const grid = (v: string): string[][] => v.split("/").map((row) => row.match(/vapour|oil|tar|smoke|catalyst/g)!);
     // A drag carries its piece: through a path of pieces it may trade with in turn, worked out from what the board
     // holds, it swaps at each and ends where the press is let go. Every other column sits half a piece low until the first draw.
@@ -468,13 +468,16 @@ test.describe("the puzzle workspace", () => {
     const carried = await view();
     await page.mouse.click(box.x + ((W - 0.5) * box.width) / W, box.y + (0.5 * box.height) / SH);
     await expect.poll(view, { timeout: 4000 }).not.toBe(carried);
-    // By key: Enter trades the piece under the cursor with the one up and to its right, and Shift with it the one down. Not every pair may, so try down the column.
+    // By key: Enter trades the piece under the cursor with the one up and to its right, and Shift with it the one down. Not every pair may, so try down the column, and then the next.
+    // A tap on the top of the column beside the outlet puts the cursor there, and Escape lets the piece go again.
+    await page.mouse.click(...at(W - 2, 0));
     await canvas.focus();
+    await page.keyboard.press("Escape");
     const drawn = await view();
-    for (let i = 0; i < 10 && (await view()) === drawn; i++) {
+    for (let i = 0; i < 4 * H && (await view()) === drawn; i++) {
       await page.keyboard.press(i % 2 === 0 ? "Enter" : "Shift+Enter");
       await page.waitForTimeout(150);
-      if (i % 2 === 1 && (await view()) === drawn) await page.keyboard.press("ArrowDown");
+      if (i % 2 === 1 && (await view()) === drawn) await page.keyboard.press(i % (2 * H) === 2 * H - 1 ? "ArrowLeft" : "ArrowDown");
     }
     expect(await view()).not.toBe(drawn);
   });
