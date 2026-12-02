@@ -60,9 +60,9 @@ jobs:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/openseas_test
 
   smoke:
-    # The game, the studio and the guides each build and run their Playwright smoke. The studio's
+    # The game, the studio and the docs site each build and run their Playwright smoke. The studio's
     # smoke drives every board, so a board change is proven there (ADR 0019, ADR 0042); the game's smoke
-    # covers its shell; the guides' smoke opens every guide and checks its pictures load (ADR 0038).
+    # covers its shell; the docs site's smoke opens every puzzle guide and checks its pictures load (ADR 0038).
     name: Build and Playwright smoke (${{ matrix.app }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     runs-on: ubuntu-latest
     strategy:

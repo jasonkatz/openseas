@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds one front end (APP: client, studio or docs) in CI against the PR server, deploys it as a
 # preview of its own Vercel project (ADR 0016, ADR 0019, ADR 0038) and aliases it to the PR's
-# stable host. Shared by the Preview workflow's three Vercel jobs. The guides talk to no server and
+# stable host. Shared by the Preview workflow's three Vercel jobs. The docs site talks to no server and
 # are built without SERVER_URL.
 # Needs: VERCEL_TOKEN (one that can see this app's project), VERCEL_ORG_ID, VERCEL_PROJECT_ID, SHA,
 # BRANCH, PR, APP, HOST; SERVER_URL optional.
@@ -42,7 +42,7 @@ out="$RUNNER_TEMP/preview-$APP"
 rm -rf "$out"
 mkdir -p "$out"
 cp -R .vercel "$out/"
-# A project with a Root Directory (the studio's, the guides') is refused by `vercel deploy` unless
+# A project with a Root Directory (the studio's, the docs site's) is refused by `vercel deploy` unless
 # that directory exists under the deploy cwd, even for a prebuilt deployment that uploads only
 # .vercel/output. Recreate it, empty, in the copy.
 root="$(jq -r '.settings.rootDirectory // empty' .vercel/project.json)"

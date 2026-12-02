@@ -14,12 +14,13 @@ one GitHub Actions pipeline does the deploying, in order (ADR 0014).
    install the workspace, typecheck the server, start it). Railway starts the new container,
    runs migrations on boot, and only swaps traffic once `/health` answers. The job then polls `/health` until it reports the new commit. If the
    server never comes up, the job fails and **the client is not deployed**.
-4. **Game and studio to Vercel**, in parallel, each to its own project (ADR 0019); the guides
+4. **Game and studio to Vercel**, in parallel, each to its own project (ADR 0019); the docs site
    too, without waiting for the server. All three run `.github/scripts/vercel-deploy.sh`: pull the
    project's production settings and env, build with `vercel build` (so the build runs in CI, not
    on Vercel), deploy the prebuilt output with `vercel deploy --prebuilt --prod`, and poll
    `/version.json` until it reports the commit (following the apex domain's redirect to `www`).
-   The studio and the guides then check that a deep link such as `/cooling` answers 200 (the SPA
+   The studio and the docs site then check that a deep link (`/cooling` on the studio,
+   `/puzzles/cooling` on the docs site) answers 200 (the SPA
    rewrite from their `vercel.json` is in effect), and the studio that the server allows its origin.
 5. **The studio's service to Railway** (step 1b), on its own, when its package changed.
 6. Deploys queue behind each other and never cancel one in flight. All jobs show up under the
@@ -50,9 +51,9 @@ Every pull request that touches a package or the build configuration gets its ow
    what lets the server list both origins in `CLIENT_ORIGINS` before anything deploys. All three
    front ends run `.github/scripts/vercel-preview.sh`; one whose Vercel settings are missing skips
    with a warning and the others still preview.
-3. **Guides on Vercel.** The puzzle guides (ADR 0038) are built and deployed the same way to
-   their own project and aliased to `<PREVIEW_DOCS_ALIAS_PREFIX>-<number>.vercel.app` (default
-   `openseas-docs-pr-<number>`). They talk to no server, so this job does not wait for Railway.
+3. **Docs on Vercel.** The docs site (ADR 0038, ADR 0101) is built and deployed the same way to
+   its own project and aliased to `<PREVIEW_DOCS_ALIAS_PREFIX>-<number>.vercel.app` (default
+   `openseas-docs-pr-<number>`). It talks to no server, so this job does not wait for Railway.
 4. One comment on the PR carries the URLs and is updated on every push.
 
 **Preview cleanup** (`.github/workflows/preview-cleanup.yml`) deletes the Railway environment,
@@ -346,9 +347,9 @@ GitHub; the pipeline deploys it.
    change; until then the studio deploys but cannot sign in, and the Deploy workflow's studio
    job fails on its origin check with a pointer here.
 
-### 2c. Vercel: puzzle guides
+### 2c. Vercel: docs site
 
-The guides (ADR 0038) are a third Vercel project on the same team, rooted in `packages/docs`. The
+The docs site (ADR 0038, ADR 0101) is a third Vercel project on the same team, rooted in `packages/docs`. The
 site is static: it has no environment variables, talks to no server, and needs no entry in
 `CLIENT_ORIGINS`.
 
@@ -363,7 +364,7 @@ site is static: it has no environment variables, talks to no server, and needs n
 5. Note the project id; it is `VERCEL_DOCS_PROJECT_ID` in step 3. Set `PRODUCTION_DOCS_URL` to
    the domain from step 3 so the pipeline can check the deploy.
 
-Pull requests get a preview of the guides at `openseas-docs-pr-<number>.vercel.app` (see
+Pull requests get a preview of the docs site at `openseas-docs-pr-<number>.vercel.app` (see
 "Previews"), behind a Vercel login like the others.
 
 ### 3. GitHub: secrets and variables
@@ -379,13 +380,13 @@ required reviewers there later.
 | Secret | `RAILWAY_API_TOKEN` | the Railway workspace token (previews) |
 | Secret | `VERCEL_TOKEN` | the Vercel token (step 2.4). Team-scoped, it covers all three projects |
 | Secret | `VERCEL_STUDIO_TOKEN` | optional; only when `VERCEL_TOKEN` is scoped to the game's project alone: a token scoped to the studio's. A project-scoped token reports every other project as `Project not found` |
-| Secret | `VERCEL_DOCS_TOKEN` | optional; the same for the guides' project |
+| Secret | `VERCEL_DOCS_TOKEN` | optional; the same for the docs site's project |
 | Variable | `RAILWAY_SERVICE` | `server` (the Railway service name; previews assume `server` if unset) |
 | Variable | `RAILWAY_PROJECT_ID` | the Railway project ID (previews) |
 | Variable | `RAILWAY_DATABASE_SERVICE` | optional; the Postgres service name if not `Postgres` |
 | Variable | `PREVIEW_ALIAS_PREFIX` | optional; game previews live at `<prefix>-<pr>.vercel.app`, default `openseas-pr` |
 | Variable | `PREVIEW_STUDIO_ALIAS_PREFIX` | optional; studio previews live at `<prefix>-<pr>.vercel.app`, default `openseas-studio-pr` |
-| Variable | `PREVIEW_DOCS_ALIAS_PREFIX` | optional; guides previews live at `<prefix>-<pr>.vercel.app`, default `openseas-docs-pr` |
+| Variable | `PREVIEW_DOCS_ALIAS_PREFIX` | optional; docs previews live at `<prefix>-<pr>.vercel.app`, default `openseas-docs-pr` |
 | Variable | `VERCEL_ORG_ID` | `orgId` from `.vercel/project.json` |
 | Variable | `VERCEL_PROJECT_ID` | `projectId` from `.vercel/project.json` (the game) |
 | Variable | `VERCEL_STUDIO_PROJECT_ID` | the studio project's id (step 2b.6) |
@@ -394,7 +395,7 @@ required reviewers there later.
 | Variable | `PRODUCTION_SERVER_URL` | `https://<railway domain>` |
 | Variable | `PRODUCTION_CLIENT_URL` | `https://<vercel production domain>` of the game |
 | Variable | `PRODUCTION_STUDIO_URL` | `https://studio.openseas.online` |
-| Variable | `VERCEL_DOCS_PROJECT_ID` | the guides project's id (step 2c.5) |
+| Variable | `VERCEL_DOCS_PROJECT_ID` | the docs project's id (step 2c.5) |
 | Variable | `PRODUCTION_DOCS_URL` | `https://docs.openseas.online` |
 
 The URL variables are what let the pipeline wait for the server before deploying the front ends
@@ -423,7 +424,7 @@ confirm a pirate is signed in.
 - A `git revert` PR is the normal path; it goes out through the pipeline like any merge.
 - Server, instant: Railway → service → Deployments → previous deployment → **Redeploy**.
   Migrations are forward-only, so a rollback across a schema change needs the revert PR.
-- Game, studio or guides, instant: Vercel → that project → Deployments → previous production
+- Game, studio or docs, instant: Vercel → that project → Deployments → previous production
   deployment → **Promote to Production**.
 
 ## Changing deploy behaviour
@@ -435,7 +436,7 @@ confirm a pirate is signed in.
 - The server's build and start commands live in `railpack.json`, the studio service's in
   `railpack.studio.json`. Both start node under `tini`, not through pnpm, so the service itself gets
   Railway's SIGTERM and can close before the container stops (ADR 0048). The game's are in the repository's
-  `vercel.json`; the studio's and the guides' in `packages/studio/vercel.json` and
+  `vercel.json`; the studio's and the docs site's in `packages/studio/vercel.json` and
   `packages/docs/vercel.json` (each project's Root Directory).
   All are read from the checkout at deploy time, so a change ships with the commit that makes it.
 - The server's healthcheck and restart policy are Railway service settings (step 1.3).

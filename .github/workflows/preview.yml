@@ -9,8 +9,8 @@ name: Preview
 #      (VITE_SERVER_URL) and deployed to its own production Vercel project as a preview (ADR 0016),
 #      under a stable alias per PR so the server can list both origins in CLIENT_ORIGINS before
 #      anything deploys.
-#   3. The puzzle guides (ADR 0038), a static site that talks to no server: built and deployed to
-#      their own Vercel project the same way, without waiting for the server.
+#   3. The docs site (ADR 0038, ADR 0101), a static site that talks to no server: built and deployed
+#      to its own Vercel project the same way, without waiting for the server.
 #
 # One PR comment carries the URLs. preview-cleanup.yml tears everything down when the PR closes.
 # Neither host is connected to the repository. Setup and secrets: docs/DEPLOY.md, "Previews".
@@ -272,8 +272,8 @@ jobs:
         run: .github/scripts/vercel-preview.sh
 
   docs:
-    name: Guides preview on Vercel
-    # The guides talk to no server, so this does not wait for one.
+    name: Docs preview on Vercel
+    # The docs site talks to no server, so this does not wait for one.
     needs: pr
     runs-on: ubuntu-latest
     timeout-minutes: 20

@@ -4,8 +4,8 @@ name: Deploy
 # Order is deliberate: the server goes first and must serve the new commit on /health before the
 # two front ends that talk to it are built and deployed against it. The game (client) and the
 # puzzle studio (ADR 0019, ADR 0042) are separate Vercel projects and deploy in parallel after the
-# server. The puzzle guides (ADR 0038) are a third, a static site that needs no server and waits
-# for none. The studio's service (ADR 0043) goes to Railway on its own. Each side is skipped when
+# server. The docs site (ADR 0038, ADR 0101) is a third, a static site that needs no server and
+# waits for none. The studio's service (ADR 0043) goes to Railway on its own. Each side is skipped when
 # nothing under it changed, unless forced from the manual trigger. The three Vercel jobs share
 # .github/scripts/vercel-deploy.sh. Setup and secrets: docs/DEPLOY.md.
 
@@ -33,7 +33,7 @@ on:
         type: boolean
         default: false
       docs:
-        description: Deploy the puzzle guides even if nothing under them changed
+        description: Deploy the docs site even if nothing under it changed
         type: boolean
         default: false
 
@@ -226,7 +226,7 @@ jobs:
           .github/scripts/check-origin.sh "$SERVER_URL" "$URL" "the studio"
 
   docs:
-    name: Guides to Vercel
+    name: Docs to Vercel
     needs: plan
     if: needs.plan.outputs.docs == 'true'
     runs-on: ubuntu-latest
@@ -237,10 +237,11 @@ jobs:
       # VERCEL_DOCS_TOKEN when VERCEL_TOKEN is scoped to the game's project alone (step 3).
       VERCEL_TOKEN: ${{ secrets.VERCEL_DOCS_TOKEN || secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-      # The guides' own Vercel project, rooted in packages/docs (docs/DEPLOY.md, step 2c).
+      # The docs site's own Vercel project, rooted in packages/docs (docs/DEPLOY.md, step 2c).
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_DOCS_PROJECT_ID }}
       URL: ${{ vars.PRODUCTION_DOCS_URL }}
-      DEEP_LINK: /cooling
+      # A page inside the site, not one of the old paths vercel.json redirects (/cooling answers 308).
+      DEEP_LINK: /puzzles/cooling
     steps:
       - uses: actions/checkout@v4
         with:

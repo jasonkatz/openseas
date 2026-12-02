@@ -1,7 +1,7 @@
 name: Preview cleanup
 
 # Tears down what preview.yml built (ADR 0017): deletes the pull request's Railway environment
-# (server, database and its data) and the game's, the studio's and the guides' aliases when the PR
+# (server, database and its data) and the game's, the studio's and the docs site's aliases when the PR
 # closes, and sweeps daily for environments whose PR closed while this could not run. Vercel keeps
 # the preview deployments themselves; they cost nothing idle. Setup: docs/DEPLOY.md, "Previews".
 #
