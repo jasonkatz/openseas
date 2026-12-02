@@ -2,7 +2,7 @@
 # Builds one front end (APP: client, studio or docs) in CI and deploys it to production on its own
 # Vercel project (ADR 0014, ADR 0019, ADR 0038), then checks the live site. Shared by the Deploy
 # workflow's three Vercel jobs. The project's Root Directory picks the vercel.json the build reads:
-# the repository's for the game, packages/<app>/vercel.json for the studio and the guides.
+# the repository's for the game, packages/<app>/vercel.json for the studio and the docs site.
 # Needs: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID, SHA, APP.
 # Optional: URL (the production address; without it the post-deploy checks are skipped with a
 # warning), DEEP_LINK (a path that must answer 200, proving the SPA rewrite is in effect).
