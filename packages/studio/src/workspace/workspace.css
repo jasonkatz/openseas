@@ -1534,14 +1534,24 @@ body:has(.ws-phone) {
   color: var(--st-danger);
 }
 
-/* ---- a pin's card (ADR 0148): its name, saved as a scenario, or the pin removed. It stands over the stack only while a pin is pressed. */
+/* ---- a pin's card (ADR 0148): its name, saved as a scenario, or the pin removed. It floats over the board's foot while a pin is
+   pressed, as the scenarios' sheet does, and moves nothing under it. */
+.ws-timeline {
+  position: relative;
+}
 .tl-card {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 4px 2px 10px;
-  border-radius: 8px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 12px;
   background: var(--st-raised);
+  box-shadow: var(--st-float);
 }
 .tl-card input {
   flex: 1;
