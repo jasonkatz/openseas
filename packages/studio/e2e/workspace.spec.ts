@@ -1271,6 +1271,7 @@ test.describe("the puzzle workspace", () => {
       await expect(canvas).toBeVisible();
       await expect(canvas).toHaveAttribute("data-busy", "0");
       // It takes moves there, and Escape goes back to the bench, where what was played is a take.
+      await expect(line).toHaveAttribute("data-take", String(first + 1));
       await canvas.focus();
       for (let i = 0; i < 8 && Number(await line.getAttribute("data-end")) < 2; i++)
         for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
@@ -1281,7 +1282,12 @@ test.describe("the puzzle workspace", () => {
       await expect(project).toHaveAttribute("data-playing", "0");
       await expect(line).toBeVisible();
       await expect(page.getByTestId("tl-row")).toHaveCount(2);
-      expect(Number(await line.getAttribute("data-end"))).toBeGreaterThanOrEqual(2);
+      // It is left to where it was entered: that take on the board, the playhead on that move, and what was played a branch under it.
+      await expect(line).toHaveAttribute("data-take", String(first));
+      await expect(line).toHaveAttribute("data-head", "1");
+      await expect(line).toHaveAttribute("data-reviewing", "1");
+      await expect(page.locator(`[data-testid=tl-row][data-take="${first}"]`)).toHaveAttribute("data-on", "1");
+      await expect(page.locator(`[data-testid=tl-row][data-take="${first + 1}"] [data-testid=tl-cell-off]`).first()).toBeVisible();
       // A fresh round is a new take on the same seed, and the button there leaves Play.
       await page.getByTestId("ws-play-fresh").click();
       await expect(project).toHaveAttribute("data-playing", "1");

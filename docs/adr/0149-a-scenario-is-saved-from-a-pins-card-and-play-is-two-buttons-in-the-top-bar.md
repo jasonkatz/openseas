@@ -29,6 +29,8 @@ does when the playhead is already at a take's end, and what shape the file has.
    its round is over.
 7. **In Play there is the board, the puzzle's own bar and one button back,** which Escape also presses.
    A round that ends there offers Play again, a fresh round of the same seed and stage, and the way back.
+   Entered from the middle of a take, the way back goes to where it was entered: that take on the board,
+   the playhead on that move, and what was played a branch under it.
 8. **The rail's first entry is named Bench.** It is the board with no panel beside it, and Play is the name
    of the control alone.
 

@@ -121,15 +121,26 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
     },
   };
   // Play (ADR 0146 decision 10): the board alone. It is left by its button or by Escape, and what was played is a take on the timeline.
+  // Entered from the middle of a take, it is left to where it was entered: that take on the board, the playhead on that move,
+  // and what was played a branch under it.
   const inPlay = play?.on ?? false;
+  const cameFrom = useRef<{ id: string; head: number } | null>(null);
+  const leave = (): void => {
+    const from = cameFrom.current;
+    cameFrom.current = null;
+    play?.set(false);
+    if (from) line?.open(from.id, from.head);
+  };
+  const leaving = useRef(leave);
+  leaving.current = leave;
   useEffect(() => {
     if (!inPlay) return;
     const key = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") play?.set(false);
+      if (e.key === "Escape") leaving.current();
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [inPlay, play]);
+  }, [inPlay]);
   if (round.problem || !now)
     return (
       <Cannot>
@@ -233,7 +244,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
                         <button type="button" className="btn btn-brass" onClick={() => setAgain(again + 1)} data-testid="ws-play-again">
                           {t("workspace.play.again")}
                         </button>
-                        <button type="button" className="btn" onClick={() => play?.set(false)} data-testid="ws-play-back">
+                        <button type="button" className="btn" onClick={leave} data-testid="ws-play-back">
                           {t("workspace.play.leave")}
                         </button>
                       </>
@@ -277,7 +288,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
       {inPlay && line && (
         <div className="ws-play-top st" data-testid="ws-play-top">
           <span className="ws-play-lead">{line.take.from ? t("workspace.timeline.row_from", { n: String(line.take.n), seed: line.take.seed, from: String(line.take.from.n), at: String(line.take.from.at) }) : t("workspace.timeline.row", { n: String(line.take.n), seed: line.take.seed })}</span>
-          <button type="button" className="btn btn-mini" onClick={() => play?.set(false)} data-testid="ws-play-leave">
+          <button type="button" className="btn btn-mini" onClick={leave} data-testid="ws-play-leave">
             {t("workspace.play.leave")} · Esc
           </button>
         </div>
@@ -291,6 +302,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
               className="btn btn-mini"
               title={t("workspace.play.fresh_hint")}
               onClick={() => {
+                cameFrom.current = null;
                 setAgain(again + 1);
                 play.set(true);
               }}
@@ -306,6 +318,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
               title={t("workspace.play.here_hint")}
               onClick={() => {
                 // Mid-take it branches at the playhead; at a take's end it plays on and extends it.
+                cameFrom.current = line.reviewing ? { id: line.take.id, head: line.head } : null;
                 if (line.reviewing) line.branch();
                 play.set(true);
               }}
