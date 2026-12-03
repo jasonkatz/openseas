@@ -1,18 +1,18 @@
 // Refining's rules: one part of its own, the tower. A refinery's tower of fractions, packed as a honeycomb, every
-// other column half a piece low. Vapour, oil and tar each rise past one partner and sink past another, so a diagonal
+// other row half a piece to the right. Vapour, oil and tar each rise past one partner and sink past another, so a diagonal
 // swap goes only one way. The tower drains downward: on a clock the outlet, its bottom row, leaves, every row moves
-// down a place and a fresh row of feed enters at the top; it may be drawn early. A row leaves by weight and is graded:
+// down a place, keeping where it stands, and a fresh row of feed enters at the top; it may be drawn early. A row leaves by weight and is graded:
 // a clear one extends the clear run, a smooth one pays a little, a foul one costs, and vapour sunk to the sump comes
 // back as smoke. Every number and
 // every declared setting is in puzzle.json, and only there.
 import { part, rules, type Board, type Cell, type Changes, type Ctx, type View } from "@openseas/puzzle";
 import document from "./puzzle.json" with { type: "json" };
 
-/** Swap the piece at a place with one of the two touching it in the column to its right: 0 the one up, 1 the one down. */
+/** Swap the piece at a place with one of the two touching it in the row below: 0 the one to the left, 1 the one to the right. */
 export type SwapMove = { readonly move: "swap"; readonly at: Cell; readonly dir: number };
 export type DrawMove = { readonly move: "draw" };
 type Move = SwapMove | DrawMove;
-/** The tick the round has reached, the draws so far, the tick of the next draw, and the vapour spilled all round. */
+/** The tick the round has reached, the draws so far (which rows stand to the right turns on them), the tick of the next draw, and the vapour spilled all round. */
 export interface Tower { readonly now: number; readonly draws: number; readonly nextDraw: number; readonly spilled: number }
 
 const FRACTIONS = ["vapour", "oil", "tar", "smoke", "catalyst"] as const;
@@ -28,20 +28,20 @@ const linked = (upper: Fraction, lower: Fraction): boolean => {
   const [a, b] = [cyclePos(upper), cyclePos(lower)];
   return a !== null && b !== null && b === (a + 2) % 3;
 };
-/** True when a column sits half a piece low: every odd one. Rows move down whole, so this never turns over. */
-const lowered = (_tower: Tower, col: number): boolean => (col & 1) === 1;
-/** The place a swap from `at` going `dir` pairs it with, or null off the tower. */
+/** True when a row stands half a piece to the right. A row keeps where it stands as it moves down, so this turns over with every draw. */
+export const shifted = (tower: Tower, row: number): boolean => ((row + tower.draws) & 1) === 1;
+/** The place a swap from `at` going `dir` pairs it with, below it, or null off the tower. */
 export function partner(board: Board, tower: Tower, at: Cell, dir: number): Cell | null {
-  if (at.x >= board.width - 1) return null;
-  const low = lowered(tower, at.x);
-  const y = dir === 0 ? (low ? at.y : at.y - 1) : low ? at.y + 1 : at.y;
-  return y >= 0 && y < board.height ? { x: at.x + 1, y } : null;
+  if (at.y >= board.height - 1) return null;
+  const right = shifted(tower, at.y);
+  const x = dir === 0 ? (right ? at.x : at.x - 1) : right ? at.x + 1 : at.x;
+  return x >= 0 && x < board.width ? { x, y: at.y + 1 } : null;
 }
 function canSwap(view: View<Tower>, at: Cell, dir: number): boolean {
   const other = partner(view.board, view.state, at, dir);
   if (!other) return false;
   const [a, b] = [fractionAt(view.board, at), fractionAt(view.board, other)];
-  return dir === 0 ? linked(b, a) : linked(a, b);
+  return linked(a, b);
 }
 
 /** One piece of feed: a catalyst by its own stream, else a fraction by the feed's weights. Both streams move every time. */
@@ -96,7 +96,7 @@ function draw(ctx: Ctx<Tower>, tick: number, early: boolean): Tower {
 }
 
 /**
- * The tower. A swap is diagonal, with one of the two pieces touching a piece in the column to its right, and only one
+ * The tower. A swap is diagonal, with one of the two pieces touching a piece in the row below, and only one
  * way round. The clock draws the outlet every so many ticks; a draw by hand starts the count again.
  */
 const tower = part<Move, Tower>({
@@ -104,7 +104,7 @@ const tower = part<Move, Tower>({
   rule: "swap a fraction past its partner on a diagonal; the outlet row is drawn on a clock and graded by what it holds",
   pieces: FRACTIONS.map((id) => ({ id })),
   moves: [
-    { id: "swap", description: "swap the piece at a place with the one up (0) or down (1) of it in the column to its right", gesture: "drag", fields: { at: "place", dir: "number" } },
+    { id: "swap", description: "swap the piece at a place with the one down and to the left (0) or down and to the right (1) of it in the row below", gesture: "drag", fields: { at: "place", dir: "number" } },
     { id: "draw", description: "draw the outlet now, before the clock does", gesture: "tap", fields: {} },
   ],
   events: [

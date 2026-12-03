@@ -12,7 +12,7 @@
     },
     {
       "version": "1.0",
-      "description": "The tower drains downward, tall for a phone: nine columns by ten rows, the outlet its bottom row, every row moving down a place on a draw and fresh feed entering at the top, a draw every twelve seconds and a three-minute round. The grade and the fresh feed are two events, so the lamp can be told how a draw would go"
+      "description": "The tower drains downward, tall for a phone: nine columns by ten rows, the rows flat and every other one half a piece to the right, the outlet its bottom row, every row moving down a place on a draw and fresh feed entering at the top, a swap with one of the two pieces touching a piece in the row below, a draw every twelve seconds and a three-minute round. The grade and the fresh feed are two events, so the lamp can be told how a draw would go"
     }
   ],
   "mechanic": "Swap a fraction past its partner on a diagonal; the outlet row is drawn on a clock and graded by what it holds",
@@ -313,7 +313,7 @@
   "moves": [
     {
       "id": "swap",
-      "description": "swap the piece at a place with the one up (0) or down (1) of it in the column to its right",
+      "description": "swap the piece at a place with the one down and to the left (0) or down and to the right (1) of it in the row below",
       "gesture": "drag",
       "fields": {
         "at": "place",

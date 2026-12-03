@@ -12,8 +12,10 @@ turned on end. This file says what is the folder's own.
 
 `parts.ts`: one part, the tower, on the puzzle engine, on a ticking tempo of a tenth of a second. Every number
 is a setting in `puzzle.json`. The tower drains downward: the outlet is the bottom row, a draw grades it, moves every row
-down a place and feeds a fresh row in at the top. Every odd column sits half a piece low, and since rows move down
-whole, that never turns over. A row is graded as the example grades a column, and smoke comes back on the first
+down a place and feeds a fresh row in at the top. The rows are flat and every other one stands half a piece to
+the right, so a piece touches two in the row above and two in the row below; a swap is with one of the two below,
+the upper piece over the lower as the example pairs them. A row keeps where it stands as it moves down, so which
+rows stand to the right turns over with every draw: the tower is the example's turned a quarter. A row is graded as the example grades a column, and smoke comes back on the first
 vapour in the row nearest the outlet that holds any. A draw reports two events: the grade, with the outlet leaving
 and every row moving down, and then `refill`, the fresh feed arriving. The feed is luck, and a preview stops where
 luck comes in, so with the two apart a board asking what a draw would do is told the grade. The example still
@@ -32,9 +34,10 @@ sideways left the bots scoring almost nothing.
 
 Its board file draws it (`board.ts`): one part of its own, the tower.
 
-- **The tower** is a honeycomb. The field's columns are dropped, every odd one half a cell low, and the SDK
-  draws the fractions, the marks and the touches by that (ADR 0122). The outlet's row, the bottom piece of each
-  column, is framed.
+- **The tower** is a honeycomb on its side. The field's rows are shifted, every other one half a cell to the
+  right, and the SDK draws the fractions, the marks and the touches by that (ADR 0148). Which rows stand to the
+  right turns over with every draw, so a piece keeps where it stands as its row moves down: the board counts the
+  draws it plays. The outlet's row, the bottom one, is framed.
 - **Fractions** are drawn by the SDK from the skin, each a silhouette of its own: vapour a drop, oil a disc,
   tar a block, smoke a cloud and a catalyst a hex nut.
 - **A line** joins every pair that may swap. Which may is a rule, so the board asks the rules for each pair
@@ -50,8 +53,8 @@ Its board file draws it (`board.ts`): one part of its own, the tower.
   to where the press ended. A draw while the press is down lets the piece go: its row has moved.
 - **A swap** is also a tap on a piece, which rings it in amber, and then on the other.
 - **A draw** by hand is a tap on the lamp.
-- By the keys: arrows move the cursor, which is drawn once the keys are used. Space or Enter swaps the piece under it with the one up and to its
-  right, and Shift with either the one down and to its right. The down arrow past the tower's bottom draws the outlet.
+- By the keys: arrows move the cursor, which is drawn once the keys are used. Space or Enter swaps the piece under it with the one down and to its
+  left, and Shift with either the one down and to its right. The down arrow past the tower's bottom draws the outlet.
 - **A row drawn** is washed where it stood: amber for a clear or a smooth one, red for a foul one, dim for
   one that sank. A clear row is called out, bigger the longer the run (`callout.clear`), and so are a foul
   one, a spill and a dump. **Smoke** is ringed in red where it comes back.
@@ -62,7 +65,7 @@ carries no points), and the six keys that step round the honeycomb.
 ## Tiers
 
 At nine by ten, drained downward, the three generic bots (ADR 0144) do not come apart, so `starts` sets none: over
-12 seeds they averaged 39 at random, 17 taking the best move in sight and 20 planning ahead, and the best round any
+12 seeds they averaged 13 at random, 5 taking the best move in sight and 11 planning ahead, and the best round any
 of them played scored 110. Random play beating plain play breaks rule 17 of the `puzzles` skill, and it is the
 rules' to answer, not the thresholds'. The starts stand where they were set at eight by five sideways, a draw every
 eight seconds: Steady 30, Sharp 43, Masterful 88, Legendary 250 (the bots' means then were 18, 43 and 88). Open for
