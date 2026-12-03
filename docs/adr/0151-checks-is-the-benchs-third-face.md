@@ -34,6 +34,8 @@ scenario becomes a witness round only by being copied and frozen. Neither was bu
 8. **An invalid project's bench is Checks alone.** Board and Measure cannot be picked. Each reason is a
    line, and two buttons open the two files of code. A line that is missing says where it is put right
    only where that is known: a text, or the board file. The rest wait for the chapters.
+9. **Every button in Checks is an icon.** What it does is its label and its tip, read on hover, as the
+   timeline's marks are. Accept is the one that is tinted, since it is the one that is owed.
 
 ## Consequences
 

@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { t } from "@openseas/boards";
 import { textsLack, wordsLack, type Project } from "@openseas/projects";
 import { witnessProblem, type Witness } from "@openseas/puzzle";
 import type { ScenarioRow } from "./Timeline.jsx";
+import { WorkspaceIcon } from "./icons.jsx";
 import type { WorkspaceMode } from "./modes.js";
 import { stateLine } from "./panels.jsx";
 import { toLookAt } from "./scenarios.js";
@@ -30,6 +31,39 @@ export const chipLine = (project: Pick<Project, "state" | "lacks">, scenarios: r
 
 const ORDER = { breaks: 0, diverges: 1, holds: 2 } as const;
 
+const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+/** What a row's buttons wear in place of words (ADR 0151 decision 9): each says what it does on hover and to a reader. */
+const ICONS = {
+  accept: <path d="M5 12.5l4.5 4.5L19 7.5" {...stroke} />,
+  // Onto the timeline: a track with a playhead.
+  open: <path d="M4 17h16M4 17v-3M9 17v-3M14 17v-3M12 4v7M9 8l3 3 3-3" {...stroke} />,
+  delete: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" {...stroke} />,
+  // Frozen: a snowflake.
+  keep: <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5" {...stroke} />,
+  record: (
+    <>
+      <circle cx="12" cy="12" r="8" {...stroke} />
+      <circle cx="12" cy="12" r="3" fill="currentColor" />
+    </>
+  ),
+  copy: <path d="M9 9h10v11H9zM5 15V4h10" {...stroke} />,
+} as const satisfies Record<string, ReactNode>;
+
+/** A button that is an icon: its words are its label and its tip. */
+function Act({ icon, says, onClick, owed = false, disabled = false, testId }: { icon: keyof typeof ICONS | WorkspaceMode; says: string; onClick(): void; owed?: boolean; disabled?: boolean; testId?: string }) {
+  return (
+    <button type="button" className={`tp-btn ck-act${owed ? " is-owed" : ""}`} aria-label={says} data-tip={says} disabled={disabled} onClick={onClick} data-testid={testId}>
+      {icon in ICONS ? (
+        <svg viewBox="0 0 24 24" width={16} height={16} aria-hidden="true">
+          {ICONS[icon as keyof typeof ICONS]}
+        </svg>
+      ) : (
+        <WorkspaceIcon mode={icon as WorkspaceMode} />
+      )}
+    </button>
+  );
+}
+
 function Mark({ state }: { state: "holds" | "diverges" | "breaks" | "missing" }) {
   return <i className={`ck-mark is-${state}`} aria-hidden="true" />;
 }
@@ -56,12 +90,8 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
             ))}
           </ul>
           <div className="ck-acts">
-            <button type="button" className="btn btn-mini" onClick={() => onGoto("rules")} data-testid="ck-open-rules">
-              {t("workspace.checks.open", { mode: t("workspace.mode.rules") })}
-            </button>
-            <button type="button" className="btn btn-mini" onClick={() => onGoto("board")} data-testid="ck-open-board">
-              {t("workspace.checks.open", { mode: t("workspace.mode.board") })}
-            </button>
+            <Act icon="rules" says={t("workspace.checks.open", { mode: t("workspace.mode.rules") })} onClick={() => onGoto("rules")} testId="ck-open-rules" />
+            <Act icon="board" says={t("workspace.checks.open", { mode: t("workspace.mode.board") })} onClick={() => onGoto("board")} testId="ck-open-board" />
           </div>
         </section>
       </div>
@@ -97,9 +127,7 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
                   <span className="ck-what">{line}</span>
                   {to && (
                     <span className="ck-acts">
-                      <button type="button" className="btn btn-mini" onClick={() => onGoto(to)}>
-                        {t("workspace.checks.open", { mode: t(`workspace.mode.${to}`) })}
-                      </button>
+                      <Act icon={to} says={t("workspace.checks.open", { mode: t(`workspace.mode.${to}`) })} onClick={() => onGoto(to)} />
                     </span>
                   )}
                 </li>
@@ -122,22 +150,12 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
                   <small>{s.state === "holds" ? t("workspace.checks.holds", { n: String(s.entries) }) : s.state === "diverges" ? t("workspace.checks.diverges", { n: String(s.at) }) : t("workspace.checks.breaks", { n: String(s.at) })}</small>
                 </span>
                 <span className="ck-acts">
-                  {s.state === "diverges" && (
-                    <button type="button" className="btn btn-mini is-owed" onClick={() => actions.acceptScenario(s.name)} data-testid="ck-accept">
-                      {t("workspace.timeline.accept")}
-                    </button>
-                  )}
-                  <button type="button" className="btn btn-mini" onClick={() => actions.openScenario(s.name)} data-testid="ck-open">
-                    {t("workspace.checks.open_take")}
-                  </button>
+                  {s.state === "diverges" && <Act icon="accept" says={t("workspace.checks.accept")} owed onClick={() => actions.acceptScenario(s.name)} testId="ck-accept" />}
+                  <Act icon="open" says={t("workspace.checks.open_take")} onClick={() => actions.openScenario(s.name)} testId="ck-open" />
                   {s.state === "holds" ? (
-                    <button type="button" className="btn btn-mini" disabled={actions.keptScenario(s.name)} onClick={() => actions.keepScenario(s.name)} data-testid="ck-keep">
-                      {actions.keptScenario(s.name) ? t("workspace.checks.kept") : t("workspace.checks.keep")}
-                    </button>
+                    <Act icon="keep" says={actions.keptScenario(s.name) ? t("workspace.checks.kept") : t("workspace.checks.keep")} disabled={actions.keptScenario(s.name)} onClick={() => actions.keepScenario(s.name)} testId="ck-keep" />
                   ) : (
-                    <button type="button" className="btn btn-mini" onClick={() => actions.removeScenario(s.name)} data-testid="ck-delete">
-                      {t("workspace.checks.delete")}
-                    </button>
+                    <Act icon="delete" says={t("workspace.checks.delete")} onClick={() => actions.removeScenario(s.name)} testId="ck-delete" />
                   )}
                 </span>
               </li>
@@ -162,18 +180,14 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
                   <small>{wrong ?? t("workspace.checks.witness_holds", { score: String(w.read.score) })}</small>
                 </span>
                 <span className="ck-acts">
-                  <button type="button" className="btn btn-mini" onClick={() => actions.openWitness(w)} data-testid="ck-open-witness">
-                    {t("workspace.checks.open_take")}
-                  </button>
+                  <Act icon="open" says={t("workspace.checks.open_take")} onClick={() => actions.openWitness(w)} testId="ck-open-witness" />
                 </span>
               </li>
             ))}
           </ul>
         )}
         <div className="ck-acts">
-          <button type="button" className="btn btn-mini" onClick={actions.recordWitnesses} data-testid="record-witness">
-            {t("workspace.record_witness")}
-          </button>
+          <Act icon="record" says={t("workspace.record_witness")} onClick={actions.recordWitnesses} testId="record-witness" />
         </div>
       </section>
       <details className="ck-sec ck-doc" data-testid="ck-document">
@@ -181,9 +195,7 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
           {t("workspace.checks.document")} <span>{t("workspace.checks.document_says")}</span>
         </summary>
         <div className="ck-acts">
-          <button type="button" className="btn btn-mini" onClick={copy} data-testid="ck-copy">
-            {copied ? t("workspace.checks.copied") : t("workspace.checks.copy")}
-          </button>
+          <Act icon={copied ? "accept" : "copy"} says={copied ? t("workspace.checks.copied") : t("workspace.checks.copy")} onClick={copy} testId="ck-copy" />
         </div>
         <pre tabIndex={0} data-testid="ck-document-text">
           {doc}

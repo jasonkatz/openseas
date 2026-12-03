@@ -888,7 +888,10 @@ test.describe("the puzzle workspace", () => {
       await page.getByTestId("ck-keep").click();
       await expect(page.getByTestId("ck-witness")).toHaveCount(kept + 1);
       await expect(page.getByTestId("ck-keep")).toBeDisabled();
-      await expect(page.getByTestId("ck-keep")).toHaveText("Kept as a witness round");
+      await expect(page.getByTestId("ck-keep")).toHaveAttribute("aria-label", "Kept as a witness round");
+      // A row's buttons are icons, each saying what it does to a reader and on hover.
+      await expect(page.getByTestId("ck-open")).toHaveText("");
+      await expect(page.getByTestId("ck-open")).toHaveAttribute("aria-label", "Open on the timeline");
       // A change to the deal moves it: the chip counts it, Checks marks it, and Accept there makes now its record.
       await page.getByTestId("ws-tab-tuning").click();
       await page.getByTestId("input-startRods").fill("3");
