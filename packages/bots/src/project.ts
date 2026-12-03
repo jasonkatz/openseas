@@ -88,20 +88,46 @@ export type GenericBot = (typeof GENERIC_BOTS)[number];
 /** What each generic bot scored on a project, over the same seeds. */
 export type BotScores = Readonly<Record<GenericBot, readonly number[]>>;
 
-/** Plays each of the three generic bots on a project, a round a seed, at its defaults and on the whole puzzle. */
-export function playProject(id: string, p: Composed, seeds: number, onRound?: (bot: string, seed: number, score: number) => void): BotScores | { readonly problem: string } {
+/** The seed of a project's nth round, counted from 0: the seeds the three bots share (ADR 0144 decision 3). */
+export const seedOf = (n: number): string => `starts-${n}`;
+
+/** One round a generic bot played on a project: its seed, what it scored, and the whole log, the end included. */
+export interface ProjectRound {
+  readonly bot: GenericBot;
+  readonly seed: string;
+  readonly score: number;
+  readonly log: readonly ProjectEntry[];
+}
+
+/**
+ * A project made ready for the three generic bots, at its defaults and on the whole puzzle: `play` is one
+ * round of one bot on one seed. Or why no bot can play it.
+ */
+export function projectRounds(id: string, p: Composed): { play(bot: GenericBot, seed: string): ProjectRound } | { readonly problem: string } {
   const game = projectGame(id, p);
   if (!game.open) return { problem: "its rules list no moves, so no bot can weigh one" };
   const settings = game.def.defaultConfig as ProjectSettings;
   const roundSeconds = roundSecondsOf(p, settings);
-  const bots: Bot<Round, ProjectEntry>[] = [carelessBot(), oneMoveBot(), rolloutBot(PROJECT_ROLLOUT, "rollout", fewMovesBot(PLAYED_ON_MOST))];
+  const bots: Record<GenericBot, Bot<Round, ProjectEntry>> = { careless: carelessBot(), "one move": oneMoveBot(), rollout: rolloutBot(PROJECT_ROLLOUT, "rollout", fewMovesBot(PLAYED_ON_MOST)) };
+  return {
+    play(bot, seed) {
+      const { score, log } = playRound(game, bots[bot], seed, settings, roundSeconds);
+      return { bot, seed, score, log };
+    },
+  };
+}
+
+/** Plays each of the three generic bots on a project, a round a seed, at its defaults and on the whole puzzle. */
+export function playProject(id: string, p: Composed, seeds: number, onRound?: (bot: string, seed: number, score: number) => void): BotScores | { readonly problem: string } {
+  const rounds = projectRounds(id, p);
+  if ("problem" in rounds) return rounds;
   const out: Record<string, number[]> = {};
-  for (const bot of bots) {
-    out[bot.name] = [];
+  for (const bot of GENERIC_BOTS) {
+    out[bot] = [];
     for (let n = 0; n < seeds; n++) {
-      const { score } = playRound(game, bot, `starts-${n}`, settings, roundSeconds);
-      out[bot.name]!.push(score);
-      onRound?.(bot.name, n, score);
+      const { score } = rounds.play(bot, seedOf(n));
+      out[bot]!.push(score);
+      onRound?.(bot, n, score);
     }
   }
   return out as unknown as BotScores;

@@ -29,6 +29,8 @@ export default defineConfig({
       "/ws": { target: "ws://localhost:8080", ws: true },
     },
   },
+  // Measure's worker loads a project's built parts on demand, as the page does, so a worker is a module with chunks (ADR 0150).
+  worker: { format: "es" },
   build: {
     target: "es2022",
     sourcemap: true,

@@ -1735,3 +1735,270 @@ body:has(.ws-phone) {
 .studio.ws-studio.is-playing > :not(.studio-stage) {
   visibility: hidden;
 }
+
+/* ---- what the bench shows in the board's place (ADR 0146 decision 9, ADR 0150): a switch over it, and Measure. */
+.ws-faces {
+  flex: none;
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--st-well);
+}
+.ws-faces button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--st-muted);
+  font: 500 12px var(--st-ui);
+  cursor: pointer;
+}
+.ws-faces button:hover {
+  color: var(--st-fg);
+}
+.ws-faces button.is-on {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  color: var(--st-accent-text);
+}
+.ws-faces button:focus-visible {
+  outline: 2px solid var(--st-accent);
+  outline-offset: 1px;
+}
+/* A run being played while the board is on show: a ring that turns. */
+.ws-face-busy {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ws-turn 0.9s linear infinite;
+}
+@keyframes ws-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-face-busy {
+    animation: none;
+  }
+}
+.studio-device.ws-device[hidden] {
+  display: none;
+}
+.ws-measure {
+  flex: 0 1 auto;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  width: min(760px, 100%);
+  min-height: 0;
+  padding: 10px 12px 12px;
+  border-radius: 16px;
+  background: var(--st-surface);
+  box-shadow: var(--st-float);
+  color: var(--st-fg);
+  font: 12px var(--st-ui);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.ms-bar,
+.ms-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.ms-grow {
+  flex: 1;
+}
+.ms-lead {
+  color: var(--st-muted);
+}
+.ms-chip {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--st-well);
+  color: var(--st-muted);
+  font: 11px var(--st-mono);
+  white-space: nowrap;
+}
+.ms-chip.is-stale {
+  background: var(--st-mark-soft);
+  color: var(--st-mark-text);
+}
+.ms-seeds {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--st-muted);
+}
+.ms-seeds select {
+  height: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--st-well);
+  box-shadow: inset 0 0 0 1px var(--st-line-strong);
+  color: var(--st-fg);
+  font: 12px var(--st-mono);
+}
+.ms-note {
+  max-width: 62ch;
+  margin: 6px 2px 10px;
+  color: var(--st-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ms-note.is-wrong {
+  color: var(--st-danger);
+}
+.ms-room {
+  min-width: 0;
+  overflow-x: auto;
+}
+.ms-strip {
+  display: block;
+}
+.ms-strip text {
+  fill: var(--st-muted);
+  font: 10.5px var(--st-mono);
+}
+.ms-strip .ms-bot {
+  fill: var(--st-fg);
+  font: 12px var(--st-ui);
+}
+.ms-strip .ms-tier line {
+  stroke: var(--st-faint);
+  stroke-dasharray: 3 3;
+}
+.ms-strip .ms-tier text {
+  fill: var(--st-faint);
+  font-size: 10px;
+}
+.ms-strip .ms-axis,
+.ms-strip .ms-tick line {
+  stroke: var(--st-line-strong);
+}
+.ms-strip .ms-line {
+  stroke: var(--st-line);
+}
+.ms-round {
+  fill: var(--st-accent-text);
+  fill-opacity: 0.85;
+  cursor: pointer;
+}
+.ms-round:hover,
+.ms-round:focus-visible {
+  fill: var(--st-fg);
+  fill-opacity: 1;
+  outline: none;
+  stroke: var(--st-fg);
+  stroke-width: 2;
+}
+/* The run before: hollow, so it is told from this one by shape. */
+.ms-was {
+  fill: none;
+  stroke: var(--st-faint);
+}
+.ms-was-mean {
+  fill: var(--st-faint);
+  opacity: 0.7;
+}
+.ms-mean {
+  fill: var(--st-fg);
+}
+.ms-foot {
+  color: var(--st-muted);
+}
+.ms-foot b {
+  color: var(--st-fg);
+  font: 600 12px var(--st-mono);
+}
+.ms-foot span > i {
+  margin-left: 5px;
+  font: 11px var(--st-mono);
+  font-style: normal;
+}
+.ms-why {
+  max-width: 46ch;
+  color: var(--st-muted);
+}
+.ws-measure .btn.is-owed {
+  background: var(--st-mark-soft);
+  border-color: var(--st-mark);
+  color: var(--st-mark-text);
+}
+.ms-seeds-table summary {
+  width: fit-content;
+  padding: 2px 4px;
+  border-radius: 6px;
+  color: var(--st-muted);
+  cursor: pointer;
+}
+.ms-seeds-table summary:hover {
+  color: var(--st-fg);
+}
+.ms-seeds-table table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font: 12px var(--st-mono);
+  font-variant-numeric: tabular-nums;
+}
+.ms-seeds-table th {
+  padding: 4px 8px;
+  color: var(--st-faint);
+  font: 600 10.5px var(--st-ui);
+  letter-spacing: 0.08em;
+  text-align: right;
+  text-transform: uppercase;
+}
+.ms-seeds-table th:first-child {
+  text-align: left;
+}
+.ms-seeds-table tbody th {
+  border-top: 1px solid var(--st-line);
+  letter-spacing: 0;
+  text-transform: none;
+  font: 12px var(--st-mono);
+  color: var(--st-muted);
+}
+.ms-seeds-table td {
+  padding: 0;
+  border-top: 1px solid var(--st-line);
+  text-align: right;
+}
+.ms-seeds-table td button {
+  display: inline-grid;
+  grid-template-columns: auto 70px;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--st-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.ms-seeds-table td button:hover {
+  background: var(--st-hover);
+}
+.ms-seeds-table td button b {
+  font-weight: 500;
+}
+.ms-seeds-table td button i {
+  color: var(--st-faint);
+  font-size: 10.5px;
+  font-style: normal;
+  text-align: left;
+}
+.ms-seeds-table tr.is-odd th i {
+  color: var(--st-mark-text);
+  font-style: normal;
+}

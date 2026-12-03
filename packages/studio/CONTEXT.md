@@ -44,6 +44,12 @@ _Avoid_: inspector, log, stats (a stat is the puzzle's)
 **Measure**:
 What the bench shows in place of one round when many are wanted: rounds played by bots over seeds, and
 what they scored. Any round in it opens on the timeline as a take.
+_Avoid_: stats (a stat is the puzzle's), benchmark, simulation
+
+**Run**:
+One playing of Measure: every bot over every seed, on the project as it stood. It is out of date once
+the project's rules or numbers change, and the run before it is kept to be read against.
+_Avoid_: batch (a batch is the voyage bench's), sample, take (a take is one round)
 
 ### What is recorded
 

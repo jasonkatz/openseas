@@ -1243,6 +1243,63 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("menu-scenarios")).toHaveCount(0);
     });
 
+    test("Measure stands in the board's place: three bots over the seeds, tier starts set from the run, a change marks it, and a round opens as a take (ADR 0150)", async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/projects/reactor?seed=3");
+      const canvas = page.getByTestId("ws-canvas");
+      const line = page.getByTestId("ws-timeline");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      // The switch over the board: Measure takes the board's place and the transport's, and the timeline stays.
+      await expect(page.getByTestId("ws-faces")).toHaveAttribute("data-face", "board");
+      await page.getByTestId("ws-face-measure").click();
+      const measure = page.getByTestId("ws-measure");
+      await expect(measure).toBeVisible();
+      await expect(canvas).toBeHidden();
+      await expect(page.getByTestId("ws-transport")).toHaveCount(0);
+      await expect(line).toBeVisible();
+      // Nothing is played until it is asked for.
+      await expect(page.getByTestId("ms-empty")).toBeVisible();
+      await expect(page.getByTestId("ms-seeds")).toHaveValue("12");
+      await page.getByTestId("ms-run").click();
+      await expect(measure).toHaveAttribute("data-rounds", "36", { timeout: 60_000 });
+      await expect(measure).toHaveAttribute("data-running", "0");
+      await expect(page.getByTestId("ms-row")).toHaveCount(3);
+      await expect(page.getByTestId("ms-round")).toHaveCount(36);
+      const rollout = Number(await page.getByTestId("ms-mean-rollout").getAttribute("data-mean"));
+      expect(rollout).toBeGreaterThan(Number(await page.getByTestId("ms-mean-careless").getAttribute("data-mean")));
+      // The table of seeds reads the same run, a row a seed.
+      await page.getByTestId("ms-table").locator("summary").click();
+      await expect(page.getByTestId("ms-cell")).toHaveCount(36);
+      // Its tier starts are not this run's: one press sets them by the rule, which is an edit and leaves the run current.
+      await expect(page.getByTestId("ms-set-starts")).toHaveAttribute("data-owed", "differs");
+      await page.getByTestId("ms-set-starts").click();
+      await expect(page.getByTestId("ms-starts-match")).toBeVisible();
+      await expect(page.getByTestId("ws-edit")).toHaveClass(/is-here/);
+      await expect(measure).toHaveAttribute("data-stale", "0");
+      await page.getByTestId("ws-tab-rating").click();
+      await expect(page.getByTestId("tier-masterful")).toHaveValue(String(rollout > 200 ? Math.round(rollout / 10) * 10 : rollout));
+      // A change to a number marks the run out of date and plays nothing; run again and the run before stands hollow behind.
+      await page.getByTestId("ws-tab-scoring").click();
+      await page.getByTestId("input-dischargePoints").fill("150");
+      await expect(page.getByTestId("ms-stale")).toBeVisible();
+      await expect(measure).toHaveAttribute("data-running", "0");
+      await page.getByTestId("ms-run").click();
+      await expect(measure).toHaveAttribute("data-stale", "0");
+      await expect(measure).toHaveAttribute("data-running", "0", { timeout: 60_000 });
+      await expect(measure.locator(".ms-was")).toHaveCount(36);
+      // A round pressed is a take on the timeline, named for its bot and seed, and the board is back.
+      const dot = page.locator('[data-testid=ms-round][data-bot="rollout"][data-seed="starts-2"]');
+      const score = await dot.getAttribute("data-score");
+      await dot.click();
+      await expect(page.getByTestId("ws-faces")).toHaveAttribute("data-face", "board");
+      await expect(canvas).toBeVisible();
+      await expect(page.getByTestId("ws-score")).toHaveText(score!);
+      await expect(page.getByTestId("ws-seed")).toHaveValue("starts-2");
+      await expect(page.locator("[data-testid=tl-row][data-on='1']")).toContainText("Rollout 2");
+      await expect(page.locator("[data-testid=tl-row][data-on='1']")).toHaveAttribute("data-state", "holds");
+    });
+
     test("Play is apart: a fresh round or on from the playhead, the board alone, and back to the bench with the take kept (ADR 0146, ADR 0149)", async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/projects/reactor?seed=3");

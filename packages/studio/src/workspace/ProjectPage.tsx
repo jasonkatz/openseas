@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ProjectBoard, t } from "@openseas/boards";
-import { nameOf, type Project } from "@openseas/projects";
+import { jsonFile, nameOf, type Project } from "@openseas/projects";
 import type { PullRef } from "@openseas/protocol";
 import type { Cell, Document, Event, Read } from "@openseas/puzzle";
 import { Link } from "../router.jsx";
@@ -19,6 +19,8 @@ import { useCopies } from "./copies.js";
 import { Divider, keptWidth } from "./Divider.jsx";
 import { WorkspaceIcon } from "./icons.jsx";
 import { CODE_MODES, FINDS, OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, isCodeMode, type WorkspaceMode } from "./modes.js";
+import { Measure, useMeasure } from "./Measure.jsx";
+import { takeOfRound, withStarts } from "./measure.js";
 import { ProjectChat } from "./ProjectChat.jsx";
 import { ChecksPanel, RatingPanel, ScoringPanel, SettingsPanel, TextPanel, stateLine } from "./panels.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
@@ -66,7 +68,16 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
     },
     [setSeed, setStage],
   );
-  const round = useRound(project.id, project.composed, seed, stage, `${hashOf(project.files["puzzle.json"] ?? "")}.${hashOf(project.files["parts.ts"] ?? "")}`, again, onOpen);
+  const of = `${hashOf(project.files["puzzle.json"] ?? "")}.${hashOf(project.files["parts.ts"] ?? "")}`;
+  const round = useRound(project.id, project.composed, seed, stage, of, again, onOpen);
+  // What the bench shows in the board's place (ADR 0146 decision 9, ADR 0150): the board, or Measure's runs.
+  const [face, setFace] = useState<"board" | "measure">("board");
+  // A run is of the project's rules and numbers: where the tiers start, its version and its history move no score.
+  const measuredOf = useMemo(() => {
+    const { evaluation: _e, version: _v, history: _h, ...scored } = doc;
+    return `${hashOf(JSON.stringify(scored))}.${hashOf(project.files["parts.ts"] ?? "")}`;
+  }, [doc, project.files]);
+  const measured = useMeasure(project.id, project.files, measuredOf);
   const line = round.timeline;
   const reviewing = line?.reviewing ?? false;
   const [hinted, setHinted] = useState<{ key: string; cells: readonly Cell[] } | null>(null);
@@ -158,10 +169,35 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
   // The stack of tracks grows a row a take, up to four, and the readouts' line stands under it where they fold:
   // the device gives up that much of the stage's height, so the board and the timeline are both in sight.
   const folded = !bench && at !== null;
-  const more = (Math.min(4, line?.takes.length ?? 1) - 1) * 24 + 10 + (folded ? 22 : 0);
+  const more = (Math.min(4, line?.takes.length ?? 1) - 1) * 24 + 10 + (folded ? 22 : 0) + (play ? 34 : 0);
+  // A phone's page is Play alone (ADR 0146 decision 10): the switch is the desktop's, as Play's own control is.
+  const measuring = face === "measure" && !inPlay && play !== undefined;
   return (
     <>
-      <div className={`studio-device ws-device${locked ? " is-reviewing" : ""}`} style={{ "--w": width, "--h": height, "--ws-more": `${more}px` } as CSSProperties}>
+      {!inPlay && play && (
+        <div className="ws-faces" role="group" aria-label={t("workspace.face")} data-testid="ws-faces" data-face={face}>
+          {(["board", "measure"] as const).map((f) => (
+            <button key={f} type="button" className={f === face ? "is-on" : ""} aria-pressed={f === face} onClick={() => setFace(f)} data-testid={`ws-face-${f}`}>
+              {t(`workspace.face.${f}`)}
+              {f === "measure" && measured.running && <i className="ws-face-busy" aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+      )}
+      {measuring && (
+        <Measure
+          doc={doc}
+          of={measuredOf}
+          measured={measured}
+          onOpen={(played, name) => {
+            if (!project.composed || !line) return;
+            line.adopt(takeOfRound(project.composed, played, name));
+            setFace("board");
+          }}
+          onStarts={(starts) => edit("puzzle.json", jsonFile(withStarts(doc, starts)), "Tier starts set from the three bots")}
+        />
+      )}
+      <div hidden={measuring} className={`studio-device ws-device${locked ? " is-reviewing" : ""}`} style={{ "--w": width, "--h": height, "--ws-more": `${more}px` } as CSSProperties}>
         <div className="page puzzle puzzle-compact play ws-play">
           <header className="puzzle-bar puzzle-bar-compact ws-bar">
             <section
@@ -269,7 +305,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
         )}
         {bench && line && !inPlay && <Readouts doc={doc} now={now} at={at} take={line.take} say={say} />}
       </div>
-      <ProjectTransport
+      {!measuring && <ProjectTransport
         clock={round.clock}
         over={over}
         reviewing={locked}
@@ -283,7 +319,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
         onAgain={() => setAgain(again + 1)}
         onHint={() => setHinted({ key: `${round.key}/${round.events.length}`, cells: cellsOf(round.hint()) })}
         gap={line && !round.live ? { value: line.gap, set: line.setGap } : undefined}
-      />
+      />}
       {line && <Timeline line={line} now={now} fold={folded ? <Fold at={at} live={round.live} /> : undefined} scenarios={scenarios} />}
       {inPlay && line && (
         <div className="ws-play-top st" data-testid="ws-play-top">
