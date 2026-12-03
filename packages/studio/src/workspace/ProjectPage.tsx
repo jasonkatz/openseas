@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ProjectBoard, t } from "@openseas/boards";
 import { nameOf, type Project } from "@openseas/projects";
 import type { PullRef } from "@openseas/protocol";
-import type { Cell, Event } from "@openseas/puzzle";
+import type { Cell, Document, Event, Read } from "@openseas/puzzle";
 import { Link } from "../router.jsx";
 import { useMe } from "../service/me.js";
 import { useMediaQuery } from "../practice/PracticeShell.jsx";
@@ -21,8 +22,11 @@ import { CODE_MODES, FINDS, OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, isCodeMod
 import { ProjectChat } from "./ProjectChat.jsx";
 import { ChecksPanel, RatingPanel, ScoringPanel, SettingsPanel, TextPanel, stateLine } from "./panels.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
+import { Timeline, timelineNote, type Scenarios } from "./Timeline.jsx";
 import { ProjectTransport } from "./Transport.jsx";
-import { useProject, type EditState } from "./useProject.js";
+import { useProject, type EditState, type ProjectHandle } from "./useProject.js";
+import { readScenarios, saved as savedScenarios, scenarioOf, scenarioStands, takeOf, writeScenarios } from "./scenarios.js";
+import { accepted, entriesAt, secondsOf, under, type Take, type Under } from "./takes.js";
 import { cellsOf, useRound } from "./useRound.js";
 import { useSkinCues } from "./useSkinCues.js";
 
@@ -51,24 +55,36 @@ function Cannot({ testId, children }: { testId?: string; children: ReactNode }) 
  * it, the transport (ADR 0138): a new round, the same round again and a hint, and the clock of a round that
  * runs on one. A held round stands under a veil that takes every press, as on the older page.
  */
-function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver }: { project: Project; seed: string; stage: string; setSeed(s: string): void; setStage(s: string): void; bench: boolean; rounds: readonly Ended[]; onOver(round: Ended): void }) {
+function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, play }: { project: Project; seed: string; stage: string; setSeed(s: string): void; setStage(s: string): void; bench: boolean; onOver(round: Ended): void; edit: ProjectHandle["edit"]; play?: { readonly slot: HTMLElement | null; readonly on: boolean; set(on: boolean): void } | undefined }) {
   const doc = project.document!;
   const [again, setAgain] = useState(0);
-  const round = useRound(project.composed, seed, stage, `${hashOf(project.files["puzzle.json"] ?? "")}.${hashOf(project.files["parts.ts"] ?? "")}.${again}`);
+  // A take opened from the timeline puts its seed and stage on the transport, and deals nothing.
+  const onOpen = useCallback(
+    (s: string, st: string): void => {
+      setSeed(s);
+      setStage(st);
+    },
+    [setSeed, setStage],
+  );
+  const round = useRound(project.id, project.composed, seed, stage, `${hashOf(project.files["puzzle.json"] ?? "")}.${hashOf(project.files["parts.ts"] ?? "")}`, again, onOpen);
+  const line = round.timeline;
+  const reviewing = line?.reviewing ?? false;
   const [hinted, setHinted] = useState<{ key: string; cells: readonly Cell[] } | null>(null);
   // A board with no part that reads touches takes no move: the stock board has no gesture for the document's moves.
   const takes = project.board?.parts.some((p) => p.touch) ?? false;
   const now = round.now;
   // The skin is heard as it is seen (ADR 0136): each event sounds the cues the skin names for it.
-  useSkinCues(project.skin, `${project.id}/${round.key}`, round.events, now !== null && now.ended !== null);
+  useSkinCues(project.skin, `${project.id}/${round.key}`, round.events, now !== null && now.ended !== null, line?.seek ?? 0);
   const say = (key: string, fallback: string): string => project.words[key] ?? fallback;
   // A round that ends is told to the page once, for Rating's scale: where play landed against the tiers.
-  const endedScore = now && now.ended !== null ? now.score : null;
+  const endedScore = now && now.ended !== null && !reviewing ? now.score : null;
   useEffect(() => {
     if (endedScore !== null) onOver({ round: round.key, seed, score: endedScore, tier: now?.tier ?? null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round.key, endedScore]);
-  const paid = usePaid(round.key, round.events, now?.score ?? 0);
+  // The readouts follow the playhead (ADR 0146 decision 7): the entry under it, replayed on the project as it stands.
+  const count = line ? Math.min(entriesAt(line.take, round.live, line.head), line.broke ?? Infinity) : 0;
+  const at = useMemo(() => (project.composed && line ? under(project.composed, line.take, count) : null), [project.composed, line?.take, count]);
   // The device takes the shape of what the board draws, which may be more than its cells: a strip over them, a
   // tray under. The board says it on its canvas once it is mounted; until then the cells stand for it.
   const fit = useRef<HTMLDivElement>(null);
@@ -79,6 +95,52 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver 
     if (w && h && w > 0 && h > 0) setSheet((was) => (was && was.of === sheetOf && was.w === w && was.h === h ? was : { of: sheetOf, w, h }));
   }, [sheetOf, project.board, project.skin, project.words]);
   const onNew = (): void => setSeed(String((Number(seed) || 0) + 1));
+  // The project's scenarios (ADR 0147 decision 14): read from its folder, each replayed on the project as it stands.
+  const scenariosText = project.files["scenarios.json"];
+  const kept = useMemo(() => readScenarios(scenariosText), [scenariosText]);
+  const scenarioRows = useMemo(
+    () =>
+      kept.map((s) => {
+        const st = project.composed ? scenarioStands(project.composed, s) : null;
+        const at = !st ? 1 : st.broke !== null ? st.broke + 1 : st.diverged !== null ? st.diverged + 1 : null;
+        return { name: s.name, state: !st || st.broke !== null ? ("breaks" as const) : st.diverged !== null ? ("diverges" as const) : ("holds" as const), at, entries: s.log.length };
+      }),
+    [kept, project.composed],
+  );
+  const scenarios: Scenarios = {
+    list: scenarioRows,
+    open: (name) => {
+      const s = kept.find((k) => k.name === name);
+      if (s) line?.adopt(takeOf(s));
+    },
+    save: (take, at, name) => edit("scenarios.json", writeScenarios(savedScenarios(kept, scenarioOf(take, at, name, round.live))), `Scenario "${name}" saved`),
+    remove: (name) => edit("scenarios.json", writeScenarios(kept.filter((k) => k.name !== name)), `Scenario "${name}" removed`),
+    accepted: (take, stands) => {
+      const s = kept.find((k) => k.name === take.scenario);
+      if (s) edit("scenarios.json", writeScenarios(savedScenarios(kept, { ...s, records: accepted(take, stands).records.slice(0, s.log.length) })), `Scenario "${s.name}" accepted as it plays now`);
+    },
+  };
+  // Play (ADR 0146 decision 10): the board alone. It is left by its button or by Escape, and what was played is a take on the timeline.
+  // Entered from the middle of a take, it is left to where it was entered: that take on the board, the playhead on that move,
+  // and what was played a branch under it.
+  const inPlay = play?.on ?? false;
+  const cameFrom = useRef<{ id: string; head: number } | null>(null);
+  const leave = (): void => {
+    const from = cameFrom.current;
+    cameFrom.current = null;
+    play?.set(false);
+    if (from) line?.open(from.id, from.head);
+  };
+  const leaving = useRef(leave);
+  leaving.current = leave;
+  useEffect(() => {
+    if (!inPlay) return;
+    const key = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") leaving.current();
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [inPlay]);
   if (round.problem || !now)
     return (
       <Cannot>
@@ -90,10 +152,16 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver 
   const width = sheet?.w ?? now.board[0]?.length ?? 0;
   const budget = now.movesLeft === null ? null : now.movesLeft + now.movesMade;
   const over = now.ended !== null;
-  const held = round.clock !== null && round.clock.paused && !over;
+  // A take reviewed away from its end is shown, not played: the board takes no touch, and no veil covers it.
+  const held = round.clock !== null && round.clock.paused && !over && !reviewing && line?.broke === null;
+  const locked = reviewing || (line?.broke ?? null) !== null;
+  // The stack of tracks grows a row a take, up to four, and the readouts' line stands under it where they fold:
+  // the device gives up that much of the stage's height, so the board and the timeline are both in sight.
+  const folded = !bench && at !== null;
+  const more = (Math.min(4, line?.takes.length ?? 1) - 1) * 24 + 10 + (folded ? 22 : 0);
   return (
     <>
-      <div className="studio-device ws-device" style={{ "--w": width, "--h": height } as CSSProperties}>
+      <div className={`studio-device ws-device${locked ? " is-reviewing" : ""}`} style={{ "--w": width, "--h": height, "--ws-more": `${more}px` } as CSSProperties}>
         <div className="page puzzle puzzle-compact play ws-play">
           <header className="puzzle-bar puzzle-bar-compact ws-bar">
             <section
@@ -152,7 +220,8 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver 
                 words={project.words}
                 round={`${project.id}/${round.key}`}
                 events={round.events}
-                interactive={!over && !held}
+                seek={line?.seek ?? 0}
+                interactive={!over && !held && !locked}
                 hinted={hinted && hinted.key === `${round.key}/${round.events.length}` ? hinted.cells : null}
                 onMove={(move) => {
                   setHinted(null);
@@ -163,23 +232,34 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver 
                 testId="ws-canvas"
               />
             </div>
-            {over && (
+            {over && !locked && (
               <div className="board-veil">
                 <div className="veil-card" data-testid="ws-result">
                   <p className="eyebrow">{t("workspace.round_over")}</p>
                   <h2>{t("workspace.ended", { score: now.score })}</h2>
                   {now.tier && <p className="how">{t(`workspace.tier.${now.tier}`)}</p>}
                   <div className="stack">
-                    <button type="button" className="btn btn-brass" onClick={onNew} data-testid="ws-result-new">
-                      {t("workspace.new_round")}
-                    </button>
+                    {inPlay ? (
+                      <>
+                        <button type="button" className="btn btn-brass" onClick={() => setAgain(again + 1)} data-testid="ws-play-again">
+                          {t("workspace.play.again")}
+                        </button>
+                        <button type="button" className="btn" onClick={leave} data-testid="ws-play-back">
+                          {t("workspace.play.leave")}
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className="btn btn-brass" onClick={onNew} data-testid="ws-result-new">
+                        {t("workspace.new_round")}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
             )}
           </section>
           <p className="ws-says-line" role="status" data-testid="ws-says">
-            {over ? "" : round.refused ? say(round.refused, round.refused) : takes ? "" : t("workspace.no_gesture")}
+            {locked ? timelineNote(line) : over ? "" : round.refused ? say(round.refused, round.refused) : takes ? "" : t("workspace.no_gesture")}
           </p>
         </div>
         {held && (
@@ -187,12 +267,13 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver 
             <span>{t("studio.transport.held")}</span>
           </button>
         )}
-        {bench && <Bench paid={paid} rounds={rounds} now={round.key} />}
+        {bench && line && !inPlay && <Readouts doc={doc} now={now} at={at} take={line.take} say={say} />}
       </div>
       <ProjectTransport
         clock={round.clock}
         over={over}
-        canHint={!over && !held && takes}
+        reviewing={locked}
+        canHint={!over && !held && !locked && takes}
         stages={doc.ladder.map((s) => ({ stage: s.stage, name: say(`stage.${s.stage}`, s.stage) }))}
         stage={stage}
         seed={seed}
@@ -201,7 +282,53 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, rounds, onOver 
         onNew={onNew}
         onAgain={() => setAgain(again + 1)}
         onHint={() => setHinted({ key: `${round.key}/${round.events.length}`, cells: cellsOf(round.hint()) })}
+        gap={line && !round.live ? { value: line.gap, set: line.setGap } : undefined}
       />
+      {line && <Timeline line={line} now={now} fold={folded ? <Fold at={at} live={round.live} /> : undefined} scenarios={scenarios} />}
+      {inPlay && line && (
+        <div className="ws-play-top st" data-testid="ws-play-top">
+          <span className="ws-play-lead">{line.take.from ? t("workspace.timeline.row_from", { n: String(line.take.n), seed: line.take.seed, from: String(line.take.from.n), at: String(line.take.from.at) }) : t("workspace.timeline.row", { n: String(line.take.n), seed: line.take.seed })}</span>
+          <button type="button" className="btn btn-mini" onClick={leave} data-testid="ws-play-leave">
+            {t("workspace.play.leave")} · Esc
+          </button>
+        </div>
+      )}
+      {play?.slot &&
+        line &&
+        createPortal(
+          <span className="ws-play-pair" role="group" aria-label={t("workspace.play")}>
+            <button
+              type="button"
+              className="btn btn-mini"
+              title={t("workspace.play.fresh_hint")}
+              onClick={() => {
+                cameFrom.current = null;
+                setAgain(again + 1);
+                play.set(true);
+              }}
+              data-testid="ws-play-fresh"
+            >
+              <Tool icon="play" />
+              {t("workspace.play")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-mini"
+              disabled={line.broke !== null || (over && !reviewing)}
+              title={t("workspace.play.here_hint")}
+              onClick={() => {
+                // Mid-take it branches at the playhead; at a take's end it plays on and extends it.
+                cameFrom.current = line.reviewing ? { id: line.take.id, head: line.head } : null;
+                if (line.reviewing) line.branch();
+                play.set(true);
+              }}
+              data-testid="ws-play-here"
+            >
+              {round.live ? t("workspace.play.from_time", { s: secondsOf(line.head) }) : line.head === 0 ? t("workspace.play.from_deal") : t("workspace.play.from_move", { n: String(line.head) })}
+            </button>
+          </span>,
+          play.slot,
+        )}
     </>
   );
 }
@@ -214,85 +341,133 @@ interface Ended {
   readonly tier: string | null;
 }
 
-/** What the round paid, a line each time the score moved: the events that carried points, and what the score gained. */
-interface Paid {
-  readonly n: number;
-  readonly gained: number;
-  readonly events: readonly { readonly event: string; readonly points: number }[];
+/** A line of what a move did: an event, how many times in a row it was reported, and what it was worth. */
+interface Did {
+  readonly step: number;
+  readonly event: string;
+  readonly times: number;
+  readonly points: number | null;
+  readonly sets: readonly { readonly id: string; readonly value: number }[];
+  readonly tasks: readonly string[];
 }
 
 /**
- * The round's pay as it is played, kept beside the board in Play. An event's points are what it is worth
- * before a multiplier that holds for the whole move, so a line shows both: each event's own, and what the
- * score gained. The deal's own events are not a line.
+ * The events the engine reported for one entry, as lines to read: in order, by the step of the cascade each
+ * is part of. An event that carried points, set a gauge or touched a task has a line of its own; the same
+ * event reported again and again with none of those is one line and a count. Nothing is added up.
  */
-function usePaid(key: string, events: readonly Event[], score: number): readonly Paid[] {
-  const [log, setLog] = useState<{ key: string; seen: number; score: number; lines: readonly Paid[] }>({ key: "", seen: 0, score: 0, lines: [] });
-  useEffect(() => {
-    setLog((was) => {
-      if (was.key !== key || events.length < was.seen) return { key, seen: events.length, score, lines: [] };
-      if (events.length === was.seen && score === was.score) return was;
-      const carried = events.slice(was.seen).flatMap((e) => (e.points ? [{ event: e.event, points: e.points }] : []));
-      const gained = score - was.score;
-      if (gained === 0 && carried.length === 0) return { ...was, seen: events.length };
-      const n = (was.lines.at(-1)?.n ?? 0) + 1;
-      return { key, seen: events.length, score, lines: [...was.lines, { n, gained, events: carried }].slice(-PAID_KEPT) };
-    });
-  }, [key, events, score]);
-  return log.key === key ? log.lines : [];
+function didOf(events: readonly Event[]): Did[] {
+  const lines: Did[] = [];
+  let step = 0;
+  for (const e of events) {
+    step = e.step ?? step;
+    const tasks = (e.tasks ?? []).map((k) => ("done" in k ? t("workspace.bench.task_done", { task: k.task }) : t("workspace.bench.task_opened", { task: k.task })));
+    const plain = e.points === undefined && !e.sets?.length && tasks.length === 0;
+    const last = lines.at(-1);
+    if (plain && last && last.event === e.event && last.step === step && last.points === null && last.sets.length === 0 && last.tasks.length === 0) lines[lines.length - 1] = { ...last, times: last.times + 1 };
+    else lines.push({ step, event: e.event, times: 1, points: e.points ?? null, sets: e.sets ?? [], tasks });
+  }
+  return lines;
 }
-const PAID_KEPT = 40;
+const signed = (n: number): string => (n >= 0 ? `+${n}` : String(n));
+/** How many lines of a move the bench shows before it says how many more there are. */
+const DID_SHOWN = 14;
 
 /**
- * The bench beside the board in Play (ADR 0141): on one side what this round has paid, newest first, on the
- * other the rounds finished on the page. It is read, never pressed: nothing in it takes a press or the
- * focus, and it is not there where the stage has no room for it.
+ * The readouts beside the board (ADR 0146 decision 7, ADR 0148): on one side the round as it stands at the
+ * playhead, on the other the move under it, what the engine reported for it step by step and the payouts that
+ * name each event. They follow the playhead and the working copy, and compute no score. They are read, never
+ * pressed: nothing in them takes a press or the focus, and they are not there where the stage has no room.
  */
-function Bench({ paid, rounds, now }: { paid: readonly Paid[]; rounds: readonly Ended[]; now: string }) {
-  const best = Math.max(0, ...rounds.map((r) => r.score));
+function Readouts({ doc, now, at, take, say }: { doc: Document; now: Read; at: Under | null; take: Take; say(key: string, fallback: string): string }) {
+  const played = at && at.index >= 0 ? take.records[at.index]?.score : undefined;
+  const lines = at ? didOf(at.events) : [];
+  const paidBy = (event: string): string => doc.payouts.filter((p) => (p.on as readonly string[]).includes(event)).map((p) => p.id).join(", ");
+  const row = (label: string, value: string | number, dim = false) => (
+    <span className={`ws-bench-row${dim ? " ws-bench-dim" : ""}`} key={label}>
+      <span>{label}</span>
+      <span />
+      <span className="mono">{value}</span>
+    </span>
+  );
   return (
     <>
-      <aside className="ws-bench is-left st" aria-label={t("workspace.bench.rounds")} data-testid="ws-bench-rounds">
-        <h3 className="panel-cap">{t("workspace.bench.rounds")}</h3>
-        {rounds.length === 0 ? (
-          <p className="ws-bench-none">{t("workspace.bench.no_rounds")}</p>
-        ) : (
-          <ol className="ws-bench-list">
-            {[...rounds].reverse().slice(0, 12).map((r) => (
-              <li key={r.round} className={`ws-bench-row${r.round === now ? " is-now" : ""}`} data-testid="ws-bench-round">
-                <span className="mono ws-bench-dim">{t("workspace.bench.seed", { seed: r.seed })}</span>
-                <span className="ws-bench-dim">{r.tier ? t(`workspace.tier.${r.tier}`) : ""}</span>
-                <b className={`mono${r.score === best && rounds.length > 1 ? " is-best" : ""}`}>{r.score}</b>
-              </li>
-            ))}
-          </ol>
-        )}
+      <aside className="ws-bench is-left st" aria-label={t("workspace.bench.round")} data-testid="ws-bench-round">
+        <h3 className="panel-cap">{t("workspace.bench.round")}</h3>
+        <div className="ws-bench-list">
+          <span className="ws-bench-row">
+            <span>{t("workspace.hud.score")}</span>
+            <span />
+            <b className="mono" data-testid="ws-bench-score">
+              {now.score}
+            </b>
+          </span>
+          {played !== undefined && played !== at!.after.score && row(t("workspace.bench.played"), played, true)}
+          {row(t("workspace.bench.moves"), now.movesMade)}
+          {now.streak > 0 && row(t("workspace.bench.streak"), now.streak)}
+          {now.tier && row(t("workspace.hud.tier"), t(`workspace.tier.${now.tier}`))}
+          {Object.entries(now.gauges).map(([id, v]) => row(id, v))}
+          {Object.entries(now.stats).map(([id, v]) => row(id, v))}
+          {now.tasks.map((k, i) => row(`${t("workspace.bench.task")} ${i + 1}`, k.task))}
+          {row(t("workspace.timeline.take", { n: take.name ?? String(take.n) }), t("workspace.bench.seed", { seed: take.seed }), true)}
+          {doc.ladder.length > 1 && row(t("workspace.stage"), say(`stage.${now.stage}`, now.stage), true)}
+        </div>
       </aside>
-      <aside className="ws-bench is-right st" aria-label={t("workspace.bench.paid")} data-testid="ws-bench-paid">
-        <h3 className="panel-cap">{t("workspace.bench.paid")}</h3>
-        {paid.length === 0 ? (
-          <p className="ws-bench-none">{t("workspace.bench.no_paid")}</p>
+      <aside className="ws-bench is-right st" aria-label={t("workspace.bench.move")} data-testid="ws-bench-paid">
+        <h3 className="panel-cap">{t("workspace.bench.move")}</h3>
+        {!at || at.index < 0 ? (
+          <p className="ws-bench-none">{t("workspace.bench.deal")}</p>
         ) : (
-          <ol className="ws-bench-list">
-            {[...paid].reverse().slice(0, 12).map((l) => (
-              <li key={l.n} className="ws-bench-line" data-testid="ws-bench-line">
-                <span className="ws-bench-row">
-                  <span className="mono ws-bench-dim">{l.n}</span>
+          <div className="ws-bench-list" data-index={at.index}>
+            <span className="ws-bench-row" data-testid="ws-bench-line">
+              <span className="mono">{at.name ?? t("workspace.bench.tick")}</span>
+              <span />
+              <b className="mono">{signed(at.gained)}</b>
+            </span>
+            {lines.slice(0, DID_SHOWN).map((l, i) => (
+              <span key={i} className="ws-bench-did" data-testid="ws-bench-did">
+                {l.step > 0 && l.step !== lines[i - 1]?.step && <span className="ws-bench-dim ws-bench-step">{t("workspace.bench.step", { n: String(l.step) })}</span>}
+                <span className={`ws-bench-row${l.points === null ? " ws-bench-dim" : ""}`}>
+                  <span className="mono">{l.times > 1 ? t("workspace.bench.times", { event: l.event, times: String(l.times) }) : l.event}</span>
                   <span />
-                  <b className="mono">{l.gained >= 0 ? `+${l.gained}` : l.gained}</b>
+                  <span className="mono">{l.points ?? ""}</span>
                 </span>
-                {l.events.map((e, i) => (
-                  <span key={i} className="ws-bench-row ws-bench-dim">
-                    <span className="mono">{e.event}</span>
+                {l.points !== null && paidBy(l.event) !== "" && <span className="ws-bench-dim ws-bench-by">{t("workspace.bench.paid_by", { payouts: paidBy(l.event) })}</span>}
+                {l.sets.map((g) => (
+                  <span key={g.id} className="ws-bench-row ws-bench-dim ws-bench-by">
+                    <span className="mono">{g.id}</span>
                     <span />
-                    <span className="mono">{e.points}</span>
+                    <span className="mono">{g.value}</span>
                   </span>
                 ))}
-              </li>
+                {l.tasks.map((k, j) => (
+                  <span key={j} className="ws-bench-dim ws-bench-by">
+                    {k}
+                  </span>
+                ))}
+              </span>
             ))}
-          </ol>
+            {lines.length > DID_SHOWN && <span className="ws-bench-dim">{t("workspace.bench.more", { n: String(lines.length - DID_SHOWN) })}</span>}
+          </div>
         )}
       </aside>
+    </>
+  );
+}
+
+/** The readouts in one line under the tracks, where the bench has no room for them: the move under the playhead, what the score gained, and the events that carried points. */
+function Fold({ at, live }: { at: Under; live: boolean }) {
+  if (at.index < 0) return <span>{t("workspace.bench.deal")}</span>;
+  const paid = didOf(at.events).filter((l) => l.points !== null);
+  return (
+    <>
+      <b>{live ? (at.name ?? t("workspace.bench.tick")) : t("workspace.timeline.move", { n: String(at.index + 1) })}</b>
+      <b className="mono">{signed(at.gained)}</b>
+      {paid.slice(0, 4).map((l, i) => (
+        <span key={i} className="mono">
+          {l.event} {l.points}
+        </span>
+      ))}
     </>
   );
 }
@@ -374,9 +549,14 @@ export function ProjectPage({ id }: { id: string }) {
   const [cue, setCue] = useState<string | null>(null);
   const [wide, setWide] = useState(readWide);
   const [query, setQuery] = useState("");
+  // Play is apart from the rail (ADR 0146 decision 10): entered from the top bar, where the stage puts its two buttons.
+  const [inPlay, setInPlay] = useState(false);
+  const [playSlot, setPlaySlot] = useState<HTMLElement | null>(null);
+  const play = useMemo(() => ({ slot: playSlot, on: inPlay, set: setInPlay }), [playSlot, inPlay]);
   // The rounds finished on the page, by the round's own name, for Rating's scale.
   const [ended, setEnded] = useState<readonly Ended[]>([]);
-  const onOver = useCallback((round: Ended): void => setEnded((all) => (all.some((r) => r.round === round.round) ? all : [...all, round])), []);
+  // A take replayed on a change ends again, perhaps on another score: it keeps its one line, with the score it ends on now.
+  const onOver = useCallback((round: Ended): void => setEnded((all) => (all.some((r) => r.round === round.round) ? all.map((r) => (r.round === round.round ? round : r)) : [...all, round])), []);
   const scores = useMemo(() => ended.map((r) => r.score), [ended]);
   // The edge of a panel opened over the middle stands where it was last dragged to, from the first paint.
   const [width] = useState(keptWidth);
@@ -435,7 +615,7 @@ export function ProjectPage({ id }: { id: string }) {
   };
 
   const stageView = playable ? (
-    <Stage project={project} seed={seed} stage={shownStage} setSeed={setSeed} setStage={setStage} bench={bare && desktop} rounds={ended} onOver={onOver} />
+    <Stage project={project} seed={seed} stage={shownStage} setSeed={setSeed} setStage={setStage} bench={bare && desktop} onOver={onOver} edit={handle.edit} play={desktop ? play : undefined} />
   ) : (
     <Cannot testId="ws-invalid">
       <p className="ws-wrong">{t("workspace.invalid")}</p>
@@ -462,7 +642,7 @@ export function ProjectPage({ id }: { id: string }) {
 
   return (
     <main
-      className={`studio ws-studio${isCodeMode(shownMode) ? " is-code" : ""}${widened ? " is-wide" : ""}${over ? " is-over" : ""}${bare ? " is-bare" : ""}${chats ? " has-chat" : ""}`}
+      className={`studio ws-studio${inPlay && playable ? " is-playing" : ""}${isCodeMode(shownMode) ? " is-code" : ""}${widened ? " is-wide" : ""}${over ? " is-over" : ""}${bare ? " is-bare" : ""}${chats ? " has-chat" : ""}`}
       style={width ? ({ "--ws-code-w": width } as CSSProperties) : undefined}
       data-testid="ws-project"
       data-project={id}
@@ -470,6 +650,7 @@ export function ProjectPage({ id }: { id: string }) {
       data-mode={shownMode}
       data-edit={handle.state}
       data-wide={widened ? "1" : "0"}
+      data-playing={inPlay && playable ? "1" : "0"}
     >
       <header className="studio-top st">
         <div className="top-side">
@@ -484,6 +665,7 @@ export function ProjectPage({ id }: { id: string }) {
           </span>
         </div>
         <div className="top-side">
+          <span ref={setPlaySlot} className="ws-play-slot" />
           <span className={`draft-status ws-edit is-${handle.state}`} data-testid="ws-edit">
             <i className={`status-dot ${STATE_DOT[handle.state]}`} aria-hidden="true" />
             <span>{t(STATE_KEY[handle.state])}</span>

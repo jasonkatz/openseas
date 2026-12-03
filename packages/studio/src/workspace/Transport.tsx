@@ -3,7 +3,7 @@ import { Tool } from "../studio/icons.jsx";
 import { SPEEDS } from "../studio/roundClock.js";
 import { useAltKey } from "../studio/Transport.jsx";
 import { HintIcon } from "./icons.jsx";
-import type { RoundClock } from "./useRound.js";
+import { GAPS, type RoundClock } from "./useRound.js";
 
 const speedLabel = (s: number): string => (s === 0.5 ? "½×" : `${s}×`);
 
@@ -18,6 +18,8 @@ const speedLabel = (s: number): string => (s === 0.5 ? "½×" : `${s}×`);
 export interface TransportProps {
   clock: RoundClock | null;
   over: boolean;
+  /** The timeline's playhead is away from the end (ADR 0147): the clock is the end's, and stands till it is back there. */
+  reviewing: boolean;
   canHint: boolean;
   /** The ladder's stages, each with the name the puzzle's words give it, and the one the round is dealt on. */
   stages: readonly { stage: string; name: string }[];
@@ -28,12 +30,14 @@ export interface TransportProps {
   onNew(): void;
   onAgain(): void;
   onHint(): void;
+  /** A still take's pace of playback on the timeline (ADR 0147): the wait between two moves, in milliseconds. */
+  gap?: { readonly value: number; set(ms: number): void } | undefined;
 }
 
-export function ProjectTransport({ clock, over, canHint, stages, stage, seed, setStage, setSeed, onNew, onAgain, onHint }: TransportProps) {
+export function ProjectTransport({ clock, over, reviewing, canHint, stages, stage, seed, setStage, setSeed, onNew, onAgain, onHint, gap }: TransportProps) {
   const held = clock !== null && clock.paused && !over;
   const toggle = (): void => {
-    if (!clock || over) return;
+    if (!clock || over || reviewing) return;
     if (clock.paused) clock.resume();
     else clock.pause();
   };
@@ -86,10 +90,10 @@ export function ProjectTransport({ clock, over, canHint, stages, stage, seed, se
       <span className="tp-gap" aria-hidden="true" />
       {clock && (
         <>
-          <button type="button" className="tp-btn tp-main" disabled={over} onClick={toggle} aria-label={playLabel} data-tip={`${playLabel} · Alt P`} data-testid="ws-play">
+          <button type="button" className="tp-btn tp-main" disabled={over || reviewing} onClick={toggle} aria-label={playLabel} data-tip={`${playLabel} · Alt P`} data-testid="ws-play">
             <Tool icon={held || over ? "play" : "pause"} />
           </button>
-          <button type="button" className="tp-btn" disabled={!held} onClick={() => clock.step()} aria-label={t("studio.transport.step")} data-tip={t("studio.transport.step")} data-testid="ws-step">
+          <button type="button" className="tp-btn" disabled={!held || reviewing} onClick={() => clock.step()} aria-label={t("studio.transport.step")} data-tip={t("studio.transport.step")} data-testid="ws-step">
             <Tool icon="step" />
           </button>
           <span className="tp-gap" aria-hidden="true" />
@@ -105,6 +109,29 @@ export function ProjectTransport({ clock, over, canHint, stages, stage, seed, se
       <button type="button" className="tp-btn" disabled={!canHint} onClick={onHint} aria-label={t("workspace.hint")} data-tip={`${t("workspace.hint")} · Alt H`} data-testid="ws-hint">
         <HintIcon />
       </button>
+      {!clock && gap && (
+        <>
+          <span className="tp-gap" aria-hidden="true" />
+          <label className="tp-field tp-pace" title={t("workspace.timeline.gap_note")}>
+            <span className="tp-cap">{t("workspace.timeline.gap")}</span>
+            <select
+              value={gap.value}
+              aria-label={t("workspace.timeline.gap_note")}
+              onChange={(e) => {
+                gap.set(Number(e.target.value));
+                e.currentTarget.blur();
+              }}
+              data-testid="ws-gap"
+            >
+              {[...new Set([...GAPS, gap.value])].sort((a, b) => a - b).map((g) => (
+                <option key={g} value={g}>
+                  {t("workspace.timeline.seconds", { s: String(g / 1000) })}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
       {clock && (
         <>
           <span className="tp-gap" aria-hidden="true" />

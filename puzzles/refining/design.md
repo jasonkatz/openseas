@@ -35,7 +35,7 @@ sideways left the bots scoring almost nothing.
 Its board file draws it (`board.ts`): one part of its own, the tower.
 
 - **The tower** is a honeycomb on its side. The field's rows are shifted, every other one half a cell to the
-  right, and the SDK draws the fractions, the marks and the touches by that (ADR 0148). Which rows stand to the
+  right, and the SDK draws the fractions, the marks and the touches by that (ADR 0150). Which rows stand to the
   right turns over with every draw, so a piece keeps where it stands as its row moves down: the board counts the
   draws it plays. The outlet's row, the bottom one, is framed.
 - **Fractions** are drawn by the SDK from the skin, each a silhouette of its own: vapour a drop, oil a disc,

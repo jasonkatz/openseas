@@ -120,7 +120,7 @@
 }
 /* Alone, the board is drawn as large as the stage's height lets it be. */
 .studio.ws-studio.is-bare .studio-device.ws-device {
-  width: min(620px, 100%, calc((100cqh - 150px) * var(--w) / var(--h) + 16px));
+  width: min(620px, 100%, calc((100cqh - var(--ws-under) - var(--ws-more, 0px)) * var(--w) / var(--h) + 16px));
 }
 /* The board beside it is as large as its column lets it be: the older page's wide board is held smaller, above a chat. */
 .studio.ws-studio.is-wide .studio-device.ws-device {
@@ -253,10 +253,11 @@
   font-size: 17px;
 }
 /* The device is as wide as its board can be drawn in the room the stage has, and as tall as that makes
-   it: a board keeps its shape, and nothing stands empty over or under it. The 150px is what stands with
-   the board in the stage's height: the HUD, the line the round speaks on, the transport and the gaps. */
+   it: a board keeps its shape, and nothing stands empty over or under it. --ws-under is what stands with
+   the board in the stage's height: the HUD, the line the round speaks on, the transport, the timeline and the gaps. */
 .ws-studio .studio-stage,
 .ws-phone .studio-stage {
+  --ws-under: 236px;
   container-type: size;
   justify-content: center;
 }
@@ -264,7 +265,7 @@
   flex: 0 0 auto;
   height: auto;
   max-width: none;
-  width: min(460px, 100%, calc((100cqh - 150px) * var(--w) / var(--h) + 16px));
+  width: min(460px, 100%, calc((100cqh - var(--ws-under) - var(--ws-more, 0px)) * var(--w) / var(--h) + 16px));
 }
 .studio-device.ws-device.is-cannot {
   width: min(460px, 100%);
@@ -998,7 +999,7 @@ body:has(.ws-phone) {
   padding: 6px 8px max(8px, env(safe-area-inset-bottom));
 }
 .ws-phone .studio-device.ws-device {
-  width: min(100%, calc((100cqh - 150px) * var(--w) / var(--h) + 16px));
+  width: min(100%, calc((100cqh - var(--ws-under)) * var(--w) / var(--h) + 16px));
 }
 .studio.ws-studio.has-chat.is-over .studio-rest {
   margin-top: 10px;
@@ -1119,16 +1120,8 @@ body:has(.ws-phone) {
   gap: 8px;
   align-items: baseline;
 }
-.ws-bench-row.is-now b {
-  color: var(--st-accent-ink);
-}
 .ws-bench-row b {
   font-weight: 600;
-}
-.ws-bench-row b.is-best::before {
-  content: "★ ";
-  font-size: 9px;
-  color: var(--st-muted);
 }
 .ws-bench-dim,
 .ws-bench-none {
@@ -1139,15 +1132,606 @@ body:has(.ws-phone) {
 .ws-bench-row > .ws-bench-dim:nth-child(2) {
   text-align: right;
 }
-/* The older lines fade out under the newest. */
-.ws-bench-list > li:nth-child(n + 7) {
-  opacity: 0.6;
+/* A line of what the move did: its step of the cascade over it, and what paid it under it. */
+.ws-bench-did {
+  display: grid;
+  gap: 1px;
 }
-.ws-bench-list > li:nth-child(n + 10) {
-  opacity: 0.3;
+.ws-bench-step {
+  margin-top: 4px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+.ws-bench-by {
+  padding-left: 10px;
+}
+.ws-bench.is-right .ws-bench-list > .ws-bench-row:first-child {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--st-line);
 }
 @container (max-width: 1060px) {
   .ws-bench {
     display: none;
   }
+}
+
+/* ---- the timeline under the transport (ADR 0147): the take on the board, a cell a move or a strip of time, and
+   the playhead on it. Away from the end the device wears a ring, and the board takes no touch. */
+.studio-device.ws-device.is-reviewing {
+  box-shadow: 0 0 0 2px var(--st-accent-bg), var(--st-float);
+}
+.ws-timeline {
+  container-type: inline-size;
+  flex: none;
+  display: grid;
+  gap: 6px;
+  width: min(620px, 100%);
+  padding: 4px 6px 6px;
+  border-radius: 14px;
+  background: var(--st-surface);
+  box-shadow: var(--st-float);
+  color: var(--st-fg);
+  font-family: var(--st-ui);
+  font-size: 12px;
+}
+.tl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.tl-where {
+  padding: 0 6px;
+  color: var(--st-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tl-grow {
+  flex: 1;
+}
+.tp-btn.tl-branch {
+  display: flex;
+  gap: 6px;
+  width: auto;
+  padding: 0 12px 0 9px;
+  font-family: var(--st-ui);
+  font-size: 12px;
+  font-weight: 500;
+}
+.tp-btn.tl-branch:not(:disabled) {
+  background: var(--st-accent-bg);
+  color: var(--st-accent-ink);
+}
+/* Where the bar is short of room, Branch is its mark alone. */
+@container (max-width: 500px) {
+  .tp-btn.tl-branch {
+    width: 28px;
+    padding: 0;
+  }
+  .tp-btn.tl-branch span {
+    display: none;
+  }
+}
+.tp-btn.tl-toggle.is-on {
+  background: var(--st-accent-soft);
+  color: var(--st-accent-text);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+}
+.tp-btn.tl-accept {
+  width: auto;
+  padding: 0 11px;
+  font-family: var(--st-ui);
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--st-mark-soft);
+  color: var(--st-mark-text);
+  box-shadow: inset 0 0 0 1px var(--st-mark);
+}
+/* The stack (ADR 0147 decision 9, ADR 0148): a track a take, four in sight and the rest scrolled to. */
+.tl-stack {
+  display: grid;
+  gap: 2px;
+  max-height: 108px;
+  padding: 10px 4px 4px;
+  border-radius: 8px;
+  background: var(--st-well);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.tl-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  border-radius: 6px;
+}
+.tl-row.is-on {
+  background: var(--st-hover);
+}
+.tl-n {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--st-faint);
+  font-size: 10.5px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.tl-row.is-on .tl-n {
+  color: var(--st-fg);
+}
+.tl-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 22px;
+  min-width: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.tl-track:focus-visible {
+  outline: 2px solid var(--st-accent-bg);
+  outline-offset: 1px;
+}
+.tl-row:not(.is-on) .tl-track > * {
+  opacity: 0.55;
+}
+.tl-row:not(.is-on) .tl-track:hover > * {
+  opacity: 0.85;
+}
+.tl-cells {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 6px repeat(var(--cols), minmax(0, 22px));
+  grid-template-rows: 12px;
+  gap: 2px;
+  min-width: 0;
+}
+.tl-cell {
+  position: relative;
+  grid-row: 1;
+  min-width: 1px;
+  border-radius: 3px;
+  background: var(--st-accent-bg);
+}
+.tl-cell.is-deal {
+  background: var(--st-muted);
+}
+/* A branch leaves its parent here: an elbow from the track above, standing for the start the two share. */
+.tl-cell.is-elbow {
+  justify-self: end;
+  width: max(50%, 5px);
+  height: 15px;
+  margin-top: -9px;
+  border-radius: 0 0 0 5px;
+  background: none;
+  border-left: 1.5px solid var(--st-line-strong);
+  border-bottom: 1.5px solid var(--st-line-strong);
+}
+/* The moves ahead of the playhead are still the take's: drawn in its colour, hollow, so what is left to replay is seen. */
+.tl-cell.is-after {
+  background: color-mix(in srgb, var(--st-accent-bg) 22%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--st-accent-bg);
+}
+/* From where it diverges a take is hatched: told from a move that holds by its pattern, not its colour alone. */
+.tl-cell.is-diverged,
+.tl-band.is-diverged {
+  background: repeating-linear-gradient(135deg, var(--st-mark) 0 3px, var(--st-mark-soft) 3px 6px);
+  box-shadow: none;
+}
+.tl-cell.is-diverged.is-after {
+  opacity: 0.6;
+}
+.tl-cell.is-lost {
+  background: transparent;
+  box-shadow: none;
+  outline: 1px dashed var(--st-faint);
+  outline-offset: -1px;
+}
+.tl-cell.is-head {
+  outline: 2px solid var(--st-fg);
+  outline-offset: 1px;
+}
+.tl-cell.is-elbow.is-head {
+  outline: none;
+  border-color: var(--st-fg);
+}
+/* The marks over a track, each a shape of its own: a pin, a wedge where it diverges, a cross where it breaks. */
+.tl-pin,
+.tl-mark {
+  position: absolute;
+  z-index: 2;
+}
+.tl-pin {
+  top: -9px;
+  left: 100%;
+  width: 7px;
+  height: 7px;
+  margin-left: 1px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--st-fg);
+  transform: translateX(-50%) rotate(-45deg);
+}
+.tl-mark.is-diverged {
+  top: -9px;
+  left: 50%;
+  margin-left: -5px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 7px solid var(--st-mark);
+}
+.tl-mark.is-broke {
+  top: -10px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  background:
+    linear-gradient(45deg, transparent 40%, var(--st-danger) 40% 60%, transparent 60%),
+    linear-gradient(-45deg, transparent 40%, var(--st-danger) 40% 60%, transparent 60%);
+}
+.tl-snip {
+  grid-row: 1;
+  align-self: end;
+  height: 2px;
+  margin-bottom: -4px;
+  border-radius: 1px;
+  background: var(--st-fg);
+  pointer-events: none;
+}
+/* A ticking take: a strip of its own time on the stack's measure, a tick a move. */
+.tl-strip {
+  position: relative;
+  flex: 1;
+  height: 12px;
+}
+.tl-strip > * {
+  position: absolute;
+}
+.tl-time {
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--st-accent-bg) 22%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--st-accent-bg);
+}
+.tl-fill {
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: var(--st-accent-bg);
+}
+.tl-band {
+  top: 0;
+  bottom: 0;
+}
+.tl-lost {
+  top: 0;
+  bottom: 0;
+  outline: 1px dashed var(--st-faint);
+  outline-offset: -1px;
+  background: var(--st-well);
+}
+.tl-elbow {
+  top: -9px;
+  width: 6px;
+  height: 15px;
+  margin-left: -8px;
+  border-radius: 0 0 0 5px;
+  border-left: 1.5px solid var(--st-line-strong);
+  border-bottom: 1.5px solid var(--st-line-strong);
+}
+.tl-tick {
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--st-fg);
+  opacity: 0.6;
+}
+.tl-tick.is-lost {
+  opacity: 0.25;
+}
+.tl-strip > .tl-pin {
+  left: auto;
+  margin-left: 0;
+}
+.tl-strip > .tl-mark {
+  margin-left: -5px;
+}
+.tl-strip > .tl-snip {
+  bottom: -4px;
+  margin: 0;
+}
+.tl-head {
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--st-fg);
+}
+/* Where a track ends: what the take scores now and its tier, a dot where that is not what it paid when played, and a cross to drop it. */
+.tl-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 86px;
+  padding-right: 2px;
+  color: var(--st-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.tl-row.is-on .tl-end {
+  color: var(--st-fg);
+}
+.tl-pays {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 1.5px solid var(--st-mark-text);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.tl-pays:hover {
+  background: var(--st-mark);
+}
+.tl-drop {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--st-faint);
+  opacity: 0;
+  cursor: pointer;
+}
+.tl-drop svg {
+  width: 10px;
+  height: 10px;
+}
+.tl-row:hover .tl-drop,
+.tl-drop:focus-visible {
+  opacity: 1;
+}
+.tl-drop:hover {
+  background: var(--st-raised);
+  color: var(--st-fg);
+}
+/* What the readouts say in a line, where the bench has no room for them beside the board. */
+.tl-fold {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 0 6px;
+  color: var(--st-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tl-fold b {
+  color: var(--st-fg);
+  font-weight: 600;
+}
+.tl-note {
+  margin: 0;
+  color: var(--st-muted);
+  font-size: 11px;
+}
+.tl-note.is-broke {
+  color: var(--st-danger);
+}
+
+/* ---- a pin's card (ADR 0148): its name, saved as a scenario, or the pin removed. It floats just over its pin while the pin is
+   pressed, kept inside the timeline's width, and moves nothing under it. */
+.ws-timeline {
+  position: relative;
+}
+.tl-card {
+  position: absolute;
+  z-index: 5;
+  --tl-w: min(400px, 100%);
+  left: clamp(0px, calc(var(--tl-x, 0px) - 22px), calc(100% - var(--tl-w)));
+  bottom: calc(100% - var(--tl-y, 0px) + 6px);
+  width: var(--tl-w);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 12px;
+  background: var(--st-raised);
+  box-shadow: var(--st-float);
+}
+.tl-card input {
+  flex: 1;
+  min-width: 60px;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--st-well);
+  box-shadow: inset 0 0 0 1px var(--st-line-strong);
+  color: var(--st-fg);
+  font: 12px var(--st-ui);
+}
+.tl-card input:focus-visible {
+  outline: 2px solid var(--st-accent-bg);
+}
+.tp-btn.tl-text {
+  width: auto;
+  padding: 0 9px;
+  font-family: var(--st-ui);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tl-pin {
+  cursor: pointer;
+}
+/* A pin with a name is ringed: told from a bare pin by its shape. */
+.tl-pin.is-named {
+  box-shadow: 0 0 0 1.5px var(--st-well), 0 0 0 2.5px var(--st-fg);
+}
+.tl-pin.is-static {
+  position: static;
+  flex: none;
+  margin: 0 6px 0 0;
+  transform: rotate(-45deg);
+  cursor: default;
+}
+/* A take with a name, a scenario opened, has room for it at its track's start. */
+.tl-stack.has-names .tl-row {
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+}
+.tl-row.is-named .tl-n {
+  font-family: var(--st-ui);
+  text-align: left;
+  padding-left: 4px;
+}
+/* The scenarios kept in the project's folder, each with the mark of how it stands. The sheet opens upward, over the board's foot. */
+.ws-timeline .menu-pop {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.tl-scenarios {
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  max-height: 240px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+}
+.tl-scenarios li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.tl-scenarios li:hover .tl-drop {
+  opacity: 1;
+}
+.tl-scenario {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--st-fg);
+  font: 12px var(--st-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.tl-scenario:hover,
+.tl-scenario:focus-visible {
+  background: var(--st-hover);
+}
+.tl-scenario .mono {
+  color: var(--st-faint);
+  font-size: 10.5px;
+}
+.tl-stands {
+  justify-self: center;
+}
+.tl-stands.is-holds {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--st-ok);
+}
+.tl-stands.is-diverges {
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 7px solid var(--st-mark);
+}
+.tl-stands.is-breaks {
+  width: 9px;
+  height: 9px;
+  background:
+    linear-gradient(45deg, transparent 40%, var(--st-danger) 40% 60%, transparent 60%),
+    linear-gradient(-45deg, transparent 40%, var(--st-danger) 40% 60%, transparent 60%);
+}
+
+/* ---- Play (ADR 0146 decision 10): two buttons in the top bar, and the board alone over the whole page. */
+.ws-play-slot {
+  display: inline-flex;
+}
+.ws-play-pair {
+  display: inline-flex;
+  border-radius: var(--st-r-btn);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  overflow: hidden;
+}
+.ws-play-pair .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--st-fg);
+}
+.ws-play-pair .btn:first-child {
+  background: var(--st-accent-soft);
+  color: var(--st-accent-text);
+}
+.ws-play-pair .btn + .btn {
+  border-left: 1px solid var(--st-accent-bg);
+}
+.ws-play-pair .btn:hover:not(:disabled) {
+  background: var(--st-accent-bg);
+  color: var(--st-accent-ink);
+}
+.ws-play-pair .btn:disabled {
+  opacity: 0.45;
+}
+.studio.ws-studio.is-playing .studio-stage {
+  --ws-under: 150px;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  padding: 56px 16px 16px;
+  background: var(--st-canvas);
+}
+.studio.ws-studio.is-playing .studio-device.ws-device {
+  --ws-more: 0px !important;
+  width: min(760px, 100%, calc((100cqh - var(--ws-under)) * var(--w) / var(--h) + 16px));
+}
+.studio.ws-studio.is-playing .studio-stage > .ws-transport,
+.studio.ws-studio.is-playing .studio-stage > .ws-timeline,
+.studio.ws-studio.is-playing .ws-bench {
+  display: none;
+}
+.ws-play-top {
+  position: fixed;
+  top: 12px;
+  left: 16px;
+  right: 16px;
+  z-index: 41;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--st-faint);
+  font-size: 12px;
+}
+/* Everything else is gone while Play is on: unseen, and out of the keys' reach. */
+.studio.ws-studio.is-playing > :not(.studio-stage) {
+  visibility: hidden;
 }

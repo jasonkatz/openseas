@@ -36,6 +36,11 @@ puzzle's domain guide.
 _Avoid_: mode (a mode was a panel of the older page, sliced by file), tab, section (a section is a part
 of a chapter)
 
+**Readouts**:
+What is read beside the board, following the playhead: the round as it stands there, and the move under
+it as the engine reported it. They compute no score.
+_Avoid_: inspector, log, stats (a stat is the puzzle's)
+
 **Measure**:
 What the bench shows in place of one round when many are wanted: rounds played by bots over seeds, and
 what they scored. Any round in it opens on the timeline as a take.
@@ -63,7 +68,8 @@ A marked point on a take.
 _Avoid_: bookmark, anchor, marker, keyframe
 
 **Snippet**:
-The stretch of a take between two pins, played on repeat while the project is changed.
+The stretch of a take between two pins, played on repeat while the project is changed. It is always the
+stretch the playhead is in: the deal and the take's end stand in where there is no pin on a side.
 _Avoid_: loop (the loop is the puzzle's: the stages every round runs), region, clip
 
 **Scenario**:

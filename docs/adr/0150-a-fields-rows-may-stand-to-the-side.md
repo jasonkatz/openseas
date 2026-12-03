@@ -1,4 +1,4 @@
-# 0148. A field's rows may stand to the side
+# 0150. A field's rows may stand to the side
 
 Status: Accepted. Builds on ADR 0122, whose field's columns may drop, and on ADR 0109 and ADR 0110, the board SDK.
 

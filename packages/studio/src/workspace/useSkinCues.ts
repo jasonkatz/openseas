@@ -21,10 +21,10 @@ export function cuesFor(skin: ProjectSkin, moment: string): CueData[] {
  * The page's side of a skin's sound (ADR 0136): each event of the round sounds the cues the skin names for
  * it, in step with the board, which draws the events one after another; and the host's own moments, a
  * round's start and its end, sound theirs. The deal a round opens with is not a move and sounds only the
- * start. Nothing here reads the round's state or changes it.
+ * start. A playhead that jumps (`seek`, ADR 0147) sounds nothing. Nothing here reads the round's state or changes it.
  */
-export function useSkinCues(skin: ProjectSkin, round: string, events: readonly Event[], ended: boolean): void {
-  const at = useRef<{ round: string; played: number; due: number; ended: boolean }>({ round: "", played: 0, due: 0, ended: false });
+export function useSkinCues(skin: ProjectSkin, round: string, events: readonly Event[], ended: boolean, seek = 0): void {
+  const at = useRef<{ round: string; played: number; due: number; ended: boolean; seek: number }>({ round: "", played: 0, due: 0, ended: false, seek: 0 });
   const timers = useRef<number[]>([]);
   const latest = useRef(skin);
   latest.current = skin;
@@ -35,8 +35,15 @@ export function useSkinCues(skin: ProjectSkin, round: string, events: readonly E
       for (const id of timers.current) window.clearTimeout(id);
       timers.current = [];
       // The events a round starts with are its deal: seen, and voiced by the start alone.
-      at.current = { round, played: events.length, due: now, ended };
+      at.current = { round, played: events.length, due: now, ended, seek };
       for (const data of cuesFor(latest.current, "start")) playSkinCue(data);
+      return;
+    }
+    // A timeline's playhead that jumps is seen at once, and heard not at all: only what plays out sounds.
+    if (at.current.seek !== seek) {
+      for (const id of timers.current) window.clearTimeout(id);
+      timers.current = [];
+      at.current = { round, played: events.length, due: now, ended, seek };
       return;
     }
     let due = Math.max(at.current.due, now);
@@ -55,7 +62,7 @@ export function useSkinCues(skin: ProjectSkin, round: string, events: readonly E
       at.current.ended = true;
       timers.current.push(window.setTimeout(() => cuesFor(latest.current, "end").forEach((data) => playSkinCue(data)), Math.max(0, due - now)));
     }
-  }, [round, events, ended]);
+  }, [round, events, ended, seek]);
 
   useEffect(
     () => () => {

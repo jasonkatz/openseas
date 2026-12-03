@@ -1,5 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
-import { UNIT, mount, paintScene, seenOf, type BoardDef, type Host, type Mounted, type Scene, type Skin } from "@openseas/board";
+import { UNIT, mount, paintScene, seenOf, settle, type BoardDef, type Host, type Mounted, type Scene, type Skin } from "@openseas/board";
 import type { AnyMove, Cell, Event, Piece, Settings } from "@openseas/puzzle";
 import { lookOf } from "./look.js";
 import { sharpCanvas } from "./sharp.js";
@@ -16,6 +16,12 @@ export interface ProjectBoardProps {
   readonly round: string;
   /** Every event of the round so far, in order. What is new since the last render is one entry's. */
   readonly events: readonly Event[];
+  /**
+   * Counts the times a host moved where the round stands other than on by an entry: back, or a long way on,
+   * as a timeline's playhead does. Each change draws the board again at once from the events, with nothing
+   * played out.
+   */
+  readonly seek?: number;
   /** Whether the board takes touches and keys. */
   readonly interactive: boolean;
   /** A move the player made on the board. Never called while an entry is still playing out. */
@@ -45,6 +51,7 @@ export function ProjectBoard(p: ProjectBoardProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<Mounted | null>(null);
   const fed = useRef(0);
+  const sought = useRef(p.seek ?? 0);
   const latest = useRef(p);
   latest.current = p;
 
@@ -68,6 +75,11 @@ export function ProjectBoard(p: ProjectBoardProps) {
     made.hint(latest.current.hinted ?? null);
     made.push(latest.current.events);
     fed.current = latest.current.events.length;
+    // A board drawn again where the round was sought shows it standing there, with nothing played out.
+    if ((p.seek ?? 0) !== sought.current) {
+      sought.current = p.seek ?? 0;
+      settle(made);
+    }
     player.current = made;
     const look = lookOf(p.skin);
     // Until the canvas is on the page and measured, it holds three pixels to a unit. After that, one for each
@@ -100,7 +112,7 @@ export function ProjectBoard(p: ProjectBoardProps) {
     };
     // The round's name stands for its settings: a round of other settings is another round.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.board, p.round, p.skin, p.words]);
+  }, [p.board, p.round, p.skin, p.words, p.seek]);
 
   // What is new since the last render is one entry's events.
   const ticking = p.board.document.round.tempo.kind === "ticking";
