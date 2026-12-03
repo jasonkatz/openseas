@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ProjectBoard, t } from "@openseas/boards";
-import { jsonFile, nameOf, type Project } from "@openseas/projects";
+import { jsonFile, nameOf, type Project, type ProjectEntry } from "@openseas/projects";
 import type { PullRef } from "@openseas/protocol";
-import type { Cell, Document, Event, Read } from "@openseas/puzzle";
+import { witnessPlayed, type Cell, type Document, type Event, type Read } from "@openseas/puzzle";
 import { Link } from "../router.jsx";
 import { useMe } from "../service/me.js";
 import { useMediaQuery } from "../practice/PracticeShell.jsx";
@@ -18,17 +18,18 @@ import { changedModes, mergedOf } from "./changed.js";
 import { useCopies } from "./copies.js";
 import { Divider, keptWidth } from "./Divider.jsx";
 import { WorkspaceIcon } from "./icons.jsx";
-import { CODE_MODES, FINDS, OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, isCodeMode, type WorkspaceMode } from "./modes.js";
+import { Checks, chipLine, toLookAt, type CheckActions } from "./Checks.jsx";
+import { CODE_MODES, FACES, FINDS, OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, isCodeMode, type Face, type WorkspaceMode } from "./modes.js";
 import { Measure, useMeasure } from "./Measure.jsx";
 import { takeOfRound, withStarts } from "./measure.js";
 import { ProjectChat } from "./ProjectChat.jsx";
-import { ChecksPanel, RatingPanel, ScoringPanel, SettingsPanel, TextPanel, stateLine } from "./panels.jsx";
+import { RatingPanel, ScoringPanel, SettingsPanel, TextPanel, stateLine } from "./panels.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
-import { Timeline, timelineNote, type Scenarios } from "./Timeline.jsx";
+import { Timeline, timelineNote, type ScenarioRow, type Scenarios } from "./Timeline.jsx";
 import { ProjectTransport } from "./Transport.jsx";
 import { useProject, type EditState, type ProjectHandle } from "./useProject.js";
-import { readScenarios, saved as savedScenarios, scenarioOf, scenarioStands, takeOf, writeScenarios } from "./scenarios.js";
-import { accepted, entriesAt, secondsOf, under, type Take, type Under } from "./takes.js";
+import { acceptedScenario, readScenarios, saved as savedScenarios, scenarioOf, scenarioStands, takeOf, rerecorded, witnessOfScenario, witnessed, writeScenarios, writeWitnesses, type Scenario } from "./scenarios.js";
+import { accepted, entriesAt, secondsOf, takeOfLog, under, type Take, type Under } from "./takes.js";
 import { cellsOf, useRound } from "./useRound.js";
 import { useSkinCues } from "./useSkinCues.js";
 
@@ -51,13 +52,45 @@ function Cannot({ testId, children }: { testId?: string; children: ReactNode }) 
   );
 }
 
+/** The switch over the board (ADR 0150, ADR 0151): what the bench shows in its place. A project that cannot be played has only Checks. */
+function Faces({ face, setFace, busy = false, look = 0, only = false }: { face: Face; setFace(face: Face): void; busy?: boolean; look?: number; only?: boolean }) {
+  return (
+    <div className="ws-faces" role="group" aria-label={t("workspace.face")} data-testid="ws-faces" data-face={face}>
+      {FACES.map((f) => (
+        <button key={f} type="button" className={f === face ? "is-on" : ""} aria-pressed={f === face} disabled={only && f !== "checks"} onClick={() => setFace(f)} data-testid={`ws-face-${f}`}>
+          {t(`workspace.face.${f}`)}
+          {f === "measure" && busy && <i className="ws-face-busy" aria-hidden="true" />}
+          {f === "checks" && look > 0 && <i className="ws-face-look">{look}</i>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The project's scenarios (ADR 0147 decision 14): read from its folder, each replayed on the project as it stands. */
+function useScenarioRows(project: Project | null): { kept: readonly Scenario[]; rows: readonly ScenarioRow[] } {
+  const text = project?.files["scenarios.json"];
+  const composed = project?.composed ?? null;
+  const kept = useMemo(() => readScenarios(text), [text]);
+  const rows = useMemo(
+    () =>
+      kept.map((s) => {
+        const st = composed ? scenarioStands(composed, s) : null;
+        const at = !st ? 1 : st.broke !== null ? st.broke + 1 : st.diverged !== null ? st.diverged + 1 : null;
+        return { name: s.name, state: !st || st.broke !== null ? ("breaks" as const) : st.diverged !== null ? ("diverges" as const) : ("holds" as const), at, entries: s.log.length };
+      }),
+    [kept, composed],
+  );
+  return { kept, rows };
+}
+
 /**
  * The board in the middle, in the device the older page stands its board in (ADR 0108): one bar of HUD,
  * the board drawn exactly as a player sees it, what the round last said, and a card when it is over. Under
  * it, the transport (ADR 0138): a new round, the same round again and a hint, and the clock of a round that
  * runs on one. A held round stands under a veil that takes every press, as on the older page.
  */
-function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, play }: { project: Project; seed: string; stage: string; setSeed(s: string): void; setStage(s: string): void; bench: boolean; onOver(round: Ended): void; edit: ProjectHandle["edit"]; play?: { readonly slot: HTMLElement | null; readonly on: boolean; set(on: boolean): void } | undefined }) {
+function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, play, face, setFace, kept, scenarioRows, onGoto }: { project: Project; seed: string; stage: string; setSeed(s: string): void; setStage(s: string): void; bench: boolean; onOver(round: Ended): void; edit: ProjectHandle["edit"]; play?: { readonly slot: HTMLElement | null; readonly on: boolean; set(on: boolean): void } | undefined; face: Face; setFace(face: Face): void; kept: readonly Scenario[]; scenarioRows: readonly ScenarioRow[]; onGoto(mode: WorkspaceMode): void }) {
   const doc = project.document!;
   const [again, setAgain] = useState(0);
   // A take opened from the timeline puts its seed and stage on the transport, and deals nothing.
@@ -71,7 +104,6 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
   const of = `${hashOf(project.files["puzzle.json"] ?? "")}.${hashOf(project.files["parts.ts"] ?? "")}`;
   const round = useRound(project.id, project.composed, seed, stage, of, again, onOpen);
   // What the bench shows in the board's place (ADR 0146 decision 9, ADR 0150): the board, or Measure's runs.
-  const [face, setFace] = useState<"board" | "measure">("board");
   // A run is of the project's rules and numbers: where the tiers start, its version and its history move no score.
   const measuredOf = useMemo(() => {
     const { evaluation: _e, version: _v, history: _h, ...scored } = doc;
@@ -106,18 +138,6 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
     if (w && h && w > 0 && h > 0) setSheet((was) => (was && was.of === sheetOf && was.w === w && was.h === h ? was : { of: sheetOf, w, h }));
   }, [sheetOf, project.board, project.skin, project.words]);
   const onNew = (): void => setSeed(String((Number(seed) || 0) + 1));
-  // The project's scenarios (ADR 0147 decision 14): read from its folder, each replayed on the project as it stands.
-  const scenariosText = project.files["scenarios.json"];
-  const kept = useMemo(() => readScenarios(scenariosText), [scenariosText]);
-  const scenarioRows = useMemo(
-    () =>
-      kept.map((s) => {
-        const st = project.composed ? scenarioStands(project.composed, s) : null;
-        const at = !st ? 1 : st.broke !== null ? st.broke + 1 : st.diverged !== null ? st.diverged + 1 : null;
-        return { name: s.name, state: !st || st.broke !== null ? ("breaks" as const) : st.diverged !== null ? ("diverges" as const) : ("holds" as const), at, entries: s.log.length };
-      }),
-    [kept, project.composed],
-  );
   const scenarios: Scenarios = {
     list: scenarioRows,
     open: (name) => {
@@ -171,19 +191,45 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
   const folded = !bench && at !== null;
   const more = (Math.min(4, line?.takes.length ?? 1) - 1) * 24 + 10 + (folded ? 22 : 0) + (play ? 34 : 0);
   // A phone's page is Play alone (ADR 0146 decision 10): the switch is the desktop's, as Play's own control is.
-  const measuring = face === "measure" && !inPlay && play !== undefined;
+  const shown: Face = inPlay || play === undefined ? "board" : face;
+  const measuring = shown === "measure";
+  const checks: CheckActions = {
+    openScenario: (name) => {
+      scenarios.open(name);
+      setFace("board");
+    },
+    acceptScenario: (name) => {
+      const s = kept.find((k) => k.name === name);
+      const st = s && project.composed ? scenarioStands(project.composed, s) : null;
+      if (s && st) edit("scenarios.json", writeScenarios(savedScenarios(kept, acceptedScenario(s, st))), `Scenario "${name}" accepted as it plays now`);
+    },
+    removeScenario: scenarios.remove,
+    keepScenario: (name) => {
+      const s = kept.find((k) => k.name === name);
+      const w = s && project.composed ? witnessOfScenario(project.composed, s) : null;
+      if (w && !witnessed(project.witnesses, w)) edit("witness.json", writeWitnesses([...project.witnesses, w]), `Scenario "${name}" kept as a witness round`);
+    },
+    keptScenario: (name) => {
+      const s = kept.find((k) => k.name === name);
+      const w = s && project.composed ? witnessOfScenario(project.composed, s) : null;
+      return w !== null && witnessed(project.witnesses, w);
+    },
+    openWitness: (w) => {
+      if (!project.composed || !line) return;
+      line.adopt(takeOfLog(project.composed, w.seed, w.stage, w.log as readonly ProjectEntry[], t("workspace.checks.witness_take", { seed: w.seed })));
+      setFace("board");
+    },
+    recordWitnesses: () => {
+      if (!project.composed) return;
+      // A round a stage, played by the puzzle's own hint, and every round kept from a scenario recorded again as it plays now.
+      const rounds = [...project.composed.document.ladder.map((s) => witnessPlayed(project.composed!, `witness-${s.stage}`, s.stage)), ...project.witnesses.filter((w) => !w.seed.startsWith("witness-")).map((w) => rerecorded(project.composed!, w))];
+      edit("witness.json", writeWitnesses(rounds), `record ${rounds.length} witness ${rounds.length === 1 ? "round" : "rounds"}`);
+    },
+  };
   return (
     <>
-      {!inPlay && play && (
-        <div className="ws-faces" role="group" aria-label={t("workspace.face")} data-testid="ws-faces" data-face={face}>
-          {(["board", "measure"] as const).map((f) => (
-            <button key={f} type="button" className={f === face ? "is-on" : ""} aria-pressed={f === face} onClick={() => setFace(f)} data-testid={`ws-face-${f}`}>
-              {t(`workspace.face.${f}`)}
-              {f === "measure" && measured.running && <i className="ws-face-busy" aria-hidden="true" />}
-            </button>
-          ))}
-        </div>
-      )}
+      {!inPlay && play && <Faces face={face} setFace={setFace} busy={measured.running} look={toLookAt(project, scenarioRows)} />}
+      {shown === "checks" && <Checks project={project} scenarios={scenarioRows} actions={checks} onGoto={onGoto} />}
       {measuring && (
         <Measure
           doc={doc}
@@ -197,7 +243,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
           onStarts={(starts) => edit("puzzle.json", jsonFile(withStarts(doc, starts)), "Tier starts set from the three bots")}
         />
       )}
-      <div hidden={measuring} className={`studio-device ws-device${locked ? " is-reviewing" : ""}`} style={{ "--w": width, "--h": height, "--ws-more": `${more}px` } as CSSProperties}>
+      <div hidden={shown !== "board"} className={`studio-device ws-device${locked ? " is-reviewing" : ""}`} style={{ "--w": width, "--h": height, "--ws-more": `${more}px` } as CSSProperties}>
         <div className="page puzzle puzzle-compact play ws-play">
           <header className="puzzle-bar puzzle-bar-compact ws-bar">
             <section
@@ -305,7 +351,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
         )}
         {bench && line && !inPlay && <Readouts doc={doc} now={now} at={at} take={line.take} say={say} />}
       </div>
-      {!measuring && <ProjectTransport
+      {shown === "board" && <ProjectTransport
         clock={round.clock}
         over={over}
         reviewing={locked}
@@ -608,14 +654,17 @@ export function ProjectPage({ id }: { id: string }) {
   const merged = useMemo(() => mergedOf(mergedFiles), [mergedFiles]);
   const changed = useMemo(() => changedModes(handle.files, mergedFiles), [handle.files, mergedFiles]);
 
+  const { kept, rows: scenarioRows } = useScenarioRows(project);
+  const [face, setFace] = useState<Face>("board");
+
   const playable = project !== null && project.state !== "invalid";
   // An invalid project cannot be played or tuned: its page opens on what is wrong with it.
-  const shownMode: WorkspaceMode = playable || OPEN_WHEN_INVALID.includes(mode) ? mode : "checks";
+  const shownMode: WorkspaceMode = playable || OPEN_WHEN_INVALID.includes(mode) ? mode : "play";
   const widened = wide && WIDENS.includes(shownMode);
   // Over the middle: a mode opened wide, and the two that hold code, which always are.
   const over = widened || isCodeMode(shownMode);
   // Play has no panel (ADR 0141): the board alone in the middle, with the bench beside it.
-  const bare = shownMode === "play" && playable;
+  const bare = shownMode === "play";
   const toggleWide = (): void => {
     if (!WIDENS.includes(shownMode)) return;
     setWide(!wide);
@@ -651,16 +700,12 @@ export function ProjectPage({ id }: { id: string }) {
   };
 
   const stageView = playable ? (
-    <Stage project={project} seed={seed} stage={shownStage} setSeed={setSeed} setStage={setStage} bench={bare && desktop} onOver={onOver} edit={handle.edit} play={desktop ? play : undefined} />
+    <Stage project={project} seed={seed} stage={shownStage} setSeed={setSeed} setStage={setStage} bench={bare && desktop} onOver={onOver} edit={handle.edit} play={desktop ? play : undefined} face={face} setFace={setFace} kept={kept} scenarioRows={scenarioRows} onGoto={goto} />
   ) : (
-    <Cannot testId="ws-invalid">
-      <p className="ws-wrong">{t("workspace.invalid")}</p>
-      <ul className="ws-lacks">
-        {project.invalid.map((l) => (
-          <li key={l}>{l}</li>
-        ))}
-      </ul>
-    </Cannot>
+    <>
+      {desktop && <Faces face="checks" setFace={() => undefined} only />}
+      <Checks project={project} scenarios={[]} actions={null} onGoto={goto} />
+    </>
   );
 
   if (!desktop)
@@ -696,9 +741,9 @@ export function ProjectPage({ id }: { id: string }) {
           <span className="top-wordmark">{t("studio.title")}</span>
           <span className="top-rule" aria-hidden="true" />
           <ProjectMenu id={id} name={nameOf(project)} />
-          <span className={`chip ws-state is-${project.state}`} data-testid="ws-state">
-            {t(`workspace.state.${project.state}`)}
-          </span>
+          <button type="button" className={`chip ws-state is-${project.state}${toLookAt(project, scenarioRows) > 0 ? " is-look" : ""}`} onClick={() => setFace("checks")} title={t("workspace.state.open")} data-testid="ws-state" data-look={toLookAt(project, scenarioRows)}>
+            {chipLine(project, scenarioRows)}
+          </button>
         </div>
         <div className="top-side">
           <span ref={setPlaySlot} className="ws-play-slot" />
@@ -743,7 +788,7 @@ export function ProjectPage({ id }: { id: string }) {
           ) : (
             <button key={m} type="button" role="tab" className="rail-btn" aria-selected={shownMode === m} aria-label={t(`workspace.mode.${m}`)} data-tip={t(`workspace.mode.${m}`)} onClick={() => goto(m)} disabled={!playable && !OPEN_WHEN_INVALID.includes(m)} data-testid={`ws-tab-${m}`}>
               <WorkspaceIcon mode={m} />
-              {m === "checks" && project.state === "invalid" ? <i className="rail-dot ws-rail-wrong" /> : changed.has(m) && <i className="rail-dot" data-testid={`ws-tab-dot-${m}`} />}
+              {changed.has(m) && <i className="rail-dot" data-testid={`ws-tab-dot-${m}`} />}
             </button>
           ),
         )}
@@ -803,7 +848,6 @@ export function ProjectPage({ id }: { id: string }) {
             )}
           </WidePanel.Provider>
           {isCodeMode(shownMode) && <CodePanel project={project} file={CODE_MODES[shownMode]} files={handle.files ?? project.files} merged={BUNDLED.get(id)?.files ?? null} edit={handle.edit} />}
-          {shownMode === "checks" && <ChecksPanel project={project} edit={handle.edit} />}
         </div>
         {over && panel && <Divider panel={panel} />}
       </aside>

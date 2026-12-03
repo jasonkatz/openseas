@@ -4,8 +4,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { buildParts, openProject, type ProjectEntry } from "@openseas/projects";
 import { listMoves, play, start, type AnyMove, type Composed, type Round } from "@openseas/puzzle";
-import { readScenarios, saved, scenarioOf, scenarioStands, takeOf, writeScenarios } from "../src/workspace/scenarios.js";
-import { accepted, dealt, pinned, recordOf, standing, type Take } from "../src/workspace/takes.js";
+import { witnessProblem } from "@openseas/puzzle";
+import { acceptedScenario, readScenarios, rerecorded, saved, scenarioOf, scenarioStands, takeOf, toLookAt, witnessOfScenario, witnessed, writeScenarios, writeWitnesses } from "../src/workspace/scenarios.js";
+import { accepted, dealt, pinned, recordOf, standing, takeOfLog, type Take } from "../src/workspace/takes.js";
 
 const PUZZLES = join(fileURLToPath(import.meta.url), "../../../../puzzles");
 const composedOf = (id: string): Composed => {
@@ -65,5 +66,33 @@ describe("a scenario (ADR 0147 decision 14, ADR 0149)", () => {
     const asTake: Take = { ...takeOf(moved), id: "t1", n: 1 };
     const fixed = { ...moved, records: accepted(asTake, standing(swap, asTake)).records.slice(0, moved.log.length) };
     expect(scenarioStands(swap, fixed)).toMatchObject({ diverged: null, broke: null });
+  });
+
+  it("a scenario that holds is frozen as a witness round, kept once, and opened again as a take (ADR 0151)", () => {
+    const scenario = scenarioOf(pinned(played(swap, 4), 3), 3, "three in", false);
+    const w = witnessOfScenario(swap, scenario)!;
+    expect(w.version).toBe(swap.document.version);
+    expect(w.log).toEqual(scenario.log);
+    expect(witnessProblem(swap, w)).toBeNull();
+    expect(witnessed([], w)).toBe(false);
+    expect(witnessed([w], w)).toBe(true);
+    expect(JSON.parse(writeWitnesses([w]))).toEqual([JSON.parse(JSON.stringify(w))]);
+    expect(rerecorded(swap, w)).toEqual(w);
+    const take = { ...takeOfLog(swap, w.seed, w.stage, w.log as readonly ProjectEntry[], "Witness"), id: "t9", n: 9 };
+    expect(take.log).toHaveLength(3);
+    expect(standing(swap, take).diverged).toBeNull();
+    // A log the rules no longer take freezes to nothing.
+    expect(witnessOfScenario(swap, { ...scenario, log: [...scenario.log, { move: { no: "such move" } as never, at: 9e9 }] })).toBeNull();
+  });
+
+  it("a scenario accepted in Checks holds again, and what is left to look at is counted (ADR 0151)", () => {
+    const scenario = scenarioOf(pinned(played(swap, 4), 3), 3, "three in", false);
+    const moved = { ...scenario, records: scenario.records.map((r) => ({ ...r, board: `${r.board}x` })) };
+    const st = scenarioStands(swap, moved)!;
+    expect(st.diverged).toBe(0);
+    expect(scenarioStands(swap, acceptedScenario(moved, st))!.diverged).toBeNull();
+    const rows = [{ name: "a", state: "diverges" as const, at: 1, entries: 3 }, { name: "b", state: "holds" as const, at: null, entries: 3 }];
+    expect(toLookAt({ state: "valid", lacks: ["x"] }, rows)).toBe(2);
+    expect(toLookAt({ state: "invalid", lacks: [] }, rows)).toBe(0);
   });
 });

@@ -838,13 +838,72 @@ test.describe("the puzzle workspace", () => {
     test("says the project is valid and lacks nothing, and records a witness round (ADR 0142)", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);
-      await page.getByTestId("ws-tab-checks").click();
+      // Checks is no entry of the rail: the chip in the top bar opens it in the board's place (ADR 0151).
+      await expect(page.getByTestId("ws-tab-checks")).toHaveCount(0);
+      await expect(page.getByTestId("ws-state")).toHaveText("Valid");
+      await page.getByTestId("ws-state").click();
+      await expect(page.getByTestId("ws-faces")).toHaveAttribute("data-face", "checks");
+      await expect(page.getByTestId("ws-canvas")).toBeHidden();
       await expect(page.getByTestId("checks-state")).toContainText("Valid");
       await expect(page.getByTestId("checks-lacks")).toHaveCount(0);
       await expect(page.getByTestId("witness-count")).toContainText("0");
       await page.getByTestId("record-witness").click();
       await expect(page.getByTestId("witness-count")).toContainText("1");
       await expect(page.getByTestId("checks-lacks")).toHaveCount(0);
+      await expect(page.getByTestId("ck-witness")).toHaveAttribute("data-state", "holds");
+      // The document is there whole, as it will be saved, and is read only.
+      await page.getByTestId("ck-document").locator("summary").click();
+      await expect(page.getByTestId("ck-document-text")).toContainText('"id": "swap"');
+      // A witness round opens on the timeline as a take, and the board is back.
+      await page.getByTestId("ck-open-witness").click();
+      await expect(page.getByTestId("ws-faces")).toHaveAttribute("data-face", "board");
+      await expect(page.getByTestId("ws-canvas")).toBeVisible();
+      await expect(page.locator("[data-testid=tl-row][data-on='1']")).toContainText("Witness");
+    });
+
+    test("Checks lists the scenarios with how each stands: one that diverges is accepted there, and one that holds is kept as a witness round (ADR 0151)", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/projects/reactor?seed=3");
+      const canvas = page.getByTestId("ws-canvas");
+      const line = page.getByTestId("ws-timeline");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      await canvas.focus();
+      for (let i = 0; i < 8 && Number(await line.getAttribute("data-end")) < 4; i++)
+        for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+          await page.keyboard.press(key);
+          await expect(canvas).toHaveAttribute("data-busy", "0");
+        }
+      await page.getByTestId("tl-cell").nth(2).click();
+      await page.getByTestId("tl-pin-here").click();
+      await page.getByTestId("tl-pin").click();
+      await page.getByTestId("tl-card-name").fill("two moves in");
+      await page.getByTestId("tl-card-save").click();
+      // It holds: nothing to look at, and it can be kept as a witness round, once.
+      const before = Number((await page.getByTestId("ws-state").getAttribute("data-look"))!);
+      await page.getByTestId("ws-face-checks").click();
+      const scenario = page.getByTestId("ck-scenario");
+      await expect(scenario).toHaveAttribute("data-state", "holds");
+      await expect(scenario).toContainText("two moves in");
+      const kept = Number((await page.getByTestId("ck-witnesses").getByTestId("ck-witness").count()));
+      await page.getByTestId("ck-keep").click();
+      await expect(page.getByTestId("ck-witness")).toHaveCount(kept + 1);
+      await expect(page.getByTestId("ck-keep")).toBeDisabled();
+      await expect(page.getByTestId("ck-keep")).toHaveText("Kept as a witness round");
+      // A change to the deal moves it: the chip counts it, Checks marks it, and Accept there makes now its record.
+      await page.getByTestId("ws-tab-tuning").click();
+      await page.getByTestId("input-startRods").fill("3");
+      await expect(scenario).not.toHaveAttribute("data-state", "holds");
+      expect(Number((await page.getByTestId("ws-state").getAttribute("data-look"))!)).toBeGreaterThan(before);
+      await expect(page.getByTestId("ws-state")).toContainText("to look at");
+      await expect(page.getByTestId("ck-keep")).toHaveCount(0);
+      if ((await scenario.getAttribute("data-state")) === "diverges") {
+        await page.getByTestId("ck-accept").click();
+        await expect(scenario).toHaveAttribute("data-state", "holds");
+      }
+      // Opened, it is a take on the timeline and the board is back.
+      await page.getByTestId("ck-open").click();
+      await expect(page.getByTestId("ws-faces")).toHaveAttribute("data-face", "board");
+      await expect(page.locator("[data-testid=tl-row][data-on='1']")).toContainText("two moves in");
     });
 
     test("Rules holds the parts file in the editor with its preview: checked as it is typed, built and played only when the file is saved", async ({ page }) => {
@@ -886,6 +945,7 @@ test.describe("the puzzle workspace", () => {
       await save();
       await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "invalid");
       await expect(page.getByTestId("ws-invalid")).toContainText("names Math.random");
+      await expect(page.getByTestId("ws-state")).toHaveText("Invalid");
       await expect(page.getByTestId("ws-panel-rules")).toBeVisible();
       await expect(page.getByTestId("preview-none")).toBeVisible();
 
@@ -1481,7 +1541,7 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(async () => (await page.getByTestId("ws-panel-setup").boundingBox())!.width).toBeLessThan(beside + 2);
       await page.getByTestId("ws-tab-text").click();
       await expect(project).toHaveAttribute("data-wide", "0");
-      await page.getByTestId("ws-tab-checks").click();
+      await page.getByTestId("ws-tab-play").click();
       await expect(page.getByTestId("ws-panel-wide")).toHaveCount(0);
       await page.getByTestId("ws-tab-text").click();
       await page.getByTestId("ws-panel-wide").click();

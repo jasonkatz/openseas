@@ -46,6 +46,11 @@ What the bench shows in place of one round when many are wanted: rounds played b
 what they scored. Any round in it opens on the timeline as a take.
 _Avoid_: stats (a stat is the puzzle's), benchmark, simulation
 
+**Checks**:
+What the bench shows when the question is whether the project can be saved as it stands: what it lacks,
+how each scenario and each witness round stands, and the document whole.
+_Avoid_: validation, lint, tests (a check is also the puzzle's: a rule a deal is held to)
+
 **Run**:
 One playing of Measure: every bot over every seed, on the project as it stood. It is out of date once
 the project's rules or numbers change, and the run before it is kept to be read against.
