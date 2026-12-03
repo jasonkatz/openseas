@@ -1,6 +1,6 @@
 {
   "id": "refining",
-  "version": "0.3",
+  "version": "1.0",
   "history": [
     {
       "version": "0.1",
@@ -11,11 +11,11 @@
       "description": "Tier starts set from the three generic bots, so its rounds are judged"
     },
     {
-      "version": "0.3",
-      "description": "A bigger tower, ten columns by nine rows, a draw every twelve seconds and a three-minute round; the grade and the fresh feed are two events, so the lamp can be told how a draw would go"
+      "version": "1.0",
+      "description": "The tower drains downward, tall for a phone: nine columns by ten rows, the outlet its bottom row, every row moving down a place on a draw and fresh feed entering at the top, a draw every twelve seconds and a three-minute round. The grade and the fresh feed are two events, so the lamp can be told how a draw would go"
     }
   ],
-  "mechanic": "Swap a fraction past its partner on a diagonal; the outlet column is drawn on a clock and graded by what it holds",
+  "mechanic": "Swap a fraction past its partner on a diagonal; the outlet row is drawn on a clock and graded by what it holds",
   "verb": "swap",
   "round": {
     "tempo": {
@@ -54,7 +54,7 @@
       "description": "columns on the board",
       "group": "board",
       "unit": "cells",
-      "default": 10
+      "default": 9
     },
     {
       "id": "height",
@@ -64,7 +64,7 @@
       "description": "rows on the board",
       "group": "board",
       "unit": "cells",
-      "default": 9
+      "default": 10
     },
     {
       "id": "roundSeconds",
@@ -134,7 +134,7 @@
     {
       "id": "runCap",
       "type": "whole",
-      "description": "the run past which a clear column pays no more",
+      "description": "the run past which a clear row pays no more",
       "group": "scoring",
       "default": 5,
       "min": 1,
@@ -143,7 +143,7 @@
     {
       "id": "clearPoints",
       "type": "whole",
-      "description": "points for a clear column, times its place in the run",
+      "description": "points for a clear row, times its place in the run",
       "group": "scoring",
       "default": 100,
       "min": 0,
@@ -152,7 +152,7 @@
     {
       "id": "smoothPoints",
       "type": "whole",
-      "description": "points for a smooth column",
+      "description": "points for a smooth row",
       "group": "scoring",
       "default": 20,
       "min": 0,
@@ -161,7 +161,7 @@
     {
       "id": "catalystPoints",
       "type": "whole",
-      "description": "points for each catalyst in a clear or smooth column",
+      "description": "points for each catalyst in a clear or smooth row",
       "group": "scoring",
       "default": 50,
       "min": 0,
@@ -170,7 +170,7 @@
     {
       "id": "foulPoints",
       "type": "whole",
-      "description": "points each tar or smoke in a rising column takes away",
+      "description": "points each tar or smoke in a rising row takes away",
       "group": "scoring",
       "default": -10,
       "min": -10000,
@@ -229,7 +229,7 @@
   "layers": [
     {
       "id": "full",
-      "rule": "swap a fraction past its partner on a diagonal; the outlet column is drawn on a clock and graded by what it holds",
+      "rule": "swap a fraction past its partner on a diagonal; the outlet row is drawn on a clock and graded by what it holds",
       "brings": {
         "draws": [
           "deal",
@@ -352,7 +352,7 @@
     },
     {
       "id": "clear",
-      "description": "a column of vapour rose to the tank, and extended the clear run",
+      "description": "a row of vapour rose to the tank, and extended the clear run",
       "fields": {
         "early": "flag",
         "run": "number",
@@ -368,7 +368,7 @@
     },
     {
       "id": "smooth",
-      "description": "a column rose with no tar or smoke and more vapour than oil",
+      "description": "a row rose with no tar or smoke and more vapour than oil",
       "fields": {
         "early": "flag",
         "run": "number",
@@ -384,7 +384,7 @@
     },
     {
       "id": "plain",
-      "description": "a column rose with no tar or smoke, but mostly oil",
+      "description": "a row rose with no tar or smoke, but mostly oil",
       "fields": {
         "early": "flag",
         "run": "number",
@@ -399,7 +399,7 @@
     },
     {
       "id": "foul",
-      "description": "a column rose with tar or smoke in it",
+      "description": "a row rose with tar or smoke in it",
       "fields": {
         "early": "flag",
         "run": "number",
@@ -416,7 +416,7 @@
     },
     {
       "id": "dump",
-      "description": "a column with no vapour sank to the sump",
+      "description": "a row with no vapour sank to the sump",
       "fields": {
         "early": "flag",
         "run": "number",
@@ -431,7 +431,7 @@
     },
     {
       "id": "spill",
-      "description": "a column sank and spilled its vapour",
+      "description": "a row sank and spilled its vapour",
       "fields": {
         "early": "flag",
         "run": "number",
@@ -446,7 +446,7 @@
     },
     {
       "id": "refill",
-      "description": "fresh feed came in at the far side",
+      "description": "fresh feed came in at the top",
       "fields": {
         "count": "number"
       },
@@ -535,19 +535,19 @@
   "stats": [
     {
       "id": "draws",
-      "description": "columns drawn"
+      "description": "rows drawn"
     },
     {
       "id": "clears",
-      "description": "clear columns"
+      "description": "clear rows"
     },
     {
       "id": "smooths",
-      "description": "smooth columns"
+      "description": "smooth rows"
     },
     {
       "id": "fouls",
-      "description": "foul columns"
+      "description": "foul rows"
     },
     {
       "id": "dumps",
@@ -626,22 +626,22 @@
     },
     {
       "key": "callout.clear",
-      "description": "Called out over the board when a column of vapour rises to the tank.",
+      "description": "Called out over the board when a row of vapour rises to the tank.",
       "form": "line"
     },
     {
       "key": "callout.foul",
-      "description": "Called out over the board when a column rises with tar or smoke in it.",
+      "description": "Called out over the board when a row rises with tar or smoke in it.",
       "form": "line"
     },
     {
       "key": "callout.spill",
-      "description": "Called out over the board when a column sinks and spills its vapour.",
+      "description": "Called out over the board when a row sinks and spills its vapour.",
       "form": "line"
     },
     {
       "key": "callout.dump",
-      "description": "Called out over the board when a column with no vapour sinks to the sump.",
+      "description": "Called out over the board when a row with no vapour sinks to the sump.",
       "form": "line"
     }
   ],

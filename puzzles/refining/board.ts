@@ -1,7 +1,8 @@
-// Refining's board: one part of its own, the tower. The tower is a honeycomb, every other column half a cell low, so
-// the field's columns are dropped and the SDK draws the fractions, the marks and the touches by that. Which columns
-// sit low turns over with every draw, and the board counts the draws it plays. A line joins every pair that may swap
-// and the lamp over the outlet says how its column would go: both are the rules' to say, so the board asks them. A
+// Refining's board: one part of its own, the tower. The tower is a honeycomb, every odd column half a cell low, so
+// the field's columns are dropped and the SDK draws the fractions, the marks and the touches by that. It drains
+// downward, so it stands tall on a phone: the outlet is the bottom row, and the strip under it holds the run and the
+// lamp. A line joins every pair that may swap and the lamp says how the outlet's row would go: both are the rules' to
+// say, so the board asks them. A
 // drag carries its piece: each time it comes over a piece it may trade with, the two swap and the drag goes on from
 // there, so one drag takes a piece several steps. A tap on one piece and then the other swaps them too. A tap on the
 // lamp draws the outlet now.
@@ -14,9 +15,7 @@ const GRADES = ["clear", "smooth", "plain", "foul", "dump", "spill"] as const;
 type Grade = (typeof GRADES)[number];
 const LAMP = "lamp";
 interface Tower {
-  /** The columns drawn this round: which columns sit low turns on it. */
-  draws: number;
-  /** The clear columns in a row. */
+  /** The clear rows in a run. */
   run: number;
   /** The piece held for a swap. */
   held: Cell | null;
@@ -50,18 +49,18 @@ const same = (a: Cell | null, b: Cell): boolean => a !== null && a.x === b.x && 
 
 const tower = part<Tower>({
   name: "tower",
-  state: () => ({ draws: 0, run: 0, held: null, drag: null, links: [], outlet: null, stale: true, since: null }),
+  state: () => ({ run: 0, held: null, drag: null, links: [], outlet: null, stale: true, since: null }),
   arrange(sheet, ctx) {
-    const drop = (column: number): number => (((column + ctx.state.draws) & 1) === 1 ? 0.5 : 0);
-    const field = sheet.field({ y: 1, terrain: false, drop });
+    const drop = (column: number): number => ((column & 1) === 1 ? 0.5 : 0);
+    const field = sheet.field({ y: 0, terrain: false, drop });
     const [width, rows] = [field.width, field.height];
     sheet.size(width, rows + 1.5);
-    sheet.zone(LAMP, { x: width - 1, y: 0, spots: 1 });
+    sheet.zone(LAMP, { x: width - 1, y: rows + 0.5, spots: 1 });
 
-    // The strip: a pip for each clear column the run pays for, filled for each in the run, and the outlet's lamp.
+    // The strip under the tower: a pip for each clear row the run pays for, filled for each in the run, and the outlet's lamp.
     sheet.canvas("strip", {
       x: 0,
-      y: 0,
+      y: rows + 0.5,
       width,
       height: 1,
       paint(pen, frame) {
@@ -99,7 +98,7 @@ const tower = part<Tower>({
         pen.beginPath();
         pen.arc(x, y, 0.36, -Math.PI / 2, -Math.PI / 2 + through * Math.PI * 2);
         pen.stroke();
-        // A column that rises is an arrow up, one that sinks an arrow down. A clear one is filled, a foul one struck.
+        // A row that rises is an arrow up, one that sinks an arrow down. A clear one is filled, a foul one struck.
         const tip = rises ? -1 : 1;
         pen.lineJoin = pen.lineCap = "round";
         pen.fillStyle = frame.tone(tone);
@@ -119,15 +118,16 @@ const tower = part<Tower>({
       },
     });
 
-    // Under the fractions: the outlet's column, and a line for each pair that may swap.
+    // Under the fractions: the outlet's row, and a line for each pair that may swap.
     sheet.canvas("links", {
       under: true,
       height: rows + 0.5,
       paint(pen, frame) {
+        // The outlet: the bottom piece of every column, each in a frame of its own.
         pen.strokeStyle = frame.tone("line");
         pen.lineWidth = 0.04;
         pen.beginPath();
-        pen.roundRect(width - 0.96, drop(width - 1) + 0.04, 0.92, rows - 0.08, 0.2);
+        for (let x = 0; x < width; x++) pen.roundRect(x + 0.04, rows - 1 + drop(x) + 0.04, 0.92, 0.92, 0.2);
         pen.stroke();
         pen.strokeStyle = frame.tone("line");
         pen.lineWidth = 0.08;
@@ -148,7 +148,7 @@ const tower = part<Tower>({
     const field = ctx.scene.field;
     s.stale = true;
     if (event.event === "deal") {
-      s.draws = s.run = 0;
+      s.run = 0;
       s.held = s.drag = null;
       s.since = null;
       ctx.mark("held", null);
@@ -172,8 +172,6 @@ const tower = part<Tower>({
     }
     const grade = GRADES.find((g) => g === event.event);
     if (!grade || !field) return;
-    // The columns turn over before the changes are asked for, so every piece keeps its height as it moves.
-    s.draws++;
     s.since = null;
     s.held = null;
     // A draw moves every piece, the one under the finger too: a drag under way lets go rather than swap a piece it did not pick up.
@@ -183,7 +181,7 @@ const tower = part<Tower>({
     if (grade === "clear") s.run = event.fields.run as number;
     else if (grade !== "dump") s.run = 0;
     playback.changes();
-    const outlet = Array.from({ length: field.height }, (_, y) => ({ x: field.width - 1, y }));
+    const outlet = Array.from({ length: field.width }, (_, x) => ({ x, y: field.height - 1 }));
     if (grade !== "plain") playback.mark({ shape: "wash", places: outlet, tone: grade === "clear" || grade === "smooth" ? "amber" : grade === "foul" ? "danger" : "dim", alpha: 0.2 });
     if (grade === "clear") playback.callout("callout.clear", 1 + s.run);
     else if (grade === "foul" || grade === "spill" || grade === "dump") playback.callout(`callout.${grade}`, 1);
@@ -257,9 +255,9 @@ const tower = part<Tower>({
         moves.make({ move: "swap", at: g.at, dir: 1 });
         return true;
       case "swipe":
-        // A press is followed by its crosses, so it may go up or down a diagonal. The up arrow past the tower's top draws the outlet now.
+        // A press is followed by its crosses, so it may go up or down a diagonal. The down arrow past the tower's bottom draws the outlet now.
         if (g.by !== "keys") return false;
-        if (g.direction === "up") moves.make({ move: "draw" });
+        if (g.direction === "down") moves.make({ move: "draw" });
         return true;
       case "cancel":
         hold(null);

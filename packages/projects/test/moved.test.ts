@@ -12,7 +12,6 @@ import scannerExample from "@openseas/puzzle/examples/scanner";
 import freefallExample from "@openseas/puzzle/examples/freefall";
 import pouringExample from "@openseas/puzzle/examples/pouring";
 import assemblyExample from "@openseas/puzzle/examples/assembly";
-import refiningExample from "@openseas/puzzle/examples/refining";
 import racksExample from "@openseas/puzzle/examples/racks";
 import cuttingExample from "@openseas/puzzle/examples/cutting";
 import deflectorsExample from "@openseas/puzzle/examples/deflectors";
@@ -141,7 +140,8 @@ heldToExample("scanner", scannerExample as Composed, 0, listed);
 heldToExample("freefall", freefallExample as Composed, 0, listed);
 heldToExample("pouring", pouringExample as Composed, 0, listed);
 heldToExample("assembly", assemblyExample as Composed, 0, listed);
-heldToExample("refining", refiningExample as Composed, 300, listed);
+// Refining left the example at 1.0: its tower drains downward into a bottom row, where the example's moves sideways
+// into a column, so the two no longer play the same round. The example stays the prototype's, held to its engine by the studio's mirror.
 // Racks lists no moves: a shift between any two racks, some of them refused, and now and then a call.
 heldToExample("racks", racksExample as Composed, 0, (_r, pick) => (pick(7) === 0 ? { move: "call" } : { move: "shift", from: pick(5), to: pick(5) }));
 heldToExample("cutting", cuttingExample as Composed, 0, listed);
