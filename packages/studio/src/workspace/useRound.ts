@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hint, play, preview, read, type AnyMove, type Composed, type Event, type Read, type Round } from "@openseas/puzzle";
 import { shownAfter, ticks, type ProjectEntry, type Shown } from "@openseas/projects";
-import { accepted, branched, dealt, endOf, kept, loadTakes, marksOf, pinned, recordOf, replayed, saveTakes, snippetAt, stageOf, standing, stepFrom, type Standing, type Take } from "./takes.js";
+import { accepted, branched, dealt, endOf, kept, loadTakes, marksOf, pinned, recordOf, repinned, replayed, saveTakes, snippetAt, stageOf, standing, stepFrom, type Standing, type Take } from "./takes.js";
 
 export { cellsOf } from "@openseas/projects";
 
@@ -85,6 +85,10 @@ export interface Timeline {
   discard(id: string): void;
   /** Sets a pin at the playhead, or removes the one there (decision 12). */
   pin(): void;
+  /** Names the pin at `at` on a take, or, given null, removes it. */
+  repin(id: string, at: number, name: string | null): void;
+  /** Puts a take made elsewhere on the board, a scenario opened: kept with the rest, or the one already kept of that scenario. */
+  adopt(take: Omit<Take, "id" | "n">): void;
   /** Whether playback repeats the snippet. */
   readonly loop: boolean;
   setLoop(on: boolean): void;
@@ -461,6 +465,24 @@ export function useRound(project: string, composed: Composed | null, seed: strin
         const next = { ...pinned(take, at), until: live ? Math.max(take.until, at) : take.until };
         looping.current = null;
         setState({ ...s, takes: s.takes.map((x) => (x.id === take.id ? next : x)) });
+      },
+      repin: (id, at, name) => {
+        const s = latest.current;
+        looping.current = null;
+        setState({ ...s, takes: s.takes.map((x) => (x.id === id ? repinned(x, at, name) : x)) });
+      },
+      adopt: (made) => {
+        const s = latest.current;
+        looping.current = null;
+        const have = made.scenario === undefined ? undefined : s.takes.find((x) => x.scenario === made.scenario);
+        const n = Math.max(0, ...s.takes.map((x) => x.n)) + 1;
+        const t: Take = have ?? { ...made, id: `t${n}`, n };
+        if (t.id === s.id) return;
+        const takes = live && s.head === null ? s.takes.map((x) => (x.id === s.id ? { ...x, until: playedTo(s) } : x)) : s.takes;
+        const st = have || !composed ? null : stood(composed, t);
+        if (live) hold(endOf(t, true));
+        setState({ ...s, takes: have ? takes : kept(takes, t), stands: st ? { ...s.stands, [t.id]: st } : s.stands, id: t.id, dealt: `${t.seed}/${t.stage}/${again}`, basis: "", head: null, view: null, playing: false, refused: null, seek: s.seek + 1 });
+        onOpen(t.seed, t.stage);
       },
       loop,
       setLoop: (on) => {

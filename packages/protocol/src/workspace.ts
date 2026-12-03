@@ -9,15 +9,16 @@ export const ProjectIdSchema = z.string().regex(/^[a-z][a-z0-9-]{1,31}$/, "a low
 export type ProjectId = z.infer<typeof ProjectIdSchema>;
 
 /** The files a project folder may hold, by their fixed names. */
-export const PROJECT_FILES = ["puzzle.json", "parts.ts", "board.ts", "skin.json", "words.json", "witness.json", "design.md"] as const;
+export const PROJECT_FILES = ["puzzle.json", "parts.ts", "board.ts", "skin.json", "words.json", "witness.json", "scenarios.json", "design.md"] as const;
 export const ProjectFileSchema = z.enum(PROJECT_FILES);
 export type ProjectFile = z.infer<typeof ProjectFileSchema>;
 
 /**
  * The files the workspace writes: the data files its controls write, and the parts file and the board file,
  * which its code editor writes (ADR 0105, ADR 0109). A project need not hold a board file. The design file is prose a person or the agent writes.
+ * `scenarios.json` holds the scenarios saved from the studio's timeline (ADR 0147 decision 14): a project may have one, and it is no part of valid.
  */
-export const WRITABLE_FILES = ["puzzle.json", "parts.ts", "board.ts", "skin.json", "words.json", "witness.json"] as const satisfies readonly ProjectFile[];
+export const WRITABLE_FILES = ["puzzle.json", "parts.ts", "board.ts", "skin.json", "words.json", "witness.json", "scenarios.json"] as const satisfies readonly ProjectFile[];
 export const WritableFileSchema = z.enum(WRITABLE_FILES);
 export type WritableFile = z.infer<typeof WritableFileSchema>;
 

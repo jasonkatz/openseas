@@ -24,6 +24,8 @@ export interface Take {
   readonly pins?: readonly Pin[];
   /** What the owner called it. A take with a name is kept until it is deleted. */
   readonly name?: string;
+  /** The scenario it was opened from, by name (decision 14): Accept on it rewrites that scenario's record. */
+  readonly scenario?: string;
 }
 
 /** A marked point on a take: after how many moves on a still take, at what time in milliseconds on a ticking one. */
@@ -255,6 +257,13 @@ export function under(composed: Composed, take: Take, count: number): Under | nu
  * divergence. Entries past a break keep the record they had, since they are no round now.
  */
 export const accepted = (take: Take, stands: Standing): Take => ({ ...take, records: [...stands.now, ...take.records.slice(stands.now.length)] });
+
+/** The take with its pin at `at` named, or, given null, removed. */
+export function repinned(take: Take, at: number, name: string | null): Take {
+  const pins = take.pins ?? [];
+  if (name === null) return { ...take, pins: pins.filter((p) => p.at !== at) };
+  return { ...take, pins: pins.map((p) => (p.at !== at ? p : name === "" ? { at } : { at, name })) };
+}
 
 /** The take with a pin set at `at`, or with the pin there removed. A pin at the deal marks nothing and is not set. */
 export function pinned(take: Take, at: number): Take {
