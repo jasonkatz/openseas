@@ -439,9 +439,9 @@ test.describe("the puzzle workspace", () => {
     const cx = (x: number, y: number): number => x + (right(y) ? 0.5 : 0);
     const at = (x: number, y: number): [number, number] => [box.x + ((cx(x, y) + 0.5) * box.width) / SW, box.y + ((y + 0.5) * box.height) / SH];
     const cycle: Record<string, number> = { vapour: 0, oil: 1, tar: 2, smoke: 0 };
-    // A pair may trade when its upper piece is vapour over tar, tar over oil, or oil over vapour.
+    // A pair may trade when its left piece is vapour beside tar, tar beside oil, or oil beside vapour.
     const trades = (g: string[][], a: [number, number], b: [number, number]): boolean => {
-      const [up, down] = a[1] < b[1] ? [a, b] : [b, a];
+      const [up, down] = cx(...a) < cx(...b) ? [a, b] : [b, a];
       const [u, d] = [cycle[g[up[1]]![up[0]]!], cycle[g[down[1]]![down[0]]!]];
       return u !== undefined && d !== undefined && d === (u + 2) % 3;
     };

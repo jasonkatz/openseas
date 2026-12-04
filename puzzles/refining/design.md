@@ -14,7 +14,8 @@ turned on end. This file says what is the folder's own.
 is a setting in `puzzle.json`. The tower drains downward: the outlet is the bottom row, a draw grades it, moves every row
 down a place and feeds a fresh row in at the top. The rows are flat and every other one stands half a piece to
 the right, so a piece touches two in the row above and two in the row below; a swap is with one of the two below,
-the upper piece over the lower as the example pairs them. A row keeps where it stands as it moves down, so which
+and what the example asks of the upper piece of a pair is asked of the left one: vapour left of tar, tar left of
+oil and oil left of vapour may trade, so each fraction moves left past one partner and right past another. A row keeps where it stands as it moves down, so which
 rows stand to the right turns over with every draw: the tower is the example's turned a quarter. A row is graded as the example grades a column, and smoke comes back on the first
 vapour in the row nearest the outlet that holds any. A draw reports two events: the grade, with the outlet leaving
 and every row moving down, and then `refill`, the fresh feed arriving. The feed is luck, and a preview stops where
@@ -65,9 +66,9 @@ carries no points), and the six keys that step round the honeycomb.
 ## Tiers
 
 At nine by ten, drained downward, the three generic bots (ADR 0144) do not come apart, so `starts` sets none: over
-12 seeds they averaged 13 at random, 5 taking the best move in sight and 11 planning ahead, and the best round any
-of them played scored 110. Random play beating plain play breaks rule 17 of the `puzzles` skill, and it is the
-rules' to answer, not the thresholds'. The starts stand where they were set at eight by five sideways, a draw every
-eight seconds: Steady 30, Sharp 43, Masterful 88, Legendary 250 (the bots' means then were 18, 43 and 88). Open for
-play: whether a person sorts a nine-wide row clear, and whether the feed's vapour or what makes a row clear should
-move.
+12 seeds they averaged 2 at random, 19 taking the best move in sight and 4 planning ahead, and the best round any of
+them played scored 70. Careless play lands below plain play, as rule 17 of the `puzzles` skill asks, but planning
+ahead does worse than taking the best move in sight. The starts stand where they were set at eight by five
+sideways, a draw every eight seconds: Steady 30, Sharp 43, Masterful 88, Legendary 250 (the bots' means then were
+18, 43 and 88). Open for play: whether a person sorts a nine-wide row clear, and whether the feed's vapour or what
+makes a row clear should move.

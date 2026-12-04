@@ -1,6 +1,6 @@
 // Refining's rules: one part of its own, the tower. A refinery's tower of fractions, packed as a honeycomb, every
-// other row half a piece to the right. Vapour, oil and tar each rise past one partner and sink past another, so a diagonal
-// swap goes only one way. The tower drains downward: on a clock the outlet, its bottom row, leaves, every row moves
+// other row half a piece to the right. Vapour, oil and tar each move left past one partner and right past another, so a
+// diagonal swap goes only one way. The tower drains downward: on a clock the outlet, its bottom row, leaves, every row moves
 // down a place, keeping where it stands, and a fresh row of feed enters at the top; it may be drawn early. A row leaves by weight and is graded:
 // a clear one extends the clear run, a smooth one pays a little, a foul one costs, and vapour sunk to the sump comes
 // back as smoke. Every number and
@@ -23,9 +23,12 @@ const numbers = (view: View): Record<string, number> => view.settings as Record<
 const fractionAt = (board: Board, p: Cell): Fraction => board.at(p)!.piece as Fraction;
 /** Where a fraction stands in the cycle vapour, oil, tar; smoke stands as vapour, and a catalyst never swaps. */
 const cyclePos = (f: Fraction): number | null => (f === "catalyst" ? null : f === "smoke" ? 0 : FRACTIONS.indexOf(f));
-/** A pair may swap when its upper piece is vapour over tar, tar over oil, or oil over vapour. */
-const linked = (upper: Fraction, lower: Fraction): boolean => {
-  const [a, b] = [cyclePos(upper), cyclePos(lower)];
+/**
+ * A pair may swap when its left piece is vapour beside tar, tar beside oil, or oil beside vapour. The tower is the
+ * example's turned a quarter, so what the example asks of the upper piece is asked here of the left one.
+ */
+const linked = (left: Fraction, right: Fraction): boolean => {
+  const [a, b] = [cyclePos(left), cyclePos(right)];
   return a !== null && b !== null && b === (a + 2) % 3;
 };
 /** True when a row stands half a piece to the right. A row keeps where it stands as it moves down, so this turns over with every draw. */
@@ -41,7 +44,8 @@ function canSwap(view: View<Tower>, at: Cell, dir: number): boolean {
   const other = partner(view.board, view.state, at, dir);
   if (!other) return false;
   const [a, b] = [fractionAt(view.board, at), fractionAt(view.board, other)];
-  return linked(a, b);
+  // Down and to the left, the partner is the left piece; down and to the right, the one moved is.
+  return dir === 0 ? linked(b, a) : linked(a, b);
 }
 
 /** One piece of feed: a catalyst by its own stream, else a fraction by the feed's weights. Both streams move every time. */
