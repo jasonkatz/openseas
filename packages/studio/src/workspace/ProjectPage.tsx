@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { ProjectBoard, t } from "@openseas/boards";
 import { jsonFile, nameOf, type Project, type ProjectEntry } from "@openseas/projects";
 import type { PullRef } from "@openseas/protocol";
-import { witnessPlayed, type Cell, type Document, type Event, type Read } from "@openseas/puzzle";
+import { witnessPlayed, type Document, type Event, type Read } from "@openseas/puzzle";
 import { Link } from "../router.jsx";
 import { useMe } from "../service/me.js";
 import { useMediaQuery } from "../practice/PracticeShell.jsx";
@@ -30,7 +30,7 @@ import { ProjectTransport } from "./Transport.jsx";
 import { useProject, type EditState, type ProjectHandle } from "./useProject.js";
 import { acceptedScenario, readScenarios, saved as savedScenarios, scenarioOf, scenarioStands, takeOf, rerecorded, witnessOfScenario, witnessed, writeScenarios, writeWitnesses, type Scenario } from "./scenarios.js";
 import { accepted, entriesAt, secondsOf, takeOfLog, under, type Take, type Under } from "./takes.js";
-import { cellsOf, useRound } from "./useRound.js";
+import { useRound } from "./useRound.js";
 import { useSkinCues } from "./useSkinCues.js";
 
 
@@ -112,7 +112,6 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
   const measured = useMeasure(project.id, project.files, measuredOf);
   const line = round.timeline;
   const reviewing = line?.reviewing ?? false;
-  const [hinted, setHinted] = useState<{ key: string; cells: readonly Cell[] } | null>(null);
   // A board with no part that reads touches takes no move: the stock board has no gesture for the document's moves.
   const takes = project.board?.parts.some((p) => p.touch) ?? false;
   const now = round.now;
@@ -226,6 +225,21 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
       edit("witness.json", writeWitnesses(rounds), `record ${rounds.length} witness ${rounds.length === 1 ? "round" : "rounds"}`);
     },
   };
+  const deal = (
+    <ProjectTransport
+      clock={round.clock}
+      over={over}
+      reviewing={locked}
+      stages={doc.ladder.map((s) => ({ stage: s.stage, name: say(`stage.${s.stage}`, s.stage) }))}
+      stage={stage}
+      seed={seed}
+      setStage={setStage}
+      setSeed={setSeed}
+      onNew={onNew}
+      onAgain={() => setAgain(again + 1)}
+      gap={line && !round.live ? { value: line.gap, set: line.setGap } : undefined}
+    />
+  );
   return (
     <>
       {!inPlay && play && <Faces face={face} setFace={setFace} busy={measured.running} look={toLookAt(project, scenarioRows)} />}
@@ -304,11 +318,8 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
                 events={round.events}
                 seek={line?.seek ?? 0}
                 interactive={!over && !held && !locked}
-                hinted={hinted && hinted.key === `${round.key}/${round.events.length}` ? hinted.cells : null}
-                onMove={(move) => {
-                  setHinted(null);
-                  round.move(move);
-                }}
+                hinted={null}
+                onMove={(move) => round.move(move)}
                 preview={round.preview}
                 label={say("how_to", t("workspace.board_label"))}
                 testId="ws-canvas"
@@ -340,10 +351,24 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
               </div>
             )}
           </section>
-          <p className="ws-says-line" role="status" data-testid="ws-says">
+          {/* What the round last said is heard, not drawn: nothing under the board moves it (ADR 0152). */}
+          <p className="ws-unseen" role="status" data-testid="ws-says">
             {locked ? timelineNote(line) : over ? "" : round.refused ? say(round.refused, round.refused) : takes ? "" : t("workspace.no_gesture")}
           </p>
         </div>
+        {locked && !inPlay && (
+          <span className={`ws-reviewing tip tip-below${line?.broke != null ? " is-broke" : ""}`} data-tip={timelineNote(line) ?? undefined} data-testid="ws-reviewing">
+            <svg viewBox="0 0 24 24" width={12} height={12} aria-hidden="true">
+              <path d="M8 11V8a4 4 0 0 1 8 0v3M6 11h12v9H6z" {...mark} />
+            </svg>
+            {line?.broke != null ? t("workspace.timeline.broke_badge", { n: String(line.broke + 1) }) : t("workspace.timeline.reviewing_badge")}
+          </span>
+        )}
+        {!locked && !over && !takes && !inPlay && (
+          <span className="ws-reviewing is-quiet tip tip-below" data-tip={t("workspace.no_gesture")} data-testid="ws-no-gesture">
+            {t("workspace.no_gesture_badge")}
+          </span>
+        )}
         {held && (
           <button type="button" className="studio-held" onClick={() => round.clock?.resume()} aria-label={t("studio.transport.resume")} data-testid="ws-held">
             <span>{t("studio.transport.held")}</span>
@@ -351,22 +376,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
         )}
         {bench && line && !inPlay && <Readouts doc={doc} now={now} at={at} take={line.take} say={say} />}
       </div>
-      {shown === "board" && <ProjectTransport
-        clock={round.clock}
-        over={over}
-        reviewing={locked}
-        canHint={!over && !held && !locked && takes}
-        stages={doc.ladder.map((s) => ({ stage: s.stage, name: say(`stage.${s.stage}`, s.stage) }))}
-        stage={stage}
-        seed={seed}
-        setStage={setStage}
-        setSeed={setSeed}
-        onNew={onNew}
-        onAgain={() => setAgain(again + 1)}
-        onHint={() => setHinted({ key: `${round.key}/${round.events.length}`, cells: cellsOf(round.hint()) })}
-        gap={line && !round.live ? { value: line.gap, set: line.setGap } : undefined}
-      />}
-      {line && <Timeline line={line} now={now} fold={folded ? <Fold at={at} live={round.live} /> : undefined} scenarios={scenarios} />}
+      {line ? <Timeline line={line} now={now} fold={folded ? <Fold at={at} live={round.live} /> : undefined} scenarios={scenarios} deal={deal} rich={round.clock !== null || doc.ladder.length > 1} /> : <div className="ws-timeline st"><div className="tl-bar">{deal}</div></div>}
       {inPlay && line && (
         <div className="ws-play-top st" data-testid="ws-play-top">
           <span className="ws-play-lead">{line.take.from ? t("workspace.timeline.row_from", { n: String(line.take.n), seed: line.take.seed, from: String(line.take.from.n), at: String(line.take.from.at) }) : t("workspace.timeline.row", { n: String(line.take.n), seed: line.take.seed })}</span>
@@ -555,8 +565,27 @@ function Fold({ at, live }: { at: Under; live: boolean }) {
 }
 
 const STATE_KEY: Record<EditState, string> = { merged: "workspace.edit.merged", saving: "workspace.edit.saving", saved: "workspace.edit.saved", here: "workspace.edit.here", failed: "workspace.edit.failed" };
-/** The dot beside where the edits stand: green in a working copy or as merged, amber on its way or in this browser only, red when lost. */
-const STATE_DOT: Record<EditState, string> = { merged: "", saving: "is-busy", saved: "", here: "is-busy", failed: "is-refused" };
+
+const mark = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+/** Where the edits stand, as a mark that says itself on hover: a tick as merged or in a working copy, an arrow on its way, a window with a dot in this browser only, a cross when lost. */
+function EditMark({ state }: { state: EditState }) {
+  return (
+    <svg viewBox="0 0 24 24" width={16} height={16} aria-hidden="true">
+      {state === "merged" || state === "saved" ? (
+        <path d="M5 12.5l4.5 4.5L19 7.5" {...mark} />
+      ) : state === "saving" ? (
+        <path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" {...mark} />
+      ) : state === "failed" ? (
+        <path d="M6 6l12 12M18 6L6 18" {...mark} />
+      ) : (
+        <>
+          <path d="M4 6h16v13H4zM4 10h16" {...mark} />
+          <circle cx="19.5" cy="5" r="3.2" fill="currentColor" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 /** A project's name as its words file has it, without opening the project. */
 function nameIn(id: string, files: Readonly<Record<string, string>>): string {
@@ -746,10 +775,9 @@ export function ProjectPage({ id }: { id: string }) {
           </button>
         </div>
         <div className="top-side">
-          <span ref={setPlaySlot} className="ws-play-slot" />
-          <span className={`draft-status ws-edit is-${handle.state}`} data-testid="ws-edit">
-            <i className={`status-dot ${STATE_DOT[handle.state]}`} aria-hidden="true" />
-            <span>{t(STATE_KEY[handle.state])}</span>
+          <span className={`ws-edit tip tip-below is-${handle.state}`} role="status" data-tip={t(STATE_KEY[handle.state])} data-testid="ws-edit">
+            <EditMark state={handle.state} />
+            <span className="ws-unseen">{t(STATE_KEY[handle.state])}</span>
           </span>
           {pull && (
             <a className="ws-pull" href={pull.url} target="_blank" rel="noreferrer" data-testid="ws-pull">
@@ -764,7 +792,7 @@ export function ProjectPage({ id }: { id: string }) {
           {handle.state !== "merged" && (
             <button
               type="button"
-              className={`btn btn-mini tip tip-below ${confirming ? "btn-danger" : "btn-quiet btn-sq"}`}
+              className={`btn btn-mini tip tip-below ws-discard ${confirming ? "btn-danger" : "btn-quiet btn-sq"}`}
               disabled={saving}
               aria-label={confirming ? t("workspace.discard_sure") : t("workspace.discard")}
               data-tip={t("workspace.discard_hint")}
@@ -772,9 +800,10 @@ export function ProjectPage({ id }: { id: string }) {
               onBlur={() => setConfirming(false)}
               data-testid="ws-discard"
             >
-              {confirming ? t("workspace.discard_sure") : <Tool icon="remove" />}
+              {confirming ? t("workspace.discard_sure") : <Tool icon="undo" />}
             </button>
           )}
+          <span ref={setPlaySlot} className="ws-play-slot" />
           <button type="button" className="btn btn-mini btn-brass" disabled={!handle.canCopy || saving || handle.state === "merged"} title={handle.canCopy ? t("workspace.save_hint") : t("workspace.save_off")} onClick={() => void save()} data-testid="ws-save">
             {saving ? t("workspace.saving") : t("workspace.save")}
           </button>
