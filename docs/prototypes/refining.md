@@ -3,7 +3,8 @@
 Status: built. Prototype (ADR 0036, ADR 0080), in the studio at `/refining`. Ticked (ADR 0015): the
 outlet is drawn on the engine's clock. A 120 second round.
 Also a project, `puzzles/refining/`, with a board file of its own on the board SDK, at
-`/projects/refining` (ADR 0122): the same rules, held to the same example.
+`/projects/refining` (ADR 0122). The project left the example at its 1.0: its tower drains downward into a
+bottom row, with fresh feed entering at the top, so it stands tall on a phone; its own design file says so.
 
 Refining is a successor, not one of the game's own new designs: it follows the original's
 Distilling, a crafting puzzle (DESIGN.md section 3 lists all crafting as explicitly later). It keeps

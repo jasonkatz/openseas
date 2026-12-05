@@ -172,7 +172,7 @@ A [canvas](/reference/board#sheet-canvas) is a part of the sheet painted by hand
 
 A canvas takes its colours, its type and its drawings from the frame it is handed: `frame.tone` for a colour of the theme, `frame.face` for its type, and `frame.draw` to paint one of the skin's drawings where you put it, sized, turned or mirrored. A board whose pieces cannot be drawn a cell at a time, such as a seesaw that spans two cells and faces either way, places its field with `pieces: false` and paints them itself with `frame.draw`. The scene still holds every piece: only the painting is the board's.
 
-A board packed as a honeycomb, every other column half a cell low, places its field with `drop`, a function from a column to how far down it stands. The SDK then draws the pieces and the marks there, and reads a touch by it, so the board goes on speaking in cells.
+A board packed as a honeycomb, every other column half a cell low, places its field with `drop`, a function from a column to how far down it stands. The SDK then draws the pieces and the marks there, and reads a touch by it, so the board goes on speaking in cells. A honeycomb on its side, its rows flat and every other one half a cell to the right, places its field with `shift`, a function from a row to how far right it stands, and is drawn and touched the same way. A field takes one or the other.
 
 ## A part's own state
 
