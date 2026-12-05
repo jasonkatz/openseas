@@ -1907,6 +1907,86 @@ body:has(.ws-phone) {
   overflow-y: auto;
   scrollbar-width: thin;
 }
+/* Every seed (ADR 0153): Measure is a column whose table alone gives way, so the strip is in sight with it open. */
+.ws-measure {
+  display: flex;
+  flex-direction: column;
+}
+.ws-measure > * {
+  flex: none;
+}
+.ws-measure > .ms-seeds-table {
+  flex: 1 1 auto;
+  min-height: 118px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-radius: 8px;
+  background: var(--st-well);
+}
+.ms-table-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+}
+.ms-fold,
+.ms-pick {
+  border: 0;
+  background: none;
+  color: var(--st-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.ms-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.ms-fold:hover,
+.ms-fold[aria-expanded="true"] {
+  color: var(--st-fg);
+}
+.ms-fold i {
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.ms-fold[aria-expanded="true"] i {
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.ms-pick {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px var(--st-line-strong);
+  white-space: nowrap;
+}
+.ms-pick[aria-pressed="true"] {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  color: var(--st-accent-text);
+}
+.ms-pick:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ms-round.is-dim {
+  opacity: 0.3;
+}
+.ms-round.is-picked {
+  stroke: var(--st-fg);
+  stroke-width: 2;
+}
+.ms-picked {
+  fill: none;
+  stroke: var(--st-mark);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
 .ms-bar,
 .ms-foot {
   display: flex;
@@ -2043,19 +2123,37 @@ body:has(.ws-phone) {
   border-color: var(--st-mark);
   color: var(--st-mark-text);
 }
-.ms-seeds-table summary {
-  width: fit-content;
-  padding: 2px 4px;
-  border-radius: 6px;
-  color: var(--st-muted);
+.ms-seeds-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--st-well);
+}
+.ms-seeds-table tbody th {
+  padding: 0;
+}
+.ms-seeds-table tbody th button {
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
-.ms-seeds-table summary:hover {
+.ms-seeds-table tbody th button:hover {
+  color: var(--st-fg);
+}
+.ms-seeds-table tr.is-picked {
+  background: var(--st-hover);
+  box-shadow: inset 2px 0 0 var(--st-mark);
+}
+.ms-seeds-table tr.is-picked th {
   color: var(--st-fg);
 }
 .ms-seeds-table table {
   width: 100%;
-  margin-top: 6px;
   border-collapse: collapse;
   font: 12px var(--st-mono);
   font-variant-numeric: tabular-nums;
@@ -2158,6 +2256,24 @@ button.chip.ws-state:focus-visible {
 }
 .ws-checks {
   width: min(620px, 100%);
+}
+/* The tiles stand and the lines scroll under them (ADR 0153), so what needs a look is in sight on a long list. */
+.ws-checks {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ws-checks > * {
+  flex: none;
+}
+.ws-checks > .ck-scroll {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 /* The tiles (ADR 0152): the project, its scenarios and its witness rounds, each in a word or two. */
 .ck-tiles {

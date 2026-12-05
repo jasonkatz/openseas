@@ -1336,8 +1336,24 @@ test.describe("the puzzle workspace", () => {
       const rollout = Number(await page.getByTestId("ms-mean-rollout").getAttribute("data-mean"));
       expect(rollout).toBeGreaterThan(Number(await page.getByTestId("ms-mean-careless").getAttribute("data-mean")));
       // The table of seeds reads the same run, a row a seed.
-      await page.getByTestId("ms-table").locator("summary").click();
+      await page.getByTestId("ms-table-toggle").click();
       await expect(page.getByTestId("ms-cell")).toHaveCount(36);
+      // The table scrolls in itself, so the strip stays in sight with every seed open (ADR 0153).
+      await expect(page.getByTestId("ms-strip")).toBeInViewport({ ratio: 1 });
+      // A seed picked is lit on the strip, and let go by a second press.
+      await page.getByTestId("ms-seed").first().click();
+      await expect(page.getByTestId("ms-picked")).toHaveCount(1);
+      await expect(page.locator(".ms-round.is-picked")).toHaveCount(3);
+      await page.getByTestId("ms-seed").first().click();
+      await expect(page.getByTestId("ms-picked")).toHaveCount(0);
+      // Only the seeds out of order, where asked: as many rows as the switch counts.
+      const odd = Number(((await page.getByTestId("ms-odd").textContent()) ?? "").replace(/\D/g, ""));
+      if (odd > 0) {
+        await page.getByTestId("ms-odd").click();
+        await expect(page.getByTestId("ms-seed-row")).toHaveCount(odd);
+        await page.getByTestId("ms-all").click();
+      }
+      await expect(page.getByTestId("ms-seed-row")).toHaveCount(12);
       // Its tier starts are not this run's: one press sets them by the rule, which is an edit and leaves the run current.
       await expect(page.getByTestId("ms-set-starts")).toHaveAttribute("data-owed", "differs");
       await page.getByTestId("ms-set-starts").click();
