@@ -115,7 +115,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
   let resting = false;
   let rested: string[] = [];
 
-  const centre = (p: Cell): { x: number; y: number } => ({ x: (scene.field?.x ?? 0) + p.x + 0.5, y: (scene.field?.y ?? 0) + p.y + 0.5 + (scene.field?.drop?.(p.x) ?? 0) });
+  const centre = (p: Cell): { x: number; y: number } => ({ x: (scene.field?.x ?? 0) + p.x + 0.5 + (scene.field?.shift?.(p.y) ?? 0), y: (scene.field?.y ?? 0) + p.y + 0.5 + (scene.field?.drop?.(p.x) ?? 0) });
   const onField = (p: Cell): boolean => Boolean(scene.field && Number.isInteger(p.x) && Number.isInteger(p.y) && p.x >= 0 && p.y >= 0 && p.x < scene.field.width && p.y < scene.field.height);
   const pieceAt = (p: Cell): ScenePiece | null => scene.pieces.find((q) => !q.leaving && same(q.at, p)) ?? null;
 
@@ -158,7 +158,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
     if (!scene.field) {
       const b = document.board;
       const [width, height] = b.shape === "grid" ? [whole(b.width), whole(b.height)] : [whole(b.sectors), whole(b.rings)];
-      scene.field = { shape: "grid", x: 0, y: 0, width, height, terrain: true, pieces: true, drop: null };
+      scene.field = { shape: "grid", x: 0, y: 0, width, height, terrain: true, pieces: true, drop: null, shift: null };
       scene.ground = Array.from({ length: height }, () => Array.from({ length: width }, () => null));
     }
     return scene.field;
@@ -176,6 +176,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
       if (at.terrain !== undefined) f.terrain = at.terrain;
       if (at.pieces !== undefined) f.pieces = at.pieces;
       if (at.drop !== undefined) f.drop = at.drop;
+      if (at.shift !== undefined) f.shift = at.shift;
       return f;
     },
     zone(id, at) {
@@ -251,7 +252,8 @@ export function mount(def: BoardDef, given: Given): Mounted {
   /** How far a point is off the field, in cells: a piece coming in fades up over its last cell. */
   const outside = (x: number, y: number): number => {
     const down = field.drop?.(Math.max(0, Math.min(field.width - 1, Math.floor(x - field.x)))) ?? 0;
-    return Math.max(0, field.x + 0.5 - x, x - (field.x + field.width - 0.5), field.y + down + 0.5 - y, y - (field.y + down + field.height - 0.5));
+    const over = field.shift?.(Math.max(0, Math.min(field.height - 1, Math.floor(y - field.y)))) ?? 0;
+    return Math.max(0, field.x + over + 0.5 - x, x - (field.x + over + field.width - 0.5), field.y + down + 0.5 - y, y - (field.y + down + field.height - 0.5));
   };
 
   const pop = (x: number, y: number, text: string, opts: { size: number; face: "body" | "mono"; life: number; rise: number; id?: string }): void => {
@@ -461,7 +463,9 @@ export function mount(def: BoardDef, given: Given): Mounted {
   };
   let hover: Cell | null = null;
   const cellAt = (x: number, y: number, clamp: boolean): Cell | null => {
-    const column = Math.floor(x - field.x);
+    // A row that stands to the side is found first, then the column within it; a column that stands down, the other way round.
+    const row = Math.floor(y - field.y);
+    const column = Math.floor(x - field.x - (row >= 0 && row < field.height ? (field.shift?.(row) ?? 0) : 0));
     const c = { x: column, y: Math.floor(y - field.y - (column >= 0 && column < field.width ? (field.drop?.(column) ?? 0) : 0)) };
     if (onField(c)) return c;
     return clamp ? { x: Math.max(0, Math.min(field.width - 1, c.x)), y: Math.max(0, Math.min(field.height - 1, c.y)) } : null;

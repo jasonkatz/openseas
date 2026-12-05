@@ -455,6 +455,29 @@ describe("a field whose columns stand at their own heights", () => {
   });
 });
 
+describe("a field whose rows stand to the side", () => {
+  it("draws a piece, and takes a touch, half a cell along a shifted row", () => {
+    const taps: Cell[] = [];
+    const comb = part({
+      name: "comb",
+      arrange: (sheet) => void sheet.field({ shift: (row) => (row % 2 === 1 ? 0.5 : 0) }),
+      touch(g) {
+        if (g.gesture === "tap") taps.push(g.at);
+        return true;
+      },
+    });
+    const { player } = seated(board(doc, [comb]));
+    settle(player);
+    for (const p of player.scene.pieces) expect(p.x).toBe(p.at!.x + 0.5 + (p.at!.y % 2 === 1 ? 0.5 : 0));
+    // The same point of the sheet is one column in a plain row and the column before it in a shifted one.
+    for (const y of [0.5, 1.5]) {
+      player.pointer("down", 1.25, y);
+      player.pointer("up", 1.25, y);
+    }
+    expect(taps).toEqual([{ x: 1, y: 0 }, { x: 0, y: 1 }]);
+  });
+});
+
 describe("a press drawn across the board", () => {
   it("crosses onto each place whose middle it comes to, and ends as a drag", () => {
     const said: string[] = [];

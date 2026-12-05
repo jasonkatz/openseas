@@ -3,7 +3,7 @@ import type { Composed, Document } from "@openseas/puzzle";
 import { takeOfLog, type Take } from "./takes.js";
 
 /**
- * Measure (ADR 0150): what the bench shows in the board's place when many rounds are wanted. The three generic
+ * Measure (ADR 0153): what the bench shows in the board's place when many rounds are wanted. The three generic
  * bots (ADR 0144) play the working copy over the same seeds, at its defaults and on the whole puzzle. Nothing
  * here plays a round or reads the page: the worker plays, and these read what it sends back.
  */

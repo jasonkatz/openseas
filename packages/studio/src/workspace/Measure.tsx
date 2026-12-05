@@ -8,7 +8,7 @@ import { MEASURE_DEFAULT_SEEDS, MEASURE_SEEDS, emptyRun, meanOf, owed, roundsPla
 /** What Measure holds of a project while its page is open: the run on show, the one before it, and whether one is being played. */
 export interface Measured {
   readonly run: Run | null;
-  /** The whole run before this one, drawn behind it (ADR 0150 decision 5). */
+  /** The whole run before this one, drawn behind it (ADR 0153 decision 5). */
   readonly before: Run | null;
   readonly running: boolean;
   readonly problem: string | null;
@@ -154,7 +154,7 @@ function Strip({ doc, run, before, onOpen }: { doc: Document; run: Run; before: 
 }
 
 /**
- * Measure (ADR 0150): the three generic bots over the seeds, drawn as a strip on the score axis with where each tier
+ * Measure (ADR 0153): the three generic bots over the seeds, drawn as a strip on the score axis with where each tier
  * starts, the run before it hollow behind, and the table of seeds folded under. A round pressed opens on the
  * timeline as a take. `stale` says the project has changed since the run on show was played.
  */

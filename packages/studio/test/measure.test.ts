@@ -16,7 +16,7 @@ const composedOf = (id: string): Composed => {
   return openProject(id, f, built).composed!;
 };
 
-describe("Measure (ADR 0150)", () => {
+describe("Measure (ADR 0153)", () => {
   const reactor = composedOf("reactor");
   const rounds = projectRounds("reactor", reactor);
   if ("problem" in rounds) throw new Error(rounds.problem);

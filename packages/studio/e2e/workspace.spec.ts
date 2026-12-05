@@ -420,27 +420,84 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBe(before - 2);
   });
 
-  test("plays Refining on its board file: the lamp draws the outlet, and a swap is made by key (ADR 0122)", async ({ page }) => {
+  test("plays Refining on its board file: the tower drains down to the lamp, a drag carries a piece several steps, and a swap and a draw are made by key (ADR 0122)", async ({ page }) => {
     await page.goto("/projects/refining");
     const canvas = page.getByTestId("ws-canvas");
     const view = async (): Promise<string> => (await canvas.getAttribute("data-view")) ?? "";
     await expect.poll(async () => (await view()).length).toBeGreaterThan(0);
     await expect(canvas).toHaveAttribute("data-busy", "0");
+    // The clock at half speed, so no draw moves the tower while the drag below is worked out and made, however slow the machine.
+    await page.getByTestId("ws-speed-0.5").click();
     const box = (await canvas.boundingBox())!;
-    // The sheet is the tower's six columns across and 6.5 rows: the strip, and five rows with a dropped column's half.
-    const dealt = await view();
-    // A tap on the lamp over the outlet draws its column now: every column moves one place toward it.
-    await page.mouse.click(box.x + (5.5 * box.width) / 6, box.y + (0.5 * box.height) / 6.5);
-    await expect.poll(view, { timeout: 4000 }).not.toBe(dealt);
-    // By key: Enter trades the piece under the cursor with the one up and to its right, and Shift with it the one down. Not every pair may, so try down the column.
+    // The sheet is the tower's nine columns and a half across, for the rows that stand to the right, and eleven rows: the tower's ten and the strip under them.
+    const [W, H] = [9, 10];
+    const [SW, SH] = [W + 0.5, H + 1];
+    const grid = (v: string): string[][] => v.split("/").map((row) => row.match(/vapour|oil|tar|smoke|catalyst/g)!);
+    // Its rows are flat, and every other one stands half a piece to the right; which ones turns over with each draw.
+    let draws = 0;
+    const right = (y: number): boolean => ((y + draws) & 1) === 1;
+    const cx = (x: number, y: number): number => x + (right(y) ? 0.5 : 0);
+    const at = (x: number, y: number): [number, number] => [box.x + ((cx(x, y) + 0.5) * box.width) / SW, box.y + ((y + 0.5) * box.height) / SH];
+    const cycle: Record<string, number> = { vapour: 0, oil: 1, tar: 2, smoke: 0 };
+    // A pair may trade when its left piece is vapour beside tar, tar beside oil, or oil beside vapour.
+    const trades = (g: string[][], a: [number, number], b: [number, number]): boolean => {
+      const [up, down] = cx(...a) < cx(...b) ? [a, b] : [b, a];
+      const [u, d] = [cycle[g[up[1]]![up[0]]!], cycle[g[down[1]]![down[0]]!]];
+      return u !== undefined && d !== undefined && d === (u + 2) % 3;
+    };
+    const touching = ([x, y]: [number, number]): [number, number][] =>
+      [y - 1, y + 1].flatMap((ny) => [-0.5, 0.5].map((dx): [number, number] => [cx(x, y) + dx - (right(ny) ? 0.5 : 0), ny])).filter(([nx, ny]) => nx >= 0 && nx < W && ny >= 0 && ny < H);
+    // A drag carries its piece: through a path of pieces it may trade with in turn, worked out from what the board
+    // holds, it swaps at each and ends where the press is let go.
+    const dealt = grid(await view());
+    let path: [number, number][] = [];
+    let after: string[][] = dealt;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const g = dealt.map((row) => [...row]);
+        const walk: [number, number][] = [[x, y]];
+        for (let here = walk[0]!; ; ) {
+          const next = touching(here).find((n) => !walk.some((w) => w[0] === n[0] && w[1] === n[1]) && trades(g, here, n));
+          if (!next) break;
+          [g[here[1]]![here[0]], g[next[1]]![next[0]]] = [g[next[1]]![next[0]]!, g[here[1]]![here[0]]!];
+          walk.push((here = next));
+        }
+        if (walk.length > path.length) [path, after] = [walk, g];
+      }
+    expect(path.length).toBeGreaterThan(2);
+    await page.mouse.move(...at(...path[0]!));
+    await page.mouse.down();
+    for (const step of path.slice(1)) await page.mouse.move(...at(...step), { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => grid(await view()), { timeout: 4000 }).toEqual(after);
+    // A tap on the lamp under the outlet draws its row now: every row moves down a place, and fresh feed comes in at the top.
+    const carried = await view();
+    await page.mouse.click(box.x + ((SW - 0.5) * box.width) / SW, box.y + ((H + 0.5) * box.height) / SH);
+    await expect.poll(view, { timeout: 4000 }).not.toBe(carried);
+    draws++;
+    // Spilled vapour may come back as smoke where it stood, so smoke is read as the vapour it was.
+    const shifted = (v: string): string[][] => grid(v.replace(/smoke/g, "vapour"));
+    expect(shifted(await view()).slice(1)).toEqual(shifted(carried).slice(0, -1));
+    // By key: Enter trades the piece under the cursor with the one down and to its left. The arrows bring the cursor to
+    // the top-left corner, which they cannot go past, and from there to a piece that may trade that way.
     await canvas.focus();
+    for (let i = 0; i < Math.max(W, H); i++) for (const key of ["ArrowUp", "ArrowLeft"]) await page.keyboard.press(key);
     const drawn = await view();
-    for (let i = 0; i < 10 && (await view()) === drawn; i++) {
-      await page.keyboard.press(i % 2 === 0 ? "Enter" : "Shift+Enter");
-      await page.waitForTimeout(150);
-      if (i % 2 === 1 && (await view()) === drawn) await page.keyboard.press("ArrowDown");
-    }
-    expect(await view()).not.toBe(drawn);
+    const now = grid(drawn);
+    const legal = (x: number, y: number): boolean => {
+      const [ox, oy] = [right(y) ? x : x - 1, y + 1];
+      if (ox < 0 || oy >= H) return false;
+      return trades(now, [x, y], [ox, oy]);
+    };
+    const target = Array.from({ length: W * (H - 1) }, (_, i): [number, number] => [i % W, Math.floor(i / W)]).find(([x, y]) => legal(x, y))!;
+    for (let x = 0; x < target[0]; x++) await page.keyboard.press("ArrowRight");
+    for (let y = 0; y < target[1]; y++) await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect.poll(view, { timeout: 4000 }).not.toBe(drawn);
+    // The down arrow past the tower's bottom draws the outlet's row.
+    const swapped = await view();
+    for (let y = target[1]; y < H; y++) await page.keyboard.press("ArrowDown");
+    await expect.poll(async () => shifted(await view()).slice(1), { timeout: 4000 }).toEqual(shifted(swapped).slice(0, -1));
   });
 
   test("plays Racks on its board file: a shift by two taps and by key, and the crate called down (ADR 0123)", async ({ page }) => {
@@ -1309,7 +1366,7 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("menu-scenarios")).toHaveCount(0);
     });
 
-    test("Measure stands in the board's place: three bots over the seeds, tier starts set from the run, a change marks it, and a round opens as a take (ADR 0150)", async ({ page }) => {
+    test("Measure stands in the board's place: three bots over the seeds, tier starts set from the run, a change marks it, and a round opens as a take (ADR 0153)", async ({ page }) => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/projects/reactor?seed=3");

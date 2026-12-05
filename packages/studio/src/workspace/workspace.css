@@ -1836,7 +1836,7 @@ body:has(.ws-phone) {
   visibility: hidden;
 }
 
-/* ---- what the bench shows in the board's place (ADR 0146 decision 9, ADR 0150): a switch over it, and Measure. */
+/* ---- what the bench shows in the board's place (ADR 0146 decision 9, ADR 0153): a switch over it, and Measure. */
 .ws-faces {
   flex: none;
   display: inline-flex;
