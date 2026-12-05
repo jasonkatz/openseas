@@ -2002,3 +2002,166 @@ body:has(.ws-phone) {
   color: var(--st-mark-text);
   font-style: normal;
 }
+
+/* ---- Checks in the board's place (ADR 0151): what is missing, the scenarios, the witness rounds and the document. */
+.ws-faces button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ws-face-look {
+  min-width: 15px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--st-mark-soft);
+  color: var(--st-mark-text);
+  font: 10.5px/15px var(--st-mono);
+  font-style: normal;
+  text-align: center;
+}
+button.chip.ws-state {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+button.chip.ws-state:focus-visible {
+  outline: 2px solid var(--st-accent);
+  outline-offset: 1px;
+}
+.chip.ws-state.is-valid.is-look {
+  background: var(--st-mark-soft);
+  color: var(--st-mark-text);
+}
+.ws-checks {
+  flex: 0 1 auto;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  width: min(760px, 100%);
+  min-height: 0;
+  padding: 12px 14px 14px;
+  border-radius: 16px;
+  background: var(--st-surface);
+  box-shadow: var(--st-float);
+  color: var(--st-fg);
+  font: 12.5px var(--st-ui);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.ck-lead {
+  margin: 0;
+  color: var(--st-muted);
+}
+.ck-sec {
+  display: grid;
+  gap: 6px;
+}
+.ck-cap {
+  margin: 0;
+  color: var(--st-faint);
+  font: 600 10.5px var(--st-ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.ck-cap span {
+  margin-left: 6px;
+  font-weight: 400;
+  font-size: 11.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+summary.ck-cap {
+  cursor: pointer;
+}
+.ck-rows {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ck-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.ck-row:nth-child(odd) {
+  background: var(--st-well);
+}
+.ck-what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ck-what small {
+  display: block;
+  color: var(--st-faint);
+  font-size: 11.5px;
+}
+.ck-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ck-note {
+  margin: 0;
+  color: var(--st-muted);
+}
+/* A row's buttons are icons (ADR 0151 decision 9): what each does is its tip and its label. */
+.ck-act {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--st-muted);
+}
+.ck-act:hover:not(:disabled) {
+  color: var(--st-fg);
+}
+.ck-act svg {
+  fill: none;
+}
+.ck-act.is-owed {
+  background: var(--st-mark-soft);
+  box-shadow: inset 0 0 0 1px var(--st-mark);
+  color: var(--st-mark-text);
+}
+/* The timeline's marks: a ring holds, a triangle diverges, a cross breaks, a square is missing. Each a shape of its own. */
+.ck-mark {
+  justify-self: center;
+  width: 12px;
+  height: 12px;
+}
+.ck-mark.is-holds {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--st-accent-text);
+}
+.ck-mark.is-diverges {
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 10px solid var(--st-mark);
+}
+.ck-mark.is-breaks {
+  background:
+    linear-gradient(45deg, transparent 42%, var(--st-danger) 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, var(--st-danger) 42% 58%, transparent 58%);
+}
+.ck-mark.is-missing {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--st-mark);
+  border-radius: 3px;
+}
+.ck-doc pre {
+  max-height: 320px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--st-well);
+  color: var(--st-muted);
+  font: 11.5px/1.5 var(--st-mono);
+  overflow: auto;
+  scrollbar-width: thin;
+}

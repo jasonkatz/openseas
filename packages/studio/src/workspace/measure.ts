@@ -1,7 +1,6 @@
 import { GENERIC_BOTS, tierStartsFrom, type BotScores, type GenericBot, type ProjectRound, type TierStarts } from "@openseas/bots/project";
-import { playEntry, ticks } from "@openseas/projects";
-import { start, type Composed, type Document, type Round } from "@openseas/puzzle";
-import { recordOf, type Take, type TakeRecord } from "./takes.js";
+import type { Composed, Document } from "@openseas/puzzle";
+import { takeOfLog, type Take } from "./takes.js";
 
 /**
  * Measure (ADR 0150): what the bench shows in the board's place when many rounds are wanted. The three generic
@@ -65,27 +64,5 @@ export function tierOf(doc: Document, score: number): string | null {
 /** A seed as a take's name says it: the number the runner counts it by, which is the end of the seed itself. */
 export const seedLabel = (seed: string): string => seed.replace(/^\D+/, "");
 
-/**
- * A round a bot played, as a take for the timeline (ADR 0147 decision 17): its seed, the whole puzzle's stage,
- * its log, and a record of what each entry did, read by replaying it on the project it was played on.
- */
-export function takeOfRound(composed: Composed, round: ProjectRound, name: string): Omit<Take, "id" | "n"> {
-  const stage = composed.document.ladder.at(-1)!.stage;
-  let at = start(composed, { seed: round.seed, stage }) as Round;
-  const live = ticks(at);
-  const records: TakeRecord[] = [];
-  const log = [];
-  for (const entry of round.log) {
-    let next: Round;
-    try {
-      next = playEntry(at, entry);
-    } catch {
-      break;
-    }
-    if (next.last.refused) break;
-    at = next;
-    log.push(entry);
-    records.push(recordOf(at));
-  }
-  return { seed: round.seed, stage, log, records, until: live ? (log.at(-1)?.at ?? 0) : 0, from: null, name };
-}
+/** A round a bot played, as a take for the timeline (ADR 0147 decision 17), on the whole puzzle's stage. */
+export const takeOfRound = (composed: Composed, round: ProjectRound, name: string): Omit<Take, "id" | "n"> => takeOfLog(composed, round.seed, composed.document.ladder.at(-1)!.stage, round.log, name);

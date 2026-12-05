@@ -1,6 +1,6 @@
-import type { Composed } from "@openseas/puzzle";
-import { jsonFile, type ProjectEntry } from "@openseas/projects";
-import { entriesAt, standing, type Standing, type Take, type TakeRecord } from "./takes.js";
+import { replay, start, witnessOf, type AnyMove, type Composed, type Entry, type Round, type Witness } from "@openseas/puzzle";
+import { jsonFile, playEntry, type ProjectEntry } from "@openseas/projects";
+import { entriesAt, stageOf, standing, type Standing, type Take, type TakeRecord } from "./takes.js";
 
 /**
  * Scenarios (ADR 0147 decision 14): a pin saved under a name into the project's folder, in `scenarios.json`,
@@ -54,3 +54,42 @@ export function scenarioStands(composed: Composed, scenario: Scenario): Standing
     return null;
   }
 }
+
+/** A scenario with what it does now as its record (ADR 0147 decision 6), as Accept on its take makes it. */
+export const acceptedScenario = (scenario: Scenario, stands: Standing): Scenario => ({ ...scenario, records: stands.now.slice(0, scenario.log.length) });
+
+/**
+ * A scenario frozen as a witness round (ADR 0147 decision 15): replayed to its pin on the project as it stands, and
+ * recorded on its version and its settings. Null where the rules no longer take its log.
+ */
+export function witnessOfScenario(composed: Composed, scenario: Scenario): Witness | null {
+  let round = start(composed, { seed: scenario.seed, stage: stageOf(composed, scenario.stage) }) as Round;
+  for (const entry of scenario.log) {
+    try {
+      round = playEntry(round, entry);
+    } catch {
+      return null;
+    }
+    if (round.last.refused) return null;
+  }
+  return witnessOf(round, scenario.until);
+}
+
+/** Whether a witness round is already kept: the same seed, stage and log. */
+export const witnessed = (witnesses: readonly Witness[], w: Witness): boolean => witnesses.some((k) => k.seed === w.seed && k.stage === w.stage && JSON.stringify(k.log) === JSON.stringify(w.log) && k.until === w.until);
+
+/** A project's witness rounds as its file holds them: a round a line. */
+export const writeWitnesses = (witnesses: readonly Witness[]): string => `[\n${witnesses.map((w) => JSON.stringify(w)).join(",\n")}\n]\n`;
+
+/** A witness round recorded again on the project as it stands, on its own seed, stage, settings and log. Left as it is where it no longer plays. */
+export function rerecorded(composed: Composed, w: Witness): Witness {
+  try {
+    const round = replay(composed, w.seed, w.settings, w.log as readonly Entry<AnyMove>[], w.stage, w.until) as Round;
+    return round.log.length === w.log.length && !round.last.refused ? witnessOf(round, w.until) : w;
+  } catch {
+    return w;
+  }
+}
+
+/** How many things Checks asks to be looked at (ADR 0151 decision 2): what a valid project lacks, and each scenario that no longer holds. */
+export const toLookAt = (project: { readonly state: "valid" | "invalid"; readonly lacks: readonly string[] }, scenarios: readonly { readonly state: "holds" | "diverges" | "breaks" }[]): number => (project.state === "invalid" ? 0 : project.lacks.length + scenarios.filter((s) => s.state !== "holds").length);
