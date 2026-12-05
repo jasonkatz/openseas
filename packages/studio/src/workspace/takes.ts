@@ -83,6 +83,31 @@ export function kept(takes: readonly Take[], take: Take): Take[] {
   return some;
 }
 
+/**
+ * A log played elsewhere, by a bot or kept as a witness round, as a take for the timeline (ADR 0147 decision 17):
+ * its seed, its stage, as much of the log as the project takes as it stands, and a record of what each entry did,
+ * read by replaying it. So it opens holding, and is read against that record from then on.
+ */
+export function takeOfLog(composed: Composed, seed: string, stage: string, entries: readonly ProjectEntry[], name: string): Omit<Take, "id" | "n"> {
+  let at = start(composed, { seed, stage: stageOf(composed, stage) }) as Round;
+  const live = ticks(at);
+  const log: ProjectEntry[] = [];
+  const records: TakeRecord[] = [];
+  for (const entry of entries) {
+    let next: Round;
+    try {
+      next = playEntry(at, entry);
+    } catch {
+      break;
+    }
+    if (next.last.refused) break;
+    at = next;
+    log.push(entry);
+    records.push(recordOf(at));
+  }
+  return { seed, stage: at.stage, log, records, until: live ? (log.at(-1)?.at ?? 0) : 0, from: null, name };
+}
+
 /** A take the owner has marked as worth keeping: one with a name or a pin. */
 export const held = (take: Take): boolean => (take.name ?? "") !== "" || (take.pins?.length ?? 0) > 0;
 

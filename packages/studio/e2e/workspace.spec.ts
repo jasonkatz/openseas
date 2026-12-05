@@ -895,13 +895,75 @@ test.describe("the puzzle workspace", () => {
     test("says the project is valid and lacks nothing, and records a witness round (ADR 0142)", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);
-      await page.getByTestId("ws-tab-checks").click();
+      // Checks is no entry of the rail: the chip in the top bar opens it in the board's place (ADR 0151).
+      await expect(page.getByTestId("ws-tab-checks")).toHaveCount(0);
+      await expect(page.getByTestId("ws-state")).toHaveText("Valid");
+      await page.getByTestId("ws-state").click();
+      await expect(page.getByTestId("ws-faces")).toHaveAttribute("data-face", "checks");
+      await expect(page.getByTestId("ws-canvas")).toBeHidden();
       await expect(page.getByTestId("checks-state")).toContainText("Valid");
       await expect(page.getByTestId("checks-lacks")).toHaveCount(0);
       await expect(page.getByTestId("witness-count")).toContainText("0");
       await page.getByTestId("record-witness").click();
       await expect(page.getByTestId("witness-count")).toContainText("1");
       await expect(page.getByTestId("checks-lacks")).toHaveCount(0);
+      await expect(page.getByTestId("ck-witness")).toHaveAttribute("data-state", "holds");
+      // The document is there whole, as it will be saved, and is read only.
+      await page.getByTestId("ck-document").locator("summary").click();
+      await expect(page.getByTestId("ck-document-text")).toContainText('"id": "swap"');
+      // A witness round opens on the timeline as a take, and the board is back.
+      await page.getByTestId("ck-open-witness").click();
+      await expect(page.getByTestId("ws-faces")).toHaveAttribute("data-face", "board");
+      await expect(page.getByTestId("ws-canvas")).toBeVisible();
+      await expect(page.locator("[data-testid=tl-row][data-on='1']")).toContainText("Witness");
+    });
+
+    test("Checks lists the scenarios with how each stands: one that diverges is accepted there, and one that holds is kept as a witness round (ADR 0151)", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/projects/reactor?seed=3");
+      const canvas = page.getByTestId("ws-canvas");
+      const line = page.getByTestId("ws-timeline");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      await canvas.focus();
+      for (let i = 0; i < 8 && Number(await line.getAttribute("data-end")) < 4; i++)
+        for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+          await page.keyboard.press(key);
+          await expect(canvas).toHaveAttribute("data-busy", "0");
+        }
+      await page.getByTestId("tl-cell").nth(2).click();
+      await page.getByTestId("tl-pin-here").click();
+      await page.getByTestId("tl-pin").click();
+      await page.getByTestId("tl-card-name").fill("two moves in");
+      await page.getByTestId("tl-card-save").click();
+      // It holds: nothing to look at, and it can be kept as a witness round, once.
+      const before = Number((await page.getByTestId("ws-state").getAttribute("data-look"))!);
+      await page.getByTestId("ws-face-checks").click();
+      const scenario = page.getByTestId("ck-scenario");
+      await expect(scenario).toHaveAttribute("data-state", "holds");
+      await expect(scenario).toContainText("two moves in");
+      const kept = Number((await page.getByTestId("ck-witnesses").getByTestId("ck-witness").count()));
+      await page.getByTestId("ck-keep").click();
+      await expect(page.getByTestId("ck-witness")).toHaveCount(kept + 1);
+      await expect(page.getByTestId("ck-keep")).toBeDisabled();
+      await expect(page.getByTestId("ck-keep")).toHaveAttribute("aria-label", "Kept as a witness round");
+      // A row's buttons are icons, each saying what it does to a reader and on hover.
+      await expect(page.getByTestId("ck-open")).toHaveText("");
+      await expect(page.getByTestId("ck-open")).toHaveAttribute("aria-label", "Open on the timeline");
+      // A change to the deal moves it: the chip counts it, Checks marks it, and Accept there makes now its record.
+      await page.getByTestId("ws-tab-tuning").click();
+      await page.getByTestId("input-startRods").fill("3");
+      await expect(scenario).not.toHaveAttribute("data-state", "holds");
+      expect(Number((await page.getByTestId("ws-state").getAttribute("data-look"))!)).toBeGreaterThan(before);
+      await expect(page.getByTestId("ws-state")).toContainText("to look at");
+      await expect(page.getByTestId("ck-keep")).toHaveCount(0);
+      if ((await scenario.getAttribute("data-state")) === "diverges") {
+        await page.getByTestId("ck-accept").click();
+        await expect(scenario).toHaveAttribute("data-state", "holds");
+      }
+      // Opened, it is a take on the timeline and the board is back.
+      await page.getByTestId("ck-open").click();
+      await expect(page.getByTestId("ws-faces")).toHaveAttribute("data-face", "board");
+      await expect(page.locator("[data-testid=tl-row][data-on='1']")).toContainText("two moves in");
     });
 
     test("Rules holds the parts file in the editor with its preview: checked as it is typed, built and played only when the file is saved", async ({ page }) => {
@@ -943,6 +1005,7 @@ test.describe("the puzzle workspace", () => {
       await save();
       await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "invalid");
       await expect(page.getByTestId("ws-invalid")).toContainText("names Math.random");
+      await expect(page.getByTestId("ws-state")).toHaveText("Invalid");
       await expect(page.getByTestId("ws-panel-rules")).toBeVisible();
       await expect(page.getByTestId("preview-none")).toBeVisible();
 
@@ -1133,6 +1196,9 @@ test.describe("the puzzle workspace", () => {
       await expect(line).toHaveAttribute("data-head", String(end - 1));
       await expect(line).toHaveAttribute("data-reviewing", "1");
       await expect(page.getByTestId("ws-says")).toContainText("Branch");
+      // The board says it takes no touch on its own edge, and nothing under it moves it (ADR 0152).
+      await expect(page.getByTestId("ws-reviewing")).toHaveText("Reviewing");
+      await expect(page.getByTestId("ws-hint")).toHaveCount(0);
       const back = await settled(page);
       await canvas.focus();
       for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) await page.keyboard.press(key);
@@ -1291,13 +1357,71 @@ test.describe("the puzzle workspace", () => {
       // Saving under its name again asks before it replaces, and the pin's card removes the pin.
       await page.locator(`[data-testid=tl-row][data-take="${first}"]`).getByTestId("tl-pin").click();
       await page.getByTestId("tl-card-save").click();
-      await expect(page.getByTestId("tl-card-save")).toHaveText("Replace the scenario");
+      await expect(page.getByTestId("tl-card-save")).toHaveAttribute("aria-label", "Replace the scenario");
       await page.getByTestId("tl-card-remove").click();
       await expect(page.locator(`[data-testid=tl-row][data-take="${first}"]`)).toHaveAttribute("data-pins", "0");
       // Removed from the menu, it is gone from the project, and the menu with it.
       await page.getByTestId("menu-scenarios").click();
       await page.getByTestId("tl-scenario-remove").click();
       await expect(page.getByTestId("menu-scenarios")).toHaveCount(0);
+    });
+
+    test("Measure stands in the board's place: three bots over the seeds, tier starts set from the run, a change marks it, and a round opens as a take (ADR 0153)", async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/projects/reactor?seed=3");
+      const canvas = page.getByTestId("ws-canvas");
+      const line = page.getByTestId("ws-timeline");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      // The switch over the board: Measure takes the board's place and the transport's, and the timeline stays.
+      await expect(page.getByTestId("ws-faces")).toHaveAttribute("data-face", "board");
+      await page.getByTestId("ws-face-measure").click();
+      const measure = page.getByTestId("ws-measure");
+      await expect(measure).toBeVisible();
+      await expect(canvas).toBeHidden();
+      // The timeline stands under every face, and the round's transport in its bar (ADR 0152).
+      await expect(line).toBeVisible();
+      await expect(line.getByTestId("ws-transport")).toHaveCount(1);
+      // Nothing is played until it is asked for.
+      await expect(page.getByTestId("ms-empty")).toBeVisible();
+      await expect(page.getByTestId("ms-seeds")).toHaveValue("12");
+      await page.getByTestId("ms-run").click();
+      await expect(measure).toHaveAttribute("data-rounds", "36", { timeout: 60_000 });
+      await expect(measure).toHaveAttribute("data-running", "0");
+      await expect(page.getByTestId("ms-row")).toHaveCount(3);
+      await expect(page.getByTestId("ms-round")).toHaveCount(36);
+      const rollout = Number(await page.getByTestId("ms-mean-rollout").getAttribute("data-mean"));
+      expect(rollout).toBeGreaterThan(Number(await page.getByTestId("ms-mean-careless").getAttribute("data-mean")));
+      // The table of seeds reads the same run, a row a seed.
+      await page.getByTestId("ms-table").locator("summary").click();
+      await expect(page.getByTestId("ms-cell")).toHaveCount(36);
+      // Its tier starts are not this run's: one press sets them by the rule, which is an edit and leaves the run current.
+      await expect(page.getByTestId("ms-set-starts")).toHaveAttribute("data-owed", "differs");
+      await page.getByTestId("ms-set-starts").click();
+      await expect(page.getByTestId("ms-starts-match")).toBeVisible();
+      await expect(page.getByTestId("ws-edit")).toHaveClass(/is-here/);
+      await expect(measure).toHaveAttribute("data-stale", "0");
+      await page.getByTestId("ws-tab-rating").click();
+      await expect(page.getByTestId("tier-masterful")).toHaveValue(String(rollout > 200 ? Math.round(rollout / 10) * 10 : rollout));
+      // A change to a number marks the run out of date and plays nothing; run again and the run before stands hollow behind.
+      await page.getByTestId("ws-tab-scoring").click();
+      await page.getByTestId("input-dischargePoints").fill("150");
+      await expect(page.getByTestId("ms-stale")).toBeVisible();
+      await expect(measure).toHaveAttribute("data-running", "0");
+      await page.getByTestId("ms-run").click();
+      await expect(measure).toHaveAttribute("data-stale", "0");
+      await expect(measure).toHaveAttribute("data-running", "0", { timeout: 60_000 });
+      await expect(measure.locator(".ms-was")).toHaveCount(36);
+      // A round pressed is a take on the timeline, named for its bot and seed, and the board is back.
+      const dot = page.locator('[data-testid=ms-round][data-bot="rollout"][data-seed="starts-2"]');
+      const score = await dot.getAttribute("data-score");
+      await dot.click();
+      await expect(page.getByTestId("ws-faces")).toHaveAttribute("data-face", "board");
+      await expect(canvas).toBeVisible();
+      await expect(page.getByTestId("ws-score")).toHaveText(score!);
+      await expect(page.getByTestId("ws-seed")).toHaveValue("starts-2");
+      await expect(page.locator("[data-testid=tl-row][data-on='1']")).toContainText("Rollout 2");
+      await expect(page.locator("[data-testid=tl-row][data-on='1']")).toHaveAttribute("data-state", "holds");
     });
 
     test("Play is apart: a fresh round or on from the playhead, the board alone, and back to the bench with the take kept (ADR 0146, ADR 0149)", async ({ page }) => {
@@ -1481,7 +1605,7 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(async () => (await page.getByTestId("ws-panel-setup").boundingBox())!.width).toBeLessThan(beside + 2);
       await page.getByTestId("ws-tab-text").click();
       await expect(project).toHaveAttribute("data-wide", "0");
-      await page.getByTestId("ws-tab-checks").click();
+      await page.getByTestId("ws-tab-play").click();
       await expect(page.getByTestId("ws-panel-wide")).toHaveCount(0);
       await page.getByTestId("ws-tab-text").click();
       await page.getByTestId("ws-panel-wide").click();

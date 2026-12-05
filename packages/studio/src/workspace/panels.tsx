@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from "react";
 import { t } from "@openseas/boards";
-import { witnessPlayed, type Document, type Evaluation, type PayoutDecl, type Setting, type SettingDecl } from "@openseas/puzzle";
+import { type Document, type Evaluation, type PayoutDecl, type Setting, type SettingDecl } from "@openseas/puzzle";
 import { GROWTHS, SECTIONS, SET_TIERS, asLine, isLine, jsonFile, labelOf, listText, readList, scoringBy, sectionOf, settingProblem, settingSummary, settingsIn, withEvaluation, withPayout, withSetting, withStreak, type PanelMode, type Project } from "@openseas/projects";
 import type { WritableFile } from "@openseas/protocol";
 import { Tool } from "../studio/icons.jsx";
@@ -489,41 +489,3 @@ export function TextPanel({ project, edit, merged, query }: { project: Project; 
 
 /** The line that says where a project stands: it cannot be played, it plays and is missing something, or it plays. */
 export const stateLine = (project: Pick<Project, "state" | "lacks">): string => (project.state === "invalid" ? "workspace.checks.invalid" : project.lacks.length > 0 ? "workspace.checks.lacking" : "workspace.checks.valid");
-
-/** Checks: why the project cannot be played, or what it is missing, and a button that records its witness rounds (ADR 0142). */
-export function ChecksPanel({ project, edit }: { project: Project; edit: Edit }) {
-  const record = (): void => {
-    if (!project.composed) return;
-    const rounds = project.composed.document.ladder.map((s) => witnessPlayed(project.composed!, `witness-${s.stage}`, s.stage));
-    edit("witness.json", `[\n${rounds.map((w) => JSON.stringify(w)).join(",\n")}\n]\n`, `record ${rounds.length} witness ${rounds.length === 1 ? "round" : "rounds"}`);
-  };
-  const list = project.state === "invalid" ? project.invalid : project.lacks;
-  return (
-    <div className="tune">
-      <section className="panel-sec">
-        <p className={`ws-state-line is-${project.state}`} data-testid="checks-state">
-          <i className={`status-dot ${project.state === "invalid" ? "is-refused" : project.lacks.length > 0 ? "is-busy" : ""}`} aria-hidden="true" />
-          {t(stateLine(project))}
-        </p>
-        {list.length > 0 && (
-          <ul className="ws-lacks" data-testid="checks-lacks">
-            {list.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="panel-sec">
-        <h3 className="panel-cap">{t("workspace.witnesses")}</h3>
-        <p className="panel-note" data-testid="witness-count">
-          {t("workspace.witness_count", { count: project.witnesses.length })}
-        </p>
-        <div className="tune-actions">
-          <button type="button" className="btn btn-mini" disabled={!project.composed} onClick={record} data-testid="record-witness">
-            {t("workspace.record_witness")}
-          </button>
-        </div>
-      </section>
-    </div>
-  );
-}

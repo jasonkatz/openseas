@@ -373,6 +373,9 @@ importers:
       '@openseas/boards':
         specifier: workspace:*
         version: link:../boards
+      '@openseas/bots':
+        specifier: workspace:*
+        version: link:../bots
       '@openseas/content':
         specifier: workspace:*
         version: link:../content

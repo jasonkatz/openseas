@@ -16,6 +16,7 @@
   "dependencies": {
     "@openseas/board": "workspace:*",
     "@openseas/boards": "workspace:*",
+    "@openseas/bots": "workspace:*",
     "@openseas/content": "workspace:*",
     "@openseas/engine": "workspace:*",
     "@openseas/projects": "workspace:*",

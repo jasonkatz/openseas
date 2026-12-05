@@ -257,9 +257,67 @@
    the board in the stage's height: the HUD, the line the round speaks on, the transport, the timeline and the gaps. */
 .ws-studio .studio-stage,
 .ws-phone .studio-stage {
-  --ws-under: 236px;
+  --ws-under: 176px;
   container-type: size;
-  justify-content: center;
+  justify-content: flex-start;
+}
+/* The bench's switch stands at the stage's top and the timeline at its foot (ADR 0152): what is shown between
+   them, the board, Measure or Checks, is centred in the room they leave, so a change of face moves neither. */
+.ws-studio .studio-stage > .studio-device.ws-device,
+.ws-phone .studio-stage > .studio-device.ws-device,
+.ws-studio .studio-stage > .ws-measure,
+.ws-studio .studio-stage > .ws-checks {
+  margin-block: auto;
+}
+/* Read by a reader of the screen, drawn nowhere. */
+.ws-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* A board that takes no touch says so on its own edge (ADR 0152): a badge over the device's corner, which moves nothing. */
+.ws-reviewing {
+  position: absolute;
+  top: -11px;
+  right: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px 0 7px;
+  border-radius: 99px;
+  background: var(--st-accent-soft);
+  box-shadow: 0 0 0 2px var(--st-accent-bg);
+  color: var(--st-accent-text);
+  font: 500 11.5px var(--st-ui);
+  white-space: nowrap;
+}
+.ws-reviewing.is-broke {
+  background: var(--st-raised);
+  box-shadow: 0 0 0 2px var(--st-danger);
+  color: var(--st-danger);
+}
+.ws-reviewing.is-quiet {
+  background: var(--st-raised);
+  box-shadow: 0 0 0 1px var(--st-line-strong);
+  color: var(--st-muted);
+}
+/* Where the edits stand, in the top bar: a mark, and its words on hover. */
+.ws-edit {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--st-ok-text);
+}
+.ws-edit.is-saving {
+  color: var(--st-mark-text);
 }
 .studio-device.ws-device {
   flex: 0 0 auto;
@@ -276,14 +334,6 @@
 }
 .ws-fit {
   width: 100%;
-}
-.ws-says-line {
-  min-height: 1.45em;
-  margin: 0;
-  padding: 0 6px 2px;
-  color: var(--dim);
-  font-size: 14px;
-  text-align: center;
 }
 /* No board to draw: the device says why, in the studio's own words. */
 .ws-cannot {
@@ -1030,11 +1080,8 @@ body:has(.ws-phone) {
 
 /* ---- the transport of a project's round (ADR 0141): what the round is dealt on, then the round and its clock.
    It wraps where the board's column is narrow, so it is a rounded bar and not a pill. */
-.transport.ws-transport {
-  flex-wrap: wrap;
-  justify-content: center;
-  max-width: 100%;
-  border-radius: 19px;
+.ws-transport {
+  display: contents;
 }
 .tp-field {
   display: flex;
@@ -1165,7 +1212,7 @@ body:has(.ws-phone) {
   flex: none;
   display: grid;
   gap: 6px;
-  width: min(620px, 100%);
+  width: min(760px, 100%);
   padding: 4px 6px 6px;
   border-radius: 14px;
   background: var(--st-surface);
@@ -1174,11 +1221,87 @@ body:has(.ws-phone) {
   font-family: var(--st-ui);
   font-size: 12px;
 }
+.ws-timeline.is-rich {
+  width: min(940px, 100%);
+}
+/* The bar is one line at any width (ADR 0152): what it has no room for folds behind More. */
 .tl-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.tl-more,
+.tl-extra {
+  display: contents;
+}
+.tl-more-btn {
+  display: none;
+}
+.tl-bar .tp-gap {
+  flex: none;
+}
+.tl-bar .tp-field {
+  flex: none;
+  height: 26px;
+  padding: 0 2px 0 8px;
+}
+@container (max-width: 640px) {
+  .ws-timeline:not(.is-rich) .tl-more {
+    position: relative;
+    display: inline-flex;
+  }
+  .ws-timeline:not(.is-rich) .tl-more-btn {
+    display: grid;
+  }
+  .ws-timeline:not(.is-rich) .tl-extra {
+    display: none;
+  }
+  .ws-timeline:not(.is-rich) .tl-more[data-open="1"] .tl-extra {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    z-index: 6;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    width: max-content;
+    max-width: min(340px, 90cqw);
+    padding: 6px;
+    border-radius: 12px;
+    background: var(--st-raised);
+    box-shadow: var(--st-pop);
+  }
+}
+@container (max-width: 900px) {
+  .ws-timeline.is-rich .tl-more {
+    position: relative;
+    display: inline-flex;
+  }
+  .ws-timeline.is-rich .tl-more-btn {
+    display: grid;
+  }
+  .ws-timeline.is-rich .tl-extra {
+    display: none;
+  }
+  .ws-timeline.is-rich .tl-more[data-open="1"] .tl-extra {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    z-index: 6;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    width: max-content;
+    max-width: min(340px, 90cqw);
+    padding: 6px;
+    border-radius: 12px;
+    background: var(--st-raised);
+    box-shadow: var(--st-pop);
+  }
 }
 .tl-where {
   padding: 0 6px;
@@ -1189,28 +1312,10 @@ body:has(.ws-phone) {
 .tl-grow {
   flex: 1;
 }
-.tp-btn.tl-branch {
-  display: flex;
-  gap: 6px;
-  width: auto;
-  padding: 0 12px 0 9px;
-  font-family: var(--st-ui);
-  font-size: 12px;
-  font-weight: 500;
-}
+/* Branch is its mark alone, as every control of the bar is. */
 .tp-btn.tl-branch:not(:disabled) {
   background: var(--st-accent-bg);
   color: var(--st-accent-ink);
-}
-/* Where the bar is short of room, Branch is its mark alone. */
-@container (max-width: 500px) {
-  .tp-btn.tl-branch {
-    width: 28px;
-    padding: 0;
-  }
-  .tp-btn.tl-branch span {
-    display: none;
-  }
 }
 .tp-btn.tl-toggle.is-on {
   background: var(--st-accent-soft);
@@ -1218,11 +1323,6 @@ body:has(.ws-phone) {
   box-shadow: inset 0 0 0 1px var(--st-accent-bg);
 }
 .tp-btn.tl-accept {
-  width: auto;
-  padding: 0 11px;
-  font-family: var(--st-ui);
-  font-size: 12px;
-  font-weight: 500;
   background: var(--st-mark-soft);
   color: var(--st-mark-text);
   box-shadow: inset 0 0 0 1px var(--st-mark);
@@ -1542,7 +1642,7 @@ body:has(.ws-phone) {
 .tl-card {
   position: absolute;
   z-index: 5;
-  --tl-w: min(400px, 100%);
+  --tl-w: min(250px, 100%);
   left: clamp(0px, calc(var(--tl-x, 0px) - 22px), calc(100% - var(--tl-w)));
   bottom: calc(100% - var(--tl-y, 0px) + 6px);
   width: var(--tl-w);
@@ -1734,4 +1834,493 @@ body:has(.ws-phone) {
 /* Everything else is gone while Play is on: unseen, and out of the keys' reach. */
 .studio.ws-studio.is-playing > :not(.studio-stage) {
   visibility: hidden;
+}
+
+/* ---- what the bench shows in the board's place (ADR 0146 decision 9, ADR 0153): a switch over it, and Measure. */
+.ws-faces {
+  flex: none;
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--st-well);
+}
+.ws-faces button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--st-muted);
+  font: 500 12px var(--st-ui);
+  cursor: pointer;
+}
+.ws-faces button:hover {
+  color: var(--st-fg);
+}
+.ws-faces button.is-on {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  color: var(--st-accent-text);
+}
+.ws-faces button:focus-visible {
+  outline: 2px solid var(--st-accent);
+  outline-offset: 1px;
+}
+/* A run being played while the board is on show: a ring that turns. */
+.ws-face-busy {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ws-turn 0.9s linear infinite;
+}
+@keyframes ws-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-face-busy {
+    animation: none;
+  }
+}
+.studio-device.ws-device[hidden] {
+  display: none;
+}
+.ws-measure {
+  flex: 0 1 auto;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  width: min(760px, 100%);
+  min-height: 0;
+  padding: 10px 12px 12px;
+  border-radius: 16px;
+  background: var(--st-surface);
+  box-shadow: var(--st-float);
+  color: var(--st-fg);
+  font: 12px var(--st-ui);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.ms-bar,
+.ms-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.ms-grow {
+  flex: 1;
+}
+.ms-lead {
+  color: var(--st-muted);
+}
+.ms-chip {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--st-well);
+  color: var(--st-muted);
+  font: 11px var(--st-mono);
+  white-space: nowrap;
+}
+.ms-chip.is-stale {
+  background: var(--st-mark-soft);
+  color: var(--st-mark-text);
+}
+.ms-seeds {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--st-muted);
+}
+.ms-seeds select {
+  height: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--st-well);
+  box-shadow: inset 0 0 0 1px var(--st-line-strong);
+  color: var(--st-fg);
+  font: 12px var(--st-mono);
+}
+.ms-note {
+  max-width: 62ch;
+  margin: 6px 2px 10px;
+  color: var(--st-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ms-note.is-wrong {
+  color: var(--st-danger);
+}
+.ms-room {
+  min-width: 0;
+  overflow-x: auto;
+}
+.ms-strip {
+  display: block;
+}
+.ms-strip text {
+  fill: var(--st-muted);
+  font: 10.5px var(--st-mono);
+}
+.ms-strip .ms-bot {
+  fill: var(--st-fg);
+  font: 12px var(--st-ui);
+}
+.ms-strip .ms-tier line {
+  stroke: var(--st-faint);
+  stroke-dasharray: 3 3;
+}
+.ms-strip .ms-tier text {
+  fill: var(--st-faint);
+  font-size: 10px;
+}
+.ms-strip .ms-axis,
+.ms-strip .ms-tick line {
+  stroke: var(--st-line-strong);
+}
+.ms-strip .ms-line {
+  stroke: var(--st-line);
+}
+.ms-round {
+  fill: var(--st-accent-text);
+  fill-opacity: 0.85;
+  cursor: pointer;
+}
+.ms-round:hover,
+.ms-round:focus-visible {
+  fill: var(--st-fg);
+  fill-opacity: 1;
+  outline: none;
+  stroke: var(--st-fg);
+  stroke-width: 2;
+}
+/* The run before: hollow, so it is told from this one by shape. */
+.ms-was {
+  fill: none;
+  stroke: var(--st-faint);
+}
+.ms-was-mean {
+  fill: var(--st-faint);
+  opacity: 0.7;
+}
+.ms-mean {
+  fill: var(--st-fg);
+}
+.ms-foot {
+  color: var(--st-muted);
+}
+.ms-foot b {
+  color: var(--st-fg);
+  font: 600 12px var(--st-mono);
+}
+.ms-foot span > i {
+  margin-left: 5px;
+  font: 11px var(--st-mono);
+  font-style: normal;
+}
+.ws-measure {
+  container-type: inline-size;
+}
+/* Where Measure is narrow its legend is each bot's tip on the strip, and the foot is one line. */
+@container (max-width: 560px) {
+  .ms-foot > span[data-mean] {
+    display: none;
+  }
+}
+.ms-why {
+  max-width: 46ch;
+  color: var(--st-muted);
+}
+.ws-measure .btn.is-owed {
+  background: var(--st-mark-soft);
+  border-color: var(--st-mark);
+  color: var(--st-mark-text);
+}
+.ms-seeds-table summary {
+  width: fit-content;
+  padding: 2px 4px;
+  border-radius: 6px;
+  color: var(--st-muted);
+  cursor: pointer;
+}
+.ms-seeds-table summary:hover {
+  color: var(--st-fg);
+}
+.ms-seeds-table table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font: 12px var(--st-mono);
+  font-variant-numeric: tabular-nums;
+}
+.ms-seeds-table th {
+  padding: 4px 8px;
+  color: var(--st-faint);
+  font: 600 10.5px var(--st-ui);
+  letter-spacing: 0.08em;
+  text-align: right;
+  text-transform: uppercase;
+}
+.ms-seeds-table th:first-child {
+  text-align: left;
+}
+.ms-seeds-table tbody th {
+  border-top: 1px solid var(--st-line);
+  letter-spacing: 0;
+  text-transform: none;
+  font: 12px var(--st-mono);
+  color: var(--st-muted);
+}
+.ms-seeds-table td {
+  padding: 0;
+  border-top: 1px solid var(--st-line);
+  text-align: right;
+}
+.ms-seeds-table td button {
+  display: inline-grid;
+  grid-template-columns: auto 70px;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--st-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.ms-seeds-table td button:hover {
+  background: var(--st-hover);
+}
+.ms-seeds-table td button b {
+  font-weight: 500;
+}
+.ms-seeds-table td button i {
+  color: var(--st-faint);
+  font-size: 10.5px;
+  font-style: normal;
+  text-align: left;
+}
+.ms-seeds-table tr.is-odd th i {
+  color: var(--st-mark-text);
+  font-style: normal;
+}
+
+/* ---- Checks in the board's place (ADR 0151): what is missing, the scenarios, the witness rounds and the document. */
+.ws-faces button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ws-face-look {
+  min-width: 15px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--st-mark-soft);
+  color: var(--st-mark-text);
+  font: 10.5px/15px var(--st-mono);
+  font-style: normal;
+  text-align: center;
+}
+button.chip.ws-state {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+button.chip.ws-state:focus-visible {
+  outline: 2px solid var(--st-accent);
+  outline-offset: 1px;
+}
+.chip.ws-state.is-valid.is-look {
+  background: var(--st-mark-soft);
+  color: var(--st-mark-text);
+}
+.ws-checks {
+  flex: 0 1 auto;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  width: min(760px, 100%);
+  min-height: 0;
+  padding: 12px 14px 14px;
+  border-radius: 16px;
+  background: var(--st-surface);
+  box-shadow: var(--st-float);
+  color: var(--st-fg);
+  font: 12.5px var(--st-ui);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.ws-checks {
+  width: min(620px, 100%);
+}
+/* The tiles (ADR 0152): the project, its scenarios and its witness rounds, each in a word or two. */
+.ck-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ck-tile {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--st-well);
+}
+.ck-tile b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 15px var(--st-display);
+  white-space: nowrap;
+}
+.ck-tile .ck-mark {
+  flex: none;
+}
+.ck-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+.ck-how {
+  color: var(--st-faint);
+  font: 11.5px var(--st-mono);
+  white-space: nowrap;
+}
+.ck-how.is-diverges {
+  color: var(--st-mark-text);
+}
+.ck-how.is-breaks {
+  color: var(--st-danger);
+}
+summary.ck-file {
+  width: fit-content;
+  color: var(--st-muted);
+  font: 11.5px var(--st-mono);
+  cursor: pointer;
+}
+summary.ck-file:hover {
+  color: var(--st-fg);
+}
+.ck-sec {
+  display: grid;
+  gap: 6px;
+}
+.ck-cap {
+  margin: 0;
+  color: var(--st-faint);
+  font: 600 10.5px var(--st-ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.ck-cap span {
+  margin-left: 6px;
+  font-weight: 400;
+  font-size: 11.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+summary.ck-cap {
+  cursor: pointer;
+}
+.ck-rows {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ck-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 6px 0 10px;
+  border-radius: 8px;
+  background: var(--st-well);
+}
+.ck-row > .ck-mark {
+  flex: none;
+}
+.ck-what {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ck-what small {
+  display: block;
+  color: var(--st-faint);
+  font-size: 11.5px;
+}
+.ck-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ck-note {
+  margin: 0;
+  color: var(--st-muted);
+}
+/* A row's buttons are icons (ADR 0151 decision 9): what each does is its tip and its label. */
+.ck-act {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--st-muted);
+}
+.ck-act:hover:not(:disabled) {
+  color: var(--st-fg);
+}
+.ck-act svg {
+  fill: none;
+}
+.ck-act.is-owed {
+  background: var(--st-mark-soft);
+  box-shadow: inset 0 0 0 1px var(--st-mark);
+  color: var(--st-mark-text);
+}
+/* The timeline's marks: a ring holds, a triangle diverges, a cross breaks, a square is missing. Each a shape of its own. */
+.ck-mark {
+  justify-self: center;
+  width: 12px;
+  height: 12px;
+}
+.ck-mark.is-holds {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--st-accent-text);
+}
+.ck-mark.is-diverges {
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 10px solid var(--st-mark);
+}
+.ck-mark.is-breaks {
+  background:
+    linear-gradient(45deg, transparent 42%, var(--st-danger) 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, var(--st-danger) 42% 58%, transparent 58%);
+}
+.ck-mark.is-missing {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--st-mark);
+  border-radius: 3px;
+}
+.ck-doc pre {
+  max-height: 320px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--st-well);
+  color: var(--st-muted);
+  font: 11.5px/1.5 var(--st-mono);
+  overflow: auto;
+  scrollbar-width: thin;
 }

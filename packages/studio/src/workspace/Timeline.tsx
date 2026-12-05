@@ -14,7 +14,23 @@ const MARKS = {
   prev: <path d="M15 5l-7 7 7 7" {...stroke} strokeWidth={2.4} />,
   next: <path d="M9 5l7 7-7 7" {...stroke} strokeWidth={2.4} />,
   end: <path d="M18 5v14M6 5l9 7-9 7z" {...stroke} />,
-  branch: <path d="M6 4v16M6 14c0-4 12-2 12-8M18 6V4M15 7l3-3 3 3" {...stroke} />,
+  // A line that forks: two ends of one line and a third that leaves it.
+  branch: (
+    <>
+      <path d="M6 3v12M18 9a9 9 0 0 1-9 9" {...stroke} />
+      <circle cx="18" cy="6" r="3" {...stroke} />
+      <circle cx="6" cy="18" r="3" {...stroke} />
+    </>
+  ),
+  accept: <path d="M5 12.5l4.5 4.5L19 7.5" {...stroke} />,
+  unpin: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" {...stroke} />,
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1.6" fill="currentColor" />
+      <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+      <circle cx="19" cy="12" r="1.6" fill="currentColor" />
+    </>
+  ),
   pin: <path d="M12 21v-7M7 3h10l-1 6 3 5H5l3-5z" {...stroke} />,
   loop: <path d="M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3" {...stroke} />,
   discard: <path d="M6 6l12 12M18 6L6 18" {...stroke} />,
@@ -212,9 +228,12 @@ function Track({ line, row, span, now, accept, onPin }: { line: Line; row: Row; 
  * there. Pin marks the playhead, and with Loop on playback repeats the snippet between the pins around it. A
  * take that diverges is marked where, and Accept makes what it does now its record. It plays a take back at
  * the bench's pace and computes nothing of a round: it moves the playhead, and the round shown is the engine's
- * replay. `fold` is what the readouts say in a line, where there is no room for them beside the board.
+ * replay. `fold` is what the readouts say in a line, where there is no room for them beside the board. `deal`
+ * is the round's transport (ADR 0152): it stands in the bar, and where the bar is short of room it, the pace,
+ * the scenarios and Loop fold behind More, so the bar is one line at any width. `rich` says the transport is a
+ * long one, a clock or a ladder of stages, and the bar folds sooner.
  */
-export function Timeline({ line, now, fold, scenarios }: { line: Line; now?: { score: number; tier: string | null } | null; fold?: ReactNode; scenarios?: Scenarios }) {
+export function Timeline({ line, now, fold, scenarios, deal, rich = false }: { line: Line; now?: { score: number; tier: string | null } | null; fold?: ReactNode; scenarios?: Scenarios; deal?: ReactNode; rich?: boolean }) {
   const still = line.unit === "moves";
   const live = !still;
   const { take, head, end, reach } = line;
@@ -227,6 +246,24 @@ export function Timeline({ line, now, fold, scenarios }: { line: Line; now?: { s
   useAltKey("KeyO", () => line.snippet && line.setLoop(!line.loop));
 
   const menu = useMenu();
+  // What the bar folds behind More where it is short of room: open till a press outside it, or Escape.
+  const [more, setMore] = useState(false);
+  const moreAt = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!more) return;
+    const out = (e: globalThis.PointerEvent): void => {
+      if (!moreAt.current?.contains(e.target as Node)) setMore(false);
+    };
+    const key = (e: globalThis.KeyboardEvent): void => {
+      if (e.key === "Escape") setMore(false);
+    };
+    document.addEventListener("pointerdown", out);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", out);
+      document.removeEventListener("keydown", key);
+    };
+  }, [more]);
   // The pin whose card is open: its take and where it stands. Saving over a scenario of its name takes a second press.
   const [card, setCard] = useState<{ id: string; at: number; x: number; y: number } | null>(null);
   const whole = useRef<HTMLDivElement>(null);
@@ -256,7 +293,7 @@ export function Timeline({ line, now, fold, scenarios }: { line: Line; now?: { s
   const divergedTip = diverged === null ? "" : t("workspace.timeline.accept_hint", { n: String(diverged + 1) });
 
   return (
-    <div ref={whole} className="ws-timeline st" data-testid="ws-timeline" data-head={Math.round(head)} data-end={Math.round(end)} data-reviewing={line.reviewing ? "1" : "0"} data-playing={line.playing ? "1" : "0"} data-take={take.n} data-unit={line.unit} data-takes={rows.length} data-loop={line.loop ? "1" : "0"} onMouseDown={(e) => !(e.target instanceof HTMLInputElement) && e.preventDefault()}>
+    <div ref={whole} className={`ws-timeline st${rich ? " is-rich" : ""}`} data-testid="ws-timeline" data-head={Math.round(head)} data-end={Math.round(end)} data-reviewing={line.reviewing ? "1" : "0"} data-playing={line.playing ? "1" : "0"} data-take={take.n} data-unit={line.unit} data-takes={rows.length} data-loop={line.loop ? "1" : "0"} onMouseDown={(e) => !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) && e.preventDefault()}>
       <div className="tl-bar" role="toolbar" aria-label={t("workspace.timeline")}>
         <button type="button" className="tp-btn" disabled={head <= 0} onClick={() => line.to(0)} aria-label={t("workspace.timeline.start")} data-tip={t("workspace.timeline.start")} data-testid="tl-start">
           <Mark mark="start" />
@@ -279,9 +316,12 @@ export function Timeline({ line, now, fold, scenarios }: { line: Line; now?: { s
         <span className="tl-grow" aria-hidden="true" />
         {diverged !== null && (
           <button type="button" className="tp-btn tl-accept" onClick={() => accept(take)} aria-label={divergedTip} data-tip={divergedTip} data-testid="tl-accept">
-            <span>{t("workspace.timeline.accept")}</span>
+            <Mark mark="accept" />
           </button>
         )}
+        <span ref={moreAt} className="tl-more" data-open={more ? "1" : "0"}>
+          <span className="tl-extra" data-testid="tl-extra">
+            {deal}
         {scenarios && scenarios.list.length > 0 && (
           <Menu
             id="scenarios"
@@ -320,12 +360,16 @@ export function Timeline({ line, now, fold, scenarios }: { line: Line; now?: { s
         <button type="button" className={`tp-btn tl-toggle${line.loop ? " is-on" : ""}`} disabled={!line.snippet} aria-pressed={line.loop} onClick={() => line.setLoop(!line.loop)} aria-label={t("workspace.timeline.loop")} data-tip={`${loopTip} · Alt O`} data-testid="tl-loop">
           <Mark mark="loop" />
         </button>
+          </span>
+          <button type="button" className={`tp-btn tl-more-btn${more ? " is-on" : ""}`} aria-expanded={more} onClick={() => setMore(!more)} aria-label={t("workspace.timeline.more")} data-tip={more ? undefined : t("workspace.timeline.more")} data-testid="tl-more">
+            <Mark mark="more" />
+          </button>
+        </span>
         <button type="button" className={`tp-btn tl-toggle${pinnedHere ? " is-on" : ""}`} disabled={!canPin} aria-pressed={pinnedHere} onClick={() => line.pin()} aria-label={pinnedHere ? t("workspace.timeline.unpin") : t("workspace.timeline.pin")} data-tip={`${pinnedHere ? t("workspace.timeline.unpin") : t("workspace.timeline.pin")} · Alt M`} data-testid="tl-pin-here">
           <Mark mark="pin" />
         </button>
         <button type="button" className="tp-btn tl-branch" disabled={!line.reviewing} onClick={() => line.branch()} aria-label={t("workspace.timeline.branch_hint")} data-tip={`${t("workspace.timeline.branch_hint")} · Alt B`} data-testid="tl-branch">
           <Mark mark="branch" />
-          <span>{t("workspace.timeline.branch")}</span>
         </button>
       </div>
       {card && cardTake && cardPin && (
@@ -357,20 +401,22 @@ export function Timeline({ line, now, fold, scenarios }: { line: Line; now?: { s
             data-testid="tl-card-name"
           />
           {scenarios && (
-            <button type="submit" className="tp-btn tl-text" disabled={cardName.trim() === ""} data-testid="tl-card-save">
-              {taken && replacing ? t("workspace.timeline.scenario_replace") : t("workspace.timeline.scenario_save")}
+            <button type="submit" className={`tp-btn${taken && replacing ? " tl-accept" : ""}`} disabled={cardName.trim() === ""} aria-label={taken && replacing ? t("workspace.timeline.scenario_replace") : t("workspace.timeline.scenario_save")} data-tip={taken && replacing ? t("workspace.timeline.scenario_replace") : t("workspace.timeline.scenario_save")} data-replacing={taken && replacing ? "1" : "0"} data-testid="tl-card-save">
+              <Mark mark="scenarios" />
             </button>
           )}
           <button
             type="button"
-            className="tp-btn tl-text"
+            className="tp-btn"
+            aria-label={t("workspace.timeline.unpin")}
+            data-tip={t("workspace.timeline.unpin")}
             onClick={() => {
               line.repin(card.id, card.at, null);
               setCard(null);
             }}
             data-testid="tl-card-remove"
           >
-            {t("workspace.timeline.unpin")}
+            <Mark mark="unpin" />
           </button>
           <button type="button" className="tp-btn" onClick={() => setCard(null)} aria-label={t("workspace.timeline.card_close")} data-testid="tl-card-close">
             <Mark mark="discard" />
