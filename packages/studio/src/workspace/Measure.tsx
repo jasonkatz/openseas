@@ -130,6 +130,7 @@ function Strip({ doc, run, before, onOpen }: { doc: Document; run: Run; before: 
             <g key={bot} data-testid="ms-row" data-bot={bot}>
               <text x={0} y={y + 4} className="ms-bot">
                 {botName(bot)}
+                {mean !== null && <title>{t("workspace.measure.mean", { bot: botName(bot), score: round10(mean) })}</title>}
               </text>
               <line x1={left} x2={width - 16} y1={y} y2={y} className="ms-line" />
               {before?.rounds[bot].map((r, i) => <circle key={`was-${r.seed}`} cx={x(r.score)} cy={y + offset(i)} r={4} className="ms-was" />)}
@@ -241,8 +242,8 @@ export function Measure({ doc, of, measured, onOpen, onStarts }: { doc: Document
               </span>
             )}
             {due && (due.is === "unset" || due.is === "differs") && (
-              <button type="button" className={`btn btn-mini${due.is === "differs" ? " is-owed" : ""}`} onClick={() => onStarts(due.starts)} title={t("workspace.measure.starts_hint", { steady: String(due.starts.steady), sharp: String(due.starts.sharp), masterful: String(due.starts.masterful), legendary: String(due.starts.legendary) })} data-testid="ms-set-starts" data-owed={due.is}>
-                {due.is === "differs" ? t("workspace.measure.starts_differ") : t("workspace.measure.set_starts")}
+              <button type="button" className={`btn btn-mini${due.is === "differs" ? " is-owed" : ""}`} onClick={() => onStarts(due.starts)} title={`${due.is === "differs" ? `${t("workspace.measure.starts_differ")}. ` : ""}${t("workspace.measure.starts_hint", { steady: String(due.starts.steady), sharp: String(due.starts.sharp), masterful: String(due.starts.masterful), legendary: String(due.starts.legendary) })}`} data-testid="ms-set-starts" data-owed={due.is}>
+                {t("workspace.measure.set_starts")}
               </button>
             )}
           </div>

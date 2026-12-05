@@ -257,9 +257,67 @@
    the board in the stage's height: the HUD, the line the round speaks on, the transport, the timeline and the gaps. */
 .ws-studio .studio-stage,
 .ws-phone .studio-stage {
-  --ws-under: 236px;
+  --ws-under: 176px;
   container-type: size;
-  justify-content: center;
+  justify-content: flex-start;
+}
+/* The bench's switch stands at the stage's top and the timeline at its foot (ADR 0152): what is shown between
+   them, the board, Measure or Checks, is centred in the room they leave, so a change of face moves neither. */
+.ws-studio .studio-stage > .studio-device.ws-device,
+.ws-phone .studio-stage > .studio-device.ws-device,
+.ws-studio .studio-stage > .ws-measure,
+.ws-studio .studio-stage > .ws-checks {
+  margin-block: auto;
+}
+/* Read by a reader of the screen, drawn nowhere. */
+.ws-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* A board that takes no touch says so on its own edge (ADR 0152): a badge over the device's corner, which moves nothing. */
+.ws-reviewing {
+  position: absolute;
+  top: -11px;
+  right: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px 0 7px;
+  border-radius: 99px;
+  background: var(--st-accent-soft);
+  box-shadow: 0 0 0 2px var(--st-accent-bg);
+  color: var(--st-accent-text);
+  font: 500 11.5px var(--st-ui);
+  white-space: nowrap;
+}
+.ws-reviewing.is-broke {
+  background: var(--st-raised);
+  box-shadow: 0 0 0 2px var(--st-danger);
+  color: var(--st-danger);
+}
+.ws-reviewing.is-quiet {
+  background: var(--st-raised);
+  box-shadow: 0 0 0 1px var(--st-line-strong);
+  color: var(--st-muted);
+}
+/* Where the edits stand, in the top bar: a mark, and its words on hover. */
+.ws-edit {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--st-ok-text);
+}
+.ws-edit.is-saving {
+  color: var(--st-mark-text);
 }
 .studio-device.ws-device {
   flex: 0 0 auto;
@@ -276,14 +334,6 @@
 }
 .ws-fit {
   width: 100%;
-}
-.ws-says-line {
-  min-height: 1.45em;
-  margin: 0;
-  padding: 0 6px 2px;
-  color: var(--dim);
-  font-size: 14px;
-  text-align: center;
 }
 /* No board to draw: the device says why, in the studio's own words. */
 .ws-cannot {
@@ -1030,11 +1080,8 @@ body:has(.ws-phone) {
 
 /* ---- the transport of a project's round (ADR 0141): what the round is dealt on, then the round and its clock.
    It wraps where the board's column is narrow, so it is a rounded bar and not a pill. */
-.transport.ws-transport {
-  flex-wrap: wrap;
-  justify-content: center;
-  max-width: 100%;
-  border-radius: 19px;
+.ws-transport {
+  display: contents;
 }
 .tp-field {
   display: flex;
@@ -1165,7 +1212,7 @@ body:has(.ws-phone) {
   flex: none;
   display: grid;
   gap: 6px;
-  width: min(620px, 100%);
+  width: min(760px, 100%);
   padding: 4px 6px 6px;
   border-radius: 14px;
   background: var(--st-surface);
@@ -1174,11 +1221,87 @@ body:has(.ws-phone) {
   font-family: var(--st-ui);
   font-size: 12px;
 }
+.ws-timeline.is-rich {
+  width: min(940px, 100%);
+}
+/* The bar is one line at any width (ADR 0152): what it has no room for folds behind More. */
 .tl-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.tl-more,
+.tl-extra {
+  display: contents;
+}
+.tl-more-btn {
+  display: none;
+}
+.tl-bar .tp-gap {
+  flex: none;
+}
+.tl-bar .tp-field {
+  flex: none;
+  height: 26px;
+  padding: 0 2px 0 8px;
+}
+@container (max-width: 640px) {
+  .ws-timeline:not(.is-rich) .tl-more {
+    position: relative;
+    display: inline-flex;
+  }
+  .ws-timeline:not(.is-rich) .tl-more-btn {
+    display: grid;
+  }
+  .ws-timeline:not(.is-rich) .tl-extra {
+    display: none;
+  }
+  .ws-timeline:not(.is-rich) .tl-more[data-open="1"] .tl-extra {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    z-index: 6;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    width: max-content;
+    max-width: min(340px, 90cqw);
+    padding: 6px;
+    border-radius: 12px;
+    background: var(--st-raised);
+    box-shadow: var(--st-pop);
+  }
+}
+@container (max-width: 900px) {
+  .ws-timeline.is-rich .tl-more {
+    position: relative;
+    display: inline-flex;
+  }
+  .ws-timeline.is-rich .tl-more-btn {
+    display: grid;
+  }
+  .ws-timeline.is-rich .tl-extra {
+    display: none;
+  }
+  .ws-timeline.is-rich .tl-more[data-open="1"] .tl-extra {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    z-index: 6;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    width: max-content;
+    max-width: min(340px, 90cqw);
+    padding: 6px;
+    border-radius: 12px;
+    background: var(--st-raised);
+    box-shadow: var(--st-pop);
+  }
 }
 .tl-where {
   padding: 0 6px;
@@ -1189,28 +1312,10 @@ body:has(.ws-phone) {
 .tl-grow {
   flex: 1;
 }
-.tp-btn.tl-branch {
-  display: flex;
-  gap: 6px;
-  width: auto;
-  padding: 0 12px 0 9px;
-  font-family: var(--st-ui);
-  font-size: 12px;
-  font-weight: 500;
-}
+/* Branch is its mark alone, as every control of the bar is. */
 .tp-btn.tl-branch:not(:disabled) {
   background: var(--st-accent-bg);
   color: var(--st-accent-ink);
-}
-/* Where the bar is short of room, Branch is its mark alone. */
-@container (max-width: 500px) {
-  .tp-btn.tl-branch {
-    width: 28px;
-    padding: 0;
-  }
-  .tp-btn.tl-branch span {
-    display: none;
-  }
 }
 .tp-btn.tl-toggle.is-on {
   background: var(--st-accent-soft);
@@ -1218,11 +1323,6 @@ body:has(.ws-phone) {
   box-shadow: inset 0 0 0 1px var(--st-accent-bg);
 }
 .tp-btn.tl-accept {
-  width: auto;
-  padding: 0 11px;
-  font-family: var(--st-ui);
-  font-size: 12px;
-  font-weight: 500;
   background: var(--st-mark-soft);
   color: var(--st-mark-text);
   box-shadow: inset 0 0 0 1px var(--st-mark);
@@ -1542,7 +1642,7 @@ body:has(.ws-phone) {
 .tl-card {
   position: absolute;
   z-index: 5;
-  --tl-w: min(400px, 100%);
+  --tl-w: min(250px, 100%);
   left: clamp(0px, calc(var(--tl-x, 0px) - 22px), calc(100% - var(--tl-w)));
   bottom: calc(100% - var(--tl-y, 0px) + 6px);
   width: var(--tl-w);
@@ -1925,6 +2025,15 @@ body:has(.ws-phone) {
   font: 11px var(--st-mono);
   font-style: normal;
 }
+.ws-measure {
+  container-type: inline-size;
+}
+/* Where Measure is narrow its legend is each bot's tip on the strip, and the foot is one line. */
+@container (max-width: 560px) {
+  .ms-foot > span[data-mean] {
+    display: none;
+  }
+}
 .ms-why {
   max-width: 46ch;
   color: var(--st-muted);
@@ -2047,9 +2156,57 @@ button.chip.ws-state:focus-visible {
   overflow-y: auto;
   scrollbar-width: thin;
 }
-.ck-lead {
-  margin: 0;
+.ws-checks {
+  width: min(620px, 100%);
+}
+/* The tiles (ADR 0152): the project, its scenarios and its witness rounds, each in a word or two. */
+.ck-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ck-tile {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--st-well);
+}
+.ck-tile b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 15px var(--st-display);
+  white-space: nowrap;
+}
+.ck-tile .ck-mark {
+  flex: none;
+}
+.ck-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+.ck-how {
+  color: var(--st-faint);
+  font: 11.5px var(--st-mono);
+  white-space: nowrap;
+}
+.ck-how.is-diverges {
+  color: var(--st-mark-text);
+}
+.ck-how.is-breaks {
+  color: var(--st-danger);
+}
+summary.ck-file {
+  width: fit-content;
   color: var(--st-muted);
+  font: 11.5px var(--st-mono);
+  cursor: pointer;
+}
+summary.ck-file:hover {
+  color: var(--st-fg);
 }
 .ck-sec {
   display: grid;
@@ -2080,17 +2237,19 @@ summary.ck-cap {
   list-style: none;
 }
 .ck-row {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 8px;
+  min-height: 36px;
+  padding: 0 6px 0 10px;
   border-radius: 8px;
-}
-.ck-row:nth-child(odd) {
   background: var(--st-well);
 }
+.ck-row > .ck-mark {
+  flex: none;
+}
 .ck-what {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }

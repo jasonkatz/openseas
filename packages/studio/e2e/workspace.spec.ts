@@ -1139,6 +1139,9 @@ test.describe("the puzzle workspace", () => {
       await expect(line).toHaveAttribute("data-head", String(end - 1));
       await expect(line).toHaveAttribute("data-reviewing", "1");
       await expect(page.getByTestId("ws-says")).toContainText("Branch");
+      // The board says it takes no touch on its own edge, and nothing under it moves it (ADR 0152).
+      await expect(page.getByTestId("ws-reviewing")).toHaveText("Reviewing");
+      await expect(page.getByTestId("ws-hint")).toHaveCount(0);
       const back = await settled(page);
       await canvas.focus();
       for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) await page.keyboard.press(key);
@@ -1297,7 +1300,7 @@ test.describe("the puzzle workspace", () => {
       // Saving under its name again asks before it replaces, and the pin's card removes the pin.
       await page.locator(`[data-testid=tl-row][data-take="${first}"]`).getByTestId("tl-pin").click();
       await page.getByTestId("tl-card-save").click();
-      await expect(page.getByTestId("tl-card-save")).toHaveText("Replace the scenario");
+      await expect(page.getByTestId("tl-card-save")).toHaveAttribute("aria-label", "Replace the scenario");
       await page.getByTestId("tl-card-remove").click();
       await expect(page.locator(`[data-testid=tl-row][data-take="${first}"]`)).toHaveAttribute("data-pins", "0");
       // Removed from the menu, it is gone from the project, and the menu with it.
@@ -1319,8 +1322,9 @@ test.describe("the puzzle workspace", () => {
       const measure = page.getByTestId("ws-measure");
       await expect(measure).toBeVisible();
       await expect(canvas).toBeHidden();
-      await expect(page.getByTestId("ws-transport")).toHaveCount(0);
+      // The timeline stands under every face, and the round's transport in its bar (ADR 0152).
       await expect(line).toBeVisible();
+      await expect(line.getByTestId("ws-transport")).toHaveCount(1);
       // Nothing is played until it is asked for.
       await expect(page.getByTestId("ms-empty")).toBeVisible();
       await expect(page.getByTestId("ms-seeds")).toHaveValue("12");

@@ -31,12 +31,3 @@ export function WorkspaceIcon({ mode, size = 18 }: { mode: WorkspaceMode; size?:
     </svg>
   );
 }
-
-/** The transport's hint: a lamp. */
-export function HintIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
-      <path d="M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" {...stroke} />
-    </svg>
-  );
-}

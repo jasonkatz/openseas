@@ -2,14 +2,13 @@ import { t } from "@openseas/boards";
 import { Tool } from "../studio/icons.jsx";
 import { SPEEDS } from "../studio/roundClock.js";
 import { useAltKey } from "../studio/Transport.jsx";
-import { HintIcon } from "./icons.jsx";
 import { GAPS, type RoundClock } from "./useRound.js";
 
 const speedLabel = (s: number): string => (s === 0.5 ? "½×" : `${s}×`);
 
 /**
- * The transport bar under a project's board (ADR 0138), the older page's bar (ADR 0068) for a project's
- * round: a new round, the same round again and a hint for every puzzle, and for one that runs on a clock
+ * The transport of a project's round (ADR 0138), in the timeline's bar (ADR 0152): a new round and the
+ * same round again for every puzzle, and for one that runs on a clock
  * the clock too, held, stepped on a tick while held, and run at half or twice its speed. Each key the older
  * bar has does here what it does there. It deals rounds and drives time: no move is made or taken back here.
  * What a round is dealt on is here too (ADR 0141): the stage, where the ladder has more than one, and the seed.
@@ -20,7 +19,6 @@ export interface TransportProps {
   over: boolean;
   /** The timeline's playhead is away from the end (ADR 0147): the clock is the end's, and stands till it is back there. */
   reviewing: boolean;
-  canHint: boolean;
   /** The ladder's stages, each with the name the puzzle's words give it, and the one the round is dealt on. */
   stages: readonly { stage: string; name: string }[];
   stage: string;
@@ -29,12 +27,11 @@ export interface TransportProps {
   setSeed(seed: string): void;
   onNew(): void;
   onAgain(): void;
-  onHint(): void;
   /** A still take's pace of playback on the timeline (ADR 0147): the wait between two moves, in milliseconds. */
   gap?: { readonly value: number; set(ms: number): void } | undefined;
 }
 
-export function ProjectTransport({ clock, over, reviewing, canHint, stages, stage, seed, setStage, setSeed, onNew, onAgain, onHint, gap }: TransportProps) {
+export function ProjectTransport({ clock, over, reviewing, stages, stage, seed, setStage, setSeed, onNew, onAgain, gap }: TransportProps) {
   const held = clock !== null && clock.paused && !over;
   const toggle = (): void => {
     if (!clock || over || reviewing) return;
@@ -44,12 +41,11 @@ export function ProjectTransport({ clock, over, reviewing, canHint, stages, stag
   useAltKey("KeyP", toggle);
   useAltKey("KeyR", onAgain);
   useAltKey("KeyN", onNew);
-  useAltKey("KeyH", () => canHint && onHint());
 
   const playLabel = held ? t("studio.transport.resume") : t("studio.transport.pause");
   return (
-    // A press does not take focus, as on the older page: the board reads the keys.
-    <div className="transport ws-transport st" role="toolbar" onMouseDown={(e) => !(e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) && e.preventDefault()} aria-label={t("workspace.transport")} data-testid="ws-transport" data-paused={held ? "1" : "0"}>
+    // In the timeline's bar (ADR 0152), which keeps a press from taking the focus: the board reads the keys.
+    <span className="ws-transport" role="group" aria-label={t("workspace.transport")} data-testid="ws-transport" data-paused={held ? "1" : "0"}>
       {stages.length > 1 && (
         <label className="tp-field tp-stage">
           <span className="tp-cap">{t("workspace.stage")}</span>
@@ -99,20 +95,16 @@ export function ProjectTransport({ clock, over, reviewing, canHint, stages, stag
           <span className="tp-gap" aria-hidden="true" />
         </>
       )}
-      <button type="button" className={`tp-btn${clock ? "" : " tp-main"}`} onClick={onNew} aria-label={t("workspace.new_round")} data-tip={`${t("workspace.new_round")} · Alt N`} data-testid="ws-new-round">
+      <button type="button" className="tp-btn" onClick={onNew} aria-label={t("workspace.new_round")} data-tip={`${t("workspace.new_round")} · Alt N`} data-testid="ws-new-round">
         <Tool icon="deal" />
       </button>
       <button type="button" className="tp-btn" onClick={onAgain} aria-label={t("workspace.same_round")} data-tip={`${t("workspace.same_round")} · Alt R`} data-testid="ws-restart">
         <Tool icon="restart" />
       </button>
-      <span className="tp-gap" aria-hidden="true" />
-      <button type="button" className="tp-btn" disabled={!canHint} onClick={onHint} aria-label={t("workspace.hint")} data-tip={`${t("workspace.hint")} · Alt H`} data-testid="ws-hint">
-        <HintIcon />
-      </button>
       {!clock && gap && (
         <>
           <span className="tp-gap" aria-hidden="true" />
-          <label className="tp-field tp-pace" title={t("workspace.timeline.gap_note")}>
+          <label className="tp-field tp-pace tl-pace" title={t("workspace.timeline.gap_note")}>
             <span className="tp-cap">{t("workspace.timeline.gap")}</span>
             <select
               value={gap.value}
@@ -144,6 +136,6 @@ export function ProjectTransport({ clock, over, reviewing, canHint, stages, stag
           </div>
         </>
       )}
-    </div>
+    </span>
   );
 }
