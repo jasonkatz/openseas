@@ -52,7 +52,7 @@ function Cannot({ testId, children }: { testId?: string; children: ReactNode }) 
   );
 }
 
-/** The switch over the board (ADR 0150, ADR 0151): what the bench shows in its place. A project that cannot be played has only Checks. */
+/** The switch over the board (ADR 0153, ADR 0151): what the bench shows in its place. A project that cannot be played has only Checks. */
 function Faces({ face, setFace, busy = false, look = 0, only = false }: { face: Face; setFace(face: Face): void; busy?: boolean; look?: number; only?: boolean }) {
   return (
     <div className="ws-faces" role="group" aria-label={t("workspace.face")} data-testid="ws-faces" data-face={face}>
@@ -103,7 +103,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
   );
   const of = `${hashOf(project.files["puzzle.json"] ?? "")}.${hashOf(project.files["parts.ts"] ?? "")}`;
   const round = useRound(project.id, project.composed, seed, stage, of, again, onOpen);
-  // What the bench shows in the board's place (ADR 0146 decision 9, ADR 0150): the board, or Measure's runs.
+  // What the bench shows in the board's place (ADR 0146 decision 9, ADR 0153): the board, or Measure's runs.
   // A run is of the project's rules and numbers: where the tiers start, its version and its history move no score.
   const measuredOf = useMemo(() => {
     const { evaluation: _e, version: _v, history: _h, ...scored } = doc;

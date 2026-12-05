@@ -5,7 +5,7 @@ export type WorkspaceMode = (typeof WORKSPACE_MODES)[number];
 /** The rail, top to bottom, as the older page lays its own out (ADR 0108): a null is the gap between its clusters. */
 export const WORKSPACE_RAIL: readonly (WorkspaceMode | null)[] = ["play", null, "setup", "tuning", "scoring", "rating", null, "sprites", "sounds", "text", null, "rules", "board"];
 
-/** What the bench shows in the board's place (ADR 0146 decision 9): the board, Measure's runs (ADR 0150), or Checks (ADR 0151). */
+/** What the bench shows in the board's place (ADR 0146 decision 9): the board, Measure's runs (ADR 0153), or Checks (ADR 0151). */
 export const FACES = ["board", "measure", "checks"] as const;
 export type Face = (typeof FACES)[number];
 

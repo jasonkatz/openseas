@@ -1836,7 +1836,7 @@ body:has(.ws-phone) {
   visibility: hidden;
 }
 
-/* ---- what the bench shows in the board's place (ADR 0146 decision 9, ADR 0150): a switch over it, and Measure. */
+/* ---- what the bench shows in the board's place (ADR 0146 decision 9, ADR 0153): a switch over it, and Measure. */
 .ws-faces {
   flex: none;
   display: inline-flex;
@@ -1907,7 +1907,7 @@ body:has(.ws-phone) {
   overflow-y: auto;
   scrollbar-width: thin;
 }
-/* Every seed (ADR 0153): Measure is a column whose table alone gives way, so the strip is in sight with it open. */
+/* Every seed (ADR 0154): Measure is a column whose table alone gives way, so the strip is in sight with it open. */
 .ws-measure {
   display: flex;
   flex-direction: column;
@@ -2257,7 +2257,7 @@ button.chip.ws-state:focus-visible {
 .ws-checks {
   width: min(620px, 100%);
 }
-/* The tiles stand and the lines scroll under them (ADR 0153), so what needs a look is in sight on a long list. */
+/* The tiles stand and the lines scroll under them (ADR 0154), so what needs a look is in sight on a long list. */
 .ws-checks {
   display: flex;
   flex-direction: column;

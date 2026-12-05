@@ -8,7 +8,7 @@ import { MEASURE_DEFAULT_SEEDS, MEASURE_SEEDS, emptyRun, meanOf, owed, roundsPla
 /** What Measure holds of a project while its page is open: the run on show, the one before it, and whether one is being played. */
 export interface Measured {
   readonly run: Run | null;
-  /** The whole run before this one, drawn behind it (ADR 0150 decision 5). */
+  /** The whole run before this one, drawn behind it (ADR 0153 decision 5). */
   readonly before: Run | null;
   readonly running: boolean;
   readonly problem: string | null;
@@ -165,9 +165,9 @@ function Strip({ doc, run, before, picked, onOpen }: { doc: Document; run: Run; 
 }
 
 /**
- * Measure (ADR 0150): the three generic bots over the seeds, drawn as a strip on the score axis with where each tier
+ * Measure (ADR 0153): the three generic bots over the seeds, drawn as a strip on the score axis with where each tier
  * starts, the run before it hollow behind, and the table of seeds folded under, which opens in the room the strip
- * leaves and scrolls in itself (ADR 0153): the seeds out of order alone where asked, and a seed picked lit on the strip. A round pressed opens on the
+ * leaves and scrolls in itself (ADR 0154): the seeds out of order alone where asked, and a seed picked lit on the strip. A round pressed opens on the
  * timeline as a take. `stale` says the project has changed since the run on show was played.
  */
 export function Measure({ doc, of, measured, onOpen, onStarts }: { doc: Document; of: string; measured: Measured; onOpen(round: ProjectRound, name: string): void; onStarts(starts: Record<(typeof SET_TIERS)[number], number>): void }) {
@@ -271,7 +271,7 @@ export function Measure({ doc, of, measured, onOpen, onStarts }: { doc: Document
               </button>
             )}
           </div>
-          {/* Every seed (ADR 0153): a table in the room the strip leaves, scrolled in itself, so the strip stays in sight. */}
+          {/* Every seed (ADR 0154): a table in the room the strip leaves, scrolled in itself, so the strip stays in sight. */}
           <div className="ms-table-bar">
             <button type="button" className="ms-fold" aria-expanded={table} onClick={() => setTable(!table)} data-testid="ms-table-toggle">
               <i aria-hidden="true" />

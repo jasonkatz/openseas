@@ -2,7 +2,7 @@
   "name": "@openseas/bots",
   "version": "0.1.0",
   "private": true,
-  "description": "Bots that play any prototype engine and print its ladder table (M11, ADR 0067), and any project, to say where its tiers start (ADR 0144). A tool the game never loads; the studio's Measure plays with its project runner (ADR 0150).",
+  "description": "Bots that play any prototype engine and print its ladder table (M11, ADR 0067), and any project, to say where its tiers start (ADR 0144). A tool the game never loads; the studio's Measure plays with its project runner (ADR 0153).",
   "type": "module",
   "exports": {
     ".": {

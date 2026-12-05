@@ -1,4 +1,4 @@
-# 0150. Measure is three bots over the seeds, in the board's place
+# 0153. Measure is three bots over the seeds, in the board's place
 
 Status: Accepted. Decided with the owner. Builds on ADR 0146 decision 9, which left what Measure holds to
 its own decision, on ADR 0147 decision 17, and on ADR 0144, whose three bots and whose rule it shows.

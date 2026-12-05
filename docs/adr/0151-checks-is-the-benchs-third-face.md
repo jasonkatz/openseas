@@ -1,7 +1,7 @@
 # 0151. Checks is the bench's third face
 
 Status: Accepted. Decided with the owner. Builds on ADR 0146 decision 9, on ADR 0147 decisions 14 and 15,
-on ADR 0142 and on ADR 0150, whose switch it joins. The words are in `packages/studio/CONTEXT.md`.
+on ADR 0142 and on ADR 0153, whose switch it joins. The words are in `packages/studio/CONTEXT.md`.
 
 ## Context
 

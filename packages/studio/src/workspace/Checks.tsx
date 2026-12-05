@@ -137,7 +137,7 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
           </b>
         </span>
       </div>
-      {/* The tiles stand; the lines scroll under them (ADR 0153). */}
+      {/* The tiles stand; the lines scroll under them (ADR 0154). */}
       <div className="ck-scroll" data-testid="ck-scroll">
       {missing.length > 0 && (
         <section className="ck-sec">
