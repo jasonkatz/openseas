@@ -206,7 +206,7 @@ function Track({ line, row, span, now, accept, onPin }: { line: Line; row: Row; 
           </span>
         )}
       </div>
-      <span className="tl-end mono">
+      <span className="tl-end">
         {pays && diverged === null && broke === null && (
           <button type="button" className="tl-pays" tabIndex={-1} onClick={() => accept(take)} title={t("workspace.timeline.pays", { then: String(pays.then), now: String(pays.now) })} aria-label={t("workspace.timeline.pays", { then: String(pays.then), now: String(pays.now) })} data-testid="tl-pays" />
         )}
@@ -283,6 +283,7 @@ export function Timeline({ line, now, fold, scenarios, deal, rich = false }: { l
   // One measure for every track, so a branch stands under the move it left.
   const span = Math.max(1, end, ...rows.map((r) => stretch(r, live).end));
   const where = still ? (head === 0 ? t("workspace.timeline.dealt") : t("workspace.timeline.at_move", { head: String(head), end: String(end) })) : t("workspace.timeline.at_time", { head: secondsOf(head), end: secondsOf(end) });
+  const note = timelineNote(line);
   const playLabel = line.playing ? t("workspace.timeline.hold") : t("workspace.timeline.play");
   const canPlay = line.reviewing ? head < reach || (line.loop && line.snippet !== null) : end > 0;
   const stands = line.stands[take.id];
@@ -310,8 +311,8 @@ export function Timeline({ line, now, fold, scenarios, deal, rich = false }: { l
         <button type="button" className="tp-btn" disabled={atEnd || line.broke !== null} onClick={() => line.to(end)} aria-label={t("workspace.timeline.end")} data-tip={t("workspace.timeline.end")} data-testid="tl-end">
           <Mark mark="end" />
         </button>
-        <span className="tl-where mono" data-testid="tl-where">
-          {where}
+        <span className={`tl-where${line.broke !== null ? " is-broke" : ""}${note ? " tip" : ""}`} data-tip={note ?? undefined} data-testid="tl-where">
+          {line.broke !== null ? t("workspace.timeline.broke_badge", { n: String(line.broke + 1) }) : line.reviewing ? t("workspace.timeline.reviewing_at", { where: lower(where) }) : where}
         </span>
         <span className="tl-grow" aria-hidden="true" />
         {diverged !== null && (
@@ -347,7 +348,7 @@ export function Timeline({ line, now, fold, scenarios, deal, rich = false }: { l
                   >
                     <i className={`tl-stands is-${r.state}`} aria-hidden="true" />
                     <span>{r.name}</span>
-                    <span className="mono">{t("workspace.timeline.entries", { n: String(r.entries) })}</span>
+                    <span>{t("workspace.timeline.entries", { n: String(r.entries) })}</span>
                   </button>
                   <button type="button" className="tl-drop" onClick={() => scenarios.remove(r.name)} title={t("workspace.timeline.scenario_remove", { name: r.name })} aria-label={t("workspace.timeline.scenario_remove", { name: r.name })} data-testid="tl-scenario-remove">
                     <Mark mark="discard" />
@@ -450,6 +451,9 @@ export function Timeline({ line, now, fold, scenarios, deal, rich = false }: { l
     </div>
   );
 }
+
+/** A label set after another: its first letter small, as it no longer starts the line. */
+const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** What the line under the board says while a take is reviewed: that it takes no touch, or where the rules now refuse it. */
 export function timelineNote(line: Line | null): string | null {

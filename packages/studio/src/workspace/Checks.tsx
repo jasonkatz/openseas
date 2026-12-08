@@ -196,7 +196,7 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
               <li key={i} className="ck-row" data-testid="ck-witness" data-state={wrong ? "diverges" : "holds"} title={t("workspace.checks.witness", { seed: w.seed, stage: project.words[`stage.${w.stage}`] ?? w.stage, version: w.version })}>
                 <Mark state={wrong ? "diverges" : "holds"} />
                 <span className="ck-what">{project.document!.ladder.length > 1 ? `${w.seed} · ${project.words[`stage.${w.stage}`] ?? w.stage}` : w.seed}</span>
-                <small className={`ck-how${wrong ? " is-diverges" : ""}`} title={wrong ?? t("workspace.checks.witness_holds", { score: String(w.read.score) })}>
+                <small className={`ck-how${wrong ? " is-diverges" : " is-score"}`} title={wrong ?? t("workspace.checks.witness_holds", { score: String(w.read.score) })}>
                   {wrong ? t("workspace.checks.witness_wrong") : String(w.read.score)}
                 </small>
                 <span className="ck-acts">

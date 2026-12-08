@@ -91,13 +91,13 @@ function scoringSwap(board: string): { a: [number, number]; b: [number, number] 
   throw new Error("the board has no scoring swap");
 }
 
-/** A hash of the board's pixels: it changes when a piece is drawn another way. */
+/** A hash of the board's pixels, every one: it changes when a piece is drawn another way, at whatever size the board stands. */
 const inked = (page: Page): Promise<number> =>
   page.evaluate(() => {
     const c = document.querySelector<HTMLCanvasElement>('[data-testid="ws-canvas"]')!;
     const data = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
     let h = 0;
-    for (let i = 0; i < data.length; i += 16) h = (Math.imul(h, 31) + data[i]!) | 0;
+    for (let i = 0; i < data.length; i += 1) h = (Math.imul(h, 31) + data[i]!) | 0;
     return h;
   });
 

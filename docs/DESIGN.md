@@ -941,7 +941,9 @@ are set in Space Grotesk, everything else in Inter, and numbers, seeds and the s
 JetBrains Mono. The home list and the voyage bench wear the same look: the same ground, panels,
 type and teal, and on the grid a puzzle with a draft open is marked in amber. `/play` stands on
 the same ground and is otherwise the game's: its board, HUD, cards and sheet are what a player
-sees.
+sees. A project's page keeps that ground, type and colour and drops three habits of it (ADR 0155): it
+has no status line and marks nothing for being valid, saved or as merged; its titles are sentence
+case headings with no small capitals; and mono is kept for ids, file names, code and typed values.
 
 **Tuning.**
 

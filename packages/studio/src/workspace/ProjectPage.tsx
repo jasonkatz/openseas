@@ -356,14 +356,6 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
             {locked ? timelineNote(line) : over ? "" : round.refused ? say(round.refused, round.refused) : takes ? "" : t("workspace.no_gesture")}
           </p>
         </div>
-        {locked && !inPlay && (
-          <span className={`ws-reviewing tip tip-below${line?.broke != null ? " is-broke" : ""}`} data-tip={timelineNote(line) ?? undefined} data-testid="ws-reviewing">
-            <svg viewBox="0 0 24 24" width={12} height={12} aria-hidden="true">
-              <path d="M8 11V8a4 4 0 0 1 8 0v3M6 11h12v9H6z" {...mark} />
-            </svg>
-            {line?.broke != null ? t("workspace.timeline.broke_badge", { n: String(line.broke + 1) }) : t("workspace.timeline.reviewing_badge")}
-          </span>
-        )}
         {!locked && !over && !takes && !inPlay && (
           <span className="ws-reviewing is-quiet tip tip-below" data-tip={t("workspace.no_gesture")} data-testid="ws-no-gesture">
             {t("workspace.no_gesture_badge")}
@@ -479,7 +471,7 @@ function Readouts({ doc, now, at, take, say }: { doc: Document; now: Read; at: U
     <span className={`ws-bench-row${dim ? " ws-bench-dim" : ""}`} key={label}>
       <span>{label}</span>
       <span />
-      <span className="mono">{value}</span>
+      <span className={typeof value === "number" ? "mono" : "ws-bench-word"}>{value}</span>
     </span>
   );
   return (
@@ -770,7 +762,8 @@ export function ProjectPage({ id }: { id: string }) {
           <span className="top-wordmark">{t("studio.title")}</span>
           <span className="top-rule" aria-hidden="true" />
           <ProjectMenu id={id} name={nameOf(project)} />
-          <button type="button" className={`chip ws-state is-${project.state}${toLookAt(project, scenarioRows) > 0 ? " is-look" : ""}`} onClick={() => setFace("checks")} title={t("workspace.state.open")} data-testid="ws-state" data-look={toLookAt(project, scenarioRows)}>
+          {/* Nothing is marked for being as it should be: the chip is there only for what needs a look. */}
+          <button type="button" hidden={project.state !== "invalid" && toLookAt(project, scenarioRows) === 0} className={`chip ws-state is-${project.state}${toLookAt(project, scenarioRows) > 0 ? " is-look" : ""}`} onClick={() => setFace("checks")} title={t("workspace.state.open")} data-testid="ws-state" data-look={toLookAt(project, scenarioRows)}>
             {chipLine(project, scenarioRows)}
           </button>
         </div>
@@ -887,14 +880,6 @@ export function ProjectPage({ id }: { id: string }) {
       </div>
 
       {chats && <ProjectChat project={project} handle={handle} at={restAt} />}
-
-      <footer className="studio-status st" data-testid="ws-status">
-        <span className={project.state === "invalid" ? "is-refused" : ""}>
-          <i className={`status-dot ${project.state === "invalid" ? "is-refused" : project.lacks.length > 0 ? "is-busy" : ""}`} aria-hidden="true" />
-          {t(stateLine(project))}
-        </span>
-        <span className="mono">{playable ? t("play.seed", { seed }) : id}</span>
-      </footer>
     </main>
   );
 }

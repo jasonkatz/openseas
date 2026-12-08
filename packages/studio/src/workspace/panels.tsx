@@ -96,7 +96,7 @@ function SettingControl({ s, merged, onChange }: { s: SettingDecl; merged: Setti
       {changed && <Back name={label} value={said(merged)} onReset={() => onChange(merged)} testId={`reset-${s.id}`} />}
       <p id={`ws-${s.id}-says`} className="tune-desc">
         {s.description}
-        {bounds && <span className="ws-bounds mono"> {bounds}</span>}
+        {bounds && <span className="ws-bounds"> {bounds}</span>}
       </p>
       {wrong && (
         <p className="tune-refusal" role="alert" data-testid={`wrong-${s.id}`}>

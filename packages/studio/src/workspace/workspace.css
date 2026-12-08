@@ -279,7 +279,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* A board that takes no touch says so on its own edge (ADR 0152): a badge over the device's corner, which moves nothing. */
+/* A board with no gesture yet says so on its own edge, over the device's corner, and moves nothing. That a take is
+   reviewed, or where the rules refuse it, is in the timeline's label. */
 .ws-reviewing {
   position: absolute;
   top: -11px;
@@ -297,11 +298,6 @@
   font: 500 11.5px var(--st-ui);
   white-space: nowrap;
 }
-.ws-reviewing.is-broke {
-  background: var(--st-raised);
-  box-shadow: 0 0 0 2px var(--st-danger);
-  color: var(--st-danger);
-}
 .ws-reviewing.is-quiet {
   background: var(--st-raised);
   box-shadow: 0 0 0 1px var(--st-line-strong);
@@ -318,6 +314,17 @@
 }
 .ws-edit.is-saving {
   color: var(--st-mark-text);
+}
+/* Nothing is marked for being as it should be: as merged, or safe in a working copy, is said to a reader of the screen
+   and drawn nowhere. */
+.ws-edit.is-merged,
+.ws-edit.is-saved {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .studio-device.ws-device {
   flex: 0 0 auto;
@@ -1099,11 +1106,7 @@ body:has(.ws-phone) {
   background: var(--st-hover);
 }
 .tp-cap {
-  font-family: var(--st-display);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font: 12px var(--st-ui);
   color: var(--st-muted);
 }
 .st .tp-field select,
@@ -1187,7 +1190,10 @@ body:has(.ws-phone) {
 .ws-bench-step {
   margin-top: 4px;
   font-size: 10.5px;
-  letter-spacing: 0.04em;
+}
+/* A word among the readouts' numbers: a tier, a seed. Mono is kept for what the document spells. */
+.ws-bench-word {
+  font-variant-numeric: tabular-nums;
 }
 .ws-bench-by {
   padding-left: 10px;
@@ -1304,10 +1310,15 @@ body:has(.ws-phone) {
   }
 }
 .tl-where {
+  position: relative;
   padding: 0 6px;
   color: var(--st-muted);
-  font-size: 11px;
+  font: 12px var(--st-ui);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.tl-where.is-broke {
+  color: var(--st-danger);
 }
 .tl-grow {
   flex: 1;
@@ -1567,7 +1578,8 @@ body:has(.ws-phone) {
   min-width: 86px;
   padding-right: 2px;
   color: var(--st-muted);
-  font-size: 10.5px;
+  font: 11px var(--st-ui);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .tl-row.is-on .tl-end {
@@ -2005,7 +2017,8 @@ body:has(.ws-phone) {
   border-radius: 99px;
   background: var(--st-well);
   color: var(--st-muted);
-  font: 11px var(--st-mono);
+  font: 11.5px var(--st-ui);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .ms-chip.is-stale {
@@ -2047,7 +2060,8 @@ body:has(.ws-phone) {
 }
 .ms-strip text {
   fill: var(--st-muted);
-  font: 10.5px var(--st-mono);
+  font: 11px var(--st-ui);
+  font-variant-numeric: tabular-nums;
 }
 .ms-strip .ms-bot {
   fill: var(--st-fg);
@@ -2155,24 +2169,20 @@ body:has(.ws-phone) {
 .ms-seeds-table table {
   width: 100%;
   border-collapse: collapse;
-  font: 12px var(--st-mono);
+  font: 12px var(--st-ui);
   font-variant-numeric: tabular-nums;
 }
 .ms-seeds-table th {
   padding: 4px 8px;
-  color: var(--st-faint);
-  font: 600 10.5px var(--st-ui);
-  letter-spacing: 0.08em;
+  color: var(--st-muted);
+  font: 500 12px var(--st-display);
   text-align: right;
-  text-transform: uppercase;
 }
 .ms-seeds-table th:first-child {
   text-align: left;
 }
 .ms-seeds-table tbody th {
   border-top: 1px solid var(--st-line);
-  letter-spacing: 0;
-  text-transform: none;
   font: 12px var(--st-mono);
   color: var(--st-muted);
 }
@@ -2283,10 +2293,9 @@ button.chip.ws-state:focus-visible {
 }
 .ck-tile {
   display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--st-well);
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 4px 10px;
 }
 .ck-tile b {
   display: flex;
@@ -2305,9 +2314,14 @@ button.chip.ws-state:focus-visible {
   min-height: 28px;
 }
 .ck-how {
-  color: var(--st-faint);
-  font: 11.5px var(--st-mono);
+  color: var(--st-muted);
+  font: 11.5px var(--st-ui);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+/* A score, as the kept round spells it. */
+.ck-how.is-score {
+  font-family: var(--st-mono);
 }
 .ck-how.is-diverges {
   color: var(--st-mark-text);
@@ -2330,24 +2344,19 @@ summary.ck-file:hover {
 }
 .ck-cap {
   margin: 0;
-  color: var(--st-faint);
-  font: 600 10.5px var(--st-ui);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  color: var(--st-muted);
+  font: 500 12px var(--st-display);
 }
 .ck-cap span {
   margin-left: 6px;
-  font-weight: 400;
-  font-size: 11.5px;
-  letter-spacing: 0;
-  text-transform: none;
+  font: 400 11.5px var(--st-ui);
 }
 summary.ck-cap {
   cursor: pointer;
 }
 .ck-rows {
   display: grid;
-  gap: 2px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2357,9 +2366,8 @@ summary.ck-cap {
   align-items: center;
   gap: 10px;
   min-height: 36px;
-  padding: 0 6px 0 10px;
-  border-radius: 8px;
-  background: var(--st-well);
+  padding: 0 2px 0 4px;
+  border-top: 1px solid var(--st-line);
 }
 .ck-row > .ck-mark {
   flex: none;
@@ -2439,4 +2447,12 @@ summary.ck-cap {
   font: 11.5px/1.5 var(--st-mono);
   overflow: auto;
   scrollbar-width: thin;
+}
+
+/* ---- a title is a heading: sentence case in the display face, with no small caps and no tracking. The older page keeps
+   its own until it is gone. */
+.ws-studio .panel-cap {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
 }

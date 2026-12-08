@@ -897,8 +897,11 @@ test.describe("the puzzle workspace", () => {
       await settled(page);
       // Checks is no entry of the rail: the chip in the top bar opens it in the board's place (ADR 0151).
       await expect(page.getByTestId("ws-tab-checks")).toHaveCount(0);
-      await expect(page.getByTestId("ws-state")).toHaveText("Valid");
-      await page.getByTestId("ws-state").click();
+      // A valid project with nothing to look at wears no chip (ADR 0155): Checks is opened from the switch over the board.
+      await expect(page.getByTestId("ws-state")).toBeHidden();
+      await expect(page.getByTestId("ws-edit")).toHaveCSS("width", "1px");
+      await expect(page.getByTestId("ws-status")).toHaveCount(0);
+      await page.getByTestId("ws-face-checks").click();
       await expect(page.getByTestId("ws-faces")).toHaveAttribute("data-face", "checks");
       await expect(page.getByTestId("ws-canvas")).toBeHidden();
       await expect(page.getByTestId("checks-state")).toContainText("Valid");
@@ -1112,14 +1115,14 @@ test.describe("the puzzle workspace", () => {
       await page.goto("/projects/swap?seed=7");
       const first = await settled(page);
       await expect(page.getByTestId("ws-project")).toHaveClass(/studio/);
-      await expect(page.getByTestId("ws-status")).toContainText("Seed 7");
+      await expect(page.getByTestId("ws-seed")).toHaveValue("7");
       // The menu on the project's name lists every project, and the bar's arrow leads home.
       await page.getByTestId("menu-project").click();
       await expect(page.getByTestId("ws-goto-swap")).toHaveAttribute("aria-current", "page");
       await page.keyboard.press("Escape");
       // The transport deals a new round, and the same round again.
       await page.getByTestId("ws-new-round").click();
-      await expect(page.getByTestId("ws-status")).toContainText("Seed 8");
+      await expect(page.getByTestId("ws-seed")).toHaveValue("8");
       const next = await settled(page);
       expect(next.view).not.toBe(first.view);
       await page.getByTestId("ws-restart").click();
@@ -1161,7 +1164,7 @@ test.describe("the puzzle workspace", () => {
       await expect(bar).toHaveAttribute("data-paused", "1");
       // A new round starts running, at the speed the last one had.
       await page.keyboard.press("Alt+KeyN");
-      await expect(page.getByTestId("ws-status")).toContainText("Seed 2");
+      await expect(page.getByTestId("ws-seed")).toHaveValue("2");
       await expect(bar).toHaveAttribute("data-paused", "0");
       await expect(page.getByTestId("ws-speed-2")).toHaveAttribute("aria-checked", "true");
       // A round that waits on its moves has no clock to hold.
@@ -1196,8 +1199,9 @@ test.describe("the puzzle workspace", () => {
       await expect(line).toHaveAttribute("data-head", String(end - 1));
       await expect(line).toHaveAttribute("data-reviewing", "1");
       await expect(page.getByTestId("ws-says")).toContainText("Branch");
-      // The board says it takes no touch on its own edge, and nothing under it moves it (ADR 0152).
-      await expect(page.getByTestId("ws-reviewing")).toHaveText("Reviewing");
+      // The timeline's label says the take is reviewed (ADR 0155), and nothing under the board moves it (ADR 0152).
+      await expect(page.getByTestId("tl-where")).toContainText("Reviewing");
+      await expect(page.getByTestId("ws-reviewing")).toHaveCount(0);
       await expect(page.getByTestId("ws-hint")).toHaveCount(0);
       const back = await settled(page);
       await canvas.focus();
@@ -1551,7 +1555,6 @@ test.describe("the puzzle workspace", () => {
       // The seed is on the transport: entered, it deals that round and gives the focus back.
       const seed = page.getByTestId("ws-transport").getByTestId("ws-seed");
       await seed.fill("9");
-      await expect(page.getByTestId("ws-status")).toContainText("Seed 9");
       await seed.press("Enter");
       await expect(seed).not.toBeFocused();
       await page.getByTestId("ws-new-round").click();
