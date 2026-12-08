@@ -77,7 +77,7 @@ function stepFor(top: number): number {
   return [1, 2, 5, 10].map((m) => m * pow).find((s) => s >= rough) ?? 10 * pow;
 }
 
-function Strip({ doc, run, before, onOpen }: { doc: Document; run: Run; before: Run | null; onOpen(round: ProjectRound): void }) {
+function Strip({ doc, run, before, picked, onOpen }: { doc: Document; run: Run; before: Run | null; picked: string | null; onOpen(round: ProjectRound): void }) {
   const room = useRef<HTMLDivElement>(null);
   const measured = useBox(room).width;
   const width = Math.max(320, measured > 0 ? Math.round(measured) : 640);
@@ -136,7 +136,7 @@ function Strip({ doc, run, before, onOpen }: { doc: Document; run: Run; before: 
               {before?.rounds[bot].map((r, i) => <circle key={`was-${r.seed}`} cx={x(r.score)} cy={y + offset(i)} r={4} className="ms-was" />)}
               {was !== null && <rect x={x(was) - 1} y={y - 13} width={2} height={26} className="ms-was-mean" />}
               {run.rounds[bot].map((r, i) => (
-                <circle key={r.seed} cx={x(r.score)} cy={y + offset(i)} r={4.5} className="ms-round" data-testid="ms-round" data-bot={bot} data-seed={r.seed} data-score={r.score} {...press(r)}>
+                <circle key={r.seed} cx={x(r.score)} cy={y + offset(i)} r={r.seed === picked ? 6.5 : 4.5} className={`ms-round${picked === null ? "" : r.seed === picked ? " is-picked" : " is-dim"}`} data-testid="ms-round" data-bot={bot} data-seed={r.seed} data-score={r.score} {...press(r)}>
                   <title>{t("workspace.measure.round", { bot: botName(bot), seed: r.seed, score: String(r.score) })}</title>
                 </circle>
               ))}
@@ -148,6 +148,17 @@ function Strip({ doc, run, before, onOpen }: { doc: Document; run: Run; before: 
             </g>
           );
         })}
+        {/* The seed picked in the table: its three rounds, joined, over the rest. */}
+        {picked !== null && (
+          <polyline
+            className="ms-picked"
+            data-testid="ms-picked"
+            points={GENERIC_BOTS.flatMap((bot, row) => {
+              const i = run.rounds[bot].findIndex((r) => r.seed === picked);
+              return i < 0 ? [] : [`${x(run.rounds[bot][i]!.score)},${TOP + row * H_ROW + H_ROW / 2 - 6 + offset(i)}`];
+            }).join(" ")}
+          />
+        )}
       </svg>
     </div>
   );
@@ -155,7 +166,8 @@ function Strip({ doc, run, before, onOpen }: { doc: Document; run: Run; before: 
 
 /**
  * Measure (ADR 0153): the three generic bots over the seeds, drawn as a strip on the score axis with where each tier
- * starts, the run before it hollow behind, and the table of seeds folded under. A round pressed opens on the
+ * starts, the run before it hollow behind, and the table of seeds folded under, which opens in the room the strip
+ * leaves and scrolls in itself (ADR 0154): the seeds out of order alone where asked, and a seed picked lit on the strip. A round pressed opens on the
  * timeline as a take. `stale` says the project has changed since the run on show was played.
  */
 export function Measure({ doc, of, measured, onOpen, onStarts }: { doc: Document; of: string; measured: Measured; onOpen(round: ProjectRound, name: string): void; onStarts(starts: Record<(typeof SET_TIERS)[number], number>): void }) {
@@ -166,6 +178,18 @@ export function Measure({ doc, of, measured, onOpen, onStarts }: { doc: Document
   const open = (round: ProjectRound): void => {
     onOpen(round, t("workspace.measure.take", { bot: botName(round.bot), n: seedLabel(round.seed) }));
   };
+  const [table, setTable] = useState(false);
+  const [oddOnly, setOddOnly] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  // A seed picked in one run is not the next run's.
+  useEffect(() => setPicked(null), [run?.of, run?.seeds, running]);
+  const seedRows = run
+    ? Array.from({ length: run.rounds.careless.length }, (_, n) => {
+        const row = GENERIC_BOTS.map((bot) => run.rounds[bot][n]);
+        return { n, row, odd: row.some((r, i) => r !== undefined && row[i + 1] !== undefined && r.score > row[i + 1]!.score) };
+      })
+    : [];
+  const odds = seedRows.filter((r) => r.odd).length;
   const best = run ? Math.max(0, ...GENERIC_BOTS.flatMap((b) => run.rounds[b].map((r) => r.score))) : 0;
   return (
     <div className="ws-measure st" data-testid="ws-measure" data-running={running ? "1" : "0"} data-stale={stale ? "1" : "0"} data-rounds={run ? roundsPlayed(run) : 0}>
@@ -214,7 +238,7 @@ export function Measure({ doc, of, measured, onOpen, onStarts }: { doc: Document
       )}
       {run && roundsPlayed(run) > 0 && (
         <>
-          <Strip doc={doc} run={run} before={before} onOpen={open} />
+          <Strip doc={doc} run={run} before={before} picked={table ? picked : null} onOpen={open} />
           <div className="ms-foot">
             {GENERIC_BOTS.map((bot) => {
               const mean = meanOf(run.rounds[bot]);
@@ -247,45 +271,67 @@ export function Measure({ doc, of, measured, onOpen, onStarts }: { doc: Document
               </button>
             )}
           </div>
-          <details className="ms-seeds-table" data-testid="ms-table">
-            <summary>{t("workspace.measure.table")}</summary>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t("workspace.measure.seed")}</th>
-                  {GENERIC_BOTS.map((bot) => (
-                    <th key={bot} scope="col">
-                      {botName(bot)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {Array.from({ length: run.rounds.careless.length }, (_, n) => {
-                  const row = GENERIC_BOTS.map((bot) => run.rounds[bot][n]);
-                  const odd = row.some((r, i) => r !== undefined && row[i + 1] !== undefined && r.score > row[i + 1]!.score);
-                  return (
-                    <tr key={n} className={odd ? "is-odd" : ""} data-odd={odd ? "1" : "0"}>
-                      <th scope="row" title={odd ? t("workspace.measure.odd") : undefined}>
-                        {row[0]?.seed}
-                        {odd && <i aria-label={t("workspace.measure.odd")}> ≠</i>}
+          {/* Every seed (ADR 0154): a table in the room the strip leaves, scrolled in itself, so the strip stays in sight. */}
+          <div className="ms-table-bar">
+            <button type="button" className="ms-fold" aria-expanded={table} onClick={() => setTable(!table)} data-testid="ms-table-toggle">
+              <i aria-hidden="true" />
+              {t("workspace.measure.table")}
+            </button>
+            <span className="ms-grow" />
+            {table && (
+              <>
+                <button type="button" className="ms-pick" aria-pressed={!oddOnly} onClick={() => setOddOnly(false)} data-testid="ms-all">
+                  {t("workspace.measure.filter_all", { n: String(seedRows.length) })}
+                </button>
+                <button type="button" className="ms-pick" aria-pressed={oddOnly} disabled={odds === 0} onClick={() => setOddOnly(true)} title={t("workspace.measure.odd")} data-testid="ms-odd">
+                  {t("workspace.measure.filter_odd", { n: String(odds) })}
+                </button>
+              </>
+            )}
+          </div>
+          {table && (
+            <div className="ms-seeds-table" data-testid="ms-table" tabIndex={0}>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{t("workspace.measure.seed")}</th>
+                    {GENERIC_BOTS.map((bot) => (
+                      <th key={bot} scope="col">
+                        {botName(bot)}
                       </th>
-                      {row.map((r, i) => (
-                        <td key={i}>
-                          {r && (
-                            <button type="button" onClick={() => open(r)} data-testid="ms-cell">
-                              <b>{r.score}</b>
-                              {tierOf(doc, r.score) && <i>{t(`workspace.tier.${tierOf(doc, r.score)}`)}</i>}
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {seedRows
+                    .filter((r) => !oddOnly || r.odd)
+                    .map(({ n, row, odd }) => {
+                      const seed = row[0]?.seed ?? null;
+                      return (
+                        <tr key={n} className={`${odd ? "is-odd" : ""}${seed !== null && seed === picked ? " is-picked" : ""}`} data-odd={odd ? "1" : "0"} data-testid="ms-seed-row">
+                          <th scope="row">
+                            <button type="button" aria-pressed={seed !== null && seed === picked} onClick={() => setPicked(seed === picked ? null : seed)} title={odd ? t("workspace.measure.odd") : t("workspace.measure.pick", { seed: seed ?? "" })} data-testid="ms-seed">
+                              {seed}
+                              {odd && <i aria-label={t("workspace.measure.odd")}> ≠</i>}
                             </button>
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </details>
+                          </th>
+                          {row.map((r, i) => (
+                            <td key={i}>
+                              {r && (
+                                <button type="button" onClick={() => open(r)} data-testid="ms-cell">
+                                  <b>{r.score}</b>
+                                  {tierOf(doc, r.score) && <i>{t(`workspace.tier.${tierOf(doc, r.score)}`)}</i>}
+                                </button>
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </>
       )}
     </div>
