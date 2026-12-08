@@ -86,7 +86,7 @@
 
 /* ---- a project's page: the older page's grid without the chat's column, until the chat is made generic */
 .studio.ws-studio {
-  grid-template-columns: 48px minmax(280px, 320px) minmax(0, 1fr);
+  grid-template-columns: 48px minmax(300px, 384px) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "top top top"
@@ -129,7 +129,7 @@
 /* The chat (ADR 0137), for the signed-in owner: the older page's column on the right, and under the board
    when the panel takes the middle. */
 .studio.ws-studio.has-chat {
-  grid-template-columns: 48px minmax(280px, 320px) minmax(0, 1fr) minmax(260px, 340px);
+  grid-template-columns: 48px minmax(300px, 384px) minmax(0, 1fr) minmax(260px, 340px);
   grid-template-areas:
     "top top top top"
     "rail panel stage rest"
@@ -2455,4 +2455,377 @@ summary.ck-cap {
   font-size: 12px;
   letter-spacing: 0;
   text-transform: none;
+}
+
+/* ---- a chapter (ADR 0146, ADR 0156): the open one a sidebar beside the rail, sections under headings, one box deep */
+.rail-btn[aria-pressed="true"] {
+  background: var(--st-accent-bg);
+  color: var(--st-on-accent, #f2f8f8);
+}
+.rail-btn[aria-pressed="true"] .rail-dot {
+  box-shadow: 0 0 0 2px var(--st-accent-bg);
+}
+.ws-chapter-panel .panel-head {
+  gap: 8px;
+}
+.ws-chapter-panel .panel-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.ws-chapter-panel .panel-head p.ch-hint {
+  min-height: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.ch-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.ch-changed {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--st-mark);
+}
+.ch-tools {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+/* Skin's sections and Code's two files: a switch beside the chapter's title. */
+.ch-switch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--st-well);
+}
+.ch-switch > button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  min-width: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--st-muted);
+  font: 12px var(--st-ui);
+  cursor: pointer;
+}
+.ch-switch > button:hover {
+  color: var(--st-fg);
+}
+.ch-switch > button[aria-selected="true"] {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  color: var(--st-accent-text);
+}
+.ch-switch.is-files > button {
+  padding: 0 9px;
+}
+.ch-switch .rail-dot {
+  top: 2px;
+  right: 2px;
+}
+.ws-chapter {
+  display: block;
+  padding: 4px 16px 20px;
+  font: 13px/1.4 var(--st-ui);
+}
+.ch-sec {
+  display: grid;
+  gap: 8px;
+  padding: 16px 0 6px;
+}
+.ch-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--st-fg);
+  font: 500 14px var(--st-display);
+}
+.ch-n {
+  color: var(--st-muted);
+  font: 400 13px var(--st-ui);
+  font-variant-numeric: tabular-nums;
+}
+.ch-says {
+  margin: 0;
+  color: var(--st-muted);
+}
+/* A list this project leaves empty is still drawn: a rule, its title and one line. */
+.ch-sec.is-none {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 12px 0 10px;
+  border-top: 1px solid var(--st-line);
+  margin-top: 10px;
+}
+.ch-sec.is-none + .ch-sec.is-none {
+  margin-top: 0;
+}
+.ch-sec.is-none .ch-h {
+  color: var(--st-muted);
+  font-size: 13px;
+}
+.ch-sec.is-none .ch-says {
+  grid-area: 2 / 1;
+  font-size: 12px;
+}
+.ch-none {
+  grid-area: 1 / 2;
+  color: var(--st-faint);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ch-decl {
+  display: grid;
+  gap: 6px;
+  padding: 6px 0 4px;
+}
+.ch-decl + .ch-decl {
+  border-top: 1px solid var(--st-line);
+  padding-top: 10px;
+}
+.ch-decl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.ch-id {
+  color: var(--st-fg);
+  font-size: 12.5px;
+}
+.ch-gloss {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.ch-desc,
+.ch-reads,
+.ch-brings {
+  margin: 0;
+  color: var(--st-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ch-reads {
+  color: var(--st-fg);
+}
+.ch-field {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.ch-label {
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.ch-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.ch-dim {
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.ch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--st-well);
+  color: var(--st-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.ch-chip .mono {
+  font-size: 11px;
+}
+.ch-chip.is-link,
+.ch-chip.is-on {
+  background: var(--st-accent-soft);
+  color: var(--st-accent-text);
+}
+.ch-chip.is-link {
+  font-family: var(--st-mono);
+  font-size: 11px;
+}
+.ch-chip.is-bad {
+  background: color-mix(in srgb, var(--st-danger) 16%, transparent);
+  color: var(--st-danger);
+}
+/* A closed choice: every value its glyph, the one held pressed. Read only, it takes no press and dims the rest. */
+.ch-choice {
+  display: inline-flex;
+  justify-self: start;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--st-well);
+}
+.ch-opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  min-width: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--st-muted);
+  font: 500 12.5px var(--st-ui);
+  cursor: pointer;
+}
+.ch-opt:hover {
+  color: var(--st-fg);
+}
+.ch-opt[aria-checked="true"] {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  color: var(--st-accent-text);
+}
+.ch-choice.is-read .ch-opt {
+  cursor: default;
+}
+.ch-choice.is-read .ch-opt:not([aria-checked="true"]) {
+  color: var(--st-faint);
+}
+.ch-shape {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.ch-schematic {
+  width: 112px;
+  height: 112px;
+  border-radius: 10px;
+  background: var(--st-well);
+  fill: none;
+  stroke: var(--st-line-strong);
+  stroke-width: 1;
+}
+.ch-schematic .is-rim {
+  stroke: var(--st-muted);
+  stroke-width: 2;
+}
+.ch-schematic .is-at {
+  fill: var(--st-accent-bg);
+  stroke: var(--st-accent-text);
+}
+.ch-schematic .is-near {
+  stroke: var(--st-accent-text);
+}
+.ch-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 34px;
+  border-top: 1px solid var(--st-line);
+}
+.ch-ladder {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-stage {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+}
+.ch-step {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  color: var(--st-accent-text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ch-stage-body,
+.ch-layer {
+  display: grid;
+  gap: 5px;
+}
+.ch-brings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.ws-chapter .ws-sized {
+  margin: 2px 0 2px 2px;
+  padding-left: 14px;
+}
+.ws-chapter .ws-sized > .num-row + .num-row {
+  margin-top: 6px;
+}
+.ws-chapter .ws-amount {
+  width: 84px;
+}
+/* Wide, a chapter is columns of its sections, each kept whole. */
+.ws-studio.is-wide .ws-chapter {
+  columns: 380px;
+  column-gap: 40px;
+  padding: 4px 24px 24px;
+}
+.ws-studio.is-wide .ws-chapter > .ch-sec {
+  break-inside: avoid;
+}
+/* The older cards a chapter still holds, Judgement's tiers and pace, are sections by the same rules. */
+.ws-chapter-panel .ws-tune:not(.ws-chapter):not(.ws-texts) {
+  padding: 0 16px 16px;
+}
+.ws-chapter-panel .ws-tune:not(.ws-chapter):not(.ws-texts) > .panel-sec {
+  padding: 16px 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.ws-chapter-panel .ws-tune:not(.ws-chapter):not(.ws-texts) > .panel-sec > .panel-cap {
+  color: var(--st-fg);
+  font-size: 14px;
+}
+/* Beside the bench a stepper holds five figures whole. */
+.ws-studio:not(.is-wide) .ws-chapter .tune-stepper {
+  grid-template-columns: 26px 52px 26px;
+}
+.ws-studio:not(.is-wide) .ws-chapter .tune-stepper > .tune-number {
+  padding: 0 4px;
 }

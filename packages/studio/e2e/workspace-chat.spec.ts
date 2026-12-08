@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { skin } from "./helpers.js";
 import { SERVICE } from "./standin.js";
 
 /**
@@ -117,7 +118,8 @@ test.describe("the chat on a project's page", () => {
     await expect(page.getByTestId("ws-save")).toBeEnabled();
 
     // The panel opened wide leaves the chat under the board.
-    await page.getByTestId("ws-tab-sprites").click();
+    await skin(page, "drawings");
+    await page.getByTestId("ws-panel-wide").click();
     await expect(project).toHaveAttribute("data-wide", "1");
     // Once the board has flown to its place beside the panel (ADR 0138).
     await expect(async () => {

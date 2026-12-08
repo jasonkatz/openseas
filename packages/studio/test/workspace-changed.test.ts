@@ -2,9 +2,12 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { changedModes, mergedOf } from "../src/workspace/changed.js";
+import { changedIn, mergedOf } from "../src/workspace/changed.js";
 
-/** The dots a project's rail wears (ADR 0138): the modes that hold a change from what is merged. */
+/** The dots a project's rail wears (ADR 0138, ADR 0156): the chapters that hold a change from what is merged, and Skin's parts and Code's files. */
+
+const chaptersOf = (now: Record<string, string> | null, was: Record<string, string> | null): string[] => [...changedIn(now, was).chapters];
+const partsOf = (now: Record<string, string>, was: Record<string, string>): string[] => [...changedIn(now, was).parts];
 
 const COOLING = join(fileURLToPath(import.meta.url), "../../../../puzzles/cooling");
 const files: Record<string, string> = Object.fromEntries(
@@ -19,33 +22,35 @@ const withDoc = (change: (d: typeof doc) => void): Record<string, string> => {
   return { ...files, "puzzle.json": JSON.stringify(next, null, 2) };
 };
 
-describe("the modes that hold a change from what is merged", () => {
+describe("the chapters that hold a change from what is merged", () => {
   it("marks nothing for the merged files, a file laid out anew, or a project with nothing merged", () => {
-    expect([...changedModes(files, files)]).toEqual([]);
-    expect([...changedModes({ ...files, "puzzle.json": JSON.stringify(doc) }, files)]).toEqual([]);
-    expect([...changedModes(files, null)]).toEqual([]);
+    expect(chaptersOf(files, files)).toEqual([]);
+    expect(chaptersOf({ ...files, "puzzle.json": JSON.stringify(doc) }, files)).toEqual([]);
+    expect(chaptersOf(files, null)).toEqual([]);
   });
 
-  it("marks a setting's mode by its section, Scoring for a payout, and Rating for where a tier starts", () => {
+  it("marks a setting's chapter, the one it stands in, Scoring for a payout, and Judgement for where a tier starts", () => {
     const of = (group: string): Record<string, string> => withDoc((d) => (d.settings.find((s) => s.group === group && typeof s.default === "number")!.default = 5));
-    expect([...changedModes(of("board"), files)]).toEqual(["setup"]);
-    expect([...changedModes(of("deal"), files)]).toEqual(["tuning"]);
-    expect([...changedModes(of("scoring"), files)]).toEqual(["scoring"]);
-    expect([...changedModes(withDoc((d) => (d.payouts[0]!.growth = "flat")), files)]).toEqual(["scoring"]);
-    expect([...changedModes(withDoc((d) => (d.evaluation!.tierStarts.sharp = 600)), files)]).toEqual(["rating"]);
-    expect([...changedModes(withDoc((d) => (d.evaluation!.paceWindowSeconds += 1)), files)]).toEqual(["rating"]);
-    // Tempo is two sections: the round's length is Setup's, its pace Tuning's (ADR 0139).
-    expect([...changedModes(withDoc((d) => (d.settings.find((s) => s.id === "roundSeconds")!.default = 5)), files)]).toEqual(["setup"]);
-    expect([...changedModes(withDoc((d) => (d.settings.find((s) => s.id === "heatRiseMoves")!.default = 5)), files)]).toEqual(["tuning"]);
+    expect(chaptersOf(of("board"), files)).toEqual(["board"]);
+    expect(chaptersOf(of("deal"), files)).toEqual(["deal"]);
+    expect(chaptersOf(of("scoring"), files)).toEqual(["scoring"]);
+    expect(chaptersOf(withDoc((d) => (d.payouts[0]!.growth = "flat")), files)).toEqual(["scoring"]);
+    expect(chaptersOf(withDoc((d) => (d.evaluation!.tierStarts.sharp = 600)), files)).toEqual(["judgement"]);
+    expect(chaptersOf(withDoc((d) => (d.evaluation!.paceWindowSeconds += 1)), files)).toEqual(["judgement"]);
+    // The round's length stands under the ending that reads it, in Round.
+    expect(chaptersOf(withDoc((d) => (d.settings.find((s) => s.id === "roundSeconds")!.default = 5)), files)).toEqual(["round"]);
   });
 
-  it("marks Text for a word, Sprites for a drawing, Sounds for a cue, and each file of code its own mode", () => {
-    expect([...changedModes({ ...files, "words.json": JSON.stringify({ name: "Other" }) }, files)]).toEqual(["text"]);
+  it("marks Skin and its part for a word, a drawing or a cue, and Code and its file for each file of code", () => {
+    const words = { ...files, "words.json": JSON.stringify({ name: "Other" }) };
+    expect(chaptersOf(words, files)).toEqual(["skin"]);
+    expect(partsOf(words, files)).toEqual(["words"]);
     const skin = JSON.parse(files["skin.json"]!) as Record<string, unknown>;
-    expect([...changedModes({ ...files, "skin.json": JSON.stringify({ ...skin, cues: { ...(skin.cues as object), mine: {} } }) }, files)]).toEqual(["sounds"]);
-    expect([...changedModes({ ...files, "skin.json": JSON.stringify({ ...skin, pieces: {} }) }, files)]).toEqual(["sprites"]);
-    expect([...changedModes({ ...files, "parts.ts": "// other" }, files)]).toEqual(["rules"]);
-    expect([...changedModes({ ...files, "board.ts": "// other" }, files)]).toEqual(["board"]);
+    expect(partsOf({ ...files, "skin.json": JSON.stringify({ ...skin, cues: { ...(skin.cues as object), mine: {} } }) }, files)).toEqual(["sounds"]);
+    expect(partsOf({ ...files, "skin.json": JSON.stringify({ ...skin, pieces: {} }) }, files)).toEqual(["drawings"]);
+    expect(partsOf({ ...files, "parts.ts": "// other" }, files)).toEqual(["parts.ts"]);
+    expect(chaptersOf({ ...files, "parts.ts": "// other" }, files)).toEqual(["code"]);
+    expect(partsOf({ ...files, "board.ts": "// other" }, files)).toEqual(["board.ts"]);
   });
 
   it("reads what is merged once, for a panel to mark a value against", () => {

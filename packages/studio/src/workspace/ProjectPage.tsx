@@ -10,20 +10,22 @@ import { useMediaQuery } from "../practice/PracticeShell.jsx";
 import { Caret, Tool } from "../studio/icons.jsx";
 import { Menu, MenuButton, useMenu } from "../studio/Menu.jsx";
 import { useAltKey } from "../studio/Transport.jsx";
-import { WidePanel, readWide, writeWide } from "../studio/wide.js";
+import { WidePanel } from "../studio/wide.js";
 import { useWideMotion } from "../studio/wideMotion.js";
 import { BUNDLED } from "./bundle.js";
 import { CodePanel, useWarmCode } from "./code/CodePanel.jsx";
-import { changedModes, mergedOf } from "./changed.js";
+import { changedIn, mergedOf } from "./changed.js";
+import { DocumentChapterBody } from "./chapters.jsx";
 import { useCopies } from "./copies.js";
 import { Divider, keptWidth } from "./Divider.jsx";
 import { WorkspaceIcon } from "./icons.jsx";
 import { Checks, chipLine, toLookAt, type CheckActions } from "./Checks.jsx";
-import { CODE_MODES, FACES, FINDS, OPEN_WHEN_INVALID, WIDENS, WORKSPACE_RAIL, isCodeMode, type Face, type WorkspaceMode } from "./modes.js";
+import { CODE_KEY, type CodeFile } from "./code/files.js";
+import { CODE_FILES, DOCUMENT_CHAPTERS, FACES, OPEN_WHEN_INVALID, RAIL, SKIN_PARTS, WIDENS, placeIn, type Chapter, type DocumentChapter, type Face, type Place, type SkinPart } from "./modes.js";
 import { Measure, useMeasure } from "./Measure.jsx";
 import { takeOfRound, withStarts } from "./measure.js";
 import { ProjectChat } from "./ProjectChat.jsx";
-import { RatingPanel, ScoringPanel, SettingsPanel, TextPanel, stateLine } from "./panels.jsx";
+import { TextPanel } from "./panels.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
 import { Timeline, timelineNote, type ScenarioRow, type Scenarios } from "./Timeline.jsx";
 import { ProjectTransport } from "./Transport.jsx";
@@ -33,6 +35,26 @@ import { accepted, entriesAt, secondsOf, takeOfLog, under, type Take, type Under
 import { useRound } from "./useRound.js";
 import { useSkinCues } from "./useSkinCues.js";
 
+
+/**
+ * Whether a chapter is opened wide, kept in the browser. A chapter opens as a sidebar and is widened by its button
+ * (ADR 0156): the older page's panels opened wide until shut (ADR 0068), and keep their own switch.
+ */
+const WIDE_KEY = "openseas.workspace.wide";
+function readWide(): boolean {
+  try {
+    return window.localStorage.getItem(WIDE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function writeWide(wide: boolean): void {
+  try {
+    window.localStorage.setItem(WIDE_KEY, wide ? "1" : "0");
+  } catch {
+    /* private mode: the choice lasts as long as the page */
+  }
+}
 
 /** A short, stable name for a text: the round on the board starts again when the document changes. */
 function hashOf(text: string): string {
@@ -90,7 +112,7 @@ function useScenarioRows(project: Project | null): { kept: readonly Scenario[]; 
  * it, the transport (ADR 0138): a new round, the same round again and a hint, and the clock of a round that
  * runs on one. A held round stands under a veil that takes every press, as on the older page.
  */
-function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, play, face, setFace, kept, scenarioRows, onGoto }: { project: Project; seed: string; stage: string; setSeed(s: string): void; setStage(s: string): void; bench: boolean; onOver(round: Ended): void; edit: ProjectHandle["edit"]; play?: { readonly slot: HTMLElement | null; readonly on: boolean; set(on: boolean): void } | undefined; face: Face; setFace(face: Face): void; kept: readonly Scenario[]; scenarioRows: readonly ScenarioRow[]; onGoto(mode: WorkspaceMode): void }) {
+function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, play, face, setFace, kept, scenarioRows, onGoto }: { project: Project; seed: string; stage: string; setSeed(s: string): void; setStage(s: string): void; bench: boolean; onOver(round: Ended): void; edit: ProjectHandle["edit"]; play?: { readonly slot: HTMLElement | null; readonly on: boolean; set(on: boolean): void } | undefined; face: Face; setFace(face: Face): void; kept: readonly Scenario[]; scenarioRows: readonly ScenarioRow[]; onGoto(place: Place): void }) {
   const doc = project.document!;
   const [again, setAgain] = useState(0);
   // A take opened from the timeline puts its seed and stage on the transport, and deals nothing.
@@ -625,14 +647,12 @@ function ProjectMenu({ id, name }: { id: string; name: string }) {
 }
 
 /**
- * A project's page (ADR 0102), laid out and drawn as the older page for a puzzle is (ADR 0108, DESIGN.md
- * 3.14): a bar across the top that says where the page is and what becomes of the edits, a rail of modes
- * down the left edge with that mode's panel beside it, built from the project's own files, the board in
- * the middle in every mode with the transport under it, and a status line under it all. Play has no panel
- * (ADR 0141): the board stands alone in the middle, the stage and the seed are on the transport, and what the
- * round paid and the rounds finished are read beside it. Any other mode but Checks opens its panel wide over
- * the middle, the board flying to its place beside it (ADR 0138); Rules and Board always do. The edge between
- * the two is dragged. On a phone it is the board alone.
+ * A project's page (ADR 0102, ADR 0146, ADR 0156): a bar across the top that says where the page is and what
+ * becomes of the edits; a rail of chapters down the left edge, the open one a sidebar beside it, built from the
+ * project's own files; and the bench in the middle in every chapter, the board with its timeline under it. With no
+ * chapter open the board stands alone, with what the round paid read beside it. A chapter widens over the middle by
+ * a button, the board flying to its place beside it (ADR 0138), and Code is always there; the edge between the two is
+ * dragged. Pressing the open chapter's mark closes it. On a phone the page is the board alone.
  */
 export function ProjectPage({ id }: { id: string }) {
   const handle = useProject(id);
@@ -640,7 +660,11 @@ export function ProjectPage({ id }: { id: string }) {
   // The chat is the signed-in owner's, where the service runs one and keeps working copies (ADR 0137).
   const chats = me !== "loading" && me?.chat === true && handle.canCopy;
   const desktop = useMediaQuery("(min-width: 900px)");
-  const [mode, setMode] = useState<WorkspaceMode>("play");
+  // The chapter open beside the rail, or none: the bench alone. Skin and Code each remember which of theirs was open.
+  const [at] = useState(() => placeIn(window.location.search));
+  const [chapter, setChapter] = useState<Chapter | null>(at?.chapter ?? null);
+  const [part, setPart] = useState<SkinPart>(at?.part ?? "drawings");
+  const [file, setFile] = useState<CodeFile>(at?.file ?? "parts.ts");
   const [seed, setSeed] = useState(() => new URLSearchParams(window.location.search).get("seed") ?? "1");
   const [stage, setStage] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ pull: PullRef } | { error: string } | null>(null);
@@ -673,29 +697,32 @@ export function ProjectPage({ id }: { id: string }) {
   useWarmCode(desktop ? project : null);
   const mergedFiles = BUNDLED.get(id)?.files ?? null;
   const merged = useMemo(() => mergedOf(mergedFiles), [mergedFiles]);
-  const changed = useMemo(() => changedModes(handle.files, mergedFiles), [handle.files, mergedFiles]);
+  const changed = useMemo(() => changedIn(handle.files, mergedFiles), [handle.files, mergedFiles]);
 
   const { kept, rows: scenarioRows } = useScenarioRows(project);
   const [face, setFace] = useState<Face>("board");
 
   const playable = project !== null && project.state !== "invalid";
-  // An invalid project cannot be played or tuned: its page opens on what is wrong with it.
-  const shownMode: WorkspaceMode = playable || OPEN_WHEN_INVALID.includes(mode) ? mode : "play";
-  const widened = wide && WIDENS.includes(shownMode);
-  // Over the middle: a mode opened wide, and the two that hold code, which always are.
-  const over = widened || isCodeMode(shownMode);
-  // Play has no panel (ADR 0141): the board alone in the middle, with the bench beside it.
-  const bare = shownMode === "play";
+  // An invalid project cannot be played or tuned: its page opens on what is wrong with it, and on its code.
+  const open: Chapter | null = chapter !== null && (playable || OPEN_WHEN_INVALID.includes(chapter)) ? chapter : null;
+  const coded = open === "code";
+  const widened = wide && open !== null && WIDENS.includes(open);
+  // Over the middle: a chapter opened wide, and Code, which always is.
+  const over = widened || coded;
+  // No chapter open: the board alone in the middle, with the readouts beside it.
+  const bare = open === null;
   const toggleWide = (): void => {
-    if (!WIDENS.includes(shownMode)) return;
+    if (open === null || !WIDENS.includes(open)) return;
     setWide(!wide);
     writeWide(!wide);
   };
   useAltKey("Backslash", toggleWide);
-  // The panel sweeps open over the middle and the board flies to its place beside it, as on the older page.
+  // The chapter sweeps open over the middle and the board flies to its place beside it, as on the older page.
   useWideMotion(bare ? "bare" : over ? "over" : "beside", panelAt, stageAt, restAt);
-  const goto = (next: WorkspaceMode): void => {
-    setMode(next);
+  const goto = (next: Place | null): void => {
+    setChapter(next?.chapter ?? null);
+    if (next?.part) setPart(next.part);
+    if (next?.file) setFile(next.file);
     setQuery("");
   };
 
@@ -710,7 +737,9 @@ export function ProjectPage({ id }: { id: string }) {
   if (!project) return <p className="page muted">{t("app.loading")}</p>;
 
   const shownStage = stage ?? fullStage;
-  const finds = FINDS.includes(shownMode) && playable;
+  const inDocument = open !== null && (DOCUMENT_CHAPTERS as readonly Chapter[]).includes(open);
+  // A chapter of the document is searched, and so are Skin's words.
+  const finds = playable && (inDocument || (open === "skin" && part === "words"));
   const q = finds ? query.trim().toLowerCase() : "";
   const pull = saved && "pull" in saved ? saved.pull : handle.pull;
   const save = async (): Promise<void> => {
@@ -744,12 +773,13 @@ export function ProjectPage({ id }: { id: string }) {
 
   return (
     <main
-      className={`studio ws-studio${inPlay && playable ? " is-playing" : ""}${isCodeMode(shownMode) ? " is-code" : ""}${widened ? " is-wide" : ""}${over ? " is-over" : ""}${bare ? " is-bare" : ""}${chats ? " has-chat" : ""}`}
+      className={`studio ws-studio${inPlay && playable ? " is-playing" : ""}${coded ? " is-code" : ""}${widened ? " is-wide" : ""}${over ? " is-over" : ""}${bare ? " is-bare" : ""}${chats ? " has-chat" : ""}`}
       style={width ? ({ "--ws-code-w": width } as CSSProperties) : undefined}
       data-testid="ws-project"
       data-project={id}
       data-state={project.state}
-      data-mode={shownMode}
+      data-chapter={open ?? ""}
+      data-part={open === "skin" ? part : open === "code" ? file : undefined}
       data-edit={handle.state}
       data-wide={widened ? "1" : "0"}
       data-playing={inPlay && playable ? "1" : "0"}
@@ -803,73 +833,101 @@ export function ProjectPage({ id }: { id: string }) {
         </div>
       </header>
 
-      <nav className="studio-rail st" role="tablist" aria-orientation="vertical" aria-label={t("workspace.modes")}>
-        {WORKSPACE_RAIL.map((m, i) =>
-          m === null ? (
+      <nav className="studio-rail st" aria-label={t("workspace.chapters")}>
+        {RAIL.map((c, i) =>
+          c === null ? (
             <span key={i} className="rail-gap" aria-hidden="true" />
           ) : (
-            <button key={m} type="button" role="tab" className="rail-btn" aria-selected={shownMode === m} aria-label={t(`workspace.mode.${m}`)} data-tip={t(`workspace.mode.${m}`)} onClick={() => goto(m)} disabled={!playable && !OPEN_WHEN_INVALID.includes(m)} data-testid={`ws-tab-${m}`}>
-              <WorkspaceIcon mode={m} />
-              {changed.has(m) && <i className="rail-dot" data-testid={`ws-tab-dot-${m}`} />}
+            // Pressing the open chapter's mark closes it: the bench alone has no entry of its own (ADR 0156).
+            <button key={c} type="button" className="rail-btn" aria-pressed={open === c} aria-expanded={open === c} aria-label={t(`workspace.chapter.${c}`)} data-tip={t(`workspace.chapter.${c}`)} onClick={() => goto(open === c ? null : { chapter: c })} disabled={!playable && !OPEN_WHEN_INVALID.includes(c)} data-testid={`ws-tab-${c}`}>
+              <WorkspaceIcon mark={c} />
+              {changed.chapters.has(c) && <i className="rail-dot" data-testid={`ws-tab-dot-${c}`} />}
             </button>
           ),
         )}
       </nav>
 
-      {!bare && (
+      {open !== null && (
       <aside
         ref={(el) => {
           panelAt.current = el;
           setPanel(el);
         }}
-        className="studio-panel st"
-        aria-label={t(`workspace.mode.${shownMode}`)}
-        data-testid={`ws-panel-${shownMode}`}
+        className="studio-panel ws-chapter-panel st"
+        aria-label={t(`workspace.chapter.${open}`)}
+        data-testid={`ws-panel-${open}`}
       >
         <header className="panel-head">
           <div className="panel-title">
-            <div>
-              <h2>{t(`workspace.mode.${shownMode}`)}</h2>
-              <p>{t(`workspace.mode_hint.${shownMode}`)}</p>
+            <div className="ch-title">
+              <h2>
+                {t(`workspace.chapter.${open}`)}
+                {changed.chapters.has(open) && <i className="ch-changed" title={t("workspace.chapter.changed")} data-testid="ws-chapter-changed" />}
+              </h2>
+              {open === "skin" && (
+                <span className="ch-switch" role="tablist" aria-label={t("workspace.chapter.skin")}>
+                  {SKIN_PARTS.map((x) => (
+                    <button key={x} type="button" role="tab" className="tip tip-below" aria-selected={part === x} aria-label={t(`workspace.part.${x}`)} data-tip={t(`workspace.part.${x}`)} onClick={() => { setPart(x); setQuery(""); }} data-testid={`ws-part-${x}`}>
+                      <WorkspaceIcon mark={x} size={16} />
+                      {changed.parts.has(x) && <i className="rail-dot" data-testid={`ws-part-dot-${x}`} />}
+                    </button>
+                  ))}
+                </span>
+              )}
+              {open === "code" && (
+                <span className="ch-switch is-files" role="tablist" aria-label={t("workspace.chapter.code")}>
+                  {CODE_FILES.map((x) => (
+                    <button key={x} type="button" role="tab" aria-selected={file === x} onClick={() => setFile(x)} data-testid={`ws-file-${CODE_KEY[x]}`}>
+                      <WorkspaceIcon mark={x} size={15} />
+                      <span className="mono">{x}</span>
+                      {changed.parts.has(x) && <i className="rail-dot" data-testid={`ws-file-dot-${CODE_KEY[x]}`} />}
+                    </button>
+                  ))}
+                </span>
+              )}
             </div>
-            {WIDENS.includes(shownMode) && (
-              <button
-                type="button"
-                className="btn btn-mini btn-sq btn-quiet tip tip-below"
-                aria-pressed={widened}
-                aria-label={widened ? t("workspace.wide.close") : t("workspace.wide.open")}
-                data-tip={`${widened ? t("workspace.wide.close") : t("workspace.wide.open")} · Alt \\`}
-                onClick={toggleWide}
-                data-testid="ws-panel-wide"
-              >
-                <Tool icon={widened ? "collapse" : "expand"} />
+            <span className="ch-tools">
+              {WIDENS.includes(open) && (
+                <button
+                  type="button"
+                  className="btn btn-mini btn-sq btn-quiet tip tip-below"
+                  aria-pressed={widened}
+                  aria-label={widened ? t("workspace.wide.close") : t("workspace.wide.open")}
+                  data-tip={`${widened ? t("workspace.wide.close") : t("workspace.wide.open")} · Alt \\`}
+                  onClick={toggleWide}
+                  data-testid="ws-panel-wide"
+                >
+                  <WorkspaceIcon mark={widened ? "narrow" : "widen"} size={16} />
+                </button>
+              )}
+              <button type="button" className="btn btn-mini btn-sq btn-quiet tip tip-below" aria-label={t("workspace.chapter.close")} data-tip={t("workspace.chapter.close")} onClick={() => goto(null)} data-testid="ws-panel-close">
+                <WorkspaceIcon mark="close" size={16} />
               </button>
-            )}
+            </span>
           </div>
+          <p className="ch-hint">{open === "skin" ? t(`workspace.part_hint.${part}`) : open === "code" ? t(`workspace.file_hint.${CODE_KEY[file]}`) : t(`workspace.chapter_hint.${open}`)}</p>
           {finds && (
             <div className="panel-tools">
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("workspace.find")} aria-label={t("workspace.find")} data-testid="ws-find" />
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("workspace.find_in", { chapter: open === "skin" ? t("workspace.part.words") : t(`workspace.chapter.${open}`) })} aria-label={t("workspace.find")} data-testid="ws-find" />
             </div>
           )}
         </header>
-        <div className={`panel-body${isCodeMode(shownMode) ? " ws-code-body" : ""}${widened && (shownMode === "sprites" || shownMode === "sounds") ? " is-split" : ""}`}>
-          {(shownMode === "setup" || shownMode === "tuning") && playable && <SettingsPanel project={project} mode={shownMode} edit={handle.edit} merged={merged} query={q} />}
-          {shownMode === "scoring" && playable && <ScoringPanel project={project} edit={handle.edit} merged={merged} query={q} />}
-          <WidePanel.Provider value={widened}>{shownMode === "rating" && playable && <RatingPanel project={project} edit={handle.edit} merged={merged} query={q} scores={scores} />}</WidePanel.Provider>
-          {shownMode === "text" && playable && <TextPanel project={project} edit={handle.edit} merged={merged} query={q} />}
+        <div className={`panel-body${coded ? " ws-code-body" : ""}${widened && open === "skin" && part !== "words" ? " is-split" : ""}`}>
           <WidePanel.Provider value={widened}>
-            {shownMode === "sprites" && playable && (
+            {inDocument && playable && <DocumentChapterBody chapter={open as DocumentChapter} project={project} edit={handle.edit} merged={merged} query={q} scores={scores} />}
+            {open === "skin" && part === "words" && playable && <TextPanel project={project} edit={handle.edit} merged={merged} query={q} />}
+            {open === "skin" && part === "drawings" && playable && (
               <div data-mode-panel="sprites">
                 <SpritesPanel project={project} edit={handle.edit} focus={piece} onFocus={setPiece} />
               </div>
             )}
-            {shownMode === "sounds" && playable && (
+            {open === "skin" && part === "sounds" && playable && (
               <div data-mode-panel="sounds">
                 <SoundsPanel project={project} edit={handle.edit} focus={cue} onFocus={setCue} />
               </div>
             )}
           </WidePanel.Provider>
-          {isCodeMode(shownMode) && <CodePanel project={project} file={CODE_MODES[shownMode]} files={handle.files ?? project.files} merged={BUNDLED.get(id)?.files ?? null} edit={handle.edit} />}
+          {coded && <CodePanel project={project} file={file} files={handle.files ?? project.files} merged={BUNDLED.get(id)?.files ?? null} edit={handle.edit} />}
         </div>
         {over && panel && <Divider panel={panel} />}
       </aside>

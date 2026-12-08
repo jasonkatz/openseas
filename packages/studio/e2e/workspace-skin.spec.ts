@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { skin as openSkin } from "./helpers.js";
 import { SERVICE } from "./standin.js";
 
 /**
@@ -122,8 +123,7 @@ test.describe("a project's skin in the workspace", () => {
     const s = await service(page);
     await page.goto("/projects/swap");
     await settled(page);
-    await page.getByTestId("ws-tab-sprites").click();
-    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-mode", "sprites");
+    await openSkin(page, "drawings");
     // Every drawing in the skin, the older page's editor for one, and the board still beside it.
     await expect(page.locator("[data-testid^=piece-kind-]")).toHaveCount(8);
     await expect(page.getByTestId("sprite-editor")).toBeVisible();
@@ -146,12 +146,12 @@ test.describe("a project's skin in the workspace", () => {
     await expect.poll(() => s.writes.at(-1)?.summary).toBe("piece kind-1: reset");
     expect(JSON.parse(s.writes.at(-1)!.text)).toEqual(merged);
     await expect.poll(() => inked(page)).toBe(before);
-    // The panel closes from wide to beside the board, and stays so.
-    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "1");
+    // The chapter widens from beside the board to over the middle, and stays so from part to part.
+    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "0");
     await page.getByTestId("ws-panel-wide").click();
-    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "0");
-    await page.getByTestId("ws-tab-sounds").click();
-    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "0");
+    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "1");
+    await openSkin(page, "sounds");
+    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "1");
   });
 
   test("copies a cue from the theme in Sounds, names it for an event, and the board sounds it when that event plays", async ({ page }) => {
@@ -170,7 +170,7 @@ test.describe("a project's skin in the workspace", () => {
     const tones = (): Promise<number> => page.evaluate(() => (window as unknown as { tones: number }).tones);
     await page.goto("/projects/swap");
     const dealt = await settled(page);
-    await page.getByTestId("ws-tab-sounds").click();
+    await openSkin(page, "sounds");
     // A skin starts silent: no cue, and every event of the puzzle and the host's two moments to voice.
     await expect(page.getByTestId("ws-cues-none")).toBeVisible();
     await expect(page.getByTestId("cue-editor")).toHaveCount(0);

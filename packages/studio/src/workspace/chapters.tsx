@@ -1,0 +1,743 @@
+import type { ReactNode } from "react";
+import { t } from "@openseas/boards";
+import { GROWTHS, withPayout, withStreak, type Project } from "@openseas/projects";
+import type { Document, SettingDecl } from "@openseas/puzzle";
+import { placed } from "./placed.js";
+import type { Merged } from "./changed.js";
+import { Glyph, type GlyphGroup } from "./glyphs.js";
+import type { DocumentChapter } from "./modes.js";
+import { AmountField, None, RatingPanel, SettingRow, docText, found, settingFound, type Edit } from "./panels.jsx";
+
+/**
+ * The five chapters built from the document (ADR 0146 decision 2, ADR 0156): Round, Board, Deal, Scoring and
+ * Judgement. Each is sections under headings, a section a list the document holds, and each declaration stands with
+ * the numbers it reads under it. Nothing here draws the puzzle: a fixed choice of the document's shape is its glyph,
+ * the same for any project, and a project's own ids and settings are a form. A declaration is read here and not yet
+ * changed, but for what the page could already change: a number, a payout's growth and cap, the streak's grace, and
+ * where the tiers start.
+ */
+
+interface Ctx {
+  readonly project: Project;
+  readonly doc: Document;
+  readonly edit: Edit;
+  readonly merged: Merged;
+  /** What is typed in the chapter's search, lower case. */
+  readonly q: string;
+}
+
+/** A section of a chapter: a heading, how many it holds, a line on what it is, and its declarations. */
+function Sec({ id, title, count, says, children }: { id: string; title: string; count?: number | string; says?: string; children?: ReactNode }) {
+  return (
+    <section className="ch-sec" data-testid={`sec-${id}`}>
+      <h3 className="ch-h">
+        {title}
+        {count !== undefined && <span className="ch-n">{count}</span>}
+      </h3>
+      {says && <p className="ch-says">{says}</p>}
+      {children}
+    </section>
+  );
+}
+
+/** A list the document holds and this project leaves empty: still drawn, one line saying so. */
+function Empty({ id, title, says }: { id: string; title: string; says: string }) {
+  return (
+    <section className="ch-sec is-none" data-testid={`sec-${id}`}>
+      <h3 className="ch-h">{title}</h3>
+      <p className="ch-says">{says}</p>
+      <span className="ch-none">{t("workspace.chapter.nothing")}</span>
+    </section>
+  );
+}
+
+/** One declaration: its id as the document spells it, a gloss beside it, its line of description, then what it holds. */
+function Decl({ id, gloss, says, testId, children }: { id: string; gloss?: ReactNode; says?: string; testId?: string; children?: ReactNode }) {
+  return (
+    <div className="ch-decl" data-testid={testId}>
+      <div className="ch-decl-head">
+        <span className="ch-id mono">{id}</span>
+        {gloss && <span className="ch-gloss">{gloss}</span>}
+      </div>
+      {says && says !== id && <p className="ch-desc">{says}</p>}
+      {children}
+    </div>
+  );
+}
+
+/** A labelled row of a declaration. */
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="ch-field">
+      <span className="ch-label">{label}</span>
+      <span className="ch-value">{children}</span>
+    </div>
+  );
+}
+
+/** A small mark in a row: a link to a setting, a field with its type's glyph, a state, or what breaks or costs. */
+function Chip({ children, tone, glyph }: { children: ReactNode; tone?: "link" | "bad" | "on" | undefined; glyph?: { group: GlyphGroup; value: string } }) {
+  return (
+    <span className={`ch-chip${tone ? ` is-${tone}` : ""}`}>
+      {glyph && <Glyph group={glyph.group} value={glyph.value} size={13} />}
+      {children}
+    </span>
+  );
+}
+
+/**
+ * A closed choice of the document's shape: every value it may take as its glyph, the one the project holds pressed.
+ * With words, each glyph has its value beside it; without, its value is its tip. A choice the page cannot change yet
+ * is read and takes no press.
+ */
+function Choice({ group, values, value, words = false, label, onChange, testId }: { group: GlyphGroup; values: readonly string[]; value: string; words?: boolean; label: string; onChange?: (value: string) => void; testId?: string }) {
+  return (
+    <span className={`ch-choice${onChange ? "" : " is-read"}`} role="radiogroup" aria-label={label} aria-disabled={onChange ? undefined : true} data-testid={testId} data-value={value}>
+      {values.map((v) => (
+        <button key={v} type="button" role="radio" aria-checked={v === value} aria-label={v} data-tip={words ? undefined : v} className={`ch-opt${words ? "" : " tip"}`} tabIndex={onChange ? 0 : -1} onClick={onChange && v !== value ? () => onChange(v) : undefined} data-testid={testId ? `${testId}-${v}` : undefined}>
+          <Glyph group={group} value={v} />
+          {words && <span>{v.charAt(0).toUpperCase() + v.slice(1)}</span>}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** The settings that stand under one declaration, each a row. */
+function Under({ c, settings }: { c: Ctx; settings: readonly SettingDecl[] }) {
+  if (settings.length === 0) return null;
+  return (
+    <div className="ws-sized">
+      {settings.map((s) => (
+        <SettingRow key={s.id} project={c.project} s={s} edit={c.edit} merged={c.merged} />
+      ))}
+    </div>
+  );
+}
+
+/** A number the document holds itself, or the setting that holds it. */
+function Amount({ value }: { value: number | string | undefined }) {
+  if (value === undefined) return <span className="ch-dim">{t("workspace.none_word")}</span>;
+  return typeof value === "string" ? <Chip tone="link">{value}</Chip> : <span className="mono">{value}</span>;
+}
+
+/**
+ * What the search leaves of a list: a thing is shown when the search finds it or any setting under it. Found itself,
+ * it shows every setting it has.
+ */
+function shown<T>(c: Ctx, list: readonly T[], texts: (it: T) => (string | undefined)[], under: (it: T) => readonly SettingDecl[] = () => []): { it: T; under: readonly SettingDecl[] }[] {
+  return list.flatMap((it) => {
+    const own = found(c.q, ...texts(it));
+    const u = own ? under(it) : under(it).filter((s) => settingFound(s, c.q));
+    return own || u.length > 0 ? [{ it, under: u }] : [];
+  });
+}
+const some = (c: Ctx, settings: readonly SettingDecl[], ...texts: (string | undefined)[]): readonly SettingDecl[] | null => {
+  const own = found(c.q, ...texts);
+  const u = own ? settings : settings.filter((s) => settingFound(s, c.q));
+  return own || u.length > 0 ? u : null;
+};
+
+/** The sections a chapter has left after the search, or that nothing was found. */
+function Sections({ c, children }: { c: Ctx; children: (ReactNode | false | null)[] }) {
+  const kept = children.filter((x) => x !== false && x !== null);
+  if (kept.length === 0) return <None query={c.q} />;
+  return <div className="tune ws-tune ws-chapter">{kept}</div>;
+}
+
+const fields = (of: Readonly<Record<string, string>>): ReactNode =>
+  Object.entries(of).map(([name, type]) => (
+    <Chip key={name} glyph={{ group: "fields", value: type }}>
+      <span className="mono">{name}</span>
+    </Chip>
+  ));
+
+function RoundChapter({ c }: { c: Ctx }) {
+  const { doc } = c;
+  const at = placed(doc);
+  const tempo = doc.round.tempo;
+  const pace = some(c, at.tempo, t("workspace.sec.tempo"), tempo.kind);
+  const endings = shown(c, doc.round.ends, (e) => [e.id, e.by, t("workspace.sec.endings")], (e) => at.endings[e.id] ?? []);
+  const log = found(c.q, t("workspace.round.log_cap"), t("workspace.sec.endings"));
+  const moves = shown(c, doc.moves, (m) => [m.id, m.description, m.gesture, t("workspace.sec.moves")]);
+  const events = shown(c, doc.events, (e) => [e.id, e.description, t("workspace.sec.events")]);
+  const signals = shown(c, doc.signals.in, (s) => [s.id, s.description, t("workspace.sec.signals")]);
+  const teaching = found(c.q, t("workspace.sec.teaching"), t("workspace.round.preview"), t("workspace.round.hint"));
+  const reads = (id: string): string[] => [
+    ...doc.payouts.filter((p) => p.on.includes(id)).map((p) => t("workspace.reads.payout", { id: p.id })),
+    ...doc.multipliers.filter((m) => m.on === id).map((m) => t("workspace.reads.multiplier", { id: m.id })),
+    ...(doc.streak && (doc.streak.builds.event === id || doc.streak.breaksOn.includes(id)) ? [t("workspace.reads.streak")] : []),
+    ...(doc.moment?.event === id ? [t("workspace.reads.moment")] : []),
+  ];
+  return (
+    <Sections c={c}>
+      {pace !== null && (
+        <Sec key="tempo" id="tempo" title={t("workspace.sec.tempo")} says={tempo.kind === "ticking" ? t("workspace.round.ticking", { ms: String(tempo.tickMs) }) : t("workspace.round.still")}>
+          <Choice group="round.tempo.kind" values={["still", "ticking"]} value={tempo.kind} words label={t("workspace.sec.tempo")} testId="tempo-kind" />
+          <Under c={c} settings={pace} />
+        </Sec>
+      )}
+      {(endings.length > 0 || log) && (
+        <Sec key="endings" id="endings" title={t("workspace.sec.endings")} count={doc.round.ends.length} says={t("workspace.sec.endings_says")}>
+          {endings.map(({ it: e, under }) => (
+            <Decl
+              key={e.id}
+              id={e.id}
+              testId={`ending-${e.id}`}
+              gloss={
+                <>
+                  <Glyph group="round.ends.by" value={e.by} size={13} /> {t(`workspace.round.by.${e.by}`)}
+                </>
+              }
+            >
+              <Under c={c} settings={under} />
+            </Decl>
+          ))}
+          {log && (
+            <div className="ch-decl" data-testid="log-cap">
+              <Field label={t("workspace.round.log_cap")}>
+                <span className="mono">{doc.round.logLimit}</span> <span className="ch-dim">{t("workspace.round.entries")}</span>
+              </Field>
+              <p className="ch-desc">{t("workspace.round.log_cap_says")}</p>
+            </div>
+          )}
+        </Sec>
+      )}
+      {moves.length > 0 && (
+        <Sec key="moves" id="moves" title={t("workspace.sec.moves")} count={doc.moves.length} says={t("workspace.sec.moves_says")}>
+          {c.q === "" && (
+            <Field label={t("workspace.round.verb")}>
+              <Chip tone="on">
+                <span className="mono">{doc.verb}</span>
+              </Chip>
+              <span className="ch-dim">{t("workspace.round.verb_says")}</span>
+            </Field>
+          )}
+          {moves.map(({ it: m }) => (
+            <Decl
+              key={m.id}
+              id={m.id}
+              testId={`move-${m.id}`}
+              says={m.description}
+              gloss={
+                <>
+                  <Glyph group="moves.gesture" value={m.gesture} size={13} /> {m.gesture}
+                </>
+              }
+            >
+              {Object.keys(m.fields).length > 0 && <Field label={t("workspace.round.carries")}>{fields(m.fields)}</Field>}
+            </Decl>
+          ))}
+        </Sec>
+      )}
+      {c.q === "" && <Empty key="controls" id="controls" title={t("workspace.sec.controls")} says={t("workspace.sec.controls_says")} />}
+      {events.length > 0 ? (
+        <Sec key="events" id="events" title={t("workspace.sec.events")} count={doc.events.length} says={t("workspace.sec.events_says")}>
+          {events.map(({ it: e }) => {
+            const by = reads(e.id);
+            return (
+              <Decl key={e.id} id={e.id} testId={`event-${e.id}`} says={e.description}>
+                {Object.keys(e.fields).length > 0 && <Field label={t("workspace.round.carries")}>{fields(e.fields)}</Field>}
+                {((e.changes?.length ?? 0) > 0 || e.step || e.mistake) && (
+                  <Field label={t("workspace.round.on_board")}>
+                    {(e.changes ?? []).map((k) => (
+                      <Chip key={k} glyph={{ group: "events.changes", value: k }}>
+                        {k}
+                      </Chip>
+                    ))}
+                    {e.step && <Chip glyph={{ group: "events.marks", value: "step" }}>{t("workspace.round.step")}</Chip>}
+                    {e.mistake && (
+                      <Chip tone="bad" glyph={{ group: "events.marks", value: "mistake" }}>
+                        {t("workspace.round.mistake")}
+                      </Chip>
+                    )}
+                  </Field>
+                )}
+                {by.length > 0 && (
+                  <Field label={t("workspace.round.read_by")}>
+                    {by.map((x) => (
+                      <Chip key={x}>{x}</Chip>
+                    ))}
+                  </Field>
+                )}
+              </Decl>
+            );
+          })}
+        </Sec>
+      ) : (
+        c.q === "" && <Empty key="events" id="events" title={t("workspace.sec.events")} says={t("workspace.sec.events_says")} />
+      )}
+      {signals.length > 0 ? (
+        <Sec key="signals" id="signals" title={t("workspace.sec.signals")} count={doc.signals.in.length} says={t("workspace.sec.signals_says")}>
+          {signals.map(({ it: s }) => (
+            <Decl key={s.id} id={s.id} testId={`signal-${s.id}`} says={s.description} gloss={t("workspace.round.signal", { type: s.type, when: s.when })} />
+          ))}
+        </Sec>
+      ) : (
+        c.q === "" && <Empty key="signals" id="signals" title={t("workspace.sec.signals")} says={t("workspace.sec.signals_says")} />
+      )}
+      {teaching && (
+        <Sec key="teaching" id="teaching" title={t("workspace.sec.teaching")} says={t("workspace.sec.teaching_says")}>
+          <Field label={t("workspace.round.preview")}>
+            <Chip tone={doc.teaching.preview ? "on" : undefined}>{t(doc.teaching.preview ? "workspace.on" : "workspace.off")}</Chip>
+            <span className="ch-dim">{t("workspace.round.preview_says")}</span>
+          </Field>
+          <Field label={t("workspace.round.hint")}>
+            <Chip tone={doc.teaching.hint ? "on" : undefined}>{t(doc.teaching.hint ? "workspace.on" : "workspace.off")}</Chip>
+            <span className="ch-dim">{t("workspace.round.hint_says")}</span>
+          </Field>
+        </Sec>
+      )}
+    </Sections>
+  );
+}
+
+/** A number a board's shape names: its value now, whichever setting holds it. */
+const sized = (doc: Document, amount: string): number | null => {
+  const v = doc.settings.find((s) => s.id === amount)?.default;
+  return typeof v === "number" ? v : null;
+};
+
+/** The board's shape drawn as itself, no puzzle on it: its cells, and the ones a cell touches. */
+function Schematic({ doc }: { doc: Document }) {
+  const b = doc.board;
+  if (b.shape === "rings") {
+    const rings = Math.min(6, sized(doc, b.rings) ?? 3);
+    const sectors = Math.min(16, sized(doc, b.sectors) ?? 8);
+    return (
+      <svg className="ch-schematic" viewBox="0 0 100 100" role="img" aria-label={t("workspace.board.schematic")} data-testid="board-schematic">
+        {Array.from({ length: rings }, (_, i) => (
+          <circle key={i} cx="50" cy="50" r={((i + 1) * 44) / rings} />
+        ))}
+        {Array.from({ length: sectors }, (_, i) => {
+          const a = (i / sectors) * Math.PI * 2;
+          return <line key={i} x1={50 + (Math.cos(a) * 44) / rings} y1={50 + (Math.sin(a) * 44) / rings} x2={50 + Math.cos(a) * 44} y2={50 + Math.sin(a) * 44} />;
+        })}
+      </svg>
+    );
+  }
+  const w = Math.min(12, Math.max(1, sized(doc, b.width) ?? 6));
+  const h = Math.min(12, Math.max(1, sized(doc, b.height) ?? 6));
+  const cell = 88 / Math.max(w, h);
+  const x0 = 50 - (w * cell) / 2;
+  const y0 = 50 - (h * cell) / 2;
+  const cx = Math.floor((w - 1) / 2);
+  const cy = Math.floor((h - 1) / 2);
+  const near: [number, number][] = b.touch === 8 ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] : [[0, -1], [-1, 0], [1, 0], [0, 1]];
+  const box = (x: number, y: number, cls: string, key: string): ReactNode => (x < 0 || y < 0 || x >= w || y >= h ? null : <rect key={key} className={cls} x={x0 + x * cell + cell * 0.14} y={y0 + y * cell + cell * 0.14} width={cell * 0.72} height={cell * 0.72} rx={cell * 0.1} />);
+  return (
+    <svg className="ch-schematic" viewBox="0 0 100 100" role="img" aria-label={t("workspace.board.schematic")} data-testid="board-schematic" data-cells={`${w}x${h}`}>
+      <rect x={x0} y={y0} width={w * cell} height={h * cell} rx="2.5" className={b.rim ? "is-rim" : ""} />
+      {Array.from({ length: w - 1 }, (_, i) => (
+        <line key={`v${i}`} x1={x0 + (i + 1) * cell} x2={x0 + (i + 1) * cell} y1={y0} y2={y0 + h * cell} />
+      ))}
+      {Array.from({ length: h - 1 }, (_, i) => (
+        <line key={`h${i}`} y1={y0 + (i + 1) * cell} y2={y0 + (i + 1) * cell} x1={x0} x2={x0 + w * cell} />
+      ))}
+      {box(cx, cy, "is-at", "at")}
+      {near.map(([dx, dy]) => box(cx + dx, cy + dy, "is-near", `${dx},${dy}`))}
+    </svg>
+  );
+}
+
+function BoardChapter({ c }: { c: Ctx }) {
+  const { doc } = c;
+  const at = placed(doc);
+  const b = doc.board;
+  const shape = some(c, at.shape, t("workspace.sec.shape"), b.shape);
+  const terrain = shown(c, doc.terrain, (x) => [x.id, ...(x.states ?? []), t("workspace.sec.terrain")]);
+  const pieces = shown(c, doc.pieces, (p) => [p.id, p.family, p.of, t("workspace.sec.pieces")], (p) => at.pieces[p.id] ?? []);
+  return (
+    <Sections c={c}>
+      {shape !== null && (
+        <Sec
+          key="shape"
+          id="shape"
+          title={t("workspace.sec.shape")}
+          says={b.shape === "grid" ? t("workspace.board.grid_says", { width: String(sized(doc, b.width) ?? b.width), height: String(sized(doc, b.height) ?? b.height), touch: String(b.touch) }) : t("workspace.board.rings_says", { rings: String(sized(doc, b.rings) ?? b.rings), sectors: String(sized(doc, b.sectors) ?? b.sectors) })}
+        >
+          <div className="ch-shape">
+            <Schematic doc={doc} />
+            <div className="ch-shape-rows">
+              <Field label={t("workspace.sec.shape")}>
+                <Choice group="board.shape" values={["grid", "rings"]} value={b.shape} words label={t("workspace.sec.shape")} testId="board-shape" />
+              </Field>
+              {b.shape === "grid" ? (
+                <>
+                  <Field label={t("workspace.board.width")}>
+                    <Chip tone="link">{b.width}</Chip>
+                  </Field>
+                  <Field label={t("workspace.board.height")}>
+                    <Chip tone="link">{b.height}</Chip>
+                  </Field>
+                  <Field label={t("workspace.board.touch")}>
+                    <Choice group="board.touch" values={["4", "8"]} value={String(b.touch)} words label={t("workspace.board.touch")} testId="board-touch" />
+                  </Field>
+                  <Field label={t("workspace.board.rim")}>
+                    <Chip tone={b.rim ? "on" : undefined}>{t(b.rim ? "workspace.on" : "workspace.off")}</Chip>
+                  </Field>
+                </>
+              ) : (
+                <>
+                  <Field label={t("workspace.board.rings")}>
+                    <Chip tone="link">{b.rings}</Chip>
+                  </Field>
+                  <Field label={t("workspace.board.sectors")}>
+                    <Chip tone="link">{b.sectors}</Chip>
+                  </Field>
+                </>
+              )}
+            </div>
+          </div>
+          <Under c={c} settings={shape} />
+        </Sec>
+      )}
+      {terrain.length > 0 ? (
+        <Sec key="terrain" id="terrain" title={t("workspace.sec.terrain")} count={doc.terrain.length} says={t("workspace.sec.terrain_says")}>
+          <ul className="ch-rows">
+            {terrain.map(({ it: x }) => (
+              <li key={x.id} className="ch-row" data-testid={`terrain-${x.id}`}>
+                <span className="ch-id mono">{x.id}</span>
+                {(x.states ?? []).map((s) => (
+                  <Chip key={s}>
+                    <span className="mono">{s}</span>
+                  </Chip>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </Sec>
+      ) : (
+        c.q === "" && <Empty key="terrain" id="terrain" title={t("workspace.sec.terrain")} says={t("workspace.sec.terrain_says")} />
+      )}
+      {c.q === "" && <Empty key="zones" id="zones" title={t("workspace.sec.zones")} says={t("workspace.sec.zones_says")} />}
+      {pieces.length > 0 ? (
+        <Sec key="pieces" id="pieces" title={t("workspace.sec.pieces")} count={doc.pieces.length} says={t("workspace.sec.pieces_says")}>
+          {pieces.map(({ it: p, under }) => (
+            <Decl key={p.id} id={p.id} testId={`piece-${p.id}`} gloss={[p.family && t("workspace.board.family", { family: p.family }), p.of && t("workspace.board.of", { of: p.of })].filter(Boolean).join(", ") || undefined}>
+              {p.states && (
+                <Field label={t("workspace.board.states")}>
+                  {Array.isArray(p.states) ? (
+                    p.states.map((s) => (
+                      <Chip key={s}>
+                        <span className="mono">{s}</span>
+                      </Chip>
+                    ))
+                  ) : (
+                    <Amount value={p.states.count} />
+                  )}
+                </Field>
+              )}
+              <Under c={c} settings={under} />
+            </Decl>
+          ))}
+        </Sec>
+      ) : (
+        c.q === "" && <Empty key="pieces" id="pieces" title={t("workspace.sec.pieces")} says={t("workspace.sec.pieces_says")} />
+      )}
+    </Sections>
+  );
+}
+
+const WHENS = ["start", "refill", "task", "tick", "every"] as const;
+
+function DealChapter({ c }: { c: Ctx }) {
+  const { doc } = c;
+  const at = placed(doc);
+  const draws = shown(c, doc.deal.draws, (d) => [d.id, d.description, d.gives, d.by, t("workspace.sec.draws")], (d) => at.draws[d.id] ?? []);
+  const checks = shown(c, doc.deal.checks, (k) => [k.id, k.description, t("workspace.sec.checks")]);
+  const rest = some(c, at.deal, t("workspace.sec.deal_rest"));
+  const ids = new Set(doc.settings.map((s) => s.id));
+  return (
+    <Sections c={c}>
+      {draws.length > 0 ? (
+        <Sec key="draws" id="draws" title={t("workspace.sec.draws")} count={doc.deal.draws.length} says={t("workspace.sec.draws_says")}>
+          {draws.map(({ it: d, under }) => {
+            const when = typeof d.when === "string" ? d.when : "every";
+            const other = d.reads.filter((r) => !ids.has(r));
+            return (
+              <Decl key={d.id} id={d.id} testId={`draw-${d.id}`} says={d.description}>
+                <Field label={t("workspace.deal.gives")}>
+                  <Choice group="deal.draws.gives" values={["kind", "piece", "place", "map", "number"]} value={d.gives} label={t("workspace.deal.gives")} testId={`gives-${d.id}`} />
+                </Field>
+                <Field label={t("workspace.deal.by")}>
+                  <Choice group="deal.draws.by" values={["even", "weighted", "bag", "pick"]} value={d.by} label={t("workspace.deal.by")} testId={`by-${d.id}`} />
+                </Field>
+                <Field label={t("workspace.deal.when")}>
+                  <Choice group="deal.draws.when" values={WHENS} value={when} label={t("workspace.deal.when")} testId={`when-${d.id}`} />
+                </Field>
+                <p className="ch-reads">{t("workspace.deal.draw_says", { gives: t(`workspace.deal.gives.${d.gives}`), by: t(`workspace.deal.by.${d.by}`), when: typeof d.when === "string" ? t(`workspace.deal.when.${d.when}`) : t("workspace.deal.when.every", { setting: d.when.every }) })}</p>
+                {other.length > 0 && (
+                  <Field label={t("workspace.deal.reads")}>
+                    {other.map((r) => (
+                      <Chip key={r}>
+                        <span className="mono">{r}</span>
+                      </Chip>
+                    ))}
+                  </Field>
+                )}
+                <Under c={c} settings={under} />
+              </Decl>
+            );
+          })}
+        </Sec>
+      ) : (
+        c.q === "" && <Empty key="draws" id="draws" title={t("workspace.sec.draws")} says={t("workspace.sec.draws_says")} />
+      )}
+      {checks.length > 0 ? (
+        <Sec key="checks" id="checks" title={t("workspace.sec.checks")} count={doc.deal.checks.length} says={t("workspace.sec.checks_says")}>
+          {checks.map(({ it: k }) => (
+            <Decl key={k.id} id={k.id} testId={`check-${k.id}`} says={k.description}>
+              <Field label={t("workspace.deal.holds")}>
+                {k.draws.map((d) => (
+                  <Chip key={d}>
+                    <span className="mono">{d}</span>
+                  </Chip>
+                ))}
+              </Field>
+              <p className="ch-reads">{t(k.needs ? "workspace.deal.check_says_settled" : "workspace.deal.check_says", { tries: String(k.tries), fallback: k.fallback })}</p>
+            </Decl>
+          ))}
+        </Sec>
+      ) : (
+        c.q === "" && <Empty key="checks" id="checks" title={t("workspace.sec.checks")} says={t("workspace.sec.checks_says")} />
+      )}
+      {c.q === "" && <Empty key="bounds" id="bounds" title={t("workspace.sec.bounds")} says={t("workspace.sec.bounds_says")} />}
+      {c.q === "" && <Empty key="relations" id="relations" title={t("workspace.sec.relations")} says={t("workspace.sec.relations_says")} />}
+      {rest !== null && rest.length > 0 && (
+        <Sec key="rest" id="deal-rest" title={t("workspace.sec.deal_rest")} count={at.deal.length} says={t("workspace.sec.deal_rest_says")}>
+          <Under c={c} settings={rest} />
+        </Sec>
+      )}
+    </Sections>
+  );
+}
+
+function ScoringChapter({ c }: { c: Ctx }) {
+  const { doc } = c;
+  const at = placed(doc);
+  const write = (next: Document, summary: string): void => c.edit("puzzle.json", docText(next), summary);
+  const payouts = shown(c, doc.payouts, (p) => [p.id, p.description, t("workspace.payouts")], (p) => at.payouts[p.id] ?? []);
+  const multipliers = shown(c, doc.multipliers, (m) => [m.id, m.description, t("workspace.multipliers")], (m) => at.multipliers[m.id] ?? []);
+  const streak = doc.streak ? some(c, at.streak, t("workspace.streak"), t("workspace.streak_grace")) : null;
+  const tasks = shown(c, doc.tasks, (k) => [k.id, k.description, t("workspace.sec.tasks")]);
+  const moment = doc.moment ? some(c, at.moment, t("workspace.sec.moment"), doc.moment.event) : null;
+  const gauges = shown(c, doc.gauges, (g) => [g.id, g.description, t("workspace.sec.gauges")], (g) => at.gauges[g.id] ?? []);
+  const stats = shown(c, doc.stats, (s) => [s.id, s.description, t("workspace.sec.stats")]);
+  const rest = some(c, at.scoring, t("workspace.group.scoring"));
+  return (
+    <Sections c={c}>
+      {payouts.length > 0 ? (
+        <Sec key="payouts" id="payouts" title={t("workspace.payouts")} count={doc.payouts.length} says={t("workspace.payouts_says")}>
+          {payouts.map(({ it: p, under }) => (
+            <Decl key={p.id} id={p.id} testId={`payout-${p.id}`} says={p.description} gloss={t("workspace.pays_on", { events: p.on.join(", ") })}>
+              <Field label={t("workspace.scoring.growth")}>
+                <Choice group="payouts.growth" values={GROWTHS} value={p.growth} label={t("workspace.growth")} onChange={(g) => write(withPayout(doc, p.id, { growth: g as (typeof GROWTHS)[number] }), `payout ${p.id} grows ${g}`)} testId={`growth-${p.id}`} />
+              </Field>
+              {p.counts && (
+                <Field label={t("workspace.scoring.counts")}>
+                  <Chip>
+                    <span className="mono">{p.counts}</span>
+                  </Chip>
+                </Field>
+              )}
+              {/* A cap a setting holds is tuned in that setting's own row, under the payout. */}
+              {typeof p.cap !== "string" && (
+                <Field label={t("workspace.cap")}>
+                  <AmountField value={p.cap} label={t("workspace.cap")} onChange={(cap) => write(withPayout(doc, p.id, { cap }), `payout ${p.id} cap ${cap ?? "none"}`)} testId={`cap-${p.id}`} />
+                </Field>
+              )}
+              <Under c={c} settings={under} />
+            </Decl>
+          ))}
+        </Sec>
+      ) : (
+        c.q === "" && <Empty key="payouts" id="payouts" title={t("workspace.payouts")} says={t("workspace.none.scoring")} />
+      )}
+      {multipliers.length > 0 ? (
+        <Sec key="multipliers" id="multipliers" title={t("workspace.multipliers")} count={doc.multipliers.length} says={t("workspace.multipliers_says")}>
+          {multipliers.map(({ it: m, under }) => {
+            const by = "percent" in m.by ? "percent" : `table.${m.by.index}`;
+            return (
+              <Decl key={m.id} id={m.id} testId={`multiplier-${m.id}`} says={m.description} gloss={t("workspace.scales", { payouts: m.scales.join(", ") })}>
+                <Field label={t("workspace.scoring.by")}>
+                  <Chip glyph={{ group: "multipliers.by", value: by }}>{t(`workspace.scoring.by.${by}`)}</Chip>
+                  <span className="ch-dim">{t("workspace.scoring.on", { event: m.on })}</span>
+                </Field>
+                <Under c={c} settings={under} />
+              </Decl>
+            );
+          })}
+        </Sec>
+      ) : (
+        c.q === "" && <Empty key="multipliers" id="multipliers" title={t("workspace.multipliers")} says={t("workspace.multipliers_says")} />
+      )}
+      {doc.streak ? (
+        streak !== null && (
+          <Sec key="streak" id="streak" title={t("workspace.streak")} says={doc.streak.breaksOn.length > 0 ? t("workspace.streak_says", { builds: doc.streak.builds.event, breaks: doc.streak.breaksOn.join(", ") }) : t("workspace.streak_says_unbroken", { builds: doc.streak.builds.event })}>
+            <div className="ch-decl" data-testid="streak">
+              <Field label={t("workspace.scoring.counts")}>
+                <Choice group="streak.counts" values={["moves", "events"]} value={doc.streak.counts ?? "moves"} words label={t("workspace.scoring.counts")} testId="streak-counts" />
+              </Field>
+              {typeof doc.streak.grace === "number" && (
+                <>
+                  <Field label={t("workspace.streak_grace")}>
+                    <AmountField value={doc.streak.grace} label={t("workspace.streak_grace")} onChange={(grace) => grace !== null && write(withStreak(doc, { grace }), `streak grace ${grace}`)} testId="streak-grace" />
+                  </Field>
+                  <p className="ch-desc">{t("workspace.streak_grace_says")}</p>
+                </>
+              )}
+              <Under c={c} settings={streak} />
+            </div>
+          </Sec>
+        )
+      ) : (
+        c.q === "" && <Empty key="streak" id="streak" title={t("workspace.streak")} says={t("workspace.sec.streak_says")} />
+      )}
+      {tasks.length > 0 ? (
+        <Sec key="tasks" id="tasks" title={t("workspace.sec.tasks")} count={doc.tasks.length} says={t("workspace.sec.tasks_says")}>
+          {tasks.map(({ it: k }) => (
+            <Decl key={k.id} id={k.id} testId={`task-${k.id}`} says={k.description} gloss={t("workspace.scoring.task_open", { n: String(k.open) })}>
+              {k.grades.length > 0 && (
+                <Field label={t("workspace.scoring.grades")}>
+                  {k.grades.map((g) => (
+                    <Chip key={g}>
+                      <span className="mono">{g}</span>
+                    </Chip>
+                  ))}
+                </Field>
+              )}
+            </Decl>
+          ))}
+        </Sec>
+      ) : (
+        c.q === "" && <Empty key="tasks" id="tasks" title={t("workspace.sec.tasks")} says={t("workspace.sec.tasks_says")} />
+      )}
+      {doc.moment ? (
+        moment !== null && (
+          <Sec key="moment" id="moment" title={t("workspace.sec.moment")} says={t("workspace.sec.moment_says")}>
+            <div className="ch-decl" data-testid="moment">
+              <Field label={t("workspace.scoring.moment_event")}>
+                <Chip>
+                  <span className="mono">{doc.moment.event}</span>
+                </Chip>
+              </Field>
+              <Field label={t("workspace.scoring.moment_size")}>
+                <Chip>
+                  <span className="mono">{doc.moment.size}</span>
+                </Chip>
+              </Field>
+              <Field label={t("workspace.scoring.most")}>
+                <Amount value={doc.moment.most} />
+              </Field>
+              <Under c={c} settings={moment} />
+            </div>
+          </Sec>
+        )
+      ) : (
+        c.q === "" && <Empty key="moment" id="moment" title={t("workspace.sec.moment")} says={t("workspace.sec.moment_says")} />
+      )}
+      {gauges.length > 0 ? (
+        <Sec key="gauges" id="gauges" title={t("workspace.sec.gauges")} count={doc.gauges.length} says={t("workspace.sec.gauges_says")}>
+          {gauges.map(({ it: g, under }) => (
+            <Decl key={g.id} id={g.id} testId={`gauge-${g.id}`} says={g.description}>
+              {g.most !== undefined && (
+                <Field label={t("workspace.scoring.most")}>
+                  <Amount value={g.most} />
+                </Field>
+              )}
+              {g.danger !== undefined && (
+                <Field label={t("workspace.scoring.danger")}>
+                  <Amount value={g.danger} />
+                </Field>
+              )}
+              <Under c={c} settings={under} />
+            </Decl>
+          ))}
+        </Sec>
+      ) : (
+        c.q === "" && <Empty key="gauges" id="gauges" title={t("workspace.sec.gauges")} says={t("workspace.sec.gauges_says")} />
+      )}
+      {stats.length > 0 ? (
+        <Sec key="stats" id="stats" title={t("workspace.sec.stats")} count={doc.stats.length} says={t("workspace.sec.stats_says")}>
+          {stats.map(({ it: s }) => (
+            <Decl key={s.id} id={s.id} testId={`stat-${s.id}`} says={s.description} />
+          ))}
+        </Sec>
+      ) : (
+        c.q === "" && <Empty key="stats" id="stats" title={t("workspace.sec.stats")} says={t("workspace.sec.stats_says")} />
+      )}
+      {rest !== null && rest.length > 0 && (
+        <Sec key="rest" id="scoring-rest" title={t("workspace.group.scoring")} count={at.scoring.length} says={t("workspace.sec.scoring_rest_says")}>
+          <Under c={c} settings={rest} />
+        </Sec>
+      )}
+    </Sections>
+  );
+}
+
+/** How many of each thing a layer brings, in the order the document lists them. */
+// The document names each list in the plural: one of a thing drops the s.
+const counted = (n: number, list: string): string => t("workspace.judgement.brings", { n: String(n), list: n === 1 ? list.replace(/s$/, "") : list });
+const brings = (of: Readonly<Record<string, readonly string[]>>): string[] => Object.entries(of).flatMap(([list, ids]) => (ids.length > 0 ? [counted(ids.length, list)] : []));
+
+function JudgementChapter({ c, scores }: { c: Ctx; scores: readonly number[] }) {
+  const { doc, project } = c;
+  const layers = found(c.q, t("workspace.sec.ladder"), ...doc.layers.flatMap((l) => [l.id, l.rule]), ...doc.ladder.map((s) => s.stage));
+  return (
+    <>
+      {layers && (
+        <div className="tune ws-tune ws-chapter">
+          <Sec id="ladder" title={t("workspace.sec.ladder")} count={t("workspace.judgement.count", { layers: counted(doc.layers.length, "layers"), stages: counted(doc.ladder.length, "stages") })} says={t("workspace.sec.ladder_says")}>
+            <ol className="ch-ladder">
+              {doc.ladder.map((s, i) => (
+                <li key={s.stage} className="ch-stage" data-testid={`stage-${s.stage}`}>
+                  <span className="ch-step">{i + 1}</span>
+                  <div className="ch-stage-body">
+                    <div className="ch-decl-head">
+                      <span className="ch-id mono">{s.stage}</span>
+                      <span className="ch-gloss">{project.words[`stage.${s.stage}`] ?? ""}</span>
+                    </div>
+                    {s.adds.map((id) => {
+                      const layer = doc.layers.find((l) => l.id === id);
+                      return (
+                        <div key={id} className="ch-layer" data-testid={`layer-${id}`}>
+                          {/* A layer's tag shows only where a project has more than one layer (ADR 0156). */}
+                          {doc.layers.length > 1 && (
+                            <Chip>
+                              <span className="mono">{id}</span>
+                            </Chip>
+                          )}
+                          {layer && <p className="ch-desc">{layer.rule}</p>}
+                          {layer && (
+                            <p className="ch-brings">
+                              {brings(layer.brings).map((x) => (
+                                <span key={x}>{x}</span>
+                              ))}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {s.advance && <p className="ch-reads">{t("workspace.judgement.advance", { measure: t(`workspace.judgement.measure.${s.advance.measure.replace("-", "_")}`), threshold: String(s.advance.threshold) })}</p>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Sec>
+        </div>
+      )}
+      <RatingPanel project={project} edit={c.edit} merged={c.merged} query={c.q} scores={scores} quiet={layers} />
+    </>
+  );
+}
+
+/** One of the five chapters the document makes. */
+export function DocumentChapterBody({ chapter, project, edit, merged, query, scores }: { chapter: DocumentChapter; project: Project; edit: Edit; merged: Merged; query: string; scores: readonly number[] }) {
+  const c: Ctx = { project, doc: project.document!, edit, merged, q: query };
+  if (chapter === "round") return <RoundChapter c={c} />;
+  if (chapter === "board") return <BoardChapter c={c} />;
+  if (chapter === "deal") return <DealChapter c={c} />;
+  if (chapter === "scoring") return <ScoringChapter c={c} />;
+  return <JudgementChapter c={c} scores={scores} />;
+}
