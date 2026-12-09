@@ -536,38 +536,6 @@
 .ws-studio.is-wide .ws-tune .num-ctl > .switch {
   justify-self: end;
 }
-/* The words, wide: one card, each key beside what it says. */
-.ws-studio.is-wide .ws-tune.ws-texts {
-  grid-template-columns: minmax(0, 880px);
-}
-.ws-studio.is-wide .ws-texts .num-row.is-block {
-  grid-template-columns: minmax(200px, 0.7fr) minmax(0, 1fr) 20px;
-  grid-template-rows: auto 1fr;
-  align-items: start;
-}
-.ws-studio.is-wide .ws-texts .panel-cap + .num-row {
-  border-top: 0;
-}
-.ws-studio.is-wide .ws-texts .num-row.is-block > .num-label {
-  grid-area: 1 / 1;
-  min-height: 28px;
-}
-/* What the key is for stands under it, and its text beside the two (ADR 0140). */
-.ws-studio.is-wide .ws-texts .num-row.is-block > .tune-desc {
-  grid-area: 2 / 1;
-}
-.ws-studio.is-wide .ws-texts .num-row.is-block > .num-ctl {
-  grid-area: 1 / 2 / 3 / 3;
-  padding: 0;
-}
-.ws-studio.is-wide .ws-texts .num-row.is-block > .num-reset {
-  grid-area: 1 / 3;
-  margin-top: 4px;
-}
-.ws-studio .ws-texts .num-ctl > input[type="text"],
-.ws-studio .ws-texts .num-ctl > textarea {
-  width: 100%;
-}
 /* The search over a panel's rows stands under its title, as on the older page. */
 .ws-studio .panel-tools input[type="search"] {
   flex: 1 1 auto;
@@ -2808,17 +2776,17 @@ summary.ck-cap {
   break-inside: avoid;
 }
 /* The older cards a chapter still holds, Judgement's tiers and pace, are sections by the same rules. */
-.ws-chapter-panel .ws-tune:not(.ws-chapter):not(.ws-texts) {
+.ws-chapter-panel .ws-tune:not(.ws-chapter) {
   padding: 0 16px 16px;
 }
-.ws-chapter-panel .ws-tune:not(.ws-chapter):not(.ws-texts) > .panel-sec {
+.ws-chapter-panel .ws-tune:not(.ws-chapter) > .panel-sec {
   padding: 16px 0 6px;
   border: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;
 }
-.ws-chapter-panel .ws-tune:not(.ws-chapter):not(.ws-texts) > .panel-sec > .panel-cap {
+.ws-chapter-panel .ws-tune:not(.ws-chapter) > .panel-sec > .panel-cap {
   color: var(--st-fg);
   font-size: 14px;
 }
@@ -3427,5 +3395,166 @@ button.mo-pick {
   color: var(--st-faint);
 }
 .mo-notes > .is-owed {
+  color: var(--st-mark-text);
+}
+
+/* Words, a part of Skin (ADR 0162): the picked text above its list, or beside it where the chapter is wide. */
+.ws-words {
+  display: grid;
+  gap: 4px;
+  padding: 0 16px 16px;
+}
+.wd-detail {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding-top: 14px;
+}
+.ws-studio.is-wide .ws-words {
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 0 28px;
+  align-items: start;
+  height: 100%;
+  overflow: auto;
+}
+.ws-studio.is-wide .wd-list {
+  grid-column: 1;
+  grid-row: 1;
+}
+.ws-studio.is-wide .wd-detail {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: 0;
+}
+.wd-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.wd-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin-right: auto;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.wd-key > .mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wd-head > .btn:first-child {
+  order: 0;
+}
+.st .ws-words input.wd-box,
+.st .ws-words textarea.wd-box {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--st-accent-bg);
+  border-radius: 10px;
+  background: var(--st-well);
+  color: var(--st-fg);
+  font: 13.5px/1.55 var(--st-ui);
+}
+.st .ws-words textarea.wd-box.is-prose {
+  min-height: 96px;
+  resize: vertical;
+  field-sizing: content;
+}
+.st .ws-words .wd-box:focus-visible {
+  border-color: var(--st-accent-text);
+  outline: 0;
+}
+.st .ws-words .wd-box[aria-invalid="true"] {
+  border-color: var(--st-danger);
+}
+.wd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0;
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.wd-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wd-changed {
+  margin-left: auto;
+  color: var(--st-mark-text);
+}
+.wd-says,
+.wd-was {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.wd-was {
+  color: var(--st-muted);
+  white-space: pre-wrap;
+}
+.wd-rule {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--st-accent-text);
+  font-size: 12px;
+}
+.wd-merged-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wd-rows {
+  display: grid;
+  gap: 2px;
+}
+.wd-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 1px 10px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--st-muted);
+  text-align: left;
+  cursor: pointer;
+}
+.wd-row:hover {
+  background: var(--st-well);
+}
+.wd-row.is-on {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+}
+.wd-row > svg {
+  grid-row: 1 / span 2;
+}
+.wd-row-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--st-fg);
+  font-size: 12px;
+}
+.wd-row-text {
+  overflow: hidden;
+  font: 12px var(--st-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wd-row-text.is-owed {
   color: var(--st-mark-text);
 }

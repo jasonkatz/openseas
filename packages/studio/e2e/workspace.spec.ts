@@ -836,14 +836,15 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("tier-steady")).toHaveValue("100");
     });
 
-    test("Text says what each key is for, types a line on one line and gives only prose room for more (ADR 0140)", async ({ page }) => {
+    test("Words lists every key with its text, and the picked one says what it is for, types a line on one line and gives only prose room for more (ADR 0140, ADR 0162)", async ({ page }) => {
       await page.goto("/projects/cooling");
       await settled(page);
       await skin(page, "words");
-      // A card for each kind of key, and under each key what its text is for.
-      await expect(page.getByTestId("texts-puzzle").getByTestId("text-name")).toBeVisible();
-      await expect(page.getByTestId("texts-callout").getByTestId("says-text-callout.quad")).toContainText("four or more lines clear in one step");
+      // A list for each kind of key, each key with its text. One is picked: the first, the puzzle's name.
+      await expect(page.getByTestId("texts-puzzle").getByTestId("text-name")).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByTestId("texts-puzzle").getByTestId("text-name")).toContainText("Cooling");
       await expect(page.getByTestId("texts-reason").getByTestId("text-reason.along_row")).toBeVisible();
+      await expect(page.getByTestId("wd-detail")).toHaveAttribute("data-key", "name");
       // A line is a one-line field, which holds no break. Only how to play is prose.
       const name = page.getByTestId("input-text-name");
       expect(await name.evaluate((el) => el.tagName)).toBe("INPUT");
@@ -851,15 +852,34 @@ test.describe("the puzzle workspace", () => {
       await name.fill("Cooling down");
       await expect(name).toHaveValue("Cooling down");
       await expect(page.locator(".ws-name")).toHaveText("Cooling down");
+      // The picked text says how long it is, that it is changed, and what it was when merged, with a button back (ADR 0162).
+      await expect(page.getByTestId("wd-count")).toHaveText("12 characters");
+      await expect(page.getByTestId("wd-changed")).toBeVisible();
+      await expect(page.getByTestId("text-name")).toHaveAttribute("data-changed", "1");
+      await expect(page.getByTestId("wd-merged")).toContainText("Cooling");
+      await page.getByTestId("reset-text-name").click();
+      await expect(name).toHaveValue("Cooling");
+      await expect(page.getByTestId("wd-merged")).toHaveCount(0);
+      // The arrow steps to the next text in the list, and a press on a row picks it.
+      await page.getByTestId("wd-after").click();
       const how = page.getByTestId("input-text-how_to");
       expect(await how.evaluate((el) => el.tagName)).toBe("TEXTAREA");
       await expect(page.getByTestId("text-how_to")).toHaveAttribute("data-form", "prose");
+      await expect(page.getByTestId("input-text-name")).toHaveCount(0);
+      // Under the picked text, what it is for. A value in braces it does not declare is refused in words.
+      await page.getByTestId("text-callout.quad").click();
+      await expect(page.getByTestId("says-text-callout.quad")).toContainText("four or more lines clear in one step");
+      await page.getByTestId("input-text-callout.quad").fill("Quad {lines}!");
+      await expect(page.getByTestId("wd-stray")).toContainText("{lines}");
+      await page.getByTestId("reset-text-callout.quad").click();
+      await expect(page.getByTestId("wd-stray")).toHaveCount(0);
       // The search finds a key by what it is for.
       await page.getByTestId("ws-find").fill("magnet");
       await expect(page.getByTestId("text-piece.magnet")).toBeVisible();
       await page.getByTestId("ws-find").fill("three lines clear");
       await expect(page.getByTestId("text-callout.triple")).toBeVisible();
       await expect(page.getByTestId("text-name")).toHaveCount(0);
+      await expect(page.getByTestId("wd-detail")).toHaveAttribute("data-key", "callout.triple");
     });
 
     test("writes each edit to a working copy, saves it to a pull request, and opens on it again", async ({ page }) => {

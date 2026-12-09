@@ -25,10 +25,11 @@ import { CODE_FILES, DOCUMENT_CHAPTERS, FACES, OPEN_ON_DOCUMENT, OPEN_WHEN_INVAL
 import { Measure, useMeasure } from "./Measure.jsx";
 import { takeOfRound, withStarts } from "./measure.js";
 import { ProjectChat } from "./ProjectChat.jsx";
-import { TextPanel, docText, type Edit } from "./panels.jsx";
+import { docText, type Edit } from "./panels.jsx";
 import { versionOwed, withHistoryLine, withMechanic } from "./sheet.js";
 import { MotionPanel } from "./MotionPanel.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
+import { WordsPanel } from "./WordsPanel.jsx";
 import { Timeline, timelineNote, type ScenarioRow, type Scenarios } from "./Timeline.jsx";
 import { ProjectTransport } from "./Transport.jsx";
 import { useProject, type EditState, type ProjectHandle } from "./useProject.js";
@@ -988,10 +989,14 @@ export function ProjectPage({ id }: { id: string }) {
             </div>
           )}
         </header>
-        <div className={`panel-body${coded ? " ws-code-body" : ""}${widened && open === "skin" && part !== "words" ? " is-split" : ""}`}>
+        <div className={`panel-body${coded ? " ws-code-body" : ""}${widened && open === "skin" ? " is-split" : ""}`}>
           <WidePanel.Provider value={widened}>
             {inDocument && <DocumentChapterBody chapter={open as DocumentChapter} project={project} edit={handle.edit} merged={merged} query={q} scores={scores} onGoto={goto} />}
-            {open === "skin" && part === "words" && playable && <TextPanel project={project} edit={handle.edit} merged={merged} query={q} />}
+            {open === "skin" && part === "words" && playable && (
+              <div data-mode-panel="words">
+                <WordsPanel project={project} edit={handle.edit} merged={merged} query={q} />
+              </div>
+            )}
             {open === "skin" && part === "drawings" && playable && (
               <div data-mode-panel="sprites">
                 <SpritesPanel project={project} edit={handle.edit} focus={piece} onFocus={setPiece} />
