@@ -93,25 +93,39 @@ export function SoundsPanel({ project, edit, focus, onFocus }: { project: Projec
   const voice = (cue: string, data: CueData | null, summary: string): void => edit("skin.json", withCue(text, cue, data), summary);
 
   return (
-    <div className="tune assets ws-sounds" data-testid="sounds">
+    <div className="tune assets ws-sounds is-designed" data-testid="sounds">
       <div className="cue-list-sec">
         <section className="panel-sec">
-          <h3 className="panel-cap">{t("studio.sounds.cues", { count: names.length })}</h3>
+          <h3 className="ch-h">
+            {t("workspace.sounds.cues")}
+            <span className="ch-n" data-testid="ws-cues-count">{names.length}</span>
+          </h3>
+          <p className="ch-says">{t("workspace.sounds.cues_says")}</p>
           {names.length === 0 && (
-            <p className="panel-note small" data-testid="ws-cues-none">
+            <p className="ch-says is-owed" data-testid="ws-cues-none">
               {t("workspace.sounds.none")}
             </p>
           )}
-          <div className="cue-list">
-            {names.map((cue) => (
-              <div key={cue} className={`cue ${cue === name ? "is-selected" : ""}`} data-testid={`cue-${cue}`}>
-                <div className="cue-head ws-cue-head">
-                  <button type="button" className="cue-play" onClick={() => playSkinCue(cues[cue]!)} aria-label={t("studio.sounds.play", { cue })} title={t("studio.sounds.play", { cue })} data-testid={`cue-play-${cue}`}>
+          <div className="cue-rows">
+            {names.map((cue) => {
+              const data = cues[cue]!;
+              const lasts = Math.max(0, ...data.voices.map((v) => v.at + v.attack + v.release));
+              return (
+                <div key={cue} className={`cue-row${cue === name ? " is-on" : ""}`} data-testid={`cue-${cue}`}>
+                  <button type="button" className="cue-play" onClick={() => playSkinCue(data)} aria-label={t("studio.sounds.play", { cue })} title={t("studio.sounds.play", { cue })} data-testid={`cue-play-${cue}`}>
                     <PlayIcon />
                   </button>
-                  <button type="button" className="cue-name cue-pick" onClick={() => onFocus(cue)} aria-pressed={cue === name} data-testid={`cue-edit-${cue}`}>
-                    <code className="mono">{cue}</code>
-                    {skinCueProblems(cues[cue]!).length > 0 ? <i className="rail-dot ws-rail-wrong" data-testid={`cue-wrong-${cue}`} /> : !same(cues[cue], merged?.cues?.[cue]) && <i className="rail-dot" data-testid={`cue-dot-${cue}`} />}
+                  <button type="button" className="cue-row-pick" onClick={() => onFocus(cue)} aria-pressed={cue === name} data-testid={`cue-edit-${cue}`}>
+                    <span className="cue-row-name mono">
+                      {cue}
+                      {skinCueProblems(data).length > 0 ? <i className="rail-dot ws-rail-wrong" data-testid={`cue-wrong-${cue}`} /> : !same(data, merged?.cues?.[cue]) && <i className="rail-dot" data-testid={`cue-dot-${cue}`} />}
+                    </span>
+                    <svg className="cue-row-shape" viewBox="0 0 80 20" preserveAspectRatio="none" aria-hidden="true">
+                      {lasts > 0 && data.voices.map((v, i) => <path key={i} d={`M${(v.at / lasts) * 80},20 L${((v.at + v.attack) / lasts) * 80},${20 - 18 * Math.min(1, v.level)} L${((v.at + v.attack + v.release) / lasts) * 80},20 Z`} />)}
+                    </svg>
+                    <span className="cue-row-ms">
+                      <span className="mono">{Math.round(lasts * 1000)}</span> ms
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -127,62 +141,71 @@ export function SoundsPanel({ project, edit, focus, onFocus }: { project: Projec
                     ×
                   </button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
           {pick && (
-            <div className="ws-cue-add">
-              <select value={pick} aria-label={t("workspace.sounds.from_theme")} onChange={(e) => setAdding(e.target.value)} data-testid="ws-cue-pick">
-                {spare.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="btn btn-mini"
-                onClick={() => {
-                  voice(pick, starterCue(pick), `cue ${pick}: copied from the theme`);
-                  onFocus(pick);
-                }}
-                data-testid="ws-cue-add"
-              >
-                {t("workspace.sounds.add")}
-              </button>
-            </div>
+            <>
+              <p className="ch-label">{t("workspace.sounds.copy")}</p>
+              <div className="ws-cue-add">
+                <select value={pick} aria-label={t("workspace.sounds.from_theme")} onChange={(e) => setAdding(e.target.value)} data-testid="ws-cue-pick">
+                  {spare.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="btn btn-mini cue-go"
+                  onClick={() => {
+                    voice(pick, starterCue(pick), `cue ${pick}: copied from the theme`);
+                    onFocus(pick);
+                  }}
+                  data-testid="ws-cue-add"
+                >
+                  + {t("workspace.sounds.add_short")}
+                </button>
+              </div>
+            </>
           )}
-          <p className="panel-note small">{t("workspace.sounds.note")}</p>
         </section>
         <section className="panel-sec" data-testid="ws-voiced">
-          <h3 className="panel-cap">{t("workspace.sounds.events")}</h3>
+          <h3 className="ch-h">
+            {t("workspace.sounds.played")}
+            <span className="ch-n">{moments.length}</span>
+          </h3>
+          <p className="ch-says">{t("workspace.sounds.played_says", { most: EVENT_CUES_MOST })}</p>
           <ul className="ws-voiced">
             {moments.map((moment) => {
               const plays = project.skin.events?.[moment]?.cues ?? [];
               const left = names.filter((n) => !plays.includes(n));
+              const hosts = !described.has(moment);
               const set = (next: readonly string[], summary: string): void => edit("skin.json", withEventCues(text, moment, next), summary);
               return (
                 <li key={moment} data-testid={`voiced-${moment}`}>
                   <span className="ws-voiced-name" title={described.get(moment) ?? t(`workspace.sounds.moment.${moment}`)}>
                     <code className="mono">{moment}</code>
+                    {hosts && <small>{t("workspace.sounds.host")}</small>}
                   </span>
                   <span className="ws-voiced-cues">
+                    {plays.length === 0 && <span className="ws-voiced-silent">{t("workspace.sounds.silent")}</span>}
                     {plays.map((cue) => (
-                      <button key={cue} type="button" className={`chip ${cues[cue] ? "is-changed" : "is-refused"}`} title={t("workspace.sounds.unplay", { cue, event: moment })} onClick={() => set(plays.filter((c) => c !== cue), `${moment}: no longer plays ${cue}`)} data-testid={`voiced-${moment}-${cue}`}>
-                        {cue} ×
+                      <button key={cue} type="button" className={`ch-chip ${cues[cue] ? "is-on" : "is-bad"}`} title={t("workspace.sounds.unplay", { cue, event: moment })} onClick={() => set(plays.filter((c) => c !== cue), `${moment}: no longer plays ${cue}`)} data-testid={`voiced-${moment}-${cue}`}>
+                        <span className="mono">{cue}</span> ×
                       </button>
                     ))}
-                    {left.length > 0 && plays.length < EVENT_CUES_MOST && (
-                      <select value="" aria-label={t("workspace.sounds.play_for", { event: moment })} onChange={(e) => e.target.value && set([...plays, e.target.value], `${moment}: plays ${e.target.value}`)} data-testid={`voiced-add-${moment}`}>
-                        <option value="">{t("workspace.sounds.plus")}</option>
-                        {left.map((n) => (
-                          <option key={n} value={n}>
-                            {n}
-                          </option>
-                        ))}
-                      </select>
-                    )}
                   </span>
+                  {left.length > 0 && plays.length < EVENT_CUES_MOST && (
+                    <select className="ws-voiced-add" value="" aria-label={t("workspace.sounds.play_for", { event: moment })} title={t("workspace.sounds.play_for", { event: moment })} onChange={(e) => e.target.value && set([...plays, e.target.value], `${moment}: plays ${e.target.value}`)} data-testid={`voiced-add-${moment}`}>
+                      <option value="">+</option>
+                      {left.map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </li>
               );
             })}
@@ -199,6 +222,7 @@ export function SoundsPanel({ project, edit, focus, onFocus }: { project: Projec
           probes={SKIN_CUE_PROBES}
           limit={LIMITS.cue}
           note={t("workspace.sounds.own", { name: nameOf(project) })}
+          designed
           onChange={(d) => {
             const next = d ?? merged?.cues?.[name];
             if (next) voice(name, next, d ? `cue ${name}: revoiced` : `cue ${name}: reset`);

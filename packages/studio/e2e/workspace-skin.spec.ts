@@ -181,7 +181,7 @@ test.describe("a project's skin in the workspace", () => {
     await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "1");
   });
 
-  test("copies a cue from the theme in Sounds, names it for an event, and the board sounds it when that event plays", async ({ page }) => {
+  test("copies a cue from the theme in Sounds, names it for an event, and the board sounds it when that event plays (ADR 0164)", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
     // Count the tones the page asks the browser for: a cue played is at least one.
@@ -206,10 +206,31 @@ test.describe("a project's skin in the workspace", () => {
     await page.getByTestId("ws-cue-add").click();
     await expect(page.getByTestId("cue-clear")).toBeVisible();
     await expect(page.getByTestId("ws-cues-none")).toHaveCount(0);
-    // The older page's editor, on the skin's own copy, with the two things an event says of itself.
+    // The cue's row: its name, its shape and how long it lasts. And the count beside the heading.
+    await expect(page.getByTestId("ws-cues-count")).toHaveText("1");
+    await expect(page.getByTestId("cue-edit-clear")).toContainText(/\d+ ms/);
+    // The open cue as the canvas draws it (ADR 0164): the skin's own copy, the row it is heard with, how long it
+    // lasts of what it may, and its voices as a strip with one open.
     await expect(page.getByTestId("cue-editor")).toContainText("Swap's own copy");
-    await expect(page.getByTestId("probe-0")).toContainText("step 1, size 3");
+    await expect(page.getByTestId("cue-probe").locator("option").first()).toHaveText("as step 1 · size 3");
+    const lasts = Number(await page.getByTestId("cue-lasts").getAttribute("data-ms"));
+    expect(lasts).toBeGreaterThan(0);
+    expect(lasts).toBeLessThanOrEqual(400);
+    await expect(page.getByTestId("cue-lasts")).toContainText("of 400 ms");
+    await expect(page.getByTestId("voice-tab-0")).toHaveAttribute("aria-selected", "true");
+    const voices = await page.locator("[data-testid^=voice-tab-]").count();
+    await page.getByTestId(`voice-tab-${voices - 1}`).click();
+    await expect(page.getByTestId(`voice-tab-${voices - 1}`)).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("voice-sound")).toHaveAttribute("data-value", /sine|triangle|air/);
+    await expect(page.getByTestId("cue-whole").getByTestId("cue-level")).toBeVisible();
     await expect(page.getByTestId("cue-problems")).toHaveCount(0);
+    const heard = await tones();
+    await page.getByTestId("cue-audition").click();
+    await expect.poll(tones, "Play plays the open cue").toBeGreaterThan(heard);
+    // An event that plays nothing says so, and the host's two moments are marked as its own.
+    await expect(page.getByTestId("voiced-clear")).toContainText("silent");
+    await expect(page.getByTestId("voiced-start")).toContainText("host");
+    await expect(page.getByTestId("voiced-clear")).not.toContainText("host");
     let before = await tones();
     await page.getByTestId("cue-play-clear").click();
     await expect.poll(tones, "the cue plays from the list").toBeGreaterThan(before);
@@ -233,6 +254,7 @@ test.describe("a project's skin in the workspace", () => {
     // Named for the clear, it sounds when a line clears.
     await page.getByTestId("voiced-add-clear").selectOption("clear");
     await expect(page.getByTestId("voiced-clear-clear")).toBeVisible();
+    await expect(page.getByTestId("voiced-clear")).not.toContainText("silent");
     await expect(page.getByTestId("ws-edit")).toHaveClass(/is-here/);
     const again = await settled(page);
     const next = scoringSwap(again.view);
@@ -243,6 +265,7 @@ test.describe("a project's skin in the workspace", () => {
     await settled(page);
     // A voice moved breaks no rule and is the skin's; the cue removed is played by no event.
     await page.getByTestId("voice-add-tone").click();
+    await expect(page.locator("[data-testid^=voice-tab-]")).toHaveCount(voices + 1);
     await expect(page.getByTestId("cue-problems")).toHaveCount(0);
     await page.getByTestId("cue-remove-clear").click();
     await expect(page.getByTestId("ws-cues-none")).toBeVisible();

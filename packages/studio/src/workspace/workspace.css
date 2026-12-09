@@ -3663,3 +3663,255 @@ button.mo-pick {
   align-content: start;
   overflow-y: auto;
 }
+
+/* Sounds, laid out as the design canvas draws it (ADR 0164). */
+.st .cue-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--st-accent-bg);
+  color: var(--st-fg);
+  font-weight: 600;
+}
+.ws-sounds.is-designed .cue-rows {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+.ws-sounds.is-designed .cue-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 6px;
+  border-radius: 7px;
+}
+.ws-sounds.is-designed .cue-row:hover {
+  background: var(--st-well);
+}
+.ws-sounds.is-designed .cue-row.is-on {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+}
+.ws-sounds.is-designed .cue-row-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--st-fg);
+  text-align: left;
+  cursor: pointer;
+}
+.ws-sounds.is-designed .cue-row-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-sounds.is-designed .cue-row-shape {
+  width: 72px;
+  height: 18px;
+}
+.ws-sounds.is-designed .cue-row-shape path {
+  fill: color-mix(in srgb, var(--st-accent-text) 22%, transparent);
+  stroke: var(--st-accent-text);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+.ws-sounds.is-designed .cue-row-ms {
+  color: var(--st-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.ws-sounds.is-designed .ch-says.is-owed {
+  color: var(--st-mark-text);
+}
+.ws-sounds.is-designed .ch-label {
+  margin-top: 12px;
+}
+.ws-sounds.is-designed .ws-cue-add {
+  margin-top: 4px;
+}
+.ws-sounds.is-designed .ws-voiced {
+  gap: 0;
+  margin-top: 8px;
+}
+.ws-sounds.is-designed .ws-voiced li {
+  grid-template-columns: minmax(84px, 0.45fr) minmax(0, 1fr) 30px;
+  min-height: 30px;
+  border-top: 1px solid var(--st-line);
+}
+.ws-sounds.is-designed .ws-voiced-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+}
+.ws-sounds.is-designed .ws-voiced-name small {
+  color: var(--st-faint);
+  font-size: 10.5px;
+}
+.ws-sounds.is-designed .ws-voiced-silent {
+  color: var(--st-faint);
+  font-size: 11.5px;
+}
+.ws-sounds.is-designed .ws-voiced-cues .ch-chip {
+  cursor: pointer;
+}
+.st .ws-sounds.is-designed select.ws-voiced-add {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--st-well);
+  color: var(--st-muted);
+  font-size: 13px;
+  text-align: center;
+  text-align-last: center;
+  appearance: none;
+  cursor: pointer;
+}
+.cue-stage.is-designed {
+  min-width: 0;
+}
+.studio.is-wide .tune.assets > .cue-stage.is-designed {
+  display: block;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--st-line-strong) transparent;
+}
+.cue-stage.is-designed > .panel-sec:last-child {
+  border-bottom: 0;
+}
+.cue-stage.is-designed .cue-audition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.cue-stage.is-designed .cue-audition select {
+  width: auto;
+}
+.cue-stage.is-designed .cue-lasts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--st-muted);
+  font-size: 11.5px;
+}
+.cue-stage.is-designed .cue-lasts .mono {
+  color: var(--st-fg);
+}
+.cue-stage.is-designed .cue-lasts i {
+  width: 60px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--st-line);
+}
+.cue-stage.is-designed .cue-lasts b {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--st-ok-text);
+}
+.cue-stage.is-designed .cue-lasts.is-over b {
+  background: var(--st-mark-text);
+}
+.cue-stage.is-designed .cue-lasts.is-over .mono {
+  color: var(--st-mark-text);
+}
+.cue-stage.is-designed .cue-voices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.cue-stage.is-designed .cue-voice-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.cue-stage.is-designed .cue-voice-tab b {
+  font-weight: 600;
+}
+.cue-stage.is-designed .cue-voice-tab[aria-selected="true"] {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  color: var(--st-accent-text);
+}
+.cue-stage.is-designed .cue-voice-tab.is-add {
+  color: var(--st-muted);
+}
+.cue-stage.is-designed .cue-voice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cue-stage.is-designed .panel-sec .panel-sec {
+  margin-top: 10px;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--st-line);
+  border-bottom: 0;
+}
+/* A cue's rule is a row of fields. The game's own `.rule` is a hairline, and its height reached here. */
+.studio .tune .rule {
+  height: auto;
+  margin-top: 8px;
+  background: none;
+}
+.cue-stage.is-designed .cue-voice-open input,
+.cue-stage.is-designed .cue-voice-open select {
+  background: var(--st-surface);
+}
+/* In a sidebar the open cue stands between the cues and what each event plays. */
+.studio:not(.is-wide) .ws-sounds.is-designed {
+  display: flex;
+  flex-direction: column;
+}
+.studio:not(.is-wide) .ws-sounds.is-designed > .cue-list-sec {
+  display: contents;
+}
+.studio:not(.is-wide) .ws-sounds.is-designed > .cue-list-sec > .panel-sec:first-child {
+  order: 1;
+}
+.studio:not(.is-wide) .ws-sounds.is-designed > .cue-stage {
+  order: 2;
+}
+.studio:not(.is-wide) .ws-sounds.is-designed > .cue-list-sec > .panel-sec:last-child {
+  order: 3;
+  border-top: 1px solid var(--st-line);
+}
+.cue-stage.is-designed .rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.cue-stage.is-designed .rule > .rule-label {
+  flex: 0 0 96px;
+  align-self: center;
+}
+.cue-stage.is-designed .rule > select {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 92px;
+}
+.cue-stage.is-designed .rule > label {
+  flex: 1 1 64px;
+  max-width: 96px;
+}
