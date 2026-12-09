@@ -1968,6 +1968,85 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(() => copy()).toEqual(merged);
     });
 
+    test("the five lists the shape admits are changed in place: a relation held and broken, a bound, a control and its key, a signal out and a zone (ADR 0165, ADR 0166)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=deal");
+      await settled(page);
+      type Doc = { relations: Record<string, string>[]; deal: { bounds: { setting: string; caps: string }[] }; controls: { id: string; move: string; key: string }[]; signals: { out: { id: string; type: string; min?: number }[] }; zones: { id: string; holds: number; player: string; each?: string; seenBy?: string }[] };
+      const copy = (): Doc => JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? swapFiles()["puzzle.json"]!);
+      // A relation is added as the first the settings can hold, and says what it keeps.
+      await page.getByTestId("add-relation").click();
+      await expect.poll(() => copy().relations).toEqual([{ is: "at-most", a: "width", b: "height" }]);
+      await expect(page.getByTestId("relation-0")).toHaveAttribute("data-broken", "0");
+      await expect(page.getByTestId("relation-says-0")).toHaveText("width is never more than height.");
+      // Pointed at a setting that breaks it, it says so in red, as a round would be refused.
+      await page.getByTestId("relation-a-0").click();
+      await page.getByTestId("relation-a-0-moves").click();
+      await expect.poll(() => copy().relations).toEqual([{ is: "at-most", a: "moves", b: "height" }]);
+      await expect(page.getByTestId("relation-0")).toHaveAttribute("data-broken", "1");
+      await expect(page.getByTestId("relation-says-0")).toContainText("moves is 20, and must be at most height, which is 7");
+      await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "invalid");
+      // Its kind is a glyph: against the board it holds again, and its second setting is gone.
+      await page.getByTestId("relation-is-0-fits").click();
+      await expect.poll(() => copy().relations).toEqual([{ is: "fits", a: "moves", b: "board" }]);
+      await expect(page.getByTestId("relation-0")).toHaveAttribute("data-broken", "0");
+      await expect(page.getByTestId("relation-0")).toContainText("20 of 42 cells");
+      await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "valid");
+      // Removed, and put back where it was.
+      await page.getByTestId("remove-relation-0").click();
+      await expect.poll(() => copy().relations).toEqual([]);
+      await page.getByTestId("back-relation").click();
+      await expect.poll(() => copy().relations).toEqual([{ is: "fits", a: "moves", b: "board" }]);
+      // A bound names a setting and a draw, and the draw it caps stays while it does.
+      await page.getByTestId("add-bound").click();
+      await expect.poll(() => copy().deal.bounds).toEqual([{ setting: "width", caps: "fill" }]);
+      await page.getByTestId("bound-caps-0").click();
+      await page.getByTestId("bound-caps-0-rise").click();
+      await expect.poll(() => copy().deal.bounds).toEqual([{ setting: "width", caps: "rise" }]);
+      await page.getByTestId("remove-draw-rise").click();
+      await expect(page.getByTestId("held-links-draw-rise")).toContainText("bound");
+      await page.getByTestId("remove-bound-0").click();
+      await expect.poll(() => copy().deal.bounds).toEqual([]);
+      // Round: a control is a switch with a letter of its own, and a letter the scheme keeps is refused in words.
+      await page.getByTestId("ws-tab-round").click();
+      await page.getByTestId("add-control").click();
+      await page.getByTestId("new-control").fill("pass");
+      await page.getByTestId("new-control").press("Enter");
+      await expect.poll(() => copy().controls).toEqual([{ id: "pass", move: "none", key: "N" }]);
+      await page.getByTestId("control-key-pass").fill("w");
+      await expect(page.getByTestId("control-key-wrong-pass")).toBeVisible();
+      expect(copy().controls[0]!.key).toBe("N");
+      await page.getByTestId("control-key-pass").fill("x");
+      await expect.poll(() => copy().controls[0]!.key).toBe("X");
+      // A signal out is added under Out, and one that carries a flag has no least or most.
+      await page.getByTestId("add-signal_out").click();
+      await page.getByTestId("new-signal_out").fill("heat");
+      await page.getByTestId("new-signal_out").press("Enter");
+      await expect.poll(() => copy().signals.out.map((x) => x.id)).toEqual(["heat"]);
+      await page.getByTestId("signal-min-heat").fill("2");
+      await page.getByTestId("signal-min-heat").press("Enter");
+      await expect.poll(() => copy().signals.out[0]!.min).toBe(2);
+      await page.getByTestId("signal-type-heat-flag").click();
+      await expect.poll(() => copy().signals.out[0]).toEqual({ id: "heat", description: "", type: "flag", when: "on-change" });
+      await expect(page.getByTestId("signal-min-heat")).toHaveCount(0);
+      // Board: a zone holds a number of pieces, and who sees it is narrowed by whose it is.
+      await page.getByTestId("ws-tab-board").click();
+      await page.getByTestId("add-zone").click();
+      await page.getByTestId("new-zone").fill("tray");
+      await page.getByTestId("new-zone").press("Enter");
+      await expect.poll(() => copy().zones).toEqual([{ id: "tray", holds: 1, player: "watches" }]);
+      await page.getByTestId("more-zone-holds-tray").click();
+      await page.getByTestId("zone-player-tray-takes").click();
+      await expect(page.getByTestId("zone-seen-tray-seat")).toHaveCount(0);
+      await page.getByTestId("zone-each-tray-seat").click();
+      await page.getByTestId("zone-seen-tray-seat").click();
+      await expect.poll(() => copy().zones).toEqual([{ id: "tray", holds: 2, player: "takes", each: "seat", seenBy: "seat" }]);
+      await page.getByTestId("zone-each-tray-round").click();
+      await expect.poll(() => copy().zones).toEqual([{ id: "tray", holds: 2, player: "takes" }]);
+      // The project is still one the studio plays: what was declared breaks nothing.
+      await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "valid");
+    });
+
     test("Judgement changes the ladder in place: a stage added, renamed and removed, a layer moved, a rule worded and a bar set (ADR 0160)", async ({ page }) => {
       await page.goto("/projects/salvage?chapter=judgement");
       await settled(page);

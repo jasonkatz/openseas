@@ -3915,3 +3915,142 @@ button.mo-pick {
   flex: 1 1 64px;
   max-width: 96px;
 }
+
+/* The five lists the shape admits since ADR 0165: relations, bounds, controls, zones and signals out (ADR 0166). */
+.ch-not-run {
+  color: var(--st-faint);
+}
+.rl-head {
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.rl-head > .ch-remove {
+  margin-left: auto;
+}
+.rl-row.is-bad {
+  box-shadow: inset 2px 0 0 var(--st-danger);
+  padding-left: 10px;
+}
+.rl-bars,
+.rl-steps {
+  margin: 8px 0 4px;
+}
+.rl-bars p,
+.rl-count {
+  display: grid;
+  grid-template-columns: minmax(72px, 0.5fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 3px 0;
+  color: var(--st-muted);
+  font-size: 11.5px;
+}
+.rl-count {
+  grid-template-columns: 96px auto;
+  justify-content: start;
+}
+.rl-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--st-line);
+}
+.rl-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--st-accent-text);
+}
+.rl-bar i.is-b {
+  background: var(--st-muted);
+}
+.rl-bar i.is-bad,
+.rl-row.is-bad .rl-bar i.is-a {
+  background: var(--st-danger);
+}
+.rl-steps {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 56px;
+}
+.rl-steps span {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: stretch;
+  width: 34px;
+  height: 100%;
+}
+.rl-steps i {
+  align-self: end;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--st-accent-text) 60%, transparent);
+}
+.rl-steps span.is-bad i {
+  background: var(--st-danger);
+}
+.rl-steps b {
+  color: var(--st-muted);
+  font-size: 10.5px;
+  font-weight: 400;
+  text-align: center;
+}
+.sg-way + .sg-way {
+  margin-top: 14px;
+}
+.sg-way-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sg-bounds {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.st .sg-num {
+  width: 64px;
+}
+.st .ct-key {
+  width: 34px;
+  text-align: center;
+  text-transform: uppercase;
+}
+.st .ct-key.is-bad {
+  box-shadow: inset 0 0 0 1px var(--st-danger);
+}
+.zn-spots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+}
+.zn-spots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--st-well);
+  box-shadow: inset 0 0 0 1px var(--st-line-strong);
+}
+.zn-spots small {
+  margin-left: 4px;
+  color: var(--st-muted);
+  font-size: 11px;
+}
+.ch-decl-head.rl-head {
+  position: relative;
+  padding-right: 28px;
+}
+.ch-decl-head.rl-head > .ch-remove {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  margin: 0;
+}
+.st input.sg-num,
+.st input.ct-key {
+  background: var(--st-well);
+  text-align: right;
+}

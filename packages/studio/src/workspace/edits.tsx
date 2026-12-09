@@ -17,7 +17,7 @@ import { holds, idProblem, namedBy, removed, renamed, type Kind, type Ref } from
 type Problem = "empty" | "shape" | "taken" | null;
 type Files = Readonly<Record<string, string>>;
 
-const Plus = ({ size = 12 }: { size?: number }) => (
+export const Plus = ({ size = 12 }: { size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
     <path d="M12 5v14M5 12h14" />
   </svg>

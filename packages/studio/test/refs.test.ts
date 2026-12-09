@@ -29,6 +29,10 @@ const LISTS: Record<Kind, (doc: Document) => readonly { id: string }[]> = {
   task: (d) => d.tasks,
   gauge: (d) => d.gauges,
   stat: (d) => d.stats,
+  zone: (d) => d.zones,
+  control: (d) => d.controls,
+  signal: (d) => d.signals.in,
+  signal_out: (d) => d.signals.out,
 };
 const listed = (doc: Document, kind: Kind): string[] => LISTS[kind](doc).map((x) => x.id);
 const said = (files: Record<string, string>, kind: Kind, id: string): string[] => namedBy(files, kind, id).map((r) => `${r.what} ${r.name}`.trim());

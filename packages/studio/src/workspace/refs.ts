@@ -11,7 +11,7 @@ import type { Place } from "./modes.js";
  * Pure: it reads the files' text and gives back a list, or the files as a rename or a remove would leave them.
  */
 
-export const KINDS = ["move", "event", "ending", "terrain", "piece", "draw", "check", "payout", "multiplier", "task", "gauge", "stat"] as const;
+export const KINDS = ["move", "event", "ending", "terrain", "piece", "draw", "check", "payout", "multiplier", "task", "gauge", "stat", "zone", "control", "signal", "signal_out"] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** One place that names a declaration. */
@@ -45,11 +45,17 @@ const LIST: Readonly<Record<Kind, (doc: Document) => readonly { readonly id: str
   task: (d) => d.tasks,
   gauge: (d) => d.gauges,
   stat: (d) => d.stats,
+  zone: (d) => d.zones,
+  control: (d) => d.controls,
+  signal: (d) => d.signals.in,
+  signal_out: (d) => d.signals.out,
 };
+/** The kinds that share their ids with another list: a signal in and a signal out are told apart by id alone. */
+const SHARES: Readonly<Partial<Record<Kind, Kind>>> = { signal: "signal_out", signal_out: "signal" };
 /** The kinds whose label is a text of the puzzle, keyed `<kind>.<id>` in its texts and its words. */
-const WORDED: readonly Kind[] = ["piece", "gauge", "stat"];
+const WORDED: readonly Kind[] = ["piece", "gauge", "stat", "control"];
 /** The key of a layer's `brings` each kind is listed under. */
-const BROUGHT: Readonly<Record<Kind, string>> = { move: "moves", event: "events", ending: "endings", terrain: "terrain", piece: "pieces", draw: "draws", check: "checks", payout: "payouts", multiplier: "multipliers", task: "tasks", gauge: "gauges", stat: "stats" };
+const BROUGHT: Readonly<Record<Kind, string>> = { move: "moves", event: "events", ending: "endings", terrain: "terrain", piece: "pieces", draw: "draws", check: "checks", payout: "payouts", multiplier: "multipliers", task: "tasks", gauge: "gauges", stat: "stats", zone: "zones", control: "controls", signal: "signals", signal_out: "signals" };
 
 function parsed<T>(text: string | undefined): T | null {
   if (text === undefined) return null;
@@ -63,7 +69,7 @@ const pretty = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
 
 /** An id as a project may spell one: a small letter, then letters, digits and underscores. */
 export const idProblem = (doc: Document, kind: Kind, id: string): "empty" | "shape" | "taken" | null =>
-  id === "" ? "empty" : !/^[a-z][a-zA-Z0-9_]*$/.test(id) || id.length > 40 ? "shape" : LIST[kind](doc).some((x) => x.id === id) ? "taken" : null;
+  id === "" ? "empty" : !/^[a-z][a-zA-Z0-9_]*$/.test(id) || id.length > 40 ? "shape" : [...LIST[kind](doc), ...(SHARES[kind] ? LIST[SHARES[kind]](doc) : [])].some((x) => x.id === id) ? "taken" : null;
 
 interface Entry {
   readonly move?: { readonly move?: string };
@@ -94,6 +100,8 @@ function inDocument(doc: Document, kind: Kind, id: string): Ref[] {
     for (const k of doc.deal.checks) if (k.fallback === id || k.during === id) ref("check", k.id, "deal");
   }
   if (kind === "move" && doc.verb === id) ref("verb", "", "round");
+  if (kind === "move") for (const k of doc.controls) if (k.move === id) ref("control", k.id, "round");
+  if (kind === "draw") for (const b of doc.deal.bounds) if (b.caps === id) ref("bound", b.setting, "deal");
   if (kind === "piece") for (const p of doc.pieces) if (p.of === id) ref("piece", p.id, "board");
   if (WORDED.includes(kind)) for (const x of doc.texts) if (x.key === `${kind}.${id}`) ref("text", x.key, "skin");
   if (kind === "draw") for (const k of doc.deal.checks) if (k.draws.includes(id)) ref("check", k.id, "deal");
@@ -147,7 +155,7 @@ export function renamed(files: Files, kind: Kind, id: string, to: string): Files
   if (!doc || id === to || idProblem(doc, kind, to) !== null || !LIST[kind](doc).some((x) => x.id === id)) return files;
   const re = <T extends { id: string }>(list: readonly T[]): T[] => list.map((x) => (x.id === id ? { ...x, id: to } : x));
   let next: Document = { ...doc, layers: doc.layers.map((l) => (l.brings[BROUGHT[kind]] ? { ...l, brings: { ...l.brings, [BROUGHT[kind]]: swapped(l.brings[BROUGHT[kind]]!, id, to) } } : l)) };
-  if (kind === "move") next = { ...next, moves: re(next.moves), verb: next.verb === id ? to : next.verb };
+  if (kind === "move") next = { ...next, moves: re(next.moves), verb: next.verb === id ? to : next.verb, controls: next.controls.map((k) => (k.move === id ? { ...k, move: to } : k)) };
   if (kind === "ending") next = { ...next, round: { ...next.round, ends: re(next.round.ends) } };
   if (kind === "event")
     next = {
@@ -161,13 +169,17 @@ export function renamed(files: Files, kind: Kind, id: string, to: string): Files
     };
   if (kind === "piece") next = { ...next, pieces: re(next.pieces).map((p) => (p.of === id ? { ...p, of: to } : p)) };
   if (WORDED.includes(kind)) next = { ...next, texts: next.texts.map((x) => (x.key === `${kind}.${id}` ? { ...x, key: `${kind}.${to}` } : x)) };
-  if (kind === "draw") next = { ...next, deal: { ...next.deal, draws: re(next.deal.draws), checks: next.deal.checks.map((k) => ({ ...k, draws: swapped(k.draws, id, to) })) } };
+  if (kind === "draw") next = { ...next, deal: { ...next.deal, draws: re(next.deal.draws), checks: next.deal.checks.map((k) => ({ ...k, draws: swapped(k.draws, id, to) })), bounds: next.deal.bounds.map((b) => (b.caps === id ? { ...b, caps: to } : b)) } };
   if (kind === "check") next = { ...next, deal: { ...next.deal, checks: re(next.deal.checks) } };
   if (kind === "payout") next = { ...next, payouts: re(next.payouts), multipliers: next.multipliers.map((m) => ({ ...m, scales: swapped(m.scales, id, to) })) };
   if (kind === "multiplier") next = { ...next, multipliers: re(next.multipliers) };
   if (kind === "task") next = { ...next, tasks: re(next.tasks) };
   if (kind === "gauge") next = { ...next, gauges: re(next.gauges) };
   if (kind === "stat") next = { ...next, stats: re(next.stats) };
+  if (kind === "zone") next = { ...next, zones: re(next.zones) };
+  if (kind === "control") next = { ...next, controls: re(next.controls) };
+  if (kind === "signal") next = { ...next, signals: { ...next.signals, in: re(next.signals.in) } };
+  if (kind === "signal_out") next = { ...next, signals: { ...next.signals, out: re(next.signals.out) } };
   if (kind === "terrain")
     next = {
       ...next,
@@ -217,5 +229,9 @@ export function removed(files: Files, kind: Kind, id: string): Document | null {
   if (kind === "task") return { ...next, tasks: but(doc.tasks) };
   if (kind === "gauge") return { ...next, gauges: but(doc.gauges) };
   if (kind === "stat") return { ...next, stats: but(doc.stats) };
+  if (kind === "zone") return { ...next, zones: but(doc.zones) };
+  if (kind === "control") return { ...next, controls: but(doc.controls) };
+  if (kind === "signal") return { ...next, signals: { ...doc.signals, in: but(doc.signals.in) } };
+  if (kind === "signal_out") return { ...next, signals: { ...doc.signals, out: but(doc.signals.out) } };
   return { ...next, pieces: but(doc.pieces) };
 }

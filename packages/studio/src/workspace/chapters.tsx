@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { t } from "@openseas/boards";
 import { GROWTHS, withPayout, withStreak, type Project } from "@openseas/projects";
-import type { Document, SettingDecl } from "@openseas/puzzle";
+import { relationProblem, type Document, type SettingDecl } from "@openseas/puzzle";
 import { placed } from "./placed.js";
-import { countable, eventsIn, fieldReadBy, paying, withCheck, withCounts, withCovered, withDraw, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom } from "./docEdit.js";
-import { Adder, EditDecl, Fields, Line, Links, ListFoot, Many, Name, Pick, Reads, Remove, States, Toggles, useListEdits } from "./edits.jsx";
+import { boundAdded, freeKey, keyProblem, listSettings, placeless, relationAdded, relationAs, relationRestored, seenByOf, withBound, withControl, withRelation, withSignal, withZone, countable, eventsIn, fieldReadBy, paying, withCheck, withCounts, withCovered, withDraw, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom } from "./docEdit.js";
+import { Adder, EditDecl, Plus, Fields, Line, Links, ListFoot, Many, Name, Pick, Reads, Remove, States, Toggles, useListEdits } from "./edits.jsx";
 import { FULL, MEASURES, staged, stageHolds, stageProblem, stageRemoved, stageRenamed, stageRestored, stageTexts, taughtAt, untaught, withAdvance, withLayerAt, withRule, withStage, type GoneStage } from "./ladder.js";
 import { Tool } from "../studio/icons.jsx";
 import type { Merged } from "./changed.js";
@@ -245,6 +245,295 @@ function Named({ text, events, label, onToggle, testId }: { text: string; events
 
 const MOVE_FIELDS = ["place", "places", "direction", "number", "flag"] as const;
 const EVENT_FIELDS = [...MOVE_FIELDS, "points"] as const;
+/** Why the document may say a thing no loop reads yet (ADR 0165): said once, under the section's line. */
+function NotRun() {
+  return <p className="ch-desc ch-not-run">{t("workspace.declared.not_run")}</p>;
+}
+
+type Relation = Document["relations"][number];
+const RELATIONS = ["at-most", "below", "ascending", "fits"] as const;
+
+/** What a relation holds between, drawn from only the values it names: bars for two numbers, a count of the board's cells, a list's entries as steps. */
+function RelationPicture({ doc, r }: { doc: Document; r: Relation }) {
+  const of = (id: string): unknown => doc.settings.find((x) => x.id === id)?.default;
+  const a = of(r.a);
+  if (r.is === "ascending") {
+    const list = Array.isArray(a) ? a.filter((n): n is number => typeof n === "number") : [];
+    const most = Math.max(1, ...list);
+    return (
+      <div className="rl-steps" aria-hidden="true">
+        {list.map((n, i) => (
+          <span key={i} className={i > 0 && n < list[i - 1]! ? "is-bad" : ""}>
+            <i style={{ height: `${Math.max(6, (n / most) * 100)}%` }} />
+            <b className="mono">{n}</b>
+          </span>
+        ))}
+      </div>
+    );
+  }
+  if (typeof a !== "number") return null;
+  if (r.is === "fits") {
+    const sides = doc.board.shape === "grid" ? [of(doc.board.width), of(doc.board.height)] : [of(doc.board.rings), of(doc.board.sectors)];
+    const cells = typeof sides[0] === "number" && typeof sides[1] === "number" ? sides[0] * sides[1] : null;
+    return cells === null ? null : (
+      <p className="rl-count">
+        <span className="rl-bar">
+          <i className={a > cells ? "is-bad" : ""} style={{ width: `${Math.min(100, (a / cells) * 100)}%` }} />
+        </span>
+        {t("workspace.relations.cells", { n: String(a), cells: String(cells) })}
+      </p>
+    );
+  }
+  const b = of(r.b);
+  if (typeof b !== "number") return null;
+  const most = Math.max(1, a, b);
+  return (
+    <div className="rl-bars" aria-hidden="true">
+      {(
+        [
+          [r.a, a, "is-a"],
+          [r.b, b, "is-b"],
+        ] as const
+      ).map(([id, n, tone]) => (
+        <p key={id}>
+          <span className="mono">{id}</span>
+          <span className="rl-bar">
+            <i className={tone} style={{ width: `${(n / most) * 100}%` }} />
+          </span>
+          <b className="mono">{n}</b>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** Deal's relations (ADR 0165, ADR 0166): each the setting it holds for, its kind as a glyph, and what it is held against, red where the working copy breaks it. */
+function Relations({ c, write }: { c: Ctx; write(next: Document, summary: string): void }) {
+  const { doc } = c;
+  const [gone, setGone] = useState<{ r: Relation; index: number } | null>(null);
+  const whole = wholeSettings(doc);
+  const lists = listSettings(doc);
+  const foot = (
+    <div className="ch-foot">
+      {gone && (
+        <div className="ch-gone" data-testid="gone-relation">
+          <span className="mono">{gone.r.a}</span>
+          <span>{t("workspace.edit.removed")}</span>
+          <button
+            type="button"
+            className="ch-add"
+            onClick={() => {
+              write(relationRestored(doc, gone.r, gone.index), `relation on ${gone.r.a}: put back`);
+              setGone(null);
+            }}
+            data-testid="back-relation"
+          >
+            <Tool icon="undo" size={12} />
+            {t("workspace.edit.put_back")}
+          </button>
+        </div>
+      )}
+      {relationAdded(doc) === null ? (
+        <p className="ch-desc">{t("workspace.relations.cannot")}</p>
+      ) : (
+        <button type="button" className="ch-add" onClick={() => write(relationAdded(doc)!, "relation: added")} data-testid="add-relation">
+          <Plus size={12} />
+          {t("workspace.relations.add")}
+        </button>
+      )}
+    </div>
+  );
+  if (doc.relations.length === 0)
+    return c.q === "" ? (
+      <Empty id="relations" title={t("workspace.sec.relations")} says={t("workspace.sec.relations_says")}>
+        {foot}
+      </Empty>
+    ) : null;
+  return (
+    <Sec id="relations" title={t("workspace.sec.relations")} count={doc.relations.length} says={t("workspace.sec.relations_says")}>
+      {doc.relations.map((r, i) => {
+        const broke = relationProblem({ ...doc, relations: [r] });
+        return (
+          <div key={i} className={`ch-decl rl-row${broke ? " is-bad" : ""}`} data-testid={`relation-${i}`} data-is={r.is} data-broken={broke ? "1" : "0"}>
+            <div className="ch-decl-head is-edit rl-head">
+              <Pick value={r.a} what={t("workspace.edit.setting")} label={t("workspace.relations.a")} options={r.is === "ascending" ? lists : whole.filter((x) => !("b" in r) || x !== r.b)} onChange={(a) => a && write(withRelation(doc, i, { ...r, a } as Relation), `relation: holds for ${a}`)} testId={`relation-a-${i}`} />
+              <Choice
+                group="relations.is"
+                values={RELATIONS.filter((is) => relationAs(doc, is, r) !== null)}
+                value={r.is}
+                label={t("workspace.relations.is")}
+                onChange={(is) => {
+                  const to = relationAs(doc, is as Relation["is"], r);
+                  if (to) write(withRelation(doc, i, to), `relation on ${to.a}: ${is}`);
+                }}
+                testId={`relation-is-${i}`}
+              />
+              {r.is === "fits" ? (
+                <Chip glyph={{ group: "board.shape", value: doc.board.shape }}>{t("workspace.relations.board")}</Chip>
+              ) : (
+                "b" in r && <Pick value={r.b} what={t("workspace.edit.setting")} label={t("workspace.relations.b")} options={whole.filter((x) => x !== r.a)} onChange={(b) => b && write(withRelation(doc, i, { ...r, b } as Relation), `relation on ${r.a}: against ${b}`)} testId={`relation-b-${i}`} />
+              )}
+              <Remove
+                what={t("workspace.relations.one", { a: r.a })}
+                onPress={() => {
+                  setGone({ r, index: i });
+                  write(withRelation(doc, i, null), `relation on ${r.a}: removed`);
+                }}
+                testId={`remove-relation-${i}`}
+              />
+            </div>
+            <RelationPicture doc={doc} r={r} />
+            <p className={broke ? "ch-refused" : "ch-reads"} role={broke ? "alert" : undefined} data-testid={`relation-says-${i}`}>
+              {broke ? t("workspace.relations.broken", { why: broke }) : t(`workspace.relations.says.${r.is.replace("-", "_")}`, { a: r.a, b: "b" in r && r.is !== "fits" ? r.b : "" })}
+            </p>
+          </div>
+        );
+      })}
+      {c.q === "" && foot}
+    </Sec>
+  );
+}
+
+/** Deal's bounds (ADR 0165, ADR 0166): a setting and the draw it caps. */
+function Bounds({ c, write }: { c: Ctx; write(next: Document, summary: string): void }) {
+  const { doc } = c;
+  const whole = wholeSettings(doc);
+  const foot =
+    boundAdded(doc) === null ? (
+      <p className="ch-desc">{t("workspace.bounds.cannot")}</p>
+    ) : (
+      <div className="ch-foot">
+        <button type="button" className="ch-add" onClick={() => write(boundAdded(doc)!, "bound: added")} data-testid="add-bound">
+          <Plus size={12} />
+          {t("workspace.bounds.add")}
+        </button>
+      </div>
+    );
+  if (doc.deal.bounds.length === 0)
+    return c.q === "" ? (
+      <Empty id="bounds" title={t("workspace.sec.bounds")} says={t("workspace.sec.bounds_says")}>
+        {foot}
+      </Empty>
+    ) : null;
+  return (
+    <Sec id="bounds" title={t("workspace.sec.bounds")} count={doc.deal.bounds.length} says={t("workspace.sec.bounds_says")}>
+      <NotRun />
+      {doc.deal.bounds.map((b, i) => {
+        const value = doc.settings.find((x) => x.id === b.setting)?.default;
+        return (
+          <div key={i} className="ch-decl" data-testid={`bound-${i}`}>
+            <div className="ch-decl-head is-edit rl-head">
+              <Pick value={b.setting} what={t("workspace.edit.setting")} label={t("workspace.bounds.setting")} options={whole} onChange={(setting) => setting && write(withBound(doc, i, { setting }), `bound: ${setting} caps ${b.caps}`)} testId={`bound-setting-${i}`} />
+              <span className="ch-gloss">{t("workspace.bounds.caps")}</span>
+              <Pick value={b.caps} what={t("workspace.kind.draw")} label={t("workspace.bounds.draw")} options={doc.deal.draws.map((d) => d.id)} onChange={(caps) => caps && write(withBound(doc, i, { caps }), `bound: ${b.setting} caps ${caps}`)} testId={`bound-caps-${i}`} />
+              <Remove what={t("workspace.bounds.one", { setting: b.setting })} onPress={() => write(withBound(doc, i, null), `bound ${b.setting}: removed`)} testId={`remove-bound-${i}`} />
+            </div>
+            <p className="ch-reads">{t("workspace.bounds.says", { setting: b.setting, draw: b.caps, value: typeof value === "number" ? String(value) : "" })}</p>
+          </div>
+        );
+      })}
+      {c.q === "" && foot}
+    </Sec>
+  );
+}
+
+const SIGNAL_TYPES = ["number", "flag"] as const;
+const SIGNAL_WHENS = ["on-change", "sampled", "at-end"] as const;
+
+/** One way of Round's signals (ADR 0166): in or out, each signal what it carries, when it flows, and a number's least and most. */
+function Signals({ c, way, L, write }: { c: Ctx; way: "in" | "out"; L: ReturnType<typeof useListEdits>; write(next: Document, summary: string): void }) {
+  const { doc } = c;
+  const kind = way === "in" ? "signal" : "signal_out";
+  const list = shown(c, doc.signals[way], (x) => [x.id, x.description, t("workspace.sec.signals")]);
+  if (list.length === 0 && c.q !== "") return null;
+  return (
+    <div className="sg-way" data-testid={`signals-${way}`}>
+      <h4 className="ch-label sg-way-h">
+        <Glyph group="signals" value={way} size={14} />
+        {t(`workspace.signals.${way}`)}
+        <span className="ch-n">{doc.signals[way].length}</span>
+      </h4>
+      {list.map(({ it: x }) => (
+        <EditDecl key={x.id} L={L} kind={kind} id={x.id} testId={`signal-${x.id}`} says={x.description} onSays={(text) => write(withDescription(doc, kind, x.id, text), `signal ${x.id}: described`)}>
+          <Field label={t("workspace.signals.carries")}>
+            <Choice group="signals.type" values={SIGNAL_TYPES} value={x.type} words label={t("workspace.signals.carries")} onChange={(type) => write(withSignal(doc, way, x.id, { type: type as "number" | "flag" }), `signal ${x.id}: a ${type}`)} testId={`signal-type-${x.id}`} />
+          </Field>
+          <Field label={t("workspace.signals.when")}>
+            <Choice group="signals.when" values={SIGNAL_WHENS} value={x.when} label={t("workspace.signals.when")} onChange={(when) => write(withSignal(doc, way, x.id, { when: when as (typeof SIGNAL_WHENS)[number] }), `signal ${x.id}: ${when}`)} testId={`signal-when-${x.id}`} />
+          </Field>
+          {x.type === "number" && (
+            <Field label={t("workspace.signals.bounds")}>
+              <span className="sg-bounds">
+                <Bound value={x.min} label={t("workspace.signals.least")} onChange={(min) => write(withSignal(doc, way, x.id, { min }), `signal ${x.id}: least ${min ?? "none"}`)} testId={`signal-min-${x.id}`} />
+                <span>{t("workspace.signals.to")}</span>
+                <Bound value={typeof x.max === "number" ? x.max : undefined} label={t("workspace.signals.most")} onChange={(max) => write(withSignal(doc, way, x.id, { max }), `signal ${x.id}: most ${max ?? "none"}`)} testId={`signal-max-${x.id}`} />
+                {typeof x.max === "string" && <Chip tone="link">{x.max}</Chip>}
+              </span>
+            </Field>
+          )}
+        </EditDecl>
+      ))}
+      {c.q === "" && <ListFoot L={L} kind={kind} />}
+    </div>
+  );
+}
+
+/** A number a signal may be held to, typed: nothing typed is no bound. */
+function Bound({ value, label, onChange, testId }: { value: number | undefined; label: string; onChange(v: number | null): void; testId: string }) {
+  const shown = value === undefined ? "" : String(value);
+  const [text, setText] = useState(shown);
+  const [was, setWas] = useState(shown);
+  if (shown !== was) {
+    setWas(shown);
+    setText(shown);
+  }
+  const commit = (): void => {
+    const trimmed = text.trim();
+    if (trimmed === shown) return;
+    if (trimmed === "") onChange(null);
+    else if (Number.isFinite(Number(trimmed))) onChange(Number(trimmed));
+    else setText(shown);
+  };
+  return <input className="tune-number mono sg-num" inputMode="decimal" value={text} placeholder={t("workspace.signals.none")} aria-label={label} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} data-testid={testId} />;
+}
+
+/** A control's letter, typed: one letter the shared scheme does not keep and no other control has. */
+function KeyOf({ doc, id, value, onChange }: { doc: Document; id: string; value: string; onChange(key: string): void }) {
+  const [text, setText] = useState(value);
+  const [was, setWas] = useState(value);
+  if (value !== was) {
+    setWas(value);
+    setText(value);
+  }
+  const wrong = text.toUpperCase() === value.toUpperCase() ? null : keyProblem(doc, id, text);
+  return (
+    <>
+      <input
+        className={`tune-number mono ct-key${wrong ? " is-bad" : ""}`}
+        value={text}
+        maxLength={1}
+        aria-label={t("workspace.controls.key")}
+        aria-invalid={wrong !== null}
+        onChange={(e) => {
+          const next = e.target.value.toUpperCase();
+          setText(next);
+          if (keyProblem(doc, id, next) === null) onChange(next);
+        }}
+        onBlur={() => wrong && setText(value)}
+        data-testid={`control-key-${id}`}
+      />
+      {wrong && (
+        <span className="ch-refused" role="alert" data-testid={`control-key-wrong-${id}`}>
+          {t(`workspace.controls.key_${wrong}`, { key: text })}
+        </span>
+      )}
+    </>
+  );
+}
+
+const PLAYERS = ["watches", "takes"] as const;
+const EACH = ["round", "seat", "side"] as const;
+
 const CHANGES = ["arrive", "leave", "travel", "change"] as const;
 const MARKS = ["step", "mistake"] as const;
 
@@ -266,7 +555,7 @@ function RoundChapter({ c }: { c: Ctx }) {
   const log = found(c.q, t("workspace.round.log_cap"), t("workspace.sec.endings"));
   const moves = shown(c, doc.moves, (m) => [m.id, m.description, m.gesture, t("workspace.sec.moves")]);
   const events = shown(c, doc.events, (e) => [e.id, e.description, t("workspace.sec.events")]);
-  const signals = shown(c, doc.signals.in, (s) => [s.id, s.description, t("workspace.sec.signals")]);
+  const signals = shown(c, [...doc.signals.in, ...doc.signals.out], (s) => [s.id, s.description, t("workspace.sec.signals")]);
   const teaching = found(c.q, t("workspace.sec.teaching"), t("workspace.round.preview"), t("workspace.round.hint"));
   const reads = (id: string): string[] => [
     ...doc.payouts.filter((p) => p.on.includes(id)).map((p) => t("workspace.reads.payout", { id: p.id })),
@@ -353,7 +642,28 @@ function RoundChapter({ c }: { c: Ctx }) {
           {c.q === "" && <ListFoot L={L} kind="move" />}
         </Sec>
       )}
-      {c.q === "" && <Empty key="controls" id="controls" title={t("workspace.sec.controls")} says={t("workspace.sec.controls_says")} />}
+      {doc.controls.length > 0 ? (
+        <Sec key="controls" id="controls" title={t("workspace.sec.controls")} count={doc.controls.length} says={t("workspace.sec.controls_says")}>
+          <NotRun />
+          {shown(c, doc.controls, (k) => [k.id, k.move, k.key, t("workspace.sec.controls")]).map(({ it: k }) => (
+            <EditDecl key={k.id} L={L} kind="control" id={k.id} testId={`control-${k.id}`} gloss={t(k.move === "none" ? "workspace.controls.switch" : "workspace.controls.makes", { move: k.move })}>
+              <Field label={t("workspace.controls.does")}>
+                <Pick value={k.move === "none" ? null : k.move} what={t("workspace.kind.move")} label={t("workspace.controls.does")} options={placeless(doc)} none={t("workspace.controls.none")} onChange={(move) => write(withControl(doc, k.id, { move }), `control ${k.id}: ${move ?? "a switch"}`)} testId={`control-move-${k.id}`} />
+              </Field>
+              <Field label={t("workspace.controls.key")}>
+                <KeyOf doc={doc} id={k.id} value={k.key} onChange={(key) => write(withControl(doc, k.id, { key }), `control ${k.id}: key ${key}`)} />
+              </Field>
+            </EditDecl>
+          ))}
+          {c.q === "" && <ListFoot L={L} kind="control" disabled={freeKey(doc) !== null ? undefined : t("workspace.controls.no_key")} />}
+        </Sec>
+      ) : (
+        c.q === "" && (
+          <Empty key="controls" id="controls" title={t("workspace.sec.controls")} says={t("workspace.sec.controls_says")}>
+            <ListFoot L={L} kind="control" />
+          </Empty>
+        )
+      )}
       {events.length > 0 ? (
         <Sec key="events" id="events" title={t("workspace.sec.events")} count={doc.events.length} says={t("workspace.sec.events_says")}>
           {events.map(({ it: e }) => {
@@ -394,14 +704,12 @@ function RoundChapter({ c }: { c: Ctx }) {
           </Empty>
         )
       )}
-      {signals.length > 0 ? (
-        <Sec key="signals" id="signals" title={t("workspace.sec.signals")} count={doc.signals.in.length} says={t("workspace.sec.signals_says")}>
-          {signals.map(({ it: s }) => (
-            <Decl key={s.id} id={s.id} testId={`signal-${s.id}`} says={s.description} gloss={t("workspace.round.signal", { type: s.type, when: s.when })} />
-          ))}
+      {(c.q === "" || signals.length > 0) && (
+        <Sec key="signals" id="signals" title={t("workspace.sec.signals")} count={doc.signals.in.length + doc.signals.out.length} says={t("workspace.sec.signals_says")}>
+          <Signals c={c} way="in" L={L} write={write} />
+          <Signals c={c} way="out" L={L} write={write} />
+          {doc.signals.out.length > 0 && <NotRun />}
         </Sec>
-      ) : (
-        c.q === "" && <Empty key="signals" id="signals" title={t("workspace.sec.signals")} says={t("workspace.sec.signals_says")} />
       )}
       {teaching && (
         <Sec key="teaching" id="teaching" title={t("workspace.sec.teaching")} says={t("workspace.sec.teaching_says")}>
@@ -558,7 +866,51 @@ function BoardChapter({ c }: { c: Ctx }) {
           </Empty>
         )
       )}
-      {c.q === "" && <Empty key="zones" id="zones" title={t("workspace.sec.zones")} says={t("workspace.sec.zones_says")} />}
+      {doc.zones.length > 0 ? (
+        <Sec key="zones" id="zones" title={t("workspace.sec.zones")} count={doc.zones.length} says={t("workspace.sec.zones_says")}>
+          <NotRun />
+          {shown(c, doc.zones, (z) => [z.id, z.player, t("workspace.sec.zones")]).map(({ it: z }) => {
+            const each = z.each ?? "round";
+            const holds = typeof z.holds === "number" ? z.holds : null;
+            return (
+              <EditDecl key={z.id} L={L} kind="zone" id={z.id} testId={`zone-${z.id}`}>
+                <Field label={t("workspace.zones.holds")}>
+                  {holds === null ? (
+                    <Chip tone="link">{z.holds}</Chip>
+                  ) : (
+                    <>
+                      <Whole value={holds} label={t("workspace.zones.holds")} onChange={(n) => write(withZone(doc, z.id, { holds: n }), `zone ${z.id}: holds ${n}`)} testId={`zone-holds-${z.id}`} />
+                      <span className="zn-spots" aria-hidden="true">
+                        {Array.from({ length: Math.min(holds, 6) }, (_, i) => (
+                          <i key={i} />
+                        ))}
+                        {holds > 6 && <small>{t("workspace.zones.more", { n: String(holds - 6) })}</small>}
+                      </span>
+                    </>
+                  )}
+                </Field>
+                <Field label={t("workspace.zones.player")}>
+                  <Choice group="zones.player" values={PLAYERS} value={z.player} words label={t("workspace.zones.player")} onChange={(player) => write(withZone(doc, z.id, { player: player as (typeof PLAYERS)[number] }), `zone ${z.id}: a player ${player}`)} testId={`zone-player-${z.id}`} />
+                </Field>
+                <Field label={t("workspace.zones.each")}>
+                  <Choice group="zones.each" values={EACH} value={each} words label={t("workspace.zones.each")} onChange={(v) => write(withZone(doc, z.id, { each: v as (typeof EACH)[number] }), `zone ${z.id}: one a ${v}`)} testId={`zone-each-${z.id}`} />
+                </Field>
+                <Field label={t("workspace.zones.seen_by")}>
+                  <Choice group="zones.seenBy" values={seenByOf(each)} value={z.seenBy ?? "everyone"} label={t("workspace.zones.seen_by")} onChange={(v) => write(withZone(doc, z.id, { seenBy: v as ReturnType<typeof seenByOf>[number] }), `zone ${z.id}: seen by ${v}`)} testId={`zone-seen-${z.id}`} />
+                </Field>
+                <p className="ch-reads">{t("workspace.zones.says", { holds: String(z.holds), player: t(`workspace.zones.player_${z.player}`), each: t(`workspace.zones.each_${each}`), seen: t(`workspace.zones.seen_${z.seenBy ?? "everyone"}`) })}</p>
+              </EditDecl>
+            );
+          })}
+          {c.q === "" && <ListFoot L={L} kind="zone" />}
+        </Sec>
+      ) : (
+        c.q === "" && (
+          <Empty key="zones" id="zones" title={t("workspace.sec.zones")} says={t("workspace.sec.zones_says")}>
+            <ListFoot L={L} kind="zone" />
+          </Empty>
+        )
+      )}
       {pieces.length > 0 ? (
         <Sec key="pieces" id="pieces" title={t("workspace.sec.pieces")} count={doc.pieces.length} says={t("workspace.sec.pieces_says")}>
           {pieces.map(({ it: p, under }) => (
@@ -671,8 +1023,8 @@ function DealChapter({ c }: { c: Ctx }) {
           </Empty>
         )
       )}
-      {c.q === "" && <Empty key="bounds" id="bounds" title={t("workspace.sec.bounds")} says={t("workspace.sec.bounds_says")} />}
-      {c.q === "" && <Empty key="relations" id="relations" title={t("workspace.sec.relations")} says={t("workspace.sec.relations_says")} />}
+      <Bounds key="bounds" c={c} write={write} />
+      <Relations key="relations" c={c} write={write} />
       {rest !== null && rest.length > 0 && (
         <Sec key="rest" id="deal-rest" title={t("workspace.sec.deal_rest")} count={at.deal.length} says={t("workspace.sec.deal_rest_says")}>
           <Under c={c} settings={rest} />

@@ -79,9 +79,9 @@ export function withGrid(doc: Document, patch: { touch?: 4 | 8; rim?: boolean })
  * a move's and an event's fields, what an event does on the board and its marks, and a terrain's or a piece's states.
  */
 
-type Listed = "move" | "event" | "ending" | "terrain" | "piece" | "draw" | "check" | "payout" | "multiplier" | "task" | "gauge" | "stat";
+type Listed = "move" | "event" | "ending" | "terrain" | "piece" | "draw" | "check" | "payout" | "multiplier" | "task" | "gauge" | "stat" | "zone" | "control" | "signal" | "signal_out";
 /** The kinds that hold a line saying what they are. */
-export type Described = "move" | "event" | "draw" | "check" | "payout" | "multiplier" | "task" | "gauge" | "stat";
+export type Described = "move" | "event" | "draw" | "check" | "payout" | "multiplier" | "task" | "gauge" | "stat" | "signal" | "signal_out";
 type Field = Document["events"][number]["fields"][string];
 type Change = NonNullable<Document["events"][number]["changes"]>[number];
 
@@ -142,6 +142,13 @@ export function added(doc: Document, kind: Listed, id: string): Document | null 
   if (kind === "task") return { ...doc, tasks: [...doc.tasks, { id, description: "", open: 1, ends: ["done"], graded: "none", grades: [] }] };
   if (kind === "gauge") return { ...doc, gauges: [...doc.gauges, { id, description: "" }] };
   if (kind === "stat") return { ...doc, stats: [...doc.stats, { id, description: "" }] };
+  if (kind === "zone") return { ...doc, zones: [...doc.zones, { id, holds: 1, player: "watches" }] };
+  if (kind === "control") {
+    const key = freeKey(doc);
+    return key === null ? null : { ...doc, controls: [...doc.controls, { id, move: "none", key }] };
+  }
+  if (kind === "signal") return { ...doc, signals: { ...doc.signals, in: [...doc.signals.in, { id, description: "", type: "number", when: "on-change" }] } };
+  if (kind === "signal_out") return { ...doc, signals: { ...doc.signals, out: [...doc.signals.out, { id, description: "", type: "number", when: "on-change" }] } };
   if (kind === "payout") {
     const on = paying(doc)[0];
     return on === undefined ? null : { ...doc, payouts: [...doc.payouts, { id, description: "", on: [on], growth: "flat", reads: [] }] };
@@ -164,6 +171,10 @@ function listOf(doc: Document, kind: Listed): readonly { readonly id: string }[]
   if (kind === "task") return doc.tasks;
   if (kind === "gauge") return doc.gauges;
   if (kind === "stat") return doc.stats;
+  if (kind === "zone") return doc.zones;
+  if (kind === "control") return doc.controls;
+  if (kind === "signal") return doc.signals.in;
+  if (kind === "signal_out") return doc.signals.out;
   return kind === "move" ? doc.moves : kind === "event" ? doc.events : kind === "ending" ? doc.round.ends : kind === "terrain" ? doc.terrain : doc.pieces;
 }
 function withList(doc: Document, kind: Listed, list: readonly unknown[]): Document {
@@ -178,6 +189,10 @@ function withList(doc: Document, kind: Listed, list: readonly unknown[]): Docume
   if (kind === "task") return { ...doc, tasks: list as Document["tasks"] };
   if (kind === "gauge") return { ...doc, gauges: list as Document["gauges"] };
   if (kind === "stat") return { ...doc, stats: list as Document["stats"] };
+  if (kind === "zone") return { ...doc, zones: list as Document["zones"] };
+  if (kind === "control") return { ...doc, controls: list as Document["controls"] };
+  if (kind === "signal") return { ...doc, signals: { ...doc.signals, in: list as Document["signals"]["in"] } };
+  if (kind === "signal_out") return { ...doc, signals: { ...doc.signals, out: list as Document["signals"]["out"] } };
   return { ...doc, pieces: list as Document["pieces"] };
 }
 
@@ -188,7 +203,7 @@ export function declared(doc: Document, kind: Listed, id: string): { readonly de
 }
 
 /** The key of a layer's `brings` each kind is listed under. */
-const BROUGHT: Readonly<Record<Listed, string>> = { move: "moves", event: "events", ending: "endings", terrain: "terrain", piece: "pieces", draw: "draws", check: "checks", payout: "payouts", multiplier: "multipliers", task: "tasks", gauge: "gauges", stat: "stats" };
+const BROUGHT: Readonly<Record<Listed, string>> = { move: "moves", event: "events", ending: "endings", terrain: "terrain", piece: "pieces", draw: "draws", check: "checks", payout: "payouts", multiplier: "multipliers", task: "tasks", gauge: "gauges", stat: "stats", zone: "zones", control: "controls", signal: "signals", signal_out: "signals" };
 
 /** The layers that bring a declaration, and where in each one's list: what a remove takes with it. */
 export function broughtBy(doc: Document, kind: Listed, id: string): { readonly layer: string; readonly index: number }[] {
@@ -426,4 +441,119 @@ export function withGauge(doc: Document, id: string, key: "most" | "danger", val
   const g = doc.gauges.find((x) => x.id === id);
   if (!g || typeof g[key] === "string" || (g[key] ?? null) === value) return doc;
   return { ...doc, gauges: patched(doc.gauges, id, ({ [key]: _was, ...rest }) => (value === null ? rest : { ...rest, [key]: value }) as typeof g) };
+}
+
+// The five lists the shape admits since ADR 0165: zones, relations, bounds, controls and the signals a puzzle gives.
+
+type Zone = Document["zones"][number];
+type Relation = Document["relations"][number];
+type Control = Document["controls"][number];
+type Signal = Document["signals"]["in"][number];
+
+/** The letters the shared scheme keeps: they move the cursor and turn and flip what is in hand. */
+const SCHEME = "WASDQEF";
+const kept = (doc: Document): string => (doc.board.shape === "grid" && doc.board.touch === 8 ? `${SCHEME}ZC` : SCHEME);
+
+/** What is wrong with a letter for a control: no one letter, one the shared scheme uses, or one another control has. */
+export function keyProblem(doc: Document, id: string, key: string): "shape" | "scheme" | "taken" | null {
+  const k = key.toUpperCase();
+  if (!/^[A-Z]$/.test(k)) return "shape";
+  if (kept(doc).includes(k)) return "scheme";
+  return doc.controls.some((c) => c.id !== id && c.key.toUpperCase() === k) ? "taken" : null;
+}
+
+/** The first letter no control has and the scheme does not keep, or null when every one is taken. */
+export function freeKey(doc: Document): string | null {
+  return [..."NMXVBGHJKLRTYUIOPZC"].find((k) => keyProblem(doc, "", k) === null) ?? null;
+}
+
+/** The moves a control may make: the ones that carry no place, so nothing is left to point at. */
+export const placeless = (doc: Document): string[] => doc.moves.filter((m) => !Object.values(m.fields).some((f) => f === "place" || f === "places")).map((m) => m.id);
+
+export function withControl(doc: Document, id: string, patch: { move?: string | null; key?: string }): Document {
+  const now = doc.controls.find((c) => c.id === id);
+  if (!now) return doc;
+  const next: Control = { ...now };
+  if (patch.move !== undefined && (patch.move === null || placeless(doc).includes(patch.move))) next.move = patch.move ?? "none";
+  if (patch.key !== undefined && keyProblem(doc, id, patch.key) === null) next.key = patch.key.toUpperCase();
+  return next.move === now.move && next.key === now.key ? doc : { ...doc, controls: patched(doc.controls, id, () => next) };
+}
+
+/** A zone changed. Whose it is narrows who may see it: a zone the round shares is seen by everyone or by nobody. */
+export function withZone(doc: Document, id: string, patch: { holds?: number | string; player?: Zone["player"]; each?: NonNullable<Zone["each"]>; seenBy?: NonNullable<Zone["seenBy"]> }): Document {
+  const now = doc.zones.find((z) => z.id === id);
+  if (!now) return doc;
+  const each = patch.each ?? now.each ?? "round";
+  let seenBy = patch.seenBy ?? now.seenBy ?? "everyone";
+  if ((seenBy === "seat" && each !== "seat") || (seenBy === "side" && each === "round")) seenBy = patch.seenBy !== undefined ? (now.seenBy ?? "everyone") : "everyone";
+  const { each: _e, seenBy: _s, ...bare } = now;
+  const next: Zone = { ...bare, holds: patch.holds ?? now.holds, player: patch.player ?? now.player, ...(each === "round" ? {} : { each }), ...(seenBy === "everyone" ? {} : { seenBy }) };
+  return JSON.stringify(next) === JSON.stringify(now) ? doc : { ...doc, zones: patched(doc.zones, id, () => next) };
+}
+
+/** Who may see a zone that is whose: a seat's by its seat, a seat's or a side's by its side. */
+export const seenByOf = (each: NonNullable<Zone["each"]>): NonNullable<Zone["seenBy"]>[] => (each === "seat" ? ["everyone", "seat", "side", "nobody"] : each === "side" ? ["everyone", "side", "nobody"] : ["everyone", "nobody"]);
+
+export function withSignal(doc: Document, way: "in" | "out", id: string, patch: { type?: Signal["type"]; when?: Signal["when"]; min?: number | null; max?: number | string | null }): Document {
+  const now = doc.signals[way].find((s) => s.id === id);
+  if (!now) return doc;
+  const next: { -readonly [K in keyof Signal]: Signal[K] } = { ...now, type: patch.type ?? now.type, when: patch.when ?? now.when };
+  if (patch.min !== undefined) patch.min === null ? delete next.min : (next.min = patch.min);
+  if (patch.max !== undefined) patch.max === null ? delete next.max : (next.max = patch.max);
+  // A flag has no least and no most.
+  if (next.type === "flag") {
+    delete next.min;
+    delete next.max;
+  }
+  return JSON.stringify(next) === JSON.stringify(now) ? doc : { ...doc, signals: { ...doc.signals, [way]: patched(doc.signals[way], id, () => next) } };
+}
+
+/** The settings that hold a list. */
+export const listSettings = (doc: Document): string[] => doc.settings.filter((s) => s.type === "list").map((s) => s.id);
+
+/** A relation of a kind, keeping what the one before named where the kind can hold it. Null where the puzzle has no setting it could name. */
+export function relationAs(doc: Document, is: Relation["is"], was?: Relation): Relation | null {
+  const whole = wholeSettings(doc);
+  const lists = listSettings(doc);
+  if (is === "ascending") {
+    const a = was && lists.includes(was.a) ? was.a : lists[0];
+    return a === undefined ? null : { is, a };
+  }
+  const a = was && whole.includes(was.a) ? was.a : whole[0];
+  if (a === undefined) return null;
+  if (is === "fits") return { is, a, b: "board" };
+  const had = was && "b" in was && was.b !== a && whole.includes(was.b) ? was.b : undefined;
+  const b = had ?? whole.find((s) => s !== a);
+  return b === undefined ? null : { is, a, b };
+}
+
+/** The relation at a place in the list changed, or taken out when it is null. */
+export function withRelation(doc: Document, index: number, to: Relation | null): Document {
+  if (!doc.relations[index]) return doc;
+  return { ...doc, relations: to === null ? doc.relations.filter((_, i) => i !== index) : doc.relations.map((r, i) => (i === index ? to : r)) };
+}
+
+/** A relation at the foot of the list: the first kind the puzzle's settings can hold. Null where they can hold none. */
+export function relationAdded(doc: Document): Document | null {
+  const first = relationAs(doc, "at-most") ?? relationAs(doc, "fits") ?? relationAs(doc, "ascending");
+  return first === null ? null : { ...doc, relations: [...doc.relations, first] };
+}
+
+/** A relation put back where it was. */
+export const relationRestored = (doc: Document, r: Relation, index: number): Document => ({ ...doc, relations: [...doc.relations.slice(0, index), r, ...doc.relations.slice(index)] });
+
+/** A bound at the foot of the list, the first whole setting capping the first draw. Null where the puzzle has neither. */
+export function boundAdded(doc: Document): Document | null {
+  const setting = wholeSettings(doc)[0];
+  const caps = doc.deal.draws[0]?.id;
+  return setting === undefined || caps === undefined ? null : { ...doc, deal: { ...doc.deal, bounds: [...doc.deal.bounds, { setting, caps }] } };
+}
+
+/** The bound at a place in the list changed, or taken out when it is null. */
+export function withBound(doc: Document, index: number, to: { setting?: string; caps?: string } | null): Document {
+  const now = doc.deal.bounds[index];
+  if (!now) return doc;
+  if (to === null) return { ...doc, deal: { ...doc.deal, bounds: doc.deal.bounds.filter((_, i) => i !== index) } };
+  const next = { setting: to.setting !== undefined && wholeSettings(doc).includes(to.setting) ? to.setting : now.setting, caps: to.caps !== undefined && doc.deal.draws.some((d) => d.id === to.caps) ? to.caps : now.caps };
+  return next.setting === now.setting && next.caps === now.caps ? doc : { ...doc, deal: { ...doc.deal, bounds: doc.deal.bounds.map((b, i) => (i === index ? next : b)) } };
 }

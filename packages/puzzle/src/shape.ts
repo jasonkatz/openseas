@@ -92,7 +92,6 @@ export const END = keys({ id: text, by: one("budget", "clock"), setting });
 /** A named place beside the board that holds pieces, each in a numbered spot. */
 export const ZONE = keys({ id: text, holds: amount, player: one("watches", "takes") }, { each: one("round", "seat", "side"), seenBy: one("everyone", "seat", "side", "nobody") });
 /** What two settings keep between them, or one list within itself, or one count against the board. */
-export const RELATIONS = ["at-most", "below", "ascending", "fits"] as const;
 export const RELATION = either(keys({ is: one("at-most", "below"), a: setting, b: setting }), keys({ is: one("fits"), a: setting, b: one("board") }), keys({ is: one("ascending"), a: setting }));
 /** A setting that caps what one draw can give. */
 export const BOUND = keys({ setting, caps: text });
