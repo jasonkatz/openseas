@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { ProjectBoard, t } from "@openseas/boards";
 import { jsonFile, nameOf, type Project, type ProjectEntry } from "@openseas/projects";
 import type { PullRef } from "@openseas/protocol";
-import { witnessPlayed, type Document, type Event, type Read } from "@openseas/puzzle";
+import { shapeProblems, witnessPlayed, type Document, type Event, type Read } from "@openseas/puzzle";
 import { Link } from "../router.jsx";
 import { useMe } from "../service/me.js";
 import { useMediaQuery } from "../practice/PracticeShell.jsx";
@@ -21,7 +21,7 @@ import { Divider, keptWidth } from "./Divider.jsx";
 import { WorkspaceIcon } from "./icons.jsx";
 import { Checks, chipLine, toLookAt, type CheckActions } from "./Checks.jsx";
 import { CODE_KEY, type CodeFile } from "./code/files.js";
-import { CODE_FILES, DOCUMENT_CHAPTERS, FACES, OPEN_WHEN_INVALID, RAIL, SKIN_PARTS, WIDENS, placeIn, type Chapter, type DocumentChapter, type Face, type Place, type SkinPart } from "./modes.js";
+import { CODE_FILES, DOCUMENT_CHAPTERS, FACES, OPEN_ON_DOCUMENT, OPEN_WHEN_INVALID, RAIL, SKIN_PARTS, WIDENS, placeIn, type Chapter, type DocumentChapter, type Face, type Place, type SkinPart } from "./modes.js";
 import { Measure, useMeasure } from "./Measure.jsx";
 import { takeOfRound, withStarts } from "./measure.js";
 import { ProjectChat } from "./ProjectChat.jsx";
@@ -704,7 +704,10 @@ export function ProjectPage({ id }: { id: string }) {
 
   const playable = project !== null && project.state !== "invalid";
   // An invalid project cannot be played or tuned: its page opens on what is wrong with it, and on its code.
-  const open: Chapter | null = chapter !== null && (playable || OPEN_WHEN_INVALID.includes(chapter)) ? chapter : null;
+  // While its document is still a puzzle document, Round and Board open too: a rename its code has not followed is seen there.
+  const drawn = useMemo(() => Boolean(project?.document) && shapeProblems(project!.document).length === 0, [project]);
+  const opens = (c: Chapter): boolean => playable || OPEN_WHEN_INVALID.includes(c) || (drawn && OPEN_ON_DOCUMENT.includes(c));
+  const open: Chapter | null = chapter !== null && opens(chapter) ? chapter : null;
   const coded = open === "code";
   const widened = wide && open !== null && WIDENS.includes(open);
   // Over the middle: a chapter opened wide, and Code, which always is.
@@ -739,7 +742,7 @@ export function ProjectPage({ id }: { id: string }) {
   const shownStage = stage ?? fullStage;
   const inDocument = open !== null && (DOCUMENT_CHAPTERS as readonly Chapter[]).includes(open);
   // A chapter of the document is searched, and so are Skin's words.
-  const finds = playable && (inDocument || (open === "skin" && part === "words"));
+  const finds = (playable || inDocument) && (inDocument || (open === "skin" && part === "words"));
   const q = finds ? query.trim().toLowerCase() : "";
   const pull = saved && "pull" in saved ? saved.pull : handle.pull;
   const save = async (): Promise<void> => {
@@ -839,7 +842,7 @@ export function ProjectPage({ id }: { id: string }) {
             <span key={i} className="rail-gap" aria-hidden="true" />
           ) : (
             // Pressing the open chapter's mark closes it: the bench alone has no entry of its own (ADR 0156).
-            <button key={c} type="button" className="rail-btn" aria-pressed={open === c} aria-expanded={open === c} aria-label={t(`workspace.chapter.${c}`)} data-tip={t(`workspace.chapter.${c}`)} onClick={() => goto(open === c ? null : { chapter: c })} disabled={!playable && !OPEN_WHEN_INVALID.includes(c)} data-testid={`ws-tab-${c}`}>
+            <button key={c} type="button" className="rail-btn" aria-pressed={open === c} aria-expanded={open === c} aria-label={t(`workspace.chapter.${c}`)} data-tip={t(`workspace.chapter.${c}`)} onClick={() => goto(open === c ? null : { chapter: c })} disabled={!opens(c)} data-testid={`ws-tab-${c}`}>
               <WorkspaceIcon mark={c} />
               {changed.chapters.has(c) && <i className="rail-dot" data-testid={`ws-tab-dot-${c}`} />}
             </button>
@@ -914,7 +917,7 @@ export function ProjectPage({ id }: { id: string }) {
         </header>
         <div className={`panel-body${coded ? " ws-code-body" : ""}${widened && open === "skin" && part !== "words" ? " is-split" : ""}`}>
           <WidePanel.Provider value={widened}>
-            {inDocument && playable && <DocumentChapterBody chapter={open as DocumentChapter} project={project} edit={handle.edit} merged={merged} query={q} scores={scores} />}
+            {inDocument && <DocumentChapterBody chapter={open as DocumentChapter} project={project} edit={handle.edit} merged={merged} query={q} scores={scores} onGoto={goto} />}
             {open === "skin" && part === "words" && playable && <TextPanel project={project} edit={handle.edit} merged={merged} query={q} />}
             {open === "skin" && part === "drawings" && playable && (
               <div data-mode-panel="sprites">

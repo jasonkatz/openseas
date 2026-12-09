@@ -1760,6 +1760,125 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(() => copy()).toEqual(JSON.parse(swapFiles()["puzzle.json"]!));
     });
 
+    test("Round and Board add, rename and remove a declaration in its list, refuse a remove while anything names it, and put one back (ADR 0158)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=round");
+      await settled(page);
+      type Doc = { moves: { id: string }[]; events: { id: string; description: string; fields: Record<string, string>; changes?: string[]; mistake?: boolean }[]; round: { ends: { id: string; setting: string }[] }; terrain: { id: string; states?: string[] }[]; pieces: { id: string }[] };
+      const copy = (): Doc => JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? swapFiles()["puzzle.json"]!);
+      const event = (id: string): Doc["events"][number] | undefined => copy().events.find((e) => e.id === id);
+      // An event is added by its id: one that is taken or is no id is refused in words, and Enter adds one that is neither.
+      await page.getByTestId("add-event").click();
+      await page.getByTestId("new-event").fill("clear");
+      await expect(page.getByTestId("new-event-wrong")).toContainText("already");
+      await page.getByTestId("new-event").fill("Not an id");
+      await expect(page.getByTestId("new-event-wrong")).toBeVisible();
+      await page.getByTestId("new-event").fill("spark");
+      await page.getByTestId("new-event").press("Enter");
+      await expect.poll(() => event("spark")).toEqual({ id: "spark", description: "", fields: {} });
+      await expect(page.getByTestId("ws-state")).not.toHaveText("Invalid");
+      // What it is, what it carries, what it does on the board and its marks are each changed on its row.
+      await page.getByTestId("says-event-spark").fill("a spark flew");
+      await page.getByTestId("says-event-spark").press("Enter");
+      await expect.poll(() => event("spark")?.description).toBe("a spark flew");
+      await page.getByTestId("add-fields-event-spark").click();
+      await page.getByTestId("new-fields-event-spark").fill("size");
+      await page.getByTestId("new-fields-event-spark").press("Enter");
+      await expect.poll(() => event("spark")?.fields).toEqual({ size: "number" });
+      await page.getByTestId("fields-event-spark-type-flag").click();
+      await expect.poll(() => event("spark")?.fields).toEqual({ size: "flag" });
+      await page.getByTestId("fields-event-spark-name").click();
+      await page.getByTestId("fields-event-spark-name-input").fill("big");
+      await page.getByTestId("fields-event-spark-name-input").press("Enter");
+      await expect.poll(() => event("spark")?.fields).toEqual({ big: "flag" });
+      await page.getByTestId("changes-spark-arrive").click();
+      await page.getByTestId("marks-spark-mistake").click();
+      await expect.poll(() => event("spark")).toMatchObject({ changes: ["arrive"], mistake: true });
+      await page.getByTestId("fields-event-spark-remove").click();
+      await expect.poll(() => event("spark")?.fields).toEqual({});
+      // Typed over, its id is renamed, and the row says what it was.
+      await page.getByTestId("id-event-spark").click();
+      await page.getByTestId("id-event-spark-input").fill("flash");
+      await page.getByTestId("id-event-spark-input").press("Enter");
+      await expect.poll(() => event("flash")?.description).toBe("a spark flew");
+      await expect(page.getByTestId("event-flash")).toContainText("was spark");
+      // Nothing names it, so it is removed at once, and put back as it was, where it was.
+      await page.getByTestId("remove-event-flash").click();
+      await expect(page.getByTestId("gone-event-flash")).toBeVisible();
+      await expect.poll(() => event("flash")).toBeUndefined();
+      await page.getByTestId("back-event-flash").click();
+      await expect.poll(() => event("flash")).toMatchObject({ description: "a spark flew", changes: ["arrive"], mistake: true });
+      await expect(page.getByTestId("gone-event-flash")).toHaveCount(0);
+      await page.getByTestId("remove-event-flash").click();
+      await expect.poll(() => copy().events).toEqual(JSON.parse(swapFiles()["puzzle.json"]!).events);
+      // An event a payout pays on stays: its row says what names it, each a link to where, and its points stay too.
+      await page.getByTestId("remove-event-clear").click();
+      await expect(page.getByTestId("held-event-clear")).toContainText("clear stays");
+      await expect(page.getByTestId("held-links-event-clear")).toContainText("payout");
+      await page.getByTestId("fields-event-clear-points").click();
+      await page.getByTestId("fields-event-clear-remove").click();
+      await expect(page.getByTestId("fields-event-clear-held")).toContainText("payout clear");
+      expect(event("clear")?.fields.points).toBe("points");
+      await page.getByTestId("held-links-event-clear").getByRole("button").first().click();
+      await expect(page.getByTestId("ws-panel-scoring")).toBeVisible();
+      await chapter(page, "round");
+      // The one move a puzzle has stays.
+      await page.getByTestId("remove-move-swap").click();
+      await expect(page.getByTestId("held-move-swap")).toBeVisible();
+      expect(copy().moves).toHaveLength(1);
+      // The setting an ending reads is picked from the whole settings.
+      await page.getByTestId("reads-moves").click();
+      await page.getByTestId("reads-moves-lineMin").click();
+      await expect.poll(() => copy().round.ends[0]!.setting).toBe("lineMin");
+      await page.getByTestId("reads-moves").click();
+      await page.getByTestId("reads-moves-moves").click();
+      await expect.poll(() => copy().round.ends[0]!.setting).toBe("moves");
+      // Board: a list with nothing declared still offers its add. A terrain is added, given states, and removed.
+      await chapter(page, "board");
+      await expect(page.getByTestId("sec-terrain")).toHaveClass(/is-none/);
+      await page.getByTestId("add-terrain").click();
+      await page.getByTestId("new-terrain").fill("ice");
+      await page.getByTestId("new-terrain").press("Enter");
+      for (const state of ["thin", "thick"]) {
+        await page.getByTestId("add-states-terrain-ice").click();
+        await page.getByTestId("new-states-terrain-ice").fill(state);
+        await page.getByTestId("new-states-terrain-ice").press("Enter");
+      }
+      await expect.poll(() => copy().terrain).toEqual([{ id: "ice", states: ["thin", "thick"] }]);
+      await page.getByTestId("states-terrain-ice-remove-thin").click();
+      await expect.poll(() => copy().terrain).toEqual([{ id: "ice", states: ["thick"] }]);
+      await page.getByTestId("remove-terrain-ice").click();
+      await expect.poll(() => copy().terrain).toEqual([]);
+      await expect(page.getByTestId("gone-terrain-ice")).toBeVisible();
+      // A piece only its layer lists is removed with its place in the layer, and put back into both.
+      await page.getByTestId("remove-piece-kind").click();
+      await expect.poll(() => copy().pieces).toEqual([]);
+      await page.getByTestId("back-piece-kind").click();
+      await expect.poll(() => copy()).toEqual(JSON.parse(swapFiles()["puzzle.json"]!));
+    });
+
+    test("a rename goes through where the code still says the old id: the page says which lines, and Round stays open to put it back (ADR 0158)", async ({ page }) => {
+      await page.goto("/projects/cooling?chapter=round");
+      await settled(page);
+      await page.getByTestId("id-move-swap").click();
+      await page.getByTestId("id-move-swap-input").fill("trade");
+      await page.getByTestId("id-move-swap-input").press("Enter");
+      await expect(page.getByTestId("verb-is")).toHaveAttribute("data-value", "trade");
+      await expect(page.getByTestId("move-trade")).toContainText("was swap");
+      await expect(page.getByTestId("stale-move-trade")).toContainText("The code still says swap");
+      await expect(page.getByTestId("stale-links-move-trade")).toContainText("board.ts");
+      // The parts still work the move by its old id, so the project is invalid, and Round is where it is put back.
+      await expect(page.getByTestId("ws-state")).toHaveText("Invalid");
+      await expect(page.getByTestId("ws-panel-round")).toBeVisible();
+      await expect(page.getByTestId("ws-tab-scoring")).toBeDisabled();
+      await page.getByTestId("id-move-trade").click();
+      await page.getByTestId("id-move-trade-input").fill("swap");
+      await page.getByTestId("id-move-trade-input").press("Enter");
+      await expect(page.getByTestId("ws-state")).not.toHaveText("Invalid");
+      await expect(page.getByTestId("stale-move-swap")).toHaveCount(0);
+      await expect(page.getByTestId("move-swap")).not.toContainText("was");
+    });
+
     test("marks what is changed from merged on its row and on the rail, puts one value back, and finds a declaration by a word (ADR 0138)", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);

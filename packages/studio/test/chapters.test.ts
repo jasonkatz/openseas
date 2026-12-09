@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DOCUMENT, type Document, type Shape } from "@openseas/puzzle";
 import { GLYPHS, GLYPH_AT, WORDS_AT } from "../src/workspace/glyphs.js";
-import { CHAPTERS, CODE_FILES, DOCUMENT_CHAPTERS, OPEN_WHEN_INVALID, RAIL, SKIN_PARTS, TOOK_IN, WIDENS, placeIn } from "../src/workspace/modes.js";
+import { CHAPTERS, CODE_FILES, DOCUMENT_CHAPTERS, OPEN_ON_DOCUMENT, OPEN_WHEN_INVALID, RAIL, SKIN_PARTS, TOOK_IN, WIDENS, placeIn } from "../src/workspace/modes.js";
 import { chapterOfSetting, placed, settingsOf } from "../src/workspace/placed.js";
 
 /**
@@ -66,6 +66,8 @@ describe("the rail of a project's page (ADR 0156)", () => {
   it("opens every chapter as a sidebar that widens but Code, the one an invalid project still opens", () => {
     expect([...WIDENS]).toEqual(CHAPTERS.filter((c) => c !== "code"));
     expect([...OPEN_WHEN_INVALID]).toEqual(["code"]);
+    // Round and Board open on one too while its document is whole: a rename its code has not followed is put back there (ADR 0158).
+    expect([...OPEN_ON_DOCUMENT]).toEqual(["round", "board"]);
   });
 
   it("opens on the chapter an address names, with Skin's part or Code's file", () => {

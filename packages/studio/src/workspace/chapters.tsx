@@ -3,10 +3,11 @@ import { t } from "@openseas/boards";
 import { GROWTHS, withPayout, withStreak, type Project } from "@openseas/projects";
 import type { Document, SettingDecl } from "@openseas/puzzle";
 import { placed } from "./placed.js";
-import { withEnding, withGesture, withGrid, withLogLimit, withShape, withTeaching, withTempo, withTick, withVerb, wholeFrom } from "./docEdit.js";
+import { fieldReadBy, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom } from "./docEdit.js";
+import { EditDecl, Fields, ListFoot, Reads, States, Toggles, useListEdits } from "./edits.jsx";
 import type { Merged } from "./changed.js";
 import { Glyph, type GlyphGroup } from "./glyphs.js";
-import type { DocumentChapter } from "./modes.js";
+import type { DocumentChapter, Place } from "./modes.js";
 import { AmountField, Back, None, RatingPanel, SettingRow, docText, found, settingFound, type Edit } from "./panels.jsx";
 
 /**
@@ -14,8 +15,8 @@ import { AmountField, Back, None, RatingPanel, SettingRow, docText, found, setti
  * Judgement. Each is sections under headings, a section a list the document holds, and each declaration stands with
  * the numbers it reads under it. Nothing here draws the puzzle: a fixed choice of the document's shape is its glyph,
  * the same for any project, and a project's own ids and settings are a form. What a declaration fixes by itself is
- * changed here (ADR 0157): a closed choice, a flag, and a whole number the document holds. A declaration is not yet
- * added, removed or renamed.
+ * changed here (ADR 0157): a closed choice, a flag, and a whole number the document holds. Round's moves, events and
+ * endings and Board's terrain and pieces are added, renamed and removed in their lists (ADR 0158, `edits.tsx`).
  */
 
 interface Ctx {
@@ -25,6 +26,8 @@ interface Ctx {
   readonly merged: Merged;
   /** What is typed in the chapter's search, lower case. */
   readonly q: string;
+  /** Opens another place on the page: what still names a declaration is a link to where. */
+  readonly onGoto: (place: Place) => void;
 }
 
 /** A section of a chapter: a heading, how many it holds, a line on what it is, and its declarations. */
@@ -42,12 +45,13 @@ function Sec({ id, title, count, says, children }: { id: string; title: string; 
 }
 
 /** A list the document holds and this project leaves empty: still drawn, one line saying so. */
-function Empty({ id, title, says }: { id: string; title: string; says: string }) {
+function Empty({ id, title, says, children }: { id: string; title: string; says: string; children?: ReactNode }) {
   return (
     <section className="ch-sec is-none" data-testid={`sec-${id}`}>
       <h3 className="ch-h">{title}</h3>
       <p className="ch-says">{says}</p>
       <span className="ch-none">{t("workspace.chapter.nothing")}</span>
+      {children}
     </section>
   );
 }
@@ -225,12 +229,10 @@ function Sections({ c, children }: { c: Ctx; children: (ReactNode | false | null
   return <div className="tune ws-tune ws-chapter">{kept}</div>;
 }
 
-const fields = (of: Readonly<Record<string, string>>): ReactNode =>
-  Object.entries(of).map(([name, type]) => (
-    <Chip key={name} glyph={{ group: "fields", value: type }}>
-      <span className="mono">{name}</span>
-    </Chip>
-  ));
+const MOVE_FIELDS = ["place", "places", "direction", "number", "flag"] as const;
+const EVENT_FIELDS = [...MOVE_FIELDS, "points"] as const;
+const CHANGES = ["arrive", "leave", "travel", "change"] as const;
+const MARKS = ["step", "mistake"] as const;
 
 const GESTURES = ["tap", "long-press", "draw", "drag", "swipe", "slice", "turn", "hold"] as const;
 
@@ -242,6 +244,8 @@ function RoundChapter({ c }: { c: Ctx }) {
   const write = (next: Document, summary: string): void => {
     if (next !== doc) c.edit("puzzle.json", docText(next), summary);
   };
+  const L = useListEdits(doc, c.project.files, c.edit, c.onGoto);
+  const whole = wholeSettings(doc);
   const answers = c.project.composed ? Boolean(c.project.composed.rules.hint || c.project.composed.rules.listMoves) : true;
   const pace = some(c, at.tempo, t("workspace.sec.tempo"), tempo.kind);
   const endings = shown(c, doc.round.ends, (e) => [e.id, e.by, t("workspace.sec.endings")], (e) => at.endings[e.id] ?? []);
@@ -276,11 +280,7 @@ function RoundChapter({ c }: { c: Ctx }) {
       {(endings.length > 0 || log) && (
         <Sec key="endings" id="endings" title={t("workspace.sec.endings")} count={doc.round.ends.length} says={t("workspace.sec.endings_says")}>
           {endings.map(({ it: e, under }) => (
-            <Decl
-              key={e.id}
-              id={e.id}
-              testId={`ending-${e.id}`}
-            >
+            <EditDecl key={e.id} L={L} kind="ending" id={e.id} testId={`ending-${e.id}`}>
               <Field label={t("workspace.round.counts")}>
                 <Choice group="round.ends.by" values={["budget", "clock"]} value={e.by} words label={t("workspace.round.counts")} onChange={(by) => write(withEnding(doc, e.id, by as typeof e.by), `ending ${e.id} by ${by}`)} testId={`ends-${e.id}`} />
                 {(() => {
@@ -288,9 +288,13 @@ function RoundChapter({ c }: { c: Ctx }) {
                   return m ? <Was now={e.by} merged={m.by} name={e.id} onReset={() => write(withEnding(doc, e.id, m.by), `ending ${e.id} by ${m.by}`)} testId={`ends-${e.id}`} /> : null;
                 })()}
               </Field>
+              <Field label={t("workspace.round.reads")}>
+                <Reads doc={doc} value={e.setting} options={whole} onChange={(s) => write(withEndingSetting(doc, e.id, s), `ending ${e.id} reads ${s}`)} testId={`reads-${e.id}`} />
+              </Field>
               <Under c={c} settings={under} />
-            </Decl>
+            </EditDecl>
           ))}
+          {c.q === "" && <ListFoot L={L} kind="ending" disabled={whole.length === 0 ? t("workspace.edit.no_whole") : undefined} />}
           {log && (
             <div className="ch-decl" data-testid="log-cap">
               <Field label={t("workspace.round.log_cap")}>
@@ -319,12 +323,7 @@ function RoundChapter({ c }: { c: Ctx }) {
             </div>
           )}
           {moves.map(({ it: m }) => (
-            <Decl
-              key={m.id}
-              id={m.id}
-              testId={`move-${m.id}`}
-              says={m.description}
-            >
+            <EditDecl key={m.id} L={L} kind="move" id={m.id} testId={`move-${m.id}`} says={m.description} onSays={(text) => write(withDescription(doc, "move", m.id, text), `move ${m.id}: described`)}>
               <Field label={t("workspace.round.gesture")}>
                 <Choice group="moves.gesture" values={GESTURES} value={m.gesture} label={t("workspace.round.gesture")} onChange={(g) => write(withGesture(doc, m.id, g as typeof m.gesture), `move ${m.id} by ${g}`)} testId={`gesture-${m.id}`} />
                 {(() => {
@@ -332,9 +331,12 @@ function RoundChapter({ c }: { c: Ctx }) {
                   return w ? <Was now={m.gesture} merged={w.gesture} name={m.id} onReset={() => write(withGesture(doc, m.id, w.gesture), `move ${m.id} by ${w.gesture}`)} testId={`gesture-${m.id}`} /> : null;
                 })()}
               </Field>
-              {Object.keys(m.fields).length > 0 && <Field label={t("workspace.round.carries")}>{fields(m.fields)}</Field>}
-            </Decl>
+              <Field label={t("workspace.round.carries")}>
+                <Fields fields={m.fields} types={MOVE_FIELDS} onField={(name, to) => write(withField(doc, "move", m.id, name, to as Parameters<typeof withField>[4]), `move ${m.id}: field ${name}`)} testId={`fields-move-${m.id}`} />
+              </Field>
+            </EditDecl>
           ))}
+          {c.q === "" && <ListFoot L={L} kind="move" />}
         </Sec>
       )}
       {c.q === "" && <Empty key="controls" id="controls" title={t("workspace.sec.controls")} says={t("workspace.sec.controls_says")} />}
@@ -343,23 +345,22 @@ function RoundChapter({ c }: { c: Ctx }) {
           {events.map(({ it: e }) => {
             const by = reads(e.id);
             return (
-              <Decl key={e.id} id={e.id} testId={`event-${e.id}`} says={e.description}>
-                {Object.keys(e.fields).length > 0 && <Field label={t("workspace.round.carries")}>{fields(e.fields)}</Field>}
-                {((e.changes?.length ?? 0) > 0 || e.step || e.mistake) && (
-                  <Field label={t("workspace.round.on_board")}>
-                    {(e.changes ?? []).map((k) => (
-                      <Chip key={k} glyph={{ group: "events.changes", value: k }}>
-                        {k}
-                      </Chip>
-                    ))}
-                    {e.step && <Chip glyph={{ group: "events.marks", value: "step" }}>{t("workspace.round.step")}</Chip>}
-                    {e.mistake && (
-                      <Chip tone="bad" glyph={{ group: "events.marks", value: "mistake" }}>
-                        {t("workspace.round.mistake")}
-                      </Chip>
-                    )}
-                  </Field>
-                )}
+              <EditDecl key={e.id} L={L} kind="event" id={e.id} testId={`event-${e.id}`} says={e.description} onSays={(text) => write(withDescription(doc, "event", e.id, text), `event ${e.id}: described`)}>
+                <Field label={t("workspace.round.carries")}>
+                  <Fields fields={e.fields} types={EVENT_FIELDS} readBy={(name) => fieldReadBy(doc, e.id, name)} onField={(name, to) => write(withField(doc, "event", e.id, name, to as Parameters<typeof withField>[4]), `event ${e.id}: field ${name}`)} testId={`fields-event-${e.id}`} />
+                </Field>
+                <Field label={t("workspace.round.on_board")}>
+                  <Toggles group="events.changes" values={CHANGES} on={e.changes ?? []} label={t("workspace.round.on_board")} onToggle={(k, on) => write(withChange(doc, e.id, k as (typeof CHANGES)[number], on), `event ${e.id}: ${k} ${on ? "on" : "off"}`)} testId={`changes-${e.id}`} />
+                  <Toggles
+                    group="events.marks"
+                    values={MARKS}
+                    on={MARKS.filter((k) => e[k])}
+                    label={t("workspace.round.marks")}
+                    says={(k) => t(`workspace.round.${k}`)}
+                    onToggle={(k, on) => write(withMark(doc, e.id, k as (typeof MARKS)[number], on), `event ${e.id}: ${k} ${on ? "on" : "off"}`)}
+                    testId={`marks-${e.id}`}
+                  />
+                </Field>
                 {by.length > 0 && (
                   <Field label={t("workspace.round.read_by")}>
                     {by.map((x) => (
@@ -367,12 +368,17 @@ function RoundChapter({ c }: { c: Ctx }) {
                     ))}
                   </Field>
                 )}
-              </Decl>
+              </EditDecl>
             );
           })}
+          {c.q === "" && <ListFoot L={L} kind="event" />}
         </Sec>
       ) : (
-        c.q === "" && <Empty key="events" id="events" title={t("workspace.sec.events")} says={t("workspace.sec.events_says")} />
+        c.q === "" && (
+          <Empty key="events" id="events" title={t("workspace.sec.events")} says={t("workspace.sec.events_says")}>
+            <ListFoot L={L} kind="event" />
+          </Empty>
+        )
       )}
       {signals.length > 0 ? (
         <Sec key="signals" id="signals" title={t("workspace.sec.signals")} count={doc.signals.in.length} says={t("workspace.sec.signals_says")}>
@@ -463,6 +469,7 @@ function BoardChapter({ c }: { c: Ctx }) {
   const write = (next: Document, summary: string): void => {
     if (next !== doc) c.edit("puzzle.json", docText(next), summary);
   };
+  const L = useListEdits(doc, c.project.files, c.edit, c.onGoto);
   const shape = some(c, at.shape, t("workspace.sec.shape"), b.shape);
   const terrain = shown(c, doc.terrain, (x) => [x.id, ...(x.states ?? []), t("workspace.sec.terrain")]);
   const pieces = shown(c, doc.pieces, (p) => [p.id, p.family, p.of, t("workspace.sec.pieces")], (p) => at.pieces[p.id] ?? []);
@@ -521,46 +528,42 @@ function BoardChapter({ c }: { c: Ctx }) {
       )}
       {terrain.length > 0 ? (
         <Sec key="terrain" id="terrain" title={t("workspace.sec.terrain")} count={doc.terrain.length} says={t("workspace.sec.terrain_says")}>
-          <ul className="ch-rows">
-            {terrain.map(({ it: x }) => (
-              <li key={x.id} className="ch-row" data-testid={`terrain-${x.id}`}>
-                <span className="ch-id mono">{x.id}</span>
-                {(x.states ?? []).map((s) => (
-                  <Chip key={s}>
-                    <span className="mono">{s}</span>
-                  </Chip>
-                ))}
-              </li>
-            ))}
-          </ul>
+          {terrain.map(({ it: x }) => (
+            <EditDecl key={x.id} L={L} kind="terrain" id={x.id} testId={`terrain-${x.id}`}>
+              <Field label={t("workspace.board.states")}>
+                <States states={x.states ?? []} onChange={(next, summary) => write(withStates(doc, "terrain", x.id, next), `terrain ${x.id}: ${summary}`)} testId={`states-terrain-${x.id}`} />
+              </Field>
+            </EditDecl>
+          ))}
+          {c.q === "" && <ListFoot L={L} kind="terrain" />}
         </Sec>
       ) : (
-        c.q === "" && <Empty key="terrain" id="terrain" title={t("workspace.sec.terrain")} says={t("workspace.sec.terrain_says")} />
+        c.q === "" && (
+          <Empty key="terrain" id="terrain" title={t("workspace.sec.terrain")} says={t("workspace.sec.terrain_says")}>
+            <ListFoot L={L} kind="terrain" />
+          </Empty>
+        )
       )}
       {c.q === "" && <Empty key="zones" id="zones" title={t("workspace.sec.zones")} says={t("workspace.sec.zones_says")} />}
       {pieces.length > 0 ? (
         <Sec key="pieces" id="pieces" title={t("workspace.sec.pieces")} count={doc.pieces.length} says={t("workspace.sec.pieces_says")}>
           {pieces.map(({ it: p, under }) => (
-            <Decl key={p.id} id={p.id} testId={`piece-${p.id}`} gloss={[p.family && t("workspace.board.family", { family: p.family }), p.of && t("workspace.board.of", { of: p.of })].filter(Boolean).join(", ") || undefined}>
-              {p.states && (
-                <Field label={t("workspace.board.states")}>
-                  {Array.isArray(p.states) ? (
-                    p.states.map((s) => (
-                      <Chip key={s}>
-                        <span className="mono">{s}</span>
-                      </Chip>
-                    ))
-                  ) : (
-                    <Amount value={p.states.count} />
-                  )}
-                </Field>
-              )}
+            <EditDecl key={p.id} L={L} kind="piece" id={p.id} testId={`piece-${p.id}`} gloss={[p.family && t("workspace.board.family", { family: p.family }), p.of && t("workspace.board.of", { of: p.of })].filter(Boolean).join(", ") || undefined}>
+              <Field label={t("workspace.board.states")}>
+                {/* States a setting counts are that setting's row, under the piece. */}
+                {p.states !== undefined && !Array.isArray(p.states) ? <Amount value={p.states.count} /> : <States states={p.states ?? []} onChange={(next, summary) => write(withStates(doc, "piece", p.id, next), `piece ${p.id}: ${summary}`)} testId={`states-piece-${p.id}`} />}
+              </Field>
               <Under c={c} settings={under} />
-            </Decl>
+            </EditDecl>
           ))}
+          {c.q === "" && <ListFoot L={L} kind="piece" />}
         </Sec>
       ) : (
-        c.q === "" && <Empty key="pieces" id="pieces" title={t("workspace.sec.pieces")} says={t("workspace.sec.pieces_says")} />
+        c.q === "" && (
+          <Empty key="pieces" id="pieces" title={t("workspace.sec.pieces")} says={t("workspace.sec.pieces_says")}>
+            <ListFoot L={L} kind="piece" />
+          </Empty>
+        )
       )}
     </Sections>
   );
@@ -860,8 +863,8 @@ function JudgementChapter({ c, scores }: { c: Ctx; scores: readonly number[] }) 
 }
 
 /** One of the five chapters the document makes. */
-export function DocumentChapterBody({ chapter, project, edit, merged, query, scores }: { chapter: DocumentChapter; project: Project; edit: Edit; merged: Merged; query: string; scores: readonly number[] }) {
-  const c: Ctx = { project, doc: project.document!, edit, merged, q: query };
+export function DocumentChapterBody({ chapter, project, edit, merged, query, scores, onGoto }: { chapter: DocumentChapter; project: Project; edit: Edit; merged: Merged; query: string; scores: readonly number[]; onGoto(place: Place): void }) {
+  const c: Ctx = { project, doc: project.document!, edit, merged, q: query, onGoto };
   if (chapter === "round") return <RoundChapter c={c} />;
   if (chapter === "board") return <BoardChapter c={c} />;
   if (chapter === "deal") return <DealChapter c={c} />;

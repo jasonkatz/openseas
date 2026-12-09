@@ -2865,3 +2865,227 @@ summary.ck-cap {
 .ch-teach[data-changed] .ch-teach-name {
   color: var(--st-mark-text);
 }
+/* A list changed in its place (ADR 0158): added to at its foot, a name typed over, a remove at the row's end. */
+.ch-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px 0 7px;
+  border: 1px dashed var(--st-line-strong);
+  border-radius: 99px;
+  background: none;
+  color: var(--st-muted);
+  font: 500 12px var(--st-ui);
+  cursor: pointer;
+}
+.ch-add:hover {
+  border-style: solid;
+  color: var(--st-fg);
+}
+.ch-add.is-small {
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+}
+.ch-adding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.ch-adding.is-small {
+  display: inline-flex;
+}
+.ch-input,
+.ch-line-input {
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--st-line-strong);
+  border-radius: 6px;
+  background: var(--st-canvas);
+  color: var(--st-fg);
+  font-size: 12px;
+}
+.ch-input {
+  width: 16ch;
+}
+.ch-adding.is-small .ch-input {
+  width: 12ch;
+  height: 22px;
+}
+.ch-input:focus-visible,
+.ch-line-input:focus-visible {
+  border-color: var(--st-accent-text);
+  outline: 0;
+}
+.ch-input[aria-invalid="true"] {
+  border-color: var(--st-danger);
+}
+/* The line that says what a thing is reads as prose until it is pressed. */
+.st .ch-decl > input.ch-line-input {
+  width: calc(100% + 8px);
+  margin-left: -8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--st-muted);
+  font-family: var(--st-ui);
+}
+.st .ch-decl > input.ch-line-input:hover {
+  border-color: var(--st-line-strong);
+}
+.st .ch-decl > input.ch-line-input:focus-visible {
+  border-color: var(--st-accent-text);
+  background: var(--st-canvas);
+  color: var(--st-fg);
+}
+.ch-hint {
+  color: var(--st-faint);
+  font-size: 11.5px;
+}
+.ch-refused {
+  margin: 0;
+  color: var(--st-danger);
+  font-size: 12px;
+}
+.ch-name {
+  border: 0;
+  cursor: text;
+}
+button.ch-id.ch-name {
+  margin-left: -4px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: none;
+}
+.ch-name:hover {
+  box-shadow: inset 0 0 0 1px var(--st-line-strong);
+}
+button.ch-chip {
+  border: 0;
+  cursor: pointer;
+}
+.ch-decl-head.is-edit {
+  align-items: center;
+}
+.ch-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--st-faint);
+  cursor: pointer;
+}
+.ch-remove:hover {
+  background: var(--st-well);
+  color: var(--st-fg);
+}
+.ch-remove.is-refused {
+  box-shadow: inset 0 0 0 1px var(--st-danger);
+  color: var(--st-danger);
+}
+.ch-state .ch-remove,
+.ch-field-edit .ch-remove {
+  width: 18px;
+  height: 18px;
+  margin-left: 0;
+}
+.ch-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.ch-held {
+  display: grid;
+  gap: 5px;
+}
+.ch-held .ch-desc.is-owed {
+  margin-top: 0;
+}
+.ch-links,
+.ch-fields,
+.ch-field-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.ch-field-edit {
+  flex-basis: 100%;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.ch-field-edit .ch-opt {
+  min-width: 24px;
+  padding: 0 3px;
+}
+.ch-value > .ch-refused {
+  flex-basis: 100%;
+}
+.ch-link-what {
+  font-family: var(--st-ui);
+  opacity: 0.75;
+}
+.ch-link:hover {
+  filter: brightness(1.15);
+}
+.ch-foot {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding-top: 6px;
+}
+.ch-sec.is-none .ch-foot {
+  grid-column: 1 / -1;
+}
+.ch-gone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--st-mark-text);
+  font-size: 12px;
+}
+.ch-gone > .mono {
+  text-decoration: line-through;
+}
+.ch-listbox {
+  display: grid;
+  flex-basis: 100%;
+  justify-self: start;
+  max-height: 180px;
+  overflow: auto;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--st-well);
+}
+.ch-listbox > button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  height: 24px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--st-fg);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.ch-listbox > button:hover,
+.ch-listbox > button[aria-selected="true"] {
+  background: var(--st-accent-soft);
+  color: var(--st-accent-text);
+}
+.ch-opt[aria-pressed="true"] {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  color: var(--st-accent-text);
+}
