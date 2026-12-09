@@ -15,7 +15,7 @@ export const DOCUMENT_CHAPTERS = ["round", "board", "deal", "scoring", "judgemen
 export type DocumentChapter = (typeof DOCUMENT_CHAPTERS)[number];
 
 /** Skin's sections, a switch at the head of the chapter: each keeps its editor as it was left. */
-export const SKIN_PARTS = ["drawings", "sounds", "words"] as const;
+export const SKIN_PARTS = ["drawings", "sounds", "words", "motion"] as const;
 export type SkinPart = (typeof SKIN_PARTS)[number];
 
 /** Code's two files are a switch at the head of the chapter too (ADR 0146 decision 5). */

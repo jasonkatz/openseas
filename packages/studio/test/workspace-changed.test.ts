@@ -48,6 +48,10 @@ describe("the chapters that hold a change from what is merged", () => {
     const skin = JSON.parse(files["skin.json"]!) as Record<string, unknown>;
     expect(partsOf({ ...files, "skin.json": JSON.stringify({ ...skin, cues: { ...(skin.cues as object), mine: {} } }) }, files)).toEqual(["sounds"]);
     expect(partsOf({ ...files, "skin.json": JSON.stringify({ ...skin, pieces: {} }) }, files)).toEqual(["drawings"]);
+    // A change to its motion is Motion's alone, and never Drawings' (ADR 0161).
+    const moved = { ...files, "skin.json": JSON.stringify({ ...skin, motion: { lengths: { heat: 1 } } }) };
+    expect(partsOf(moved, files)).toEqual(["motion"]);
+    expect(chaptersOf(moved, files)).toEqual(["skin"]);
     expect(partsOf({ ...files, "parts.ts": "// other" }, files)).toEqual(["parts.ts"]);
     expect(chaptersOf({ ...files, "parts.ts": "// other" }, files)).toEqual(["code"]);
     expect(partsOf({ ...files, "board.ts": "// other" }, files)).toEqual(["board.ts"]);

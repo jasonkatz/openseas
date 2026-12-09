@@ -13,6 +13,7 @@ const MARKS: Readonly<Record<Chapter | SkinPart | "parts.ts" | "board.ts" | "wid
   drawings: <path d="M4 14h7v7H4zM17.5 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM7.5 3L11 10H4z" />,
   sounds: <path d="M2 12h2M6 8v8M10 4v16M14 8v8M18 6v12M22 12h-2" />,
   words: <path d="M4 7V5h16v2M9 19h6M12 5v14" />,
+  motion: <path d="M3 8h10M3 16h7M17 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM14 13.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM19.5 8H21M16.5 16H21" />,
   "parts.ts": <path d="M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2zM6 18a2 2 0 0 1 2-2h11M10 8h5M10 11.5h5" />,
   "board.ts": <path d="M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16" />,
   widen: <path d="M14 4h6v6M20 4l-6 6M10 20H4v-6M4 20l6-6" />,

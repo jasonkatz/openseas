@@ -27,6 +27,7 @@ import { takeOfRound, withStarts } from "./measure.js";
 import { ProjectChat } from "./ProjectChat.jsx";
 import { TextPanel, docText, type Edit } from "./panels.jsx";
 import { versionOwed, withHistoryLine, withMechanic } from "./sheet.js";
+import { MotionPanel } from "./MotionPanel.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
 import { Timeline, timelineNote, type ScenarioRow, type Scenarios } from "./Timeline.jsx";
 import { ProjectTransport } from "./Transport.jsx";
@@ -994,6 +995,11 @@ export function ProjectPage({ id }: { id: string }) {
             {open === "skin" && part === "drawings" && playable && (
               <div data-mode-panel="sprites">
                 <SpritesPanel project={project} edit={handle.edit} focus={piece} onFocus={setPiece} />
+              </div>
+            )}
+            {open === "skin" && part === "motion" && playable && (
+              <div data-mode-panel="motion">
+                <MotionPanel project={project} edit={handle.edit} onGoto={goto} />
               </div>
             )}
             {open === "skin" && part === "sounds" && playable && (

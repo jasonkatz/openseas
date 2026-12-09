@@ -51,6 +51,16 @@ export const GLYPHS = {
     "step": <path d="M3 18h5v-5h5V8h5V4" />,
     "mistake": <><path d="M12 3l9 16H3zM12 10v4" /><circle cx="12" cy="17" r="1.2" fill="currentColor" stroke="none" /></>,
   },
+  "motion.ease": {
+    "linear": <path d="M4 20L20 4" />,
+    "in": <path d="M4 20c9 0 16-6 16-16" />,
+    "out": <path d="M4 20C4 11 11 4 20 4" />,
+    "in-out": <path d="M4 20c9 0 7-16 16-16" />,
+  },
+  "motion.as": {
+    "shrink": <path d="M4 4l5 5M9 5v4H5M20 20l-5-5M15 19v-4h4M10 10h4v4h-4z" />,
+    "fade": <path d="M9 4a8 8 0 1 0 0 16zM13 5v14M17 7.5v9M20.5 11v2" />,
+  },
   "ladder.measure": {
     "best-round": <path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4" />,
     "average": <path d="M4 20V10M9 20V5M14 20v-8M19 20V8M3 13h18" />,

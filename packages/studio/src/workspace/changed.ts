@@ -68,13 +68,14 @@ export function changedIn(files: Files | null, merged: Files | null): Changed {
     const now = parsed<ProjectSkin>(files["skin.json"]);
     const was = parsed<ProjectSkin>(merged["skin.json"]);
     if (!same(now?.cues, was?.cues) || !same(now?.events, was?.events)) parts.add("sounds");
-    const { cues: _c, events: _e, ...drawnNow } = (now ?? {}) as Record<string, unknown>;
-    const { cues: _wc, events: _we, ...drawnWas } = (was ?? {}) as Record<string, unknown>;
+    if (!same(now?.motion, was?.motion)) parts.add("motion");
+    const { cues: _c, events: _e, motion: _m, ...drawnNow } = (now ?? {}) as Record<string, unknown>;
+    const { cues: _wc, events: _we, motion: _wm, ...drawnWas } = (was ?? {}) as Record<string, unknown>;
     if (!same(drawnNow, drawnWas)) parts.add("drawings");
   }
   if (files["parts.ts"] !== merged["parts.ts"]) parts.add("parts.ts");
   if (files["board.ts"] !== merged["board.ts"]) parts.add("board.ts");
-  if (parts.has("words") || parts.has("sounds") || parts.has("drawings")) chapters.add("skin");
+  if (parts.has("words") || parts.has("sounds") || parts.has("drawings") || parts.has("motion")) chapters.add("skin");
   if (parts.has("parts.ts") || parts.has("board.ts")) chapters.add("code");
   return out;
 }

@@ -2018,6 +2018,75 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(() => (JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? "{}") as { layers?: { rule: string }[] }).layers?.[0]?.rule).toBe("trade two pieces to make a line");
     });
 
+    test("Motion is the fourth part of Skin: a board change timed, eased and left to the theme again, and a length named (ADR 0161)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=skin&part=motion");
+      await settled(page);
+      type Skin = { motion?: { changes?: Record<string, { ms: number; ease?: string; as?: string }>; lengths?: Record<string, number> } };
+      const copy = (): Skin => JSON.parse(s.copies.get("swap")?.files["skin.json"] ?? swapFiles()["skin.json"]!);
+      await expect(page.getByTestId("ws-part-motion")).toHaveAttribute("aria-selected", "true");
+      // Every change plays as the theme does until the skin says otherwise, and a change of state is made at once.
+      for (const kind of ["travel", "arrive", "leave"]) await expect(page.getByTestId(`mo-change-${kind}`)).toHaveAttribute("data-own", "0");
+      await expect(page.getByTestId("mo-change-change")).toContainText("made at once");
+      await expect(page.getByTestId("mo-to-theme")).toHaveCount(0);
+      // A leave is timed, eased and told how it leaves. Each is written to the skin, and marks Motion on the switch and Skin on the rail.
+      await page.getByTestId("mo-pick-leave").click();
+      await expect(page.getByTestId("mo-detail")).toHaveAttribute("data-change", "leave");
+      await page.getByTestId("mo-ms").fill("90");
+      await expect.poll(() => copy().motion?.changes?.leave).toEqual({ ms: 90, ease: "out", as: "shrink" });
+      await page.getByTestId("mo-ease-in-out").click();
+      await page.getByTestId("mo-as-fade").click();
+      await expect.poll(() => copy().motion?.changes?.leave).toEqual({ ms: 90, ease: "in-out", as: "fade" });
+      await expect(page.getByTestId("mo-dot-leave")).toBeVisible();
+      await expect(page.getByTestId("ws-part-dot-motion")).toBeVisible();
+      await expect(page.getByTestId("ws-tab-dot-skin")).toBeVisible();
+      await expect(page.getByTestId("ws-part-dot-drawings")).toHaveCount(0);
+      await expect(page.getByTestId("mo-notes")).toContainText("Shorter than the theme's 160 ms.");
+      // Only a leave says how it leaves.
+      await page.getByTestId("mo-pick-travel").click();
+      await expect(page.getByTestId("mo-as")).toHaveCount(0);
+      await page.getByTestId("mo-slider").fill("200");
+      await expect.poll(() => copy().motion?.changes?.travel).toEqual({ ms: 200, ease: "out" });
+      // The strip plays it, slowly and in a loop if asked, and not at all for reduced motion.
+      await page.getByTestId("mo-play").click();
+      await page.getByTestId("mo-speed-quarter").click();
+      await page.getByTestId("mo-reduced").check();
+      await expect(page.getByTestId("mo-preview")).toHaveAttribute("data-kind", "travel");
+      // Left to the theme, each is gone from the skin.
+      await page.getByTestId("mo-to-theme").click();
+      await page.getByTestId("mo-pick-leave").click();
+      await page.getByTestId("mo-to-theme").click();
+      await expect.poll(() => copy().motion).toBeUndefined();
+      // A length is named, timed and removed. A name that is none is refused.
+      await page.getByTestId("add-length").click();
+      await page.getByTestId("new-length").fill("Two Words");
+      await expect(page.getByTestId("new-length-wrong")).toBeVisible();
+      await page.getByTestId("new-length").fill("burst");
+      await page.getByTestId("new-length").press("Enter");
+      await page.getByTestId("mo-length-ms-burst").fill("240");
+      await expect.poll(() => copy().motion?.lengths).toEqual({ burst: 240 });
+      await page.getByTestId("mo-length-remove-burst").click();
+      await expect.poll(() => copy().motion).toBeUndefined();
+      // The events that move pieces are listed with the changes each plays, set in Round.
+      await expect(page.getByTestId("mo-played").locator(".mo-event").first()).toBeVisible();
+      await page.getByTestId("mo-round").click();
+      await expect(page.getByTestId("ws-panel-round")).toBeVisible();
+    });
+
+    test("Motion lists the lengths a board file asks its skin for, each timed and put back (ADR 0161)", async ({ page }) => {
+      await page.goto("/projects/cooling?chapter=skin&part=motion");
+      await settled(page);
+      for (const name of ["heat", "slow", "rise"]) await expect(page.getByTestId(`mo-length-${name}`)).toBeVisible();
+      // A length the board file asks for is not removed here.
+      await expect(page.getByTestId("mo-length-remove-heat")).toHaveCount(0);
+      await page.getByTestId("mo-length-ms-heat").fill("900");
+      await expect(page.getByTestId("mo-length-was-heat")).toContainText("600");
+      await page.getByTestId("mo-length-reset-heat").click();
+      await expect(page.getByTestId("mo-length-ms-heat")).toHaveValue("600");
+      await page.getByTestId("mo-board-file").click();
+      await expect(page.getByTestId("ws-panel-code")).toBeVisible();
+    });
+
     test("the project's sheet heads its menu: the mechanic typed in place, the version a change owes, and the history line that raises it (ADR 0159)", async ({ page }) => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap?chapter=round");
