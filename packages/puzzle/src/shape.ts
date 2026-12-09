@@ -89,6 +89,15 @@ export const EVALUATION = keys({ tierStarts: keys({ steady: number, sharp: numbe
 export const MOMENT = keys({ event: text, size: text, most: amount }, { when: text });
 export const SIGNAL = keys({ id: text, description: text, type: one("number", "flag"), when: one("on-change", "sampled", "at-end") }, { min: number, max: amount });
 export const END = keys({ id: text, by: one("budget", "clock"), setting });
+/** A named place beside the board that holds pieces, each in a numbered spot. */
+export const ZONE = keys({ id: text, holds: amount, player: one("watches", "takes") }, { each: one("round", "seat", "side"), seenBy: one("everyone", "seat", "side", "nobody") });
+/** What two settings keep between them, or one list within itself, or one count against the board. */
+export const RELATIONS = ["at-most", "below", "ascending", "fits"] as const;
+export const RELATION = either(keys({ is: one("at-most", "below"), a: setting, b: setting }), keys({ is: one("fits"), a: setting, b: one("board") }), keys({ is: one("ascending"), a: setting }));
+/** A setting that caps what one draw can give. */
+export const BOUND = keys({ setting, caps: text });
+/** A button for a move with no place on the board, or a switch that makes none: `move` is a move's id, or `none`. */
+export const CONTROL = keys({ id: text, move: text, key: text });
 
 /** The whole document. Every key but the three that may be left out is present, a list with nothing in it where a puzzle has none. */
 export const DOCUMENT = keys(
@@ -101,16 +110,16 @@ export const DOCUMENT = keys(
     round: keys({ tempo: either(keys({ kind: one("still") }), keys({ kind: one("ticking"), tickMs: whole })), ends: list(END), logLimit: whole }),
     board: either(keys({ shape: one("grid"), width: setting, height: setting, touch: one(4, 8), rim: flag }), keys({ shape: one("rings"), rings: setting, sectors: setting })),
     terrain: list(TERRAIN),
-    zones: none,
+    zones: list(ZONE),
     settings: list(SETTING),
-    relations: none,
-    deal: keys({ draws: list(DRAW), checks: list(CHECK), bounds: none }),
+    relations: list(RELATION),
+    deal: keys({ draws: list(DRAW), checks: list(CHECK), bounds: list(BOUND) }),
     layers: list(LAYER),
     ladder: list(STAGE),
-    signals: keys({ in: list(SIGNAL), out: none }),
+    signals: keys({ in: list(SIGNAL), out: list(SIGNAL) }),
     pieces: list(PIECE),
     moves: list(MOVE),
-    controls: none,
+    controls: list(CONTROL),
     events: list(EVENT),
     payouts: list(PAYOUT),
     multipliers: list(MULTIPLIER),

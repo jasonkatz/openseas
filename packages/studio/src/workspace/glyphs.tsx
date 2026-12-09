@@ -111,6 +111,36 @@ export const GLYPHS = {
     "in": <path d="M3 12h12M11 8l4 4-4 4M17 4v16" />,
     "out": <path d="M9 12h12M17 8l4 4-4 4M7 4v16" />,
   },
+  "signals.type": {
+    "number": <path d="M9 4L7 20M17 4l-2 16M4 9h16M3.5 15h16" />,
+    "flag": <path d="M6 21V4h11l-2 4 2 4H6" />,
+  },
+  "signals.when": {
+    "on-change": <path d="M3 16h6V8h6v8h6" />,
+    "sampled": <><path d="M3 10c3-5 6 5 9 0s6 5 9 0" /><path d="M6 15v4M12 15v4M18 15v4" /></>,
+    "at-end": <path d="M3 12h13M19 5v14M12 8l4 4-4 4" />,
+  },
+  "zones.player": {
+    "watches": <><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" /><circle cx="12" cy="12" r="2.5" /></>,
+    "takes": <path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5" />,
+  },
+  "zones.each": {
+    "round": <circle cx="12" cy="12" r="8" />,
+    "seat": <><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1-4 4-6 7-6s6 2 7 6" /></>,
+    "side": <><circle cx="8.5" cy="9" r="3" /><circle cx="16" cy="9" r="3" /><path d="M2.5 19c.8-3 3-5 6-5s5.2 2 6 5M15 14c3 0 5.2 2 6 5" /></>,
+  },
+  "zones.seenBy": {
+    "everyone": <><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" /><circle cx="12" cy="12" r="2.5" /></>,
+    "seat": <><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1-4 4-6 7-6s6 2 7 6" /></>,
+    "side": <><circle cx="8.5" cy="9" r="3" /><circle cx="16" cy="9" r="3" /><path d="M2.5 19c.8-3 3-5 6-5s5.2 2 6 5M15 14c3 0 5.2 2 6 5" /></>,
+    "nobody": <><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" /><path d="M4 4l16 16" /></>,
+  },
+  "relations.is": {
+    "at-most": <path d="M17 5L7 10l10 5M7 19h10" />,
+    "below": <path d="M17 6L7 12l10 6" />,
+    "ascending": <path d="M4 19h5v-5h5V9h5V5" />,
+    "fits": <><path d="M4 4h16v16H4z" /><path d="M9 9h6v6H9z" /></>,
+  },
 } as const satisfies Readonly<Record<string, Readonly<Record<string, ReactNode>>>>;
 export type GlyphGroup = keyof typeof GLYPHS;
 
@@ -137,6 +167,14 @@ export const GLYPH_AT: Readonly<Record<string, GlyphGroup>> = {
   "streak.counts": "streak.counts",
   "texts[].form": "texts.form",
   "ladder[].advance.measure": "ladder.measure",
+  "signals.in[].type": "signals.type",
+  "signals.in[].when": "signals.when",
+  "signals.out[].type": "signals.type",
+  "signals.out[].when": "signals.when",
+  "zones[].player": "zones.player",
+  "zones[].each": "zones.each",
+  "zones[].seenBy": "zones.seenBy",
+  "relations[].is": "relations.is",
 };
 
 /** The fixed choices a chapter says in words, and why each has no glyph. */
@@ -146,8 +184,7 @@ export const WORDS_AT: Readonly<Record<string, string>> = {
   "deal.checks[].needs": "one value, said in the check's own line",
   "tasks[].ends[]": "one value, said in the task's own line",
   "tasks[].graded": "one value, said in the task's own line",
-  "signals.in[].type": "a signal's fields are drawn when signals are edited",
-  "signals.in[].when": "a signal's fields are drawn when signals are edited",
+  "relations[].b": "one value, the board, said in the relation's own line",
 };
 
 /** One glyph, at the size a control draws it. */
