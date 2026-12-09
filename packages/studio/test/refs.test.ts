@@ -58,7 +58,8 @@ describe("what names a declaration", () => {
     expect(idProblem(doc, "event", "")).toBe("empty");
     expect(idProblem(doc, "event", "Over heat")).toBe("shape");
     expect(idProblem(doc, "event", doc.events[0]!.id)).toBe("taken");
-    expect(idProblem(doc, "move", doc.events[0]!.id)).toBeNull();
+    // An id is taken only in its own list: a move may be spelled as an event is.
+    expect(idProblem(doc, "move", doc.events.find((e) => !doc.moves.some((m) => m.id === e.id))!.id)).toBeNull();
     expect(idProblem(doc, "event", "overheat")).toBeNull();
   });
 });
