@@ -2940,6 +2940,31 @@ summary.ck-cap {
   background: var(--st-canvas);
   color: var(--st-fg);
 }
+/* A layer's rule: prose shown whole, on as many rows as it takes, until it is pressed. */
+.st textarea.ch-line-input.is-wraps {
+  width: calc(100% + 8px);
+  height: auto;
+  min-height: 24px;
+  margin-left: -8px;
+  padding: 3px 7px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--st-muted);
+  font: 12px/1.4 var(--st-ui);
+  resize: none;
+  field-sizing: content;
+}
+.st textarea.ch-line-input.is-wraps:hover {
+  border-color: var(--st-line-strong);
+}
+.st textarea.ch-line-input.is-wraps:focus-visible {
+  border-color: var(--st-accent-text);
+  background: var(--st-canvas);
+  color: var(--st-fg);
+}
+.ch-choice.is-wraps {
+  flex-wrap: wrap;
+}
 .ch-hint {
   color: var(--st-faint);
   font-size: 11.5px;
@@ -3004,6 +3029,20 @@ button.ch-chip {
 .ch-held {
   display: grid;
   gap: 5px;
+}
+/* A layer opened under its stage's row: one well, nothing boxed inside it. */
+.ch-open {
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: var(--st-well);
+}
+.ch-open .ch-choice,
+.ch-open .ch-chip {
+  background: var(--st-canvas);
+}
+.ch-choice .ch-opt > .mono {
+  padding: 0 4px;
+  font-size: 11px;
 }
 .ch-held .ch-desc.is-owed {
   margin-top: 0;

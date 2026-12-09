@@ -4,7 +4,9 @@ import { GROWTHS, withPayout, withStreak, type Project } from "@openseas/project
 import type { Document, SettingDecl } from "@openseas/puzzle";
 import { placed } from "./placed.js";
 import { countable, eventsIn, fieldReadBy, paying, withCheck, withCounts, withCovered, withDraw, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom } from "./docEdit.js";
-import { EditDecl, Fields, Line, ListFoot, Many, Pick, Reads, States, Toggles, useListEdits } from "./edits.jsx";
+import { Adder, EditDecl, Fields, Line, Links, ListFoot, Many, Name, Pick, Reads, Remove, States, Toggles, useListEdits } from "./edits.jsx";
+import { FULL, MEASURES, staged, stageHolds, stageProblem, stageRemoved, stageRenamed, stageRestored, stageTexts, taughtAt, untaught, withAdvance, withLayerAt, withRule, withStage, type GoneStage } from "./ladder.js";
+import { Tool } from "../studio/icons.jsx";
 import type { Merged } from "./changed.js";
 import { Glyph, type GlyphGroup } from "./glyphs.js";
 import type { DocumentChapter, Place } from "./modes.js";
@@ -897,49 +899,187 @@ function ScoringChapter({ c }: { c: Ctx }) {
 const counted = (n: number, list: string): string => t("workspace.judgement.brings", { n: String(n), list: n === 1 ? list.replace(/s$/, "") : list });
 const brings = (of: Readonly<Record<string, readonly string[]>>): string[] => Object.entries(of).flatMap(([list, ids]) => (ids.length > 0 ? [counted(ids.length, list)] : []));
 
+const LayerMark = () => (
+  <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4" />
+  </svg>
+);
+
+/** What a layer is and where it is taught: its rule, typed in place, what it brings, its part in Code, and the stages as a choice. */
+function LayerBody({ c, layer, write }: { c: Ctx; layer: Document["layers"][number]; write(next: Document, summary: string): void }) {
+  const { doc } = c;
+  const at = taughtAt(doc, layer.id);
+  const part = doc.layers.length > 1 || (c.project.files["parts.ts"] ?? "").includes(`"${layer.id}"`);
+  return (
+    <div className="ch-layer" data-testid={`layer-${layer.id}`}>
+      {doc.layers.length > 1 && (
+        <div className="ch-decl-head">
+          <span className="ch-id mono">{layer.id}</span>
+          {part && (
+            <button type="button" className="ch-chip ch-link is-link" onClick={() => c.onGoto({ chapter: "code", file: "parts.ts" })} title={t("workspace.judgement.part_open")} data-testid={`layer-part-${layer.id}`}>
+              <span className="ch-link-what">parts.ts</span>
+              {layer.id}
+            </button>
+          )}
+        </div>
+      )}
+      <Line wraps value={layer.rule} label={t("workspace.judgement.rule", { id: layer.id })} placeholder={t("workspace.judgement.rule_none")} onChange={(rule) => write(withRule(doc, layer.id, rule), `layer ${layer.id}: rule worded`)} testId={`rule-${layer.id}`} />
+      <p className="ch-brings">
+        {brings(layer.brings).map((x) => (
+          <span key={x}>{x}</span>
+        ))}
+      </p>
+      {doc.ladder.length > 1 && (
+        <Field label={t("workspace.judgement.taught_at")}>
+          <span className="ch-choice is-wraps" role="radiogroup" aria-label={t("workspace.judgement.taught_at")} data-testid={`taught-${layer.id}`} data-value={at ?? ""}>
+            {doc.ladder.map((s) => (
+              <button key={s.stage} type="button" role="radio" aria-checked={s.stage === at} className="ch-opt" onClick={s.stage === at ? undefined : () => write(withLayerAt(doc, layer.id, s.stage), `layer ${layer.id}: taught at ${s.stage}`)} data-testid={`taught-${layer.id}-${s.stage}`}>
+                <span className="mono">{s.stage}</span>
+              </button>
+            ))}
+          </span>
+        </Field>
+      )}
+    </div>
+  );
+}
+
 function JudgementChapter({ c, scores }: { c: Ctx; scores: readonly number[] }) {
   const { doc, project } = c;
+  const [open, setOpen] = useState<string | null>(null);
+  const [refusing, setRefusing] = useState<string | null>(null);
+  const [gone, setGone] = useState<readonly GoneStage[]>([]);
+  const [was, setWas] = useState<Readonly<Record<string, string>>>({});
   const layers = found(c.q, t("workspace.sec.ladder"), ...doc.layers.flatMap((l) => [l.id, l.rule]), ...doc.ladder.map((s) => s.stage));
+  const write = (next: Document, summary: string): void => {
+    if (next !== doc) c.edit("puzzle.json", docText(next), summary);
+  };
+  const files: Readonly<Record<string, string>> = { ...project.files, "puzzle.json": docText(doc) };
+  const what = t("workspace.kind.stage");
+  const many = doc.layers.length > 1;
+  const rename = (id: string, to: string): void => {
+    const next = stageRenamed(files, id, to);
+    if (next === files) return;
+    for (const [file, text] of Object.entries(next)) if (text !== files[file]) c.edit(file as Parameters<Edit>[0], text, `stage ${id}: renamed ${to}`);
+    setWas(({ [id]: first, ...rest }) => ({ ...rest, ...((first ?? id) === to ? {} : { [to]: first ?? id }) }));
+    setRefusing(null);
+  };
+  const remove = (id: string): void => {
+    const next = stageRemoved(doc, id);
+    if (!next) return setRefusing(id);
+    write(next.doc, `stage ${id}: removed`);
+    setGone((g) => [...g, next.gone]);
+    setRefusing(null);
+  };
+  const loose = untaught(doc);
+  const shownLayer = many ? doc.layers.find((l) => l.id === open) : undefined;
   return (
     <>
       {layers && (
         <div className="tune ws-tune ws-chapter">
           <Sec id="ladder" title={t("workspace.sec.ladder")} count={t("workspace.judgement.count", { layers: counted(doc.layers.length, "layers"), stages: counted(doc.ladder.length, "stages") })} says={t("workspace.sec.ladder_says")}>
             <ol className="ch-ladder">
-              {doc.ladder.map((s, i) => (
-                <li key={s.stage} className="ch-stage" data-testid={`stage-${s.stage}`}>
-                  <span className="ch-step">{i + 1}</span>
-                  <div className="ch-stage-body">
-                    <div className="ch-decl-head">
-                      <span className="ch-id mono">{s.stage}</span>
-                      <span className="ch-gloss">{project.words[`stage.${s.stage}`] ?? ""}</span>
-                    </div>
-                    {s.adds.map((id) => {
-                      const layer = doc.layers.find((l) => l.id === id);
-                      return (
-                        <div key={id} className="ch-layer" data-testid={`layer-${id}`}>
-                          {/* A layer's tag shows only where a project has more than one layer (ADR 0156). */}
-                          {doc.layers.length > 1 && (
-                            <Chip>
-                              <span className="mono">{id}</span>
-                            </Chip>
-                          )}
-                          {layer && <p className="ch-desc">{layer.rule}</p>}
-                          {layer && (
-                            <p className="ch-brings">
-                              {brings(layer.brings).map((x) => (
-                                <span key={x}>{x}</span>
-                              ))}
-                            </p>
-                          )}
+              {doc.ladder.map((s, i) => {
+                const last = s.stage === FULL || i === doc.ladder.length - 1;
+                const name = project.words[stageTexts(s.stage)[0]];
+                const owed = stageTexts(s.stage).filter((k) => project.words[k] === undefined || project.words[k] === "");
+                const merged = c.merged.document?.ladder.find((x) => x.stage === s.stage)?.advance;
+                const inside = shownLayer && s.adds.includes(shownLayer.id) ? shownLayer : undefined;
+                return (
+                  <li key={s.stage} className="ch-stage" data-testid={`stage-${s.stage}`}>
+                    <span className="ch-step">{i + 1}</span>
+                    <div className="ch-stage-body">
+                      <div className="ch-decl-head is-edit">
+                        {last ? <span className="ch-id mono">{s.stage}</span> : <Name value={s.stage} what={what} check={(to) => stageProblem(doc, to)} onRename={(to) => rename(s.stage, to)} testId={`id-stage-${s.stage}`} />}
+                        {was[s.stage] !== undefined && <span className="ch-was">{t("workspace.was", { value: was[s.stage]! })}</span>}
+                        <span className="ch-gloss">{name ?? (owed.length > 0 ? t("workspace.judgement.no_name") : "")}</span>
+                        {!last && <Remove what={s.stage} refused={refusing === s.stage} onPress={() => remove(s.stage)} testId={`remove-stage-${s.stage}`} />}
+                      </div>
+                      {many ? (
+                        <Field label={t("workspace.judgement.teaches")}>
+                          <span className="ch-fields" data-testid={`teaches-${s.stage}`}>
+                            {s.adds.length === 0 && <span className="ch-dim">{t("workspace.none_word")}</span>}
+                            {s.adds.map((id) => (
+                              <button key={id} type="button" className={`ch-chip ch-name${id === open ? " is-on" : ""}`} aria-expanded={id === open} onClick={() => setOpen(id === open ? null : id)} data-testid={`layer-chip-${id}`}>
+                                <LayerMark />
+                                <span className="mono">{id}</span>
+                              </button>
+                            ))}
+                          </span>
+                        </Field>
+                      ) : (
+                        s.adds.map((id) => {
+                          const layer = doc.layers.find((l) => l.id === id);
+                          return layer && <LayerBody key={id} c={c} layer={layer} write={write} />;
+                        })
+                      )}
+                      {inside && (
+                        <div className="ch-open">
+                          <LayerBody c={c} layer={inside} write={write} />
                         </div>
-                      );
-                    })}
-                    {s.advance && <p className="ch-reads">{t("workspace.judgement.advance", { measure: t(`workspace.judgement.measure.${s.advance.measure.replace("-", "_")}`), threshold: String(s.advance.threshold) })}</p>}
-                  </div>
-                </li>
-              ))}
+                      )}
+                      {!last && (
+                        <Field label={t("workspace.judgement.passed_by")}>
+                          <Choice group="ladder.measure" values={MEASURES} value={s.advance?.measure ?? "best-round"} label={t("workspace.judgement.measure")} onChange={(measure) => write(withAdvance(doc, s.stage, { measure: measure as (typeof MEASURES)[number] }), `stage ${s.stage}: passed by ${measure}`)} testId={`measure-${s.stage}`} />
+                          <Whole value={s.advance?.threshold ?? 1} label={t("workspace.judgement.threshold")} onChange={(threshold) => write(withAdvance(doc, s.stage, { threshold }), `stage ${s.stage}: passed at ${threshold}`)} testId={`bar-${s.stage}`} />
+                          <Was now={s.advance?.threshold} merged={merged?.threshold} name={s.stage} onReset={() => write(withAdvance(doc, s.stage, { threshold: merged!.threshold }), `stage ${s.stage}: bar as merged`)} testId={`bar-${s.stage}`} />
+                        </Field>
+                      )}
+                      <p className="ch-reads">{last ? (doc.ladder.length > 1 ? t("workspace.judgement.last") : t("workspace.judgement.only")) : t(`workspace.judgement.passed.${(s.advance?.measure ?? "best-round").replace("-", "_")}`, { threshold: String(s.advance?.threshold ?? 1) })}</p>
+                      {many && !last && s.adds.length === 0 && (
+                        <p className="ch-desc is-owed" data-testid={`teaches-nothing-${s.stage}`}>
+                          {t("workspace.judgement.teaches_nothing")}
+                        </p>
+                      )}
+                      {owed.length > 0 && doc.texts.some((x) => x.key === owed[0]) && (
+                        <div className="ch-held" data-testid={`owes-${s.stage}`}>
+                          <p className="ch-desc is-owed">{t("workspace.judgement.owes_texts")}</p>
+                          <Links refs={owed.map((k) => ({ file: "words.json", what: "words", name: k, place: { chapter: "skin", part: "words" } }))} onGoto={c.onGoto} testId={`owes-links-${s.stage}`} />
+                        </div>
+                      )}
+                      {refusing === s.stage && (
+                        <div className="ch-held" role="alert" data-testid={`held-stage-${s.stage}`}>
+                          <p className="ch-refused">{t("workspace.judgement.stays", { id: s.stage })}</p>
+                          <Links refs={stageHolds(doc, s.stage)} onGoto={() => setOpen(s.adds[0] ?? null)} tone="bad" testId={`held-links-stage-${s.stage}`} />
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ol>
+            {loose.length > 0 && (
+              <div className="ch-held" data-testid="untaught">
+                <p className="ch-desc is-owed">{t("workspace.judgement.untaught")}</p>
+                {loose.map((id) => {
+                  const layer = doc.layers.find((l) => l.id === id)!;
+                  return <LayerBody key={id} c={c} layer={layer} write={write} />;
+                })}
+              </div>
+            )}
+            {c.q === "" && (
+              <div className="ch-foot">
+                {gone.map((g) => (
+                  <div key={g.stage.stage} className="ch-gone" data-testid={`gone-stage-${g.stage.stage}`}>
+                    <span className="mono">{g.stage.stage}</span>
+                    <span>{t("workspace.edit.removed")}</span>
+                    <button
+                      type="button"
+                      className="ch-add"
+                      onClick={() => {
+                        write(stageRestored(doc, g), `stage ${g.stage.stage}: put back`);
+                        setGone((all) => all.filter((x) => x !== g));
+                      }}
+                      data-testid={`back-stage-${g.stage.stage}`}
+                    >
+                      <Tool icon="undo" size={12} />
+                      {t("workspace.edit.put_back")}
+                    </button>
+                  </div>
+                ))}
+                {staged(doc) ? <Adder what={what.charAt(0).toUpperCase() + what.slice(1)} check={(id) => stageProblem(doc, id)} onAdd={(id) => write(withStage(doc, id), `stage ${id}: added`)} testId="stage" /> : <p className="ch-desc">{t("workspace.judgement.one_layer")}</p>}
+              </div>
+            )}
           </Sec>
         </div>
       )}

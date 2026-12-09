@@ -1948,6 +1948,76 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(() => copy()).toEqual(merged);
     });
 
+    test("Judgement changes the ladder in place: a stage added, renamed and removed, a layer moved, a rule worded and a bar set (ADR 0160)", async ({ page }) => {
+      await page.goto("/projects/salvage?chapter=judgement");
+      await settled(page);
+      const stages = (): Promise<string[]> => page.locator(".ch-stage").evaluateAll((all) => all.map((el) => el.getAttribute("data-testid")!.replace("stage-", "")));
+      expect(await stages()).toEqual(["paths", "streak", "loops", "full"]);
+      // The whole puzzle is the last stage: it has no rename, no remove and no bar.
+      await expect(page.getByTestId("id-stage-full")).toHaveCount(0);
+      await expect(page.getByTestId("remove-stage-full")).toHaveCount(0);
+      await expect(page.getByTestId("measure-full")).toHaveCount(0);
+      // A bar is what is measured, a glyph each, and the number to reach. A changed number says what it was.
+      await expect(page.getByTestId("measure-paths").locator("svg")).toHaveCount(4);
+      await page.getByTestId("measure-paths-wins").click();
+      await expect(page.getByTestId("measure-paths")).toHaveAttribute("data-value", "wins");
+      await page.getByTestId("input-bar-paths").fill("3");
+      await expect(page.getByTestId("stage-paths")).toContainText("Passed by 3 wins.");
+      await expect(page.getByTestId("was-bar-paths")).toContainText("120");
+      await expect(page.getByTestId("ws-tab-dot-judgement")).toBeVisible();
+      await page.getByTestId("reset-bar-paths").click();
+      await page.getByTestId("measure-paths-best-round").click();
+      await expect(page.getByTestId("stage-paths")).toContainText("Passed by a best round of 120.");
+      // A stage is added by its id, just before the whole puzzle. It says what it still owes: a layer, and its two texts.
+      await page.getByTestId("add-stage").click();
+      await page.getByTestId("new-stage").fill("full");
+      await expect(page.getByTestId("new-stage-wrong")).toBeVisible();
+      await page.getByTestId("new-stage").fill("chains");
+      await page.getByTestId("new-stage").press("Enter");
+      expect(await stages()).toEqual(["paths", "streak", "loops", "chains", "full"]);
+      await expect(page.getByTestId("teaches-nothing-chains")).toBeVisible();
+      await expect(page.getByTestId("owes-links-chains")).toContainText("stage.chains_intro");
+      // A layer is a chip in its stage. Pressed, it opens: its rule typed in place, its part in Code, and the stage that teaches it.
+      await page.getByTestId("layer-chip-prizes").click();
+      await expect(page.getByTestId("layer-part-prizes")).toContainText("parts.ts");
+      await page.getByTestId("rule-prizes").fill("crates sink as you dig under them");
+      await page.getByTestId("rule-prizes").press("Enter");
+      await expect(page.getByTestId("taught-prizes")).toHaveAttribute("data-value", "streak");
+      await page.getByTestId("taught-prizes-chains").click();
+      await expect(page.getByTestId("teaches-chains").getByTestId("layer-chip-prizes")).toBeVisible();
+      await expect(page.getByTestId("rule-prizes")).toHaveValue("crates sink as you dig under them");
+      await expect(page.getByTestId("teaches-nothing-chains")).toHaveCount(0);
+      // A stage that teaches a layer stays, and says which. Once it teaches nothing it goes, and is put back.
+      await page.getByTestId("remove-stage-chains").click();
+      await expect(page.getByTestId("held-links-stage-chains")).toContainText("prizes");
+      await page.getByTestId("taught-prizes-streak").click();
+      await page.getByTestId("remove-stage-chains").click();
+      expect(await stages()).toEqual(["paths", "streak", "loops", "full"]);
+      await page.getByTestId("back-stage-chains").click();
+      expect(await stages()).toEqual(["paths", "streak", "loops", "chains", "full"]);
+      // A stage is renamed by typing over its id, and says what it was.
+      await page.getByTestId("id-stage-chains").click();
+      await page.getByTestId("id-stage-chains-input").fill("nets");
+      await page.getByTestId("id-stage-chains-input").press("Enter");
+      expect(await stages()).toEqual(["paths", "streak", "loops", "nets", "full"]);
+      await expect(page.getByTestId("stage-nets")).toContainText("chains");
+      await expect(page.getByTestId("owes-links-nets")).toContainText("stage.nets");
+      // The project is still one that plays.
+      await expect(page.getByTestId("ws-invalid")).toHaveCount(0);
+    });
+
+    test("a project whose rules are one layer has one stage, and words its rule there (ADR 0160)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=judgement");
+      await settled(page);
+      await expect(page.getByTestId("add-stage")).toHaveCount(0);
+      await expect(page.getByTestId("layer-chip-full")).toHaveCount(0);
+      await expect(page.getByTestId("taught-full")).toHaveCount(0);
+      await page.getByTestId("rule-full").fill("trade two pieces to make a line");
+      await page.getByTestId("rule-full").press("Enter");
+      await expect.poll(() => (JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? "{}") as { layers?: { rule: string }[] }).layers?.[0]?.rule).toBe("trade two pieces to make a line");
+    });
+
     test("the project's sheet heads its menu: the mechanic typed in place, the version a change owes, and the history line that raises it (ADR 0159)", async ({ page }) => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap?chapter=round");

@@ -124,28 +124,46 @@ export function Name({ value, what, check, onRename, testId, chip = false }: { v
   );
 }
 
-/** One line of prose a declaration holds, typed in place and written when it is left. */
-export function Line({ value, label, placeholder, onChange, testId }: { value: string; label: string; placeholder: string; onChange(text: string): void; testId: string }) {
+/** One line of prose a declaration holds, typed in place and written when it is left. Where it wraps, it is shown whole on as many rows as it takes. */
+export function Line({ value, label, placeholder, wraps = false, onChange, testId }: { value: string; label: string; placeholder: string; wraps?: boolean; onChange(text: string): void; testId: string }) {
   const [text, setText] = useState(value);
   const [was, setWas] = useState(value);
   if (value !== was) {
     setWas(value);
     setText(value);
   }
+  const shared = {
+    value: text,
+    placeholder,
+    "aria-label": label,
+    onBlur: () => {
+      if (text.trim() !== value) onChange(text.trim());
+    },
+    "data-testid": testId,
+  };
+  if (wraps)
+    return (
+      <textarea
+        {...shared}
+        rows={1}
+        className="ch-line-input is-wraps"
+        onChange={(e) => setText(e.target.value.replace(/\n/g, " "))}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") setText(value);
+        }}
+      />
+    );
   return (
     <input
+      {...shared}
       type="text"
       className="ch-line-input"
-      value={text}
-      placeholder={placeholder}
-      aria-label={label}
       onChange={(e) => setText(e.target.value)}
-      onBlur={() => text.trim() !== value && onChange(text.trim())}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();
         if (e.key === "Escape") setText(value);
       }}
-      data-testid={testId}
     />
   );
 }

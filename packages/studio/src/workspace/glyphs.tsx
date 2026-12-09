@@ -51,6 +51,12 @@ export const GLYPHS = {
     "step": <path d="M3 18h5v-5h5V8h5V4" />,
     "mistake": <><path d="M12 3l9 16H3zM12 10v4" /><circle cx="12" cy="17" r="1.2" fill="currentColor" stroke="none" /></>,
   },
+  "ladder.measure": {
+    "best-round": <path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4" />,
+    "average": <path d="M4 20V10M9 20V5M14 20v-8M19 20V8M3 13h18" />,
+    "wins": <path d="M5 12.5l4.5 4.5L19 7.5" />,
+    "rounds": <path d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4" />,
+  },
   "deal.draws.gives": {
     "kind": <><path d="M5 5h6v6H5zM13 13h6v6h-6zM17 4l3 3-3 3-3-3z" /><circle cx="8" cy="17" r="3" fill="currentColor" stroke="none" /></>,
     "piece": <><path d="M6 6h12v12H6z" /><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" /></>,
@@ -120,6 +126,7 @@ export const GLYPH_AT: Readonly<Record<string, GlyphGroup>> = {
   "multipliers[].by.index": "multipliers.by",
   "streak.counts": "streak.counts",
   "texts[].form": "texts.form",
+  "ladder[].advance.measure": "ladder.measure",
 };
 
 /** The fixed choices a chapter says in words, and why each has no glyph. */
@@ -129,7 +136,6 @@ export const WORDS_AT: Readonly<Record<string, string>> = {
   "deal.checks[].needs": "one value, said in the check's own line",
   "tasks[].ends[]": "one value, said in the task's own line",
   "tasks[].graded": "one value, said in the task's own line",
-  "ladder[].advance.measure": "said in the stage's own line until the ladder is edited",
   "signals.in[].type": "a signal's fields are drawn when signals are edited",
   "signals.in[].when": "a signal's fields are drawn when signals are edited",
 };
