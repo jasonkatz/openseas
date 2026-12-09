@@ -3089,3 +3089,64 @@ button.ch-chip {
   box-shadow: inset 0 0 0 1px var(--st-accent-bg);
   color: var(--st-accent-text);
 }
+/* The project's own sheet, at the head of its menu (ADR 0159). */
+.ws-sheet {
+  gap: 5px;
+  padding: 14px 16px;
+}
+.ws-sheet-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.ws-sheet-h {
+  margin: 10px 0 2px;
+  color: var(--st-fg);
+  font: 500 12.5px var(--st-display);
+}
+.st .ws-sheet .ws-sheet-input {
+  width: 100%;
+  height: auto;
+  min-height: 30px;
+  padding: 6px 10px;
+  resize: none;
+  line-height: 1.35;
+}
+.ws-sheet-version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 9px;
+}
+.ws-sheet-n {
+  font: 500 20px var(--st-display);
+  font-variant-numeric: tabular-nums;
+}
+.ws-sheet-n.is-next {
+  color: var(--st-mark-text);
+}
+.ws-sheet-history {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ws-sheet-history > li {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--st-line);
+  color: var(--st-muted);
+  font-size: 12.5px;
+}
+.ws-sheet-v {
+  flex: none;
+  width: 28px;
+  color: var(--st-fg);
+  font-variant-numeric: tabular-nums;
+}
+/* A chip that is a switch among the project's own ids. */
+.ch-many[aria-pressed="false"] {
+  font-family: var(--st-mono);
+  font-size: 11px;
+}

@@ -2,8 +2,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { shapeProblems, type Document } from "@openseas/puzzle";
-import { FIRST_TICK_MS, added, broughtBy, declared, fieldReadBy, nameProblem, restored, wholeFrom, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb } from "../src/workspace/docEdit.js";
+import { documentProblem, shapeProblems, type Document } from "@openseas/puzzle";
+import { FIRST_TICK_MS, added, broughtBy, countable, declared, eventsIn, fieldReadBy, namesEvent, paying, withCheck, withCounts, withCovered, withDraw, withEventRenamed, withEventSwitched, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, nameProblem, restored, wholeFrom, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb } from "../src/workspace/docEdit.js";
 
 /** What a chapter changes of a document in its place (ADR 0157): each edit keeps the document's shape, and changes only what it names. */
 
@@ -203,5 +203,123 @@ describe("an edit to a list of a document", () => {
     expect(withEndingSetting(cooling, end.id, other).round.ends[0]!.setting).toBe(other);
     expect(withEndingSetting(cooling, end.id, "no-such")).toBe(cooling);
     expect(withEndingSetting(cooling, end.id, end.setting)).toBe(cooling);
+  });
+});
+
+/** What Deal's and Scoring's declarations fix (ADR 0159). */
+describe("an edit to a declaration of Deal or Scoring", () => {
+  const salvage = read("salvage");
+  const cooling = read("cooling");
+
+  it.each(FOLDERS)("adds one of each kind to %s, and the document still holds together", (id) => {
+    const doc = read(id);
+    for (const kind of ["draw", "check", "payout", "multiplier", "task", "gauge", "stat"] as const) {
+      const next = added(doc, kind, "brandNew");
+      const lacks = kind === "payout" ? paying(doc).length === 0 : kind === "multiplier" ? doc.payouts.length === 0 || wholeSettings(doc).length === 0 : false;
+      if (lacks) {
+        expect(next, kind).toBeNull();
+        continue;
+      }
+      expect(documentProblem(next!), kind).toBeNull();
+      expect(declared(next!, kind, "brandNew")).not.toBeNull();
+      expect(withDescription(next!, kind, "brandNew", "said").stats).toBeDefined();
+    }
+  });
+
+  it("reads the events a text names, with what follows them", () => {
+    expect(eventsIn("clear or scrap when size == 2")).toEqual({ events: ["clear", "scrap"], every: false, when: "size == 2" });
+    expect(eventsIn("every")).toEqual({ events: [], every: true, when: null });
+    expect(namesEvent("clear or scrap", "scrap")).toBe(true);
+    expect(namesEvent("clearing", "clear")).toBe(false);
+    expect(withEventRenamed("clear or scrap when size == 2", "scrap", "junk")).toBe("clear or junk when size == 2");
+    expect(withEventRenamed("every", "scrap", "junk")).toBe("every");
+    expect(withEventSwitched("scrap", ["clear", "scrap"], "clear", true)).toBe("clear or scrap");
+    expect(withEventSwitched("scrap when x == 1", ["clear", "scrap"], "scrap", false)).toBe("scrap when x == 1");
+  });
+
+  it("changes what a draw gives, how and when, and what it reads when it is drawn every so often", () => {
+    const d = salvage.deal.draws.find((x) => typeof x.when === "string")!;
+    const whole = wholeSettings(salvage);
+    const every = withDraw(salvage, d.id, { when: "every" });
+    const now = every.deal.draws.find((x) => x.id === d.id)!;
+    expect(now.when).toEqual({ every: whole[0] });
+    expect(now.reads).toContain(whole[0]);
+    const other = withDraw(every, d.id, { every: whole[1]! }).deal.draws.find((x) => x.id === d.id)!;
+    expect(other.when).toEqual({ every: whole[1] });
+    expect(JSON.stringify(withDraw(every, d.id, { when: d.when as "start" }).deal.draws.find((x) => x.id === d.id)!.when)).toBe(JSON.stringify(d.when));
+    expect(withDraw(salvage, d.id, { gives: "number", by: "bag" }).deal.draws.find((x) => x.id === d.id)).toMatchObject({ gives: "number", by: "bag" });
+    expect(withDraw(salvage, d.id, { every: "no-such" })).toBe(salvage);
+    expect(withDraw(salvage, "no-such", { by: "bag" })).toBe(salvage);
+    expect(shapeProblems(other === now ? every : withDraw(every, d.id, { every: whole[1]! }))).toEqual([]);
+  });
+
+  it("changes a check's tries, fallback, settled and the event it runs again on, and the draws it covers", () => {
+    const k = salvage.deal.checks[0]!;
+    const next = withCheck(salvage, k.id, { tries: 7, fallback: "", settled: true, during: null });
+    expect(next.deal.checks[0]).toEqual({ id: k.id, description: k.description, draws: k.draws, tries: 7, fallback: "", needs: "settled" });
+    expect(shapeProblems(next)).toEqual([]);
+    expect(withCheck(next, k.id, { settled: false, during: salvage.events[0]!.id }).deal.checks[0]).toMatchObject({ during: salvage.events[0]!.id });
+    expect("needs" in withCheck(next, k.id, { settled: false }).deal.checks[0]!).toBe(false);
+    expect(withCheck(salvage, k.id, { during: "no-such" })).toBe(salvage);
+    const free = salvage.deal.draws.find((d) => !k.draws.includes(d.id))!;
+    const covered = withCovered(salvage, k.id, free.id, true).deal.checks[0]!.draws;
+    expect(covered).toEqual(salvage.deal.draws.map((d) => d.id).filter((d) => d === free.id || k.draws.includes(d)));
+    expect(withCovered(salvage, k.id, "no-such", true)).toBe(salvage);
+  });
+
+  it("switches the events a payout pays on, keeping one, and the field it counts by", () => {
+    const p = cooling.payouts[0]!;
+    expect(withPaidOn(cooling, p.id, p.on[0]!, false)).toBe(p.on.length === 1 ? cooling : withPaidOn(cooling, p.id, p.on[0]!, false));
+    const single = cooling.payouts.find((x) => x.on.length === 1)!;
+    expect(withPaidOn(cooling, single.id, single.on[0]!, false)).toBe(cooling);
+    const other = paying(cooling).find((e) => !single.on.includes(e))!;
+    const two = withPaidOn(cooling, single.id, other, true);
+    expect(two.payouts.find((x) => x.id === single.id)!.on).toHaveLength(2);
+    expect(withPaidOn(cooling, single.id, "no-such", true)).toBe(cooling);
+    for (const id of FOLDERS) {
+      const doc = read(id);
+      for (const q of doc.payouts) {
+        if (q.counts) expect(countable(doc, q), `${id} ${q.id}`).toContain(q.counts);
+        if (q.growth !== "flat") expect(withCounts(doc, q.id, null)).toBe(doc);
+        expect(withCounts(doc, q.id, "no-such")).toBe(doc);
+      }
+    }
+  });
+
+  it("switches what a multiplier scales and is read on, keeping one of each", () => {
+    const m = cooling.multipliers[0]!;
+    const first = eventsIn(m.on).events[0]!;
+    const off = withMultiplierOn(cooling, m.id, first, false);
+    // What is left is named in the order the document declares its events.
+    expect([...eventsIn(off.multipliers[0]!.on).events].sort()).toEqual(eventsIn(m.on).events.filter((e) => e !== first).sort());
+    const one = eventsIn(m.on).events.reduce((d, e, i) => (i === 0 ? d : withMultiplierOn(d, m.id, e, false)), cooling);
+    expect(withMultiplierOn(one, m.id, first, false)).toBe(one);
+    const only = m.scales.reduce((d, p, i) => (i === 0 ? d : withScaled(d, m.id, p, false)), cooling);
+    expect(only.multipliers[0]!.scales).toEqual([m.scales[0]]);
+    expect(withScaled(only, m.id, m.scales[0]!, false)).toBe(only);
+    expect(withScaled(cooling, m.id, "no-such", true)).toBe(cooling);
+  });
+
+  it("changes what the streak counts, builds on and breaks on", () => {
+    const s = salvage.streak!;
+    const events = withStreakOf(salvage, { counts: "events" });
+    expect(events.streak).toMatchObject({ counts: "events", grace: 0 });
+    const free = salvage.events.find((e) => !s.breaksOn.includes(e.id))!.id;
+    expect(withStreakOf(salvage, { breaks: { event: free, on: true } }).streak!.breaksOn).toContain(free);
+    const built = eventsIn(s.builds.event).events;
+    expect(eventsIn(withStreakOf(salvage, { builds: { event: built[0]!, on: false } }).streak!.builds.event).events).toEqual(built.slice(1));
+    expect(withStreakOf(salvage, { builds: { event: "no-such", on: true } })).toBe(salvage);
+    expect(withStreakOf(read("swap"), { counts: "events" })).toEqual(read("swap"));
+  });
+
+  it("changes how many of a task are open and its grades, and a gauge's two amounts", () => {
+    const k = salvage.tasks[0]!;
+    expect(withTask(salvage, k.id, { open: 2, grades: ["clean", "slow"] }).tasks[0]).toMatchObject({ open: 2, grades: ["clean", "slow"] });
+    expect(withTask(salvage, k.id, { open: k.open })).toBe(salvage);
+    const g = salvage.gauges[0]!;
+    const most = withGauge(salvage, g.id, "most", 5);
+    expect(most.gauges[0]!.most).toBe(5);
+    expect("most" in withGauge(most, g.id, "most", null).gauges[0]!).toBe(false);
+    expect(shapeProblems(most)).toEqual([]);
   });
 });

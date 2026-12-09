@@ -36,10 +36,10 @@ export type Face = (typeof FACES)[number];
 export const OPEN_WHEN_INVALID: readonly Chapter[] = ["code"];
 
 /**
- * The chapters an invalid project also opens while its document is still a puzzle document (ADR 0158): Round and
- * Board, whose lists are where a rename the code has not followed is seen, and put back.
+ * The chapters an invalid project also opens while its document is still a puzzle document (ADR 0158, ADR 0159): the
+ * five the document makes, whose lists are where a change the code has not followed is seen, and put back.
  */
-export const OPEN_ON_DOCUMENT: readonly Chapter[] = ["round", "board"];
+export const OPEN_ON_DOCUMENT: readonly Chapter[] = DOCUMENT_CHAPTERS;
 
 /**
  * The chapters that open as a sidebar and widen over the middle by a button (ADR 0138): every one but Code, whose

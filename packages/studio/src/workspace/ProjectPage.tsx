@@ -14,7 +14,7 @@ import { WidePanel } from "../studio/wide.js";
 import { useWideMotion } from "../studio/wideMotion.js";
 import { BUNDLED } from "./bundle.js";
 import { CodePanel, useWarmCode } from "./code/CodePanel.jsx";
-import { changedIn, mergedOf } from "./changed.js";
+import { changedIn, mergedOf, type Merged } from "./changed.js";
 import { DocumentChapterBody } from "./chapters.jsx";
 import { useCopies } from "./copies.js";
 import { Divider, keptWidth } from "./Divider.jsx";
@@ -25,7 +25,8 @@ import { CODE_FILES, DOCUMENT_CHAPTERS, FACES, OPEN_ON_DOCUMENT, OPEN_WHEN_INVAL
 import { Measure, useMeasure } from "./Measure.jsx";
 import { takeOfRound, withStarts } from "./measure.js";
 import { ProjectChat } from "./ProjectChat.jsx";
-import { TextPanel } from "./panels.jsx";
+import { TextPanel, docText, type Edit } from "./panels.jsx";
+import { versionOwed, withHistoryLine, withMechanic } from "./sheet.js";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
 import { Timeline, timelineNote, type ScenarioRow, type Scenarios } from "./Timeline.jsx";
 import { ProjectTransport } from "./Transport.jsx";
@@ -611,8 +612,78 @@ function nameIn(id: string, files: Readonly<Record<string, string>>): string {
   }
 }
 
+/**
+ * The project's own sheet, at the head of its menu (ADR 0159): its mechanic in one line, its version with what a
+ * change owes it, the line the history keeps for the change, and the history, newest first.
+ */
+function Sheet({ id, name, doc, merged, edit }: { id: string; name: string; doc: Document; merged: Document | null; edit: Edit }) {
+  const owed = versionOwed(merged, doc);
+  const write = (next: Document, summary: string): void => {
+    if (next !== doc) edit("puzzle.json", docText(next), summary);
+  };
+  const rises = owed !== null && (owed.owes || owed.raised);
+  return (
+    <section className="menu-sec ws-sheet" aria-label={t("workspace.sheet.about")} data-testid="ws-sheet">
+      <div className="ws-sheet-head">
+        <h3 className="ch-h">{name}</h3>
+        <span className="mono ch-dim">{id}</span>
+      </div>
+      <h4 className="ws-sheet-h">{t("workspace.sheet.mechanic")}</h4>
+      <Prose value={doc.mechanic} label={t("workspace.sheet.mechanic")} onChange={(text) => write(withMechanic(doc, text), "mechanic")} testId="sheet-mechanic" />
+      <p className="ch-desc">{t("workspace.sheet.mechanic_says")}</p>
+      <h4 className="ws-sheet-h">{t("workspace.sheet.version")}</h4>
+      <div className="ws-sheet-version" data-testid="sheet-version" data-owes={rises ? "1" : "0"}>
+        <span className="ws-sheet-n">{owed?.was ?? doc.version}</span>
+        {rises && (
+          <>
+            <span className="ch-dim" aria-hidden="true">
+              →
+            </span>
+            <span className="ws-sheet-n is-next">{owed.next}</span>
+            <span className="ch-was">{t(owed.raised ? "workspace.sheet.when_merged" : "workspace.sheet.owed")}</span>
+          </>
+        )}
+      </div>
+      {rises && merged && (
+        <>
+          <p className="ch-desc">{t("workspace.sheet.minor_says")}</p>
+          <Prose line value={owed.line} label={t("workspace.sheet.line", { version: owed.next })} placeholder={t("workspace.sheet.line_says", { version: owed.next })} onChange={(text) => write(withHistoryLine(merged, doc, text), `history ${owed.next}`)} testId="sheet-line" />
+          <p className="ch-desc">{t("workspace.sheet.line_keeps", { version: owed.next })}</p>
+        </>
+      )}
+      <h4 className="ws-sheet-h">{t("workspace.sheet.history")}</h4>
+      <ol className="ws-sheet-history" data-testid="sheet-history">
+        {[...doc.history].reverse().map((h) => (
+          <li key={h.version}>
+            <span className="ws-sheet-v">{h.version}</span>
+            <span>{h.description}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** A line or a few of wording, typed in place and written when it is left. */
+function Prose({ value, label, placeholder, line = false, onChange, testId }: { value: string; label: string; placeholder?: string; line?: boolean; onChange(text: string): void; testId: string }) {
+  const [text, setText] = useState(value);
+  const [was, setWas] = useState(value);
+  if (value !== was) {
+    setWas(value);
+    setText(value);
+  }
+  const leave = (): void => {
+    if (text.trim() !== value) onChange(text.trim());
+  };
+  return line ? (
+    <input type="text" className="ws-sheet-input" value={text} aria-label={label} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onBlur={leave} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} data-testid={testId} />
+  ) : (
+    <textarea className="ws-sheet-input" rows={3} value={text} aria-label={label} onChange={(e) => setText(e.target.value.replace(/\n/g, " "))} onBlur={leave} data-testid={testId} />
+  );
+}
+
 /** The project on the page, and every other project a tap away: the merged ones and the person's own copies. */
-function ProjectMenu({ id, name }: { id: string; name: string }) {
+function ProjectMenu({ id, name, project, merged, edit }: { id: string; name: string; project: Project; merged: Merged; edit: Edit }) {
   const menu = useMenu();
   const copies = useCopies();
   const all = useMemo(() => {
@@ -634,6 +705,7 @@ function ProjectMenu({ id, name }: { id: string; name: string }) {
         </h1>
       }
     >
+      {project.document && <Sheet id={id} name={name} doc={project.document} merged={merged.document} edit={edit} />}
       <nav className="menu-list" aria-label={t("workspace.projects")}>
         <span className="stat-label">{t("workspace.projects")}</span>
         {all.map(([pid, label]) => (
@@ -794,7 +866,7 @@ export function ProjectPage({ id }: { id: string }) {
           </Link>
           <span className="top-wordmark">{t("studio.title")}</span>
           <span className="top-rule" aria-hidden="true" />
-          <ProjectMenu id={id} name={nameOf(project)} />
+          <ProjectMenu id={id} name={nameOf(project)} project={project} merged={merged} edit={handle.edit} />
           {/* Nothing is marked for being as it should be: the chip is there only for what needs a look. */}
           <button type="button" hidden={project.state !== "invalid" && toLookAt(project, scenarioRows) === 0} className={`chip ws-state is-${project.state}${toLookAt(project, scenarioRows) > 0 ? " is-look" : ""}`} onClick={() => setFace("checks")} title={t("workspace.state.open")} data-testid="ws-state" data-look={toLookAt(project, scenarioRows)}>
             {chipLine(project, scenarioRows)}

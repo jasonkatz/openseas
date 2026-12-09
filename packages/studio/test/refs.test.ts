@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { shapeProblems, type Document } from "@openseas/puzzle";
+import { documentProblem, shapeProblems, type Document } from "@openseas/puzzle";
 import { KINDS, holds, idProblem, namedBy, removed, renamed, type Kind } from "../src/workspace/refs.js";
 
 /** What names a declaration (ADR 0146 decision 3): found in every file, followed by a rename, and what refuses a remove. */
@@ -16,7 +16,21 @@ const filesOf = (id: string): Record<string, string> =>
       .map((n) => [n, readFileSync(join(PUZZLES, id, n), "utf8")]),
   );
 const docOf = (files: Record<string, string>): Document => JSON.parse(files["puzzle.json"]!) as Document;
-const listed = (doc: Document, kind: Kind): string[] => (kind === "move" ? doc.moves : kind === "event" ? doc.events : kind === "ending" ? doc.round.ends : kind === "terrain" ? doc.terrain : doc.pieces).map((x) => x.id);
+const LISTS: Record<Kind, (doc: Document) => readonly { id: string }[]> = {
+  move: (d) => d.moves,
+  event: (d) => d.events,
+  ending: (d) => d.round.ends,
+  terrain: (d) => d.terrain,
+  piece: (d) => d.pieces,
+  draw: (d) => d.deal.draws,
+  check: (d) => d.deal.checks,
+  payout: (d) => d.payouts,
+  multiplier: (d) => d.multipliers,
+  task: (d) => d.tasks,
+  gauge: (d) => d.gauges,
+  stat: (d) => d.stats,
+};
+const listed = (doc: Document, kind: Kind): string[] => LISTS[kind](doc).map((x) => x.id);
 const said = (files: Record<string, string>, kind: Kind, id: string): string[] => namedBy(files, kind, id).map((r) => `${r.what} ${r.name}`.trim());
 
 const cooling = filesOf("cooling");
@@ -75,6 +89,8 @@ describe.each(FOLDERS)("the declarations of %s", (project) => {
         const next = renamed(files, kind, id, to);
         const after = docOf(next);
         expect(shapeProblems(after), `${kind} ${id}`).toEqual([]);
+        // Every id the document names is still one it has: an event named among others, `a or b when c`, is renamed there too.
+        expect(documentProblem(after), `${kind} ${id}`).toBeNull();
         expect(listed(after, kind)).toEqual(listed(doc, kind).map((x) => (x === id ? to : x)));
         // Nothing but the code still names the old id, and the new one is named as often as the old was.
         expect(namedBy(next, kind, id).filter((r) => r.place.chapter !== "code"), `${kind} ${id}`).toEqual([]);

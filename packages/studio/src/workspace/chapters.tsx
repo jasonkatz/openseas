@@ -3,8 +3,8 @@ import { t } from "@openseas/boards";
 import { GROWTHS, withPayout, withStreak, type Project } from "@openseas/projects";
 import type { Document, SettingDecl } from "@openseas/puzzle";
 import { placed } from "./placed.js";
-import { fieldReadBy, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom } from "./docEdit.js";
-import { EditDecl, Fields, ListFoot, Reads, States, Toggles, useListEdits } from "./edits.jsx";
+import { countable, eventsIn, fieldReadBy, paying, withCheck, withCounts, withCovered, withDraw, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom } from "./docEdit.js";
+import { EditDecl, Fields, Line, ListFoot, Many, Pick, Reads, States, Toggles, useListEdits } from "./edits.jsx";
 import type { Merged } from "./changed.js";
 import { Glyph, type GlyphGroup } from "./glyphs.js";
 import type { DocumentChapter, Place } from "./modes.js";
@@ -227,6 +227,18 @@ function Sections({ c, children }: { c: Ctx; children: (ReactNode | false | null
   const kept = children.filter((x) => x !== false && x !== null);
   if (kept.length === 0) return <None query={c.q} />;
   return <div className="tune ws-tune ws-chapter">{kept}</div>;
+}
+
+/** The events a multiplier or the streak is read on: each a switch, at least one on, and the condition the document holds after them. */
+function Named({ text, events, label, onToggle, testId }: { text: string; events: readonly string[]; label: string; onToggle(event: string, on: boolean): void; testId: string }) {
+  const named = eventsIn(text);
+  return (
+    <>
+      <Many what={t("workspace.kind.event")} label={label} options={events} on={named.events} refuse={(_e, on) => (!on && named.events.length === 1 ? t("workspace.scoring.named_one") : null)} onToggle={onToggle} testId={testId} />
+      {named.every && <span className="ch-dim">{t("workspace.scoring.named_every")}</span>}
+      {named.when !== null && <span className="ch-dim mono">{t("workspace.scoring.named_when", { when: named.when })}</span>}
+    </>
+  );
 }
 
 const MOVE_FIELDS = ["place", "places", "direction", "number", "flag"] as const;
@@ -574,6 +586,11 @@ const WHENS = ["start", "refill", "task", "tick", "every"] as const;
 function DealChapter({ c }: { c: Ctx }) {
   const { doc } = c;
   const at = placed(doc);
+  const L = useListEdits(doc, c.project.files, c.edit, c.onGoto);
+  const whole = wholeSettings(doc);
+  const write = (next: Document, summary: string): void => {
+    if (next !== doc) c.edit("puzzle.json", docText(next), summary);
+  };
   const draws = shown(c, doc.deal.draws, (d) => [d.id, d.description, d.gives, d.by, t("workspace.sec.draws")], (d) => at.draws[d.id] ?? []);
   const checks = shown(c, doc.deal.checks, (k) => [k.id, k.description, t("workspace.sec.checks")]);
   const rest = some(c, at.deal, t("workspace.sec.deal_rest"));
@@ -586,15 +603,17 @@ function DealChapter({ c }: { c: Ctx }) {
             const when = typeof d.when === "string" ? d.when : "every";
             const other = d.reads.filter((r) => !ids.has(r));
             return (
-              <Decl key={d.id} id={d.id} testId={`draw-${d.id}`} says={d.description}>
+              <EditDecl key={d.id} L={L} kind="draw" id={d.id} testId={`draw-${d.id}`} says={d.description} onSays={(text) => write(withDescription(doc, "draw", d.id, text), `draw ${d.id}: described`)}>
                 <Field label={t("workspace.deal.gives")}>
-                  <Choice group="deal.draws.gives" values={["kind", "piece", "place", "map", "number"]} value={d.gives} label={t("workspace.deal.gives")} testId={`gives-${d.id}`} />
+                  <Choice group="deal.draws.gives" values={["kind", "piece", "place", "map", "number"]} value={d.gives} label={t("workspace.deal.gives")} onChange={(gives) => write(withDraw(doc, d.id, { gives: gives as typeof d.gives }), `draw ${d.id} gives ${gives}`)} testId={`gives-${d.id}`} />
                 </Field>
                 <Field label={t("workspace.deal.by")}>
-                  <Choice group="deal.draws.by" values={["even", "weighted", "bag", "pick"]} value={d.by} label={t("workspace.deal.by")} testId={`by-${d.id}`} />
+                  <Choice group="deal.draws.by" values={["even", "weighted", "bag", "pick"]} value={d.by} label={t("workspace.deal.by")} onChange={(by) => write(withDraw(doc, d.id, { by: by as typeof d.by }), `draw ${d.id} by ${by}`)} testId={`by-${d.id}`} />
                 </Field>
                 <Field label={t("workspace.deal.when")}>
-                  <Choice group="deal.draws.when" values={WHENS} value={when} label={t("workspace.deal.when")} testId={`when-${d.id}`} />
+                  {/* Drawn every so often, a draw reads a whole setting: with none, that choice takes no press. */}
+                  <Choice group="deal.draws.when" values={whole.length > 0 || when === "every" ? WHENS : WHENS.filter((w) => w !== "every")} value={when} label={t("workspace.deal.when")} onChange={(w) => write(withDraw(doc, d.id, { when: w as (typeof WHENS)[number] }), `draw ${d.id} at ${w}`)} testId={`when-${d.id}`} />
+                  {typeof d.when !== "string" && <Reads doc={doc} value={d.when.every} options={whole} onChange={(every) => write(withDraw(doc, d.id, { every }), `draw ${d.id} every ${every}`)} testId={`every-${d.id}`} />}
                 </Field>
                 <p className="ch-reads">{t("workspace.deal.draw_says", { gives: t(`workspace.deal.gives.${d.gives}`), by: t(`workspace.deal.by.${d.by}`), when: typeof d.when === "string" ? t(`workspace.deal.when.${d.when}`) : t("workspace.deal.when.every", { setting: d.when.every }) })}</p>
                 {other.length > 0 && (
@@ -607,30 +626,48 @@ function DealChapter({ c }: { c: Ctx }) {
                   </Field>
                 )}
                 <Under c={c} settings={under} />
-              </Decl>
+              </EditDecl>
             );
           })}
+          {c.q === "" && <ListFoot L={L} kind="draw" />}
         </Sec>
       ) : (
-        c.q === "" && <Empty key="draws" id="draws" title={t("workspace.sec.draws")} says={t("workspace.sec.draws_says")} />
+        c.q === "" && (
+          <Empty key="draws" id="draws" title={t("workspace.sec.draws")} says={t("workspace.sec.draws_says")}>
+            <ListFoot L={L} kind="draw" />
+          </Empty>
+        )
       )}
       {checks.length > 0 ? (
         <Sec key="checks" id="checks" title={t("workspace.sec.checks")} count={doc.deal.checks.length} says={t("workspace.sec.checks_says")}>
           {checks.map(({ it: k }) => (
-            <Decl key={k.id} id={k.id} testId={`check-${k.id}`} says={k.description}>
+            <EditDecl key={k.id} L={L} kind="check" id={k.id} testId={`check-${k.id}`} says={k.description} onSays={(text) => write(withDescription(doc, "check", k.id, text), `check ${k.id}: described`)}>
               <Field label={t("workspace.deal.holds")}>
-                {k.draws.map((d) => (
-                  <Chip key={d}>
-                    <span className="mono">{d}</span>
-                  </Chip>
-                ))}
+                <Many what={t("workspace.kind.draw")} label={t("workspace.deal.holds")} options={doc.deal.draws.map((d) => d.id)} on={k.draws} onToggle={(d, on) => write(withCovered(doc, k.id, d, on), `check ${k.id}: ${d} ${on ? "covered" : "not covered"}`)} testId={`covers-${k.id}`} />
               </Field>
-              <p className="ch-reads">{t(k.needs ? "workspace.deal.check_says_settled" : "workspace.deal.check_says", { tries: String(k.tries), fallback: k.fallback })}</p>
-            </Decl>
+              <Field label={t("workspace.deal.settled")}>
+                <Flag on={k.needs === "settled"} label={t("workspace.deal.settled")} onChange={(settled) => write(withCheck(doc, k.id, { settled }), `check ${k.id}: ${settled ? "settled" : "a move"}`)} testId={`settled-${k.id}`} />
+              </Field>
+              <Field label={t("workspace.deal.tries")}>
+                <Whole value={k.tries} label={t("workspace.deal.tries")} onChange={(tries) => write(withCheck(doc, k.id, { tries }), `check ${k.id}: ${tries} tries`)} testId={`tries-${k.id}`} />
+              </Field>
+              <Field label={t("workspace.deal.fallback")}>
+                <Line value={k.fallback} label={t("workspace.deal.fallback")} placeholder={t("workspace.deal.fallback_none")} onChange={(fallback) => write(withCheck(doc, k.id, { fallback }), `check ${k.id}: fallback`)} testId={`fallback-${k.id}`} />
+              </Field>
+              <Field label={t("workspace.deal.during")}>
+                <Pick value={k.during ?? null} what={t("workspace.kind.event")} label={t("workspace.deal.during")} options={doc.events.map((e) => e.id)} none={t("workspace.deal.during_none")} onChange={(during) => write(withCheck(doc, k.id, { during }), `check ${k.id}: again on ${during ?? "nothing"}`)} testId={`during-${k.id}`} />
+              </Field>
+              <p className="ch-reads">{k.fallback === "" ? t("workspace.deal.check_says_bare", { tries: String(k.tries) }) : t(k.needs ? "workspace.deal.check_says_settled" : "workspace.deal.check_says", { tries: String(k.tries), fallback: k.fallback })}</p>
+            </EditDecl>
           ))}
+          {c.q === "" && <ListFoot L={L} kind="check" />}
         </Sec>
       ) : (
-        c.q === "" && <Empty key="checks" id="checks" title={t("workspace.sec.checks")} says={t("workspace.sec.checks_says")} />
+        c.q === "" && (
+          <Empty key="checks" id="checks" title={t("workspace.sec.checks")} says={t("workspace.sec.checks_says")}>
+            <ListFoot L={L} kind="check" />
+          </Empty>
+        )
       )}
       {c.q === "" && <Empty key="bounds" id="bounds" title={t("workspace.sec.bounds")} says={t("workspace.sec.bounds_says")} />}
       {c.q === "" && <Empty key="relations" id="relations" title={t("workspace.sec.relations")} says={t("workspace.sec.relations_says")} />}
@@ -646,7 +683,12 @@ function DealChapter({ c }: { c: Ctx }) {
 function ScoringChapter({ c }: { c: Ctx }) {
   const { doc } = c;
   const at = placed(doc);
-  const write = (next: Document, summary: string): void => c.edit("puzzle.json", docText(next), summary);
+  const L = useListEdits(doc, c.project.files, c.edit, c.onGoto);
+  const write = (next: Document, summary: string): void => {
+    if (next !== doc) c.edit("puzzle.json", docText(next), summary);
+  };
+  const events = doc.events.map((e) => e.id);
+  const pays = paying(doc);
   const payouts = shown(c, doc.payouts, (p) => [p.id, p.description, t("workspace.payouts")], (p) => at.payouts[p.id] ?? []);
   const multipliers = shown(c, doc.multipliers, (m) => [m.id, m.description, t("workspace.multipliers")], (m) => at.multipliers[m.id] ?? []);
   const streak = doc.streak ? some(c, at.streak, t("workspace.streak"), t("workspace.streak_grace")) : null;
@@ -660,17 +702,24 @@ function ScoringChapter({ c }: { c: Ctx }) {
       {payouts.length > 0 ? (
         <Sec key="payouts" id="payouts" title={t("workspace.payouts")} count={doc.payouts.length} says={t("workspace.payouts_says")}>
           {payouts.map(({ it: p, under }) => (
-            <Decl key={p.id} id={p.id} testId={`payout-${p.id}`} says={p.description} gloss={t("workspace.pays_on", { events: p.on.join(", ") })}>
+            <EditDecl key={p.id} L={L} kind="payout" id={p.id} testId={`payout-${p.id}`} says={p.description} onSays={(text) => write(withDescription(doc, "payout", p.id, text), `payout ${p.id}: described`)}>
+              <Field label={t("workspace.scoring.pays_on")}>
+                <Many
+                  what={t("workspace.kind.event")}
+                  label={t("workspace.scoring.pays_on")}
+                  options={pays}
+                  on={p.on}
+                  refuse={(e, on) => (on ? null : p.on.length === 1 ? t("workspace.scoring.pays_one", { id: p.id }) : doc.multipliers.some((m) => eventsIn(m.on).events.includes(e) && m.scales.includes(p.id)) ? t("workspace.scoring.pays_scaled", { event: e }) : null)}
+                  onToggle={(e, on) => write(withPaidOn(doc, p.id, e, on), `payout ${p.id}: ${on ? "on" : "not on"} ${e}`)}
+                  testId={`pays-${p.id}`}
+                />
+              </Field>
               <Field label={t("workspace.scoring.growth")}>
                 <Choice group="payouts.growth" values={GROWTHS} value={p.growth} label={t("workspace.growth")} onChange={(g) => write(withPayout(doc, p.id, { growth: g as (typeof GROWTHS)[number] }), `payout ${p.id} grows ${g}`)} testId={`growth-${p.id}`} />
               </Field>
-              {p.counts && (
-                <Field label={t("workspace.scoring.counts")}>
-                  <Chip>
-                    <span className="mono">{p.counts}</span>
-                  </Chip>
-                </Field>
-              )}
+              <Field label={t("workspace.scoring.counts")}>
+                <Pick value={p.counts ?? null} what={t("workspace.kind.field")} label={t("workspace.scoring.counts")} options={countable(doc, p)} {...(p.growth === "flat" ? { none: t("workspace.scoring.counts_none") } : {})} onChange={(f) => write(withCounts(doc, p.id, f), `payout ${p.id}: counts ${f ?? "nothing"}`)} testId={`counts-${p.id}`} />
+              </Field>
               {/* A cap a setting holds is tuned in that setting's own row, under the payout. */}
               {typeof p.cap !== "string" && (
                 <Field label={t("workspace.cap")}>
@@ -678,36 +727,65 @@ function ScoringChapter({ c }: { c: Ctx }) {
                 </Field>
               )}
               <Under c={c} settings={under} />
-            </Decl>
+            </EditDecl>
           ))}
+          {c.q === "" && <ListFoot L={L} kind="payout" disabled={pays.length === 0 ? t("workspace.edit.no_points") : undefined} />}
         </Sec>
       ) : (
-        c.q === "" && <Empty key="payouts" id="payouts" title={t("workspace.payouts")} says={t("workspace.none.scoring")} />
+        c.q === "" && (
+          <Empty key="payouts" id="payouts" title={t("workspace.payouts")} says={t("workspace.none.scoring")}>
+            <ListFoot L={L} kind="payout" disabled={pays.length === 0 ? t("workspace.edit.no_points") : undefined} />
+          </Empty>
+        )
       )}
       {multipliers.length > 0 ? (
         <Sec key="multipliers" id="multipliers" title={t("workspace.multipliers")} count={doc.multipliers.length} says={t("workspace.multipliers_says")}>
           {multipliers.map(({ it: m, under }) => {
             const by = "percent" in m.by ? "percent" : `table.${m.by.index}`;
             return (
-              <Decl key={m.id} id={m.id} testId={`multiplier-${m.id}`} says={m.description} gloss={t("workspace.scales", { payouts: m.scales.join(", ") })}>
+              <EditDecl key={m.id} L={L} kind="multiplier" id={m.id} testId={`multiplier-${m.id}`} says={m.description} onSays={(text) => write(withDescription(doc, "multiplier", m.id, text), `multiplier ${m.id}: described`)}>
+                <Field label={t("workspace.scoring.scales")}>
+                  <Many
+                    what={t("workspace.kind.payout")}
+                    label={t("workspace.scoring.scales")}
+                    options={doc.payouts.map((p) => p.id)}
+                    on={m.scales}
+                    refuse={(_p, on) => (!on && m.scales.length === 1 ? t("workspace.scoring.scales_one", { id: m.id }) : null)}
+                    onToggle={(p, on) => write(withScaled(doc, m.id, p, on), `multiplier ${m.id}: ${on ? "scales" : "does not scale"} ${p}`)}
+                    testId={`scales-${m.id}`}
+                  />
+                </Field>
+                <Field label={t("workspace.scoring.read_on")}>
+                  <Named text={m.on} events={events} label={t("workspace.scoring.read_on")} onToggle={(e, on) => write(withMultiplierOn(doc, m.id, e, on), `multiplier ${m.id}: ${on ? "on" : "not on"} ${e}`)} testId={`on-${m.id}`} />
+                </Field>
                 <Field label={t("workspace.scoring.by")}>
                   <Chip glyph={{ group: "multipliers.by", value: by }}>{t(`workspace.scoring.by.${by}`)}</Chip>
-                  <span className="ch-dim">{t("workspace.scoring.on", { event: m.on })}</span>
                 </Field>
                 <Under c={c} settings={under} />
-              </Decl>
+              </EditDecl>
             );
           })}
+          {c.q === "" && <ListFoot L={L} kind="multiplier" disabled={doc.payouts.length === 0 || wholeSettings(doc).length === 0 ? t("workspace.edit.no_scaled") : undefined} />}
         </Sec>
       ) : (
-        c.q === "" && <Empty key="multipliers" id="multipliers" title={t("workspace.multipliers")} says={t("workspace.multipliers_says")} />
+        c.q === "" && (
+          <Empty key="multipliers" id="multipliers" title={t("workspace.multipliers")} says={t("workspace.multipliers_says")}>
+            <ListFoot L={L} kind="multiplier" disabled={doc.payouts.length === 0 || wholeSettings(doc).length === 0 ? t("workspace.edit.no_scaled") : undefined} />
+          </Empty>
+        )
       )}
       {doc.streak ? (
         streak !== null && (
           <Sec key="streak" id="streak" title={t("workspace.streak")} says={doc.streak.breaksOn.length > 0 ? t("workspace.streak_says", { builds: doc.streak.builds.event, breaks: doc.streak.breaksOn.join(", ") }) : t("workspace.streak_says_unbroken", { builds: doc.streak.builds.event })}>
             <div className="ch-decl" data-testid="streak">
+              <Field label={t("workspace.scoring.builds")}>
+                <Named text={doc.streak.builds.event} events={events} label={t("workspace.scoring.builds")} onToggle={(e, on) => write(withStreakOf(doc, { builds: { event: e, on } }), `streak ${on ? "builds" : "does not build"} on ${e}`)} testId="streak-builds" />
+              </Field>
+              <Field label={t("workspace.scoring.breaks")}>
+                <Many what={t("workspace.kind.event")} label={t("workspace.scoring.breaks")} options={events} on={doc.streak.breaksOn} onToggle={(e, on) => write(withStreakOf(doc, { breaks: { event: e, on } }), `streak ${on ? "breaks" : "does not break"} on ${e}`)} testId="streak-breaks" />
+              </Field>
               <Field label={t("workspace.scoring.counts")}>
-                <Choice group="streak.counts" values={["moves", "events"]} value={doc.streak.counts ?? "moves"} words label={t("workspace.scoring.counts")} testId="streak-counts" />
+                <Choice group="streak.counts" values={["moves", "events"]} value={doc.streak.counts ?? "moves"} words label={t("workspace.scoring.counts")} onChange={(counts) => write(withStreakOf(doc, { counts: counts as "moves" | "events" }), `streak counts ${counts}`)} testId="streak-counts" />
               </Field>
               {typeof doc.streak.grace === "number" && (
                 <>
@@ -727,21 +805,23 @@ function ScoringChapter({ c }: { c: Ctx }) {
       {tasks.length > 0 ? (
         <Sec key="tasks" id="tasks" title={t("workspace.sec.tasks")} count={doc.tasks.length} says={t("workspace.sec.tasks_says")}>
           {tasks.map(({ it: k }) => (
-            <Decl key={k.id} id={k.id} testId={`task-${k.id}`} says={k.description} gloss={t("workspace.scoring.task_open", { n: String(k.open) })}>
-              {k.grades.length > 0 && (
-                <Field label={t("workspace.scoring.grades")}>
-                  {k.grades.map((g) => (
-                    <Chip key={g}>
-                      <span className="mono">{g}</span>
-                    </Chip>
-                  ))}
-                </Field>
-              )}
-            </Decl>
+            <EditDecl key={k.id} L={L} kind="task" id={k.id} testId={`task-${k.id}`} says={k.description} onSays={(text) => write(withDescription(doc, "task", k.id, text), `task ${k.id}: described`)}>
+              <Field label={t("workspace.scoring.open")}>
+                <Whole value={k.open} label={t("workspace.scoring.open")} unit={t("workspace.scoring.at_once")} onChange={(open) => write(withTask(doc, k.id, { open }), `task ${k.id}: ${open} open`)} testId={`open-${k.id}`} />
+              </Field>
+              <Field label={t("workspace.scoring.grades")}>
+                <States states={k.grades} first={t("workspace.scoring.best_first")} onChange={(grades, summary) => write(withTask(doc, k.id, { grades }), `task ${k.id}: ${summary}`)} testId={`grades-${k.id}`} />
+              </Field>
+            </EditDecl>
           ))}
+          {c.q === "" && <ListFoot L={L} kind="task" />}
         </Sec>
       ) : (
-        c.q === "" && <Empty key="tasks" id="tasks" title={t("workspace.sec.tasks")} says={t("workspace.sec.tasks_says")} />
+        c.q === "" && (
+          <Empty key="tasks" id="tasks" title={t("workspace.sec.tasks")} says={t("workspace.sec.tasks_says")}>
+            <ListFoot L={L} kind="task" />
+          </Empty>
+        )
       )}
       {doc.moment ? (
         moment !== null && (
@@ -770,32 +850,38 @@ function ScoringChapter({ c }: { c: Ctx }) {
       {gauges.length > 0 ? (
         <Sec key="gauges" id="gauges" title={t("workspace.sec.gauges")} count={doc.gauges.length} says={t("workspace.sec.gauges_says")}>
           {gauges.map(({ it: g, under }) => (
-            <Decl key={g.id} id={g.id} testId={`gauge-${g.id}`} says={g.description}>
-              {g.most !== undefined && (
-                <Field label={t("workspace.scoring.most")}>
-                  <Amount value={g.most} />
+            <EditDecl key={g.id} L={L} kind="gauge" id={g.id} testId={`gauge-${g.id}`} says={g.description} onSays={(text) => write(withDescription(doc, "gauge", g.id, text), `gauge ${g.id}: described`)}>
+              {(["most", "danger"] as const).map((key) => (
+                <Field key={key} label={t(`workspace.scoring.${key}`)}>
+                  {/* An amount a setting holds is tuned in that setting's own row, under the gauge. */}
+                  {typeof g[key] === "string" ? <Amount value={g[key]} /> : <AmountField value={g[key]} label={t(`workspace.scoring.${key}`)} onChange={(v) => write(withGauge(doc, g.id, key, v), `gauge ${g.id}: ${key} ${v ?? "none"}`)} testId={`${key}-${g.id}`} />}
                 </Field>
-              )}
-              {g.danger !== undefined && (
-                <Field label={t("workspace.scoring.danger")}>
-                  <Amount value={g.danger} />
-                </Field>
-              )}
+              ))}
               <Under c={c} settings={under} />
-            </Decl>
+            </EditDecl>
           ))}
+          {c.q === "" && <ListFoot L={L} kind="gauge" />}
         </Sec>
       ) : (
-        c.q === "" && <Empty key="gauges" id="gauges" title={t("workspace.sec.gauges")} says={t("workspace.sec.gauges_says")} />
+        c.q === "" && (
+          <Empty key="gauges" id="gauges" title={t("workspace.sec.gauges")} says={t("workspace.sec.gauges_says")}>
+            <ListFoot L={L} kind="gauge" />
+          </Empty>
+        )
       )}
       {stats.length > 0 ? (
         <Sec key="stats" id="stats" title={t("workspace.sec.stats")} count={doc.stats.length} says={t("workspace.sec.stats_says")}>
           {stats.map(({ it: s }) => (
-            <Decl key={s.id} id={s.id} testId={`stat-${s.id}`} says={s.description} />
+            <EditDecl key={s.id} L={L} kind="stat" id={s.id} testId={`stat-${s.id}`} says={s.description} onSays={(text) => write(withDescription(doc, "stat", s.id, text), `stat ${s.id}: described`)} />
           ))}
+          {c.q === "" && <ListFoot L={L} kind="stat" />}
         </Sec>
       ) : (
-        c.q === "" && <Empty key="stats" id="stats" title={t("workspace.sec.stats")} says={t("workspace.sec.stats_says")} />
+        c.q === "" && (
+          <Empty key="stats" id="stats" title={t("workspace.sec.stats")} says={t("workspace.sec.stats_says")}>
+            <ListFoot L={L} kind="stat" />
+          </Empty>
+        )
       )}
       {rest !== null && rest.length > 0 && (
         <Sec key="rest" id="scoring-rest" title={t("workspace.group.scoring")} count={at.scoring.length} says={t("workspace.sec.scoring_rest_says")}>

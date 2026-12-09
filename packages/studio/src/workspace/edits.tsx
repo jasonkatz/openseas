@@ -269,7 +269,7 @@ export function EditDecl({ L, kind, id, says, onSays, gloss, testId, children }:
         {gloss && <span className="ch-gloss">{gloss}</span>}
         <Remove what={id} refused={refused} onPress={() => L.remove(kind, id)} testId={`remove-${kind}-${id}`} />
       </div>
-      {onSays && <Line value={says ?? ""} label={t("workspace.edit.says", { id })} placeholder={t(`workspace.edit.says_${kind === "move" ? "move" : "event"}`)} onChange={onSays} testId={`says-${kind}-${id}`} />}
+      {onSays && <Line value={says ?? ""} label={t("workspace.edit.says", { id })} placeholder={t(kind === "move" ? "workspace.edit.says_move" : kind === "event" ? "workspace.edit.says_event" : "workspace.edit.says_any")} onChange={onSays} testId={`says-${kind}-${id}`} />}
       {refused && (
         <div className="ch-held" role="alert" data-testid={`held-${kind}-${id}`}>
           <p className="ch-refused">{held.length > 0 ? t("workspace.edit.stays", { id, n: String(held.length) }) : last ? t("workspace.edit.last_move", { id }) : t("workspace.edit.stays_none", { id })}</p>
@@ -400,7 +400,7 @@ export function Toggles({ group, values, on, label, says, onToggle, testId }: { 
 }
 
 /** The states a terrain or a piece changes between, each a chip typed over in place with its own remove, and a plus that adds one. */
-export function States({ states, onChange, testId }: { states: readonly string[]; onChange(next: string[], summary: string): void; testId: string }) {
+export function States({ states, first, onChange, testId }: { states: readonly string[]; first?: string; onChange(next: string[], summary: string): void; testId: string }) {
   const what = t("workspace.kind.state");
   return (
     <span className="ch-fields" data-testid={testId}>
@@ -409,7 +409,7 @@ export function States({ states, onChange, testId }: { states: readonly string[]
         <span key={s} className="ch-state">
           <Name chip value={s} what={what} check={(name) => nameProblem(states, name)} onRename={(name) => onChange(states.map((x) => (x === s ? name : x)), `state ${s} renamed ${name}`)} testId={`${testId}-${s}`} />
           <Remove what={s} onPress={() => onChange(states.filter((x) => x !== s), `state ${s} removed`)} testId={`${testId}-remove-${s}`} />
-          {i === 0 && states.length > 1 && <span className="ch-hint">{t("workspace.edit.starts")}</span>}
+          {i === 0 && states.length > 1 && <span className="ch-hint">{first ?? t("workspace.edit.starts")}</span>}
         </span>
       ))}
       <Adder small what={what} check={(name) => nameProblem(states, name)} onAdd={(name) => onChange([...states, name], `state ${name} added`)} testId={testId} />
@@ -419,18 +419,27 @@ export function States({ states, onChange, testId }: { states: readonly string[]
 
 /** The setting a declaration reads: the link is the control. Pressed, it lists the settings it may read, each with its unit. */
 export function Reads({ doc, value, options, onChange, testId }: { doc: Document; value: string; options: readonly string[]; onChange(id: string): void; testId: string }) {
+  return <Pick value={value} what={t("workspace.edit.setting")} label={t("workspace.edit.may_read")} options={options} hint={(id) => doc.settings.find((s) => s.id === id)?.unit ?? ""} onChange={(id) => id !== null && onChange(id)} testId={testId} />;
+}
+
+/**
+ * One of the project's own ids a declaration names: the link is the control. Pressed, it lists what it may name.
+ * Where it may name nothing, the list's first line is none.
+ */
+export function Pick({ value, what, label, options, hint, none, onChange, testId }: { value: string | null; what: string; label: string; options: readonly string[]; hint?: (id: string) => string; none?: string; onChange(id: string | null): void; testId: string }) {
   const [open, setOpen] = useState(false);
+  const all: readonly (string | null)[] = none === undefined ? options : [null, ...options];
   return (
     <>
-      <button type="button" className="ch-chip ch-link is-link" aria-expanded={open} onClick={() => setOpen(!open)} data-testid={testId}>
-        <span className="ch-link-what">{t("workspace.edit.setting")}</span>
-        {value}
+      <button type="button" className={`ch-chip ch-link${value === null ? "" : " is-link"}`} aria-expanded={open} onClick={() => setOpen(!open)} data-testid={testId}>
+        {value !== null && <span className="ch-link-what">{what}</span>}
+        {value ?? none}
       </button>
       {open && (
-        <span className="ch-listbox" role="listbox" aria-label={t("workspace.edit.may_read")} data-testid={`${testId}-list`}>
-          {options.map((id) => (
+        <span className="ch-listbox" role="listbox" aria-label={label} data-testid={`${testId}-list`}>
+          {all.map((id) => (
             <button
-              key={id}
+              key={id ?? ""}
               type="button"
               role="option"
               aria-selected={id === value}
@@ -438,12 +447,46 @@ export function Reads({ doc, value, options, onChange, testId }: { doc: Document
                 if (id !== value) onChange(id);
                 setOpen(false);
               }}
-              data-testid={`${testId}-${id}`}
+              data-testid={`${testId}-${id ?? "none"}`}
             >
-              <span className="mono">{id}</span>
-              <span className="ch-hint">{doc.settings.find((s) => s.id === id)?.unit ?? ""}</span>
+              <span className={id === null ? "" : "mono"}>{id ?? none}</span>
+              <span className="ch-hint">{id === null ? "" : (hint?.(id) ?? "")}</span>
             </button>
           ))}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Which of the project's own ids a declaration names, any number of them: each a chip that is a switch. One that may not be switched says why when pressed. */
+export function Many({ what, label, options, on, refuse, onToggle, testId }: { what: string; label: string; options: readonly string[]; on: readonly string[]; refuse?: (id: string, on: boolean) => string | null; onToggle(id: string, on: boolean): void; testId: string }) {
+  const [refused, setRefused] = useState<string | null>(null);
+  return (
+    <>
+      <span className="ch-fields" role="group" aria-label={label} data-testid={testId} data-value={on.join(" ")}>
+        {options.length === 0 && <span className="ch-dim">{t("workspace.none_word")}</span>}
+        {options.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={`ch-chip ch-link ch-many${on.includes(id) ? " is-link" : ""}`}
+            aria-pressed={on.includes(id)}
+            onClick={() => {
+              const why = refuse?.(id, !on.includes(id)) ?? null;
+              setRefused(why);
+              if (why === null) onToggle(id, !on.includes(id));
+            }}
+            data-testid={`${testId}-${id}`}
+          >
+            {on.includes(id) && <span className="ch-link-what">{what}</span>}
+            {id}
+          </button>
+        ))}
+      </span>
+      {refused && (
+        <span className="ch-refused" role="alert" data-testid={`${testId}-refused`}>
+          {refused}
         </span>
       )}
     </>

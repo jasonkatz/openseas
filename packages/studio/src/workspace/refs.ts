@@ -1,4 +1,5 @@
 import type { Document } from "@openseas/puzzle";
+import { namesEvent, withEventRenamed } from "./docEdit.js";
 import type { Place } from "./modes.js";
 
 /**
@@ -10,7 +11,7 @@ import type { Place } from "./modes.js";
  * Pure: it reads the files' text and gives back a list, or the files as a rename or a remove would leave them.
  */
 
-export const KINDS = ["move", "event", "ending", "terrain", "piece"] as const;
+export const KINDS = ["move", "event", "ending", "terrain", "piece", "draw", "check", "payout", "multiplier", "task", "gauge", "stat"] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** One place that names a declaration. */
@@ -37,9 +38,18 @@ const LIST: Readonly<Record<Kind, (doc: Document) => readonly { readonly id: str
   ending: (d) => d.round.ends,
   terrain: (d) => d.terrain,
   piece: (d) => d.pieces,
+  draw: (d) => d.deal.draws,
+  check: (d) => d.deal.checks,
+  payout: (d) => d.payouts,
+  multiplier: (d) => d.multipliers,
+  task: (d) => d.tasks,
+  gauge: (d) => d.gauges,
+  stat: (d) => d.stats,
 };
+/** The kinds whose label is a text of the puzzle, keyed `<kind>.<id>` in its texts and its words. */
+const WORDED: readonly Kind[] = ["piece", "gauge", "stat"];
 /** The key of a layer's `brings` each kind is listed under. */
-const BROUGHT: Readonly<Record<Kind, string>> = { move: "moves", event: "events", ending: "endings", terrain: "terrain", piece: "pieces" };
+const BROUGHT: Readonly<Record<Kind, string>> = { move: "moves", event: "events", ending: "endings", terrain: "terrain", piece: "pieces", draw: "draws", check: "checks", payout: "payouts", multiplier: "multipliers", task: "tasks", gauge: "gauges", stat: "stats" };
 
 function parsed<T>(text: string | undefined): T | null {
   if (text === undefined) return null;
@@ -77,17 +87,17 @@ function inDocument(doc: Document, kind: Kind, id: string): Ref[] {
   const ref = (what: string, name: string, chapter: Place["chapter"]): void => void out.push({ file: "puzzle.json", what, name, place: { chapter } });
   if (kind === "event") {
     for (const p of doc.payouts) if (p.on.includes(id)) ref("payout", p.id, "scoring");
-    for (const m of doc.multipliers) if (m.on === id) ref("multiplier", m.id, "scoring");
-    if (doc.streak?.builds.event === id) ref("streak", "builds", "scoring");
+    for (const m of doc.multipliers) if (namesEvent(m.on, id)) ref("multiplier", m.id, "scoring");
+    if (doc.streak && namesEvent(doc.streak.builds.event, id)) ref("streak", "builds", "scoring");
     if (doc.streak?.breaksOn.includes(id)) ref("streak", "breaks", "scoring");
-    if (doc.moment?.event === id) ref("moment", "", "scoring");
+    if (doc.moment && namesEvent(doc.moment.event, id)) ref("moment", "", "scoring");
     for (const k of doc.deal.checks) if (k.fallback === id || k.during === id) ref("check", k.id, "deal");
   }
   if (kind === "move" && doc.verb === id) ref("verb", "", "round");
-  if (kind === "piece") {
-    for (const p of doc.pieces) if (p.of === id) ref("piece", p.id, "board");
-    for (const x of doc.texts) if (x.key === `piece.${id}`) ref("text", x.key, "skin");
-  }
+  if (kind === "piece") for (const p of doc.pieces) if (p.of === id) ref("piece", p.id, "board");
+  if (WORDED.includes(kind)) for (const x of doc.texts) if (x.key === `${kind}.${id}`) ref("text", x.key, "skin");
+  if (kind === "draw") for (const k of doc.deal.checks) if (k.draws.includes(id)) ref("check", k.id, "deal");
+  if (kind === "payout") for (const m of doc.multipliers) if (m.scales.includes(id)) ref("multiplier", m.id, "scoring");
   if (kind === "terrain")
     for (const s of doc.settings) if (s.type === "maps" && JSON.stringify(s.default).includes(JSON.stringify(id))) ref("map", s.id, "board");
   for (const l of doc.layers) if ((l.brings[BROUGHT[kind]] ?? []).includes(id)) ref("layer", l.id, "judgement");
@@ -111,7 +121,7 @@ export function namedBy(files: Files, kind: Kind, id: string): Ref[] {
   if (kind === "piece" && skin.pieces?.[id] !== undefined) out.push({ file: "skin.json", what: "drawing", name: id, place: { chapter: "skin", part: "drawings" } });
   if (kind === "terrain") for (const k of terrainKeys(skin, id)) out.push({ file: "skin.json", what: "drawing", name: k, place: { chapter: "skin", part: "drawings" } });
   const words = parsed<Record<string, string>>(files["words.json"]) ?? {};
-  if (kind === "piece" && words[`piece.${id}`] !== undefined) out.push({ file: "words.json", what: "words", name: `piece.${id}`, place: { chapter: "skin", part: "words" } });
+  if (WORDED.includes(kind) && words[`${kind}.${id}`] !== undefined) out.push({ file: "words.json", what: "words", name: `${kind}.${id}`, place: { chapter: "skin", part: "words" } });
   if (kind === "move")
     for (const file of ["witness.json", "scenarios.json"] as const)
       for (const k of parsed<Kept[]>(files[file]) ?? [])
@@ -144,13 +154,20 @@ export function renamed(files: Files, kind: Kind, id: string, to: string): Files
       ...next,
       events: re(next.events),
       payouts: next.payouts.map((p) => ({ ...p, on: swapped(p.on, id, to) })),
-      multipliers: next.multipliers.map((m) => (m.on === id ? { ...m, on: to } : m)),
+      multipliers: next.multipliers.map((m) => (namesEvent(m.on, id) ? { ...m, on: withEventRenamed(m.on, id, to) } : m)),
       deal: { ...next.deal, checks: next.deal.checks.map((k) => ({ ...k, fallback: k.fallback === id ? to : k.fallback, ...(k.during === undefined ? {} : { during: k.during === id ? to : k.during }) })) },
-      ...(next.streak ? { streak: { ...next.streak, builds: { ...next.streak.builds, event: next.streak.builds.event === id ? to : next.streak.builds.event }, breaksOn: swapped(next.streak.breaksOn, id, to) } } : {}),
-      ...(next.moment ? { moment: { ...next.moment, event: next.moment.event === id ? to : next.moment.event } } : {}),
+      ...(next.streak ? { streak: { ...next.streak, builds: { ...next.streak.builds, event: withEventRenamed(next.streak.builds.event, id, to) }, breaksOn: swapped(next.streak.breaksOn, id, to) } } : {}),
+      ...(next.moment ? { moment: { ...next.moment, event: withEventRenamed(next.moment.event, id, to) } } : {}),
     };
-  if (kind === "piece")
-    next = { ...next, pieces: re(next.pieces).map((p) => (p.of === id ? { ...p, of: to } : p)), texts: next.texts.map((x) => (x.key === `piece.${id}` ? { ...x, key: `piece.${to}` } : x)) };
+  if (kind === "piece") next = { ...next, pieces: re(next.pieces).map((p) => (p.of === id ? { ...p, of: to } : p)) };
+  if (WORDED.includes(kind)) next = { ...next, texts: next.texts.map((x) => (x.key === `${kind}.${id}` ? { ...x, key: `${kind}.${to}` } : x)) };
+  if (kind === "draw") next = { ...next, deal: { ...next.deal, draws: re(next.deal.draws), checks: next.deal.checks.map((k) => ({ ...k, draws: swapped(k.draws, id, to) })) } };
+  if (kind === "check") next = { ...next, deal: { ...next.deal, checks: re(next.deal.checks) } };
+  if (kind === "payout") next = { ...next, payouts: re(next.payouts), multipliers: next.multipliers.map((m) => ({ ...m, scales: swapped(m.scales, id, to) })) };
+  if (kind === "multiplier") next = { ...next, multipliers: re(next.multipliers) };
+  if (kind === "task") next = { ...next, tasks: re(next.tasks) };
+  if (kind === "gauge") next = { ...next, gauges: re(next.gauges) };
+  if (kind === "stat") next = { ...next, stats: re(next.stats) };
   if (kind === "terrain")
     next = {
       ...next,
@@ -168,7 +185,7 @@ export function renamed(files: Files, kind: Kind, id: string, to: string): Files
     if (JSON.stringify(skin) !== was) out["skin.json"] = pretty(skin);
   }
   const words = parsed<Record<string, string>>(files["words.json"]);
-  if (kind === "piece" && words && words[`piece.${id}`] !== undefined) out["words.json"] = pretty(rekeyed(words, (k) => (k === `piece.${id}` ? `piece.${to}` : k)));
+  if (WORDED.includes(kind) && words && words[`${kind}.${id}`] !== undefined) out["words.json"] = pretty(rekeyed(words, (k) => (k === `${kind}.${id}` ? `${kind}.${to}` : k)));
   if (kind === "move")
     for (const file of ["witness.json", "scenarios.json"] as const) {
       const kept = parsed<Kept[]>(files[file]);
@@ -193,5 +210,12 @@ export function removed(files: Files, kind: Kind, id: string): Document | null {
   if (kind === "event") return { ...next, events: but(doc.events) };
   if (kind === "ending") return { ...next, round: { ...doc.round, ends: but(doc.round.ends) } };
   if (kind === "terrain") return { ...next, terrain: but(doc.terrain) };
+  if (kind === "draw") return { ...next, deal: { ...doc.deal, draws: but(doc.deal.draws) } };
+  if (kind === "check") return { ...next, deal: { ...doc.deal, checks: but(doc.deal.checks) } };
+  if (kind === "payout") return { ...next, payouts: but(doc.payouts) };
+  if (kind === "multiplier") return { ...next, multipliers: but(doc.multipliers) };
+  if (kind === "task") return { ...next, tasks: but(doc.tasks) };
+  if (kind === "gauge") return { ...next, gauges: but(doc.gauges) };
+  if (kind === "stat") return { ...next, stats: but(doc.stats) };
   return { ...next, pieces: but(doc.pieces) };
 }

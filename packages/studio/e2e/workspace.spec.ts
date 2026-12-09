@@ -1671,7 +1671,7 @@ test.describe("the puzzle workspace", () => {
       await expect(project).toHaveAttribute("data-part", "parts.ts");
     });
 
-    test("a chapter draws what the document declares: a fixed choice by its glyph, a list with nothing in it still drawn, and a declaration read but not yet changed (ADR 0156)", async ({ page }) => {
+    test("a chapter draws what the document declares: a fixed choice by its glyph, a list with nothing in it still drawn, and each declaration in its place (ADR 0156)", async ({ page }) => {
       await page.goto("/projects/swap?chapter=round");
       await settled(page);
       // Round: its tempo, how it ends, its moves and its events; controls are a key the shape keeps empty.
@@ -1681,15 +1681,12 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("event-clear")).toBeVisible();
       await expect(page.getByTestId("sec-controls")).toHaveClass(/is-none/);
       await expect(page.getByTestId("sec-controls")).toContainText("Nothing declared");
-      // Deal: a draw's three choices are glyphs, each named to a reader, and are read only for now.
+      // Deal: a draw's three choices are glyphs, each named to a reader. They are changed there since ADR 0159.
       await chapter(page, "deal");
       const by = page.getByTestId("by-fill");
-      await expect(by).toHaveAttribute("aria-disabled", "true");
       await expect(by.locator("svg")).toHaveCount(4);
       const held = await by.getAttribute("data-value");
       await expect(by.getByRole("radio", { checked: true })).toHaveAttribute("aria-label", held!);
-      await by.getByRole("radio", { checked: false }).first().click({ force: true });
-      await expect(by).toHaveAttribute("data-value", held!);
       await expect(page.getByTestId("ws-edit")).toHaveClass(/is-merged/);
       // Board: a schematic of its shape, by the numbers that size it.
       await chapter(page, "board");
@@ -1870,13 +1867,119 @@ test.describe("the puzzle workspace", () => {
       // The parts still work the move by its old id, so the project is invalid, and Round is where it is put back.
       await expect(page.getByTestId("ws-state")).toHaveText("Invalid");
       await expect(page.getByTestId("ws-panel-round")).toBeVisible();
-      await expect(page.getByTestId("ws-tab-scoring")).toBeDisabled();
+      await expect(page.getByTestId("ws-tab-skin")).toBeDisabled();
       await page.getByTestId("id-move-trade").click();
       await page.getByTestId("id-move-trade-input").fill("swap");
       await page.getByTestId("id-move-trade-input").press("Enter");
       await expect(page.getByTestId("ws-state")).not.toHaveText("Invalid");
       await expect(page.getByTestId("stale-move-swap")).toHaveCount(0);
       await expect(page.getByTestId("move-swap")).not.toContainText("was");
+    });
+
+    test("Deal and Scoring change their declarations in place: a draw, a check, a payout and a multiplier, each added, pointed at what it names, and held by what names it (ADR 0159)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=deal");
+      await settled(page);
+      type Doc = { deal: { draws: { id: string; by: string; when: unknown; reads: string[] }[]; checks: { id: string; draws: string[]; tries: number; needs?: string }[] }; payouts: { id: string; on: string[]; counts?: string }[]; multipliers: { id: string; scales: string[]; on: string; by: unknown }[]; stats: { id: string; description: string }[]; gauges: { id: string; most?: number }[] };
+      const merged: Doc = JSON.parse(swapFiles()["puzzle.json"]!);
+      const copy = (): Doc => JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? swapFiles()["puzzle.json"]!);
+      // A draw's three choices are pressed, and one drawn every so often reads a whole setting picked from a list.
+      await page.getByTestId("by-fill-bag").click();
+      await expect.poll(() => copy().deal.draws[0]!.by).toBe("bag");
+      await page.getByTestId("when-rise-every").click();
+      await expect.poll(() => copy().deal.draws[1]).toMatchObject({ when: { every: "width" }, reads: ["kinds", "width"] });
+      await page.getByTestId("every-rise").click();
+      await page.getByTestId("every-rise-lineMin").click();
+      await expect.poll(() => copy().deal.draws[1]).toMatchObject({ when: { every: "lineMin" }, reads: ["kinds", "lineMin"] });
+      await page.getByTestId("when-rise-refill").click();
+      await page.getByTestId("by-fill-even").click();
+      await expect.poll(() => copy().deal.draws).toEqual(merged.deal.draws);
+      // A draw a check covers stays, and a new one is added and removed.
+      await page.getByTestId("remove-draw-fill").click();
+      await expect(page.getByTestId("held-links-draw-fill")).toContainText("check");
+      await page.getByTestId("add-draw").click();
+      await page.getByTestId("new-draw").fill("bonus");
+      await page.getByTestId("new-draw").press("Enter");
+      await expect.poll(() => copy().deal.draws.map((d) => d.id)).toEqual(["fill", "rise", "bonus"]);
+      // The check covers it by a press, its tries are stepped, and it asks for a settled board by a switch.
+      await page.getByTestId("covers-playable-bonus").click();
+      await page.getByTestId("more-tries-playable").click();
+      await page.getByTestId("settled-playable").click();
+      await expect.poll(() => copy().deal.checks[0]).toMatchObject({ draws: ["fill", "bonus"], tries: 51, needs: "settled" });
+      await page.getByTestId("covers-playable-bonus").click();
+      await page.getByTestId("less-tries-playable").click();
+      await page.getByTestId("settled-playable").click();
+      await page.getByTestId("remove-draw-bonus").click();
+      await expect.poll(() => copy().deal).toEqual(merged.deal);
+      // Scoring: a payout pays on at least one event, and counts by a field of the event it pays on.
+      await chapter(page, "scoring");
+      await page.getByTestId("pays-clear-clear").click();
+      await expect(page.getByTestId("pays-clear-refused")).toContainText("at least one");
+      await page.getByTestId("counts-clear").click();
+      await page.getByTestId("counts-clear-size").click();
+      await expect.poll(() => copy().payouts[0]!.counts).toBe("size");
+      await page.getByTestId("counts-clear").click();
+      await page.getByTestId("counts-clear-pieces").click();
+      // A multiplier is added scaling the first payout, and then holds that payout from being removed.
+      await page.getByTestId("add-multiplier").click();
+      await page.getByTestId("new-multiplier").fill("combo");
+      await page.getByTestId("new-multiplier").press("Enter");
+      await expect.poll(() => copy().multipliers).toEqual([{ id: "combo", description: "", scales: ["clear"], on: "clear", by: { percent: "width" } }]);
+      await page.getByTestId("scales-combo-clear").click();
+      await expect(page.getByTestId("scales-combo-refused")).toBeVisible();
+      await page.getByTestId("remove-payout-clear").click();
+      await expect(page.getByTestId("held-links-payout-clear")).toContainText("combo");
+      await page.getByTestId("remove-multiplier-combo").click();
+      await expect.poll(() => copy().multipliers).toEqual([]);
+      // A stat and a gauge are added by an id, said in a line, and removed.
+      await page.getByTestId("add-stat").click();
+      await page.getByTestId("new-stat").fill("lines");
+      await page.getByTestId("new-stat").press("Enter");
+      await page.getByTestId("says-stat-lines").fill("lines cleared");
+      await page.getByTestId("says-stat-lines").press("Enter");
+      await expect.poll(() => copy().stats).toEqual([{ id: "lines", description: "lines cleared" }]);
+      await page.getByTestId("add-gauge").click();
+      await page.getByTestId("new-gauge").fill("heat");
+      await page.getByTestId("new-gauge").press("Enter");
+      await page.getByTestId("most-heat").fill("9");
+      await expect.poll(() => copy().gauges).toEqual([{ id: "heat", description: "", most: 9 }]);
+      await page.getByTestId("remove-gauge-heat").click();
+      await page.getByTestId("remove-stat-lines").click();
+      await expect.poll(() => copy()).toEqual(merged);
+    });
+
+    test("the project's sheet heads its menu: the mechanic typed in place, the version a change owes, and the history line that raises it (ADR 0159)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=round");
+      await settled(page);
+      const merged = JSON.parse(swapFiles()["puzzle.json"]!) as { version: string; mechanic: string; history: { version: string; description: string }[] };
+      const copy = (): typeof merged => JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? swapFiles()["puzzle.json"]!);
+      await page.getByTestId("menu-project").click();
+      await expect(page.getByTestId("sheet-version")).toHaveAttribute("data-owes", "0");
+      await expect(page.getByTestId("sheet-version")).toHaveText(merged.version);
+      await expect(page.getByTestId("sheet-history").locator("li")).toHaveCount(merged.history.length);
+      // The mechanic is wording: typed in place, it owes the version nothing.
+      await page.getByTestId("sheet-mechanic").fill("Trade two touching pieces");
+      await page.getByTestId("sheet-mechanic").blur();
+      await expect.poll(() => copy().mechanic).toBe("Trade two touching pieces");
+      await expect(page.getByTestId("sheet-version")).toHaveAttribute("data-owes", "0");
+      await expect(page.getByTestId("sheet-line")).toHaveCount(0);
+      // A number changed owes a minor, and the line written for it raises the version and joins the history.
+      await page.keyboard.press("Escape");
+      await page.getByTestId("more-moves").click();
+      await page.getByTestId("menu-project").click();
+      await expect(page.getByTestId("sheet-version")).toContainText("0.3");
+      await page.getByTestId("sheet-line").fill("One more move in a round");
+      await page.getByTestId("sheet-line").press("Enter");
+      await expect.poll(() => copy().version).toBe("0.3");
+      expect(copy().history.at(-1)).toEqual({ version: "0.3", description: "One more move in a round" });
+      await expect(page.getByTestId("sheet-history").locator("li").first()).toContainText("One more move in a round");
+      await expect(page.getByTestId("sheet-version")).toContainText("when this is saved and merged");
+      // The line emptied, the version and the history are as merged again.
+      await page.getByTestId("sheet-line").fill("");
+      await page.getByTestId("sheet-line").press("Enter");
+      await expect.poll(() => copy().version).toBe(merged.version);
+      expect(copy().history).toEqual(merged.history);
     });
 
     test("marks what is changed from merged on its row and on the rail, puts one value back, and finds a declaration by a word (ADR 0138)", async ({ page }) => {

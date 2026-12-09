@@ -79,12 +79,46 @@ export function withGrid(doc: Document, patch: { touch?: 4 | 8; rim?: boolean })
  * a move's and an event's fields, what an event does on the board and its marks, and a terrain's or a piece's states.
  */
 
-type Listed = "move" | "event" | "ending" | "terrain" | "piece";
+type Listed = "move" | "event" | "ending" | "terrain" | "piece" | "draw" | "check" | "payout" | "multiplier" | "task" | "gauge" | "stat";
+/** The kinds that hold a line saying what they are. */
+export type Described = "move" | "event" | "draw" | "check" | "payout" | "multiplier" | "task" | "gauge" | "stat";
 type Field = Document["events"][number]["fields"][string];
 type Change = NonNullable<Document["events"][number]["changes"]>[number];
 
+/**
+ * The events a multiplier, a streak or the moment is read on. The document names them as ids joined by `or`, or
+ * `every`, with an optional `when <condition>` after them.
+ */
+export function eventsIn(text: string): { readonly events: readonly string[]; readonly every: boolean; readonly when: string | null } {
+  const [names = "", ...when] = text.split(/\s+when\s+/);
+  const list = names.trim().split(/\s+or\s+/);
+  const every = list.length === 1 && list[0] === "every";
+  return { events: every ? [] : list, every, when: when.length > 0 ? when.join(" when ") : null };
+}
+const eventsText = (events: readonly string[], when: string | null): string => `${events.join(" or ")}${when === null ? "" : ` when ${when}`}`;
+/** Whether such a text names an event by its id. */
+export const namesEvent = (text: string, id: string): boolean => eventsIn(text).events.includes(id);
+/** Such a text with one event renamed. */
+export function withEventRenamed(text: string, id: string, to: string): string {
+  const { events, every, when } = eventsIn(text);
+  return every || !events.includes(id) ? text : eventsText(events.map((e) => (e === id ? to : e)), when);
+}
+/** Such a text with one event switched in or out, in the order the document declares them. The same text where it would name none. */
+export function withEventSwitched(text: string, all: readonly string[], id: string, on: boolean): string {
+  const { events, when } = eventsIn(text);
+  if (events.includes(id) === on) return text;
+  const next = all.filter((e) => (e === id ? on : events.includes(e)));
+  return next.length === 0 ? text : eventsText(next, when);
+}
+
 /** The whole settings of a document: what an ending may read. */
 export const wholeSettings = (doc: Document): string[] => doc.settings.filter((s) => s.type === "whole").map((s) => s.id);
+
+/** The events a payout may pay on: the ones that carry points. */
+export const paying = (doc: Document): string[] => doc.events.filter((e) => Object.values(e.fields).includes("points")).map((e) => e.id);
+
+/** The tries a new check is given. */
+export const FIRST_TRIES = 10;
 
 /** A name as a field or a state is spelled: a small letter, then letters, digits and underscores. */
 export const nameProblem = (taken: readonly string[], name: string): "empty" | "shape" | "taken" | null => (name === "" ? "empty" : !/^[a-z][a-zA-Z0-9_]*$/.test(name) || name.length > 40 ? "shape" : taken.includes(name) ? "taken" : null);
@@ -92,20 +126,44 @@ export const nameProblem = (taken: readonly string[], name: string): "empty" | "
 /**
  * The document with a new declaration at the foot of its list, as the shape's defaults make one: a move made by a
  * tap, an event that carries nothing, an ending on a budget that reads the first whole setting, a terrain and a piece
- * with no state. The id is the caller's to have checked. Null for an ending where the document has no whole setting
- * for it to read.
+ * with no state, a draw of a kind, evenly, at the start, a check that covers nothing yet, a flat payout on the first
+ * event that carries points, a multiplier that scales the first payout by the first whole setting, and a task, a gauge
+ * and a stat with nothing but their id. The id is the caller's to have checked. Null where the document lacks what a
+ * new one must name: a whole setting for an ending, an event with points for a payout, a payout and a whole setting
+ * for a multiplier.
  */
 export function added(doc: Document, kind: Listed, id: string): Document | null {
   if (kind === "move") return { ...doc, moves: [...doc.moves, { id, description: "", gesture: "tap", fields: {} }] };
   if (kind === "event") return { ...doc, events: [...doc.events, { id, description: "", fields: {} }] };
   if (kind === "terrain") return { ...doc, terrain: [...doc.terrain, { id }] };
   if (kind === "piece") return { ...doc, pieces: [...doc.pieces, { id }] };
+  if (kind === "draw") return { ...doc, deal: { ...doc.deal, draws: [...doc.deal.draws, { id, description: "", gives: "kind", by: "even", when: "start", reads: [] }] } };
+  if (kind === "check") return { ...doc, deal: { ...doc.deal, checks: [...doc.deal.checks, { id, description: "", draws: [], tries: FIRST_TRIES, fallback: "" }] } };
+  if (kind === "task") return { ...doc, tasks: [...doc.tasks, { id, description: "", open: 1, ends: ["done"], graded: "none", grades: [] }] };
+  if (kind === "gauge") return { ...doc, gauges: [...doc.gauges, { id, description: "" }] };
+  if (kind === "stat") return { ...doc, stats: [...doc.stats, { id, description: "" }] };
+  if (kind === "payout") {
+    const on = paying(doc)[0];
+    return on === undefined ? null : { ...doc, payouts: [...doc.payouts, { id, description: "", on: [on], growth: "flat", reads: [] }] };
+  }
+  if (kind === "multiplier") {
+    const scales = doc.payouts[0];
+    const percent = wholeSettings(doc)[0];
+    return !scales || percent === undefined ? null : { ...doc, multipliers: [...doc.multipliers, { id, description: "", scales: [scales.id], on: scales.on.join(" or "), by: { percent } }] };
+  }
   const setting = wholeSettings(doc)[0];
   return setting === undefined ? null : { ...doc, round: { ...doc.round, ends: [...doc.round.ends, { id, by: "budget", setting }] } };
 }
 
 /** The list of a document a kind is declared in, read and written. */
 function listOf(doc: Document, kind: Listed): readonly { readonly id: string }[] {
+  if (kind === "draw") return doc.deal.draws;
+  if (kind === "check") return doc.deal.checks;
+  if (kind === "payout") return doc.payouts;
+  if (kind === "multiplier") return doc.multipliers;
+  if (kind === "task") return doc.tasks;
+  if (kind === "gauge") return doc.gauges;
+  if (kind === "stat") return doc.stats;
   return kind === "move" ? doc.moves : kind === "event" ? doc.events : kind === "ending" ? doc.round.ends : kind === "terrain" ? doc.terrain : doc.pieces;
 }
 function withList(doc: Document, kind: Listed, list: readonly unknown[]): Document {
@@ -113,6 +171,13 @@ function withList(doc: Document, kind: Listed, list: readonly unknown[]): Docume
   if (kind === "event") return { ...doc, events: list as Document["events"] };
   if (kind === "ending") return { ...doc, round: { ...doc.round, ends: list as Document["round"]["ends"] } };
   if (kind === "terrain") return { ...doc, terrain: list as Document["terrain"] };
+  if (kind === "draw") return { ...doc, deal: { ...doc.deal, draws: list as Document["deal"]["draws"] } };
+  if (kind === "check") return { ...doc, deal: { ...doc.deal, checks: list as Document["deal"]["checks"] } };
+  if (kind === "payout") return { ...doc, payouts: list as Document["payouts"] };
+  if (kind === "multiplier") return { ...doc, multipliers: list as Document["multipliers"] };
+  if (kind === "task") return { ...doc, tasks: list as Document["tasks"] };
+  if (kind === "gauge") return { ...doc, gauges: list as Document["gauges"] };
+  if (kind === "stat") return { ...doc, stats: list as Document["stats"] };
   return { ...doc, pieces: list as Document["pieces"] };
 }
 
@@ -123,7 +188,7 @@ export function declared(doc: Document, kind: Listed, id: string): { readonly de
 }
 
 /** The key of a layer's `brings` each kind is listed under. */
-const BROUGHT: Readonly<Record<Listed, string>> = { move: "moves", event: "events", ending: "endings", terrain: "terrain", piece: "pieces" };
+const BROUGHT: Readonly<Record<Listed, string>> = { move: "moves", event: "events", ending: "endings", terrain: "terrain", piece: "pieces", draw: "draws", check: "checks", payout: "payouts", multiplier: "multipliers", task: "tasks", gauge: "gauges", stat: "stats" };
 
 /** The layers that bring a declaration, and where in each one's list: what a remove takes with it. */
 export function broughtBy(doc: Document, kind: Listed, id: string): { readonly layer: string; readonly index: number }[] {
@@ -149,10 +214,12 @@ export function restored(doc: Document, kind: Listed, decl: unknown, index: numb
 
 const patched = <T extends { id: string }>(list: readonly T[], id: string, change: (it: T) => T): T[] => list.map((x) => (x.id === id ? change(x) : x));
 
-/** The line that says what a move or an event is. */
-export function withDescription(doc: Document, kind: "move" | "event", id: string, description: string): Document {
-  if ((kind === "move" ? doc.moves : doc.events).find((x) => x.id === id)?.description === description) return doc;
-  return kind === "move" ? { ...doc, moves: patched(doc.moves, id, (m) => ({ ...m, description })) } : { ...doc, events: patched(doc.events, id, (e) => ({ ...e, description })) };
+/** The line that says what a declaration is. */
+export function withDescription(doc: Document, kind: Described, id: string, description: string): Document {
+  const list = listOf(doc, kind) as readonly { readonly id: string; readonly description: string }[];
+  const at = list.find((x) => x.id === id);
+  if (!at || at.description === description) return doc;
+  return withList(doc, kind, patched(list, id, (x) => ({ ...x, description })));
 }
 
 /** What in the document reads one field of an event: a payout that counts by it, a multiplier indexed by it, the moment sized by it. */
@@ -162,9 +229,9 @@ export function fieldReadBy(doc: Document, event: string, field: string): string
   const pays = fields[field] === "points" && Object.values(fields).filter((type) => type === "points").length === 1;
   return [
     ...doc.payouts.filter((p) => p.on.includes(event) && (pays || p.counts === field)).map((p) => `payout ${p.id}`),
-    ...doc.multipliers.filter((m) => m.on === event && "field" in m.by && m.by.field === field).map((m) => `multiplier ${m.id}`),
-    ...(doc.moment && doc.moment.event === event && (doc.moment.size === field || doc.moment.when === field) ? ["moment"] : []),
-    ...(doc.streak && doc.streak.builds.event === event && doc.streak.builds.when === field ? ["streak"] : []),
+    ...doc.multipliers.filter((m) => namesEvent(m.on, event) && "field" in m.by && m.by.field === field).map((m) => `multiplier ${m.id}`),
+    ...(doc.moment && namesEvent(doc.moment.event, event) && (doc.moment.size === field || doc.moment.when === field) ? ["moment"] : []),
+    ...(doc.streak && namesEvent(doc.streak.builds.event, event) && doc.streak.builds.when === field ? ["streak"] : []),
   ];
 }
 
@@ -196,9 +263,9 @@ export function withField(doc: Document, kind: "move" | "event", id: string, nam
     ...(renames
       ? {
           payouts: doc.payouts.map((p) => (p.on.includes(id) && p.counts === name ? { ...p, counts: next } : p)),
-          multipliers: doc.multipliers.map((m) => (m.on === id && "field" in m.by && m.by.field === name ? { ...m, by: { ...m.by, field: next } } : m)),
-          ...(doc.moment && doc.moment.event === id ? { moment: { ...doc.moment, size: re(doc.moment.size)!, ...(doc.moment.when === undefined ? {} : { when: re(doc.moment.when)! }) } } : {}),
-          ...(doc.streak && doc.streak.builds.event === id && doc.streak.builds.when === name ? { streak: { ...doc.streak, builds: { ...doc.streak.builds, when: next } } } : {}),
+          multipliers: doc.multipliers.map((m) => (namesEvent(m.on, id) && "field" in m.by && m.by.field === name ? { ...m, by: { ...m.by, field: next } } : m)),
+          ...(doc.moment && namesEvent(doc.moment.event, id) ? { moment: { ...doc.moment, size: re(doc.moment.size)!, ...(doc.moment.when === undefined ? {} : { when: re(doc.moment.when)! }) } } : {}),
+          ...(doc.streak && namesEvent(doc.streak.builds.event, id) && doc.streak.builds.when === name ? { streak: { ...doc.streak, builds: { ...doc.streak.builds, when: next } } } : {}),
         }
       : {}),
   };
@@ -237,4 +304,126 @@ export function withStates(doc: Document, kind: "terrain" | "piece", id: string,
 export function withEndingSetting(doc: Document, id: string, setting: string): Document {
   if (!wholeSettings(doc).includes(setting) || !doc.round.ends.some((e) => e.id === id && e.setting !== setting)) return doc;
   return { ...doc, round: { ...doc.round, ends: patched(doc.round.ends, id, (e) => ({ ...e, setting })) } };
+}
+
+/**
+ * What Deal's and Scoring's declarations fix (ADR 0159): each gives back the document with one thing changed, and the
+ * same document where the change is none, or names something the document does not have.
+ */
+
+type Draw = Document["deal"]["draws"][number];
+type Check = Document["deal"]["checks"][number];
+type Payout = Document["payouts"][number];
+
+/** What a draw gives, how it is drawn, and when. Drawn every so often, it reads the whole setting that says how often. */
+export function withDraw(doc: Document, id: string, patch: { gives?: Draw["gives"]; by?: Draw["by"]; when?: "start" | "refill" | "task" | "tick" | "every"; every?: string }): Document {
+  const d = doc.deal.draws.find((x) => x.id === id);
+  if (!d) return doc;
+  const whole = wholeSettings(doc);
+  const was = typeof d.when === "string" ? null : d.when.every;
+  const every = patch.every ?? was ?? whole[0];
+  const kind = patch.when ?? (patch.every !== undefined ? "every" : typeof d.when === "string" ? d.when : "every");
+  if (kind === "every" && (every === undefined || !whole.includes(every))) return doc;
+  const when: Draw["when"] = kind === "every" ? { every: every! } : kind;
+  // The setting that says how often is one the draw reads, and one it no longer times by is read no more.
+  const reads = kind === "every" ? [...d.reads.filter((r) => r !== was), ...(d.reads.includes(every!) && every === was ? [] : [every!])] : d.reads.filter((r) => r !== was);
+  const next = { ...d, ...(patch.gives ? { gives: patch.gives } : {}), ...(patch.by ? { by: patch.by } : {}), when, reads: [...new Set(reads)] };
+  return JSON.stringify(next) === JSON.stringify(d) ? doc : { ...doc, deal: { ...doc.deal, draws: patched(doc.deal.draws, id, () => next) } };
+}
+
+/** A check's tries, what it falls back to, whether it asks for a settled board, and the event it runs again on in play. */
+export function withCheck(doc: Document, id: string, patch: { tries?: number; fallback?: string; settled?: boolean; during?: string | null }): Document {
+  const k = doc.deal.checks.find((x) => x.id === id);
+  if (!k) return doc;
+  if (typeof patch.during === "string" && !doc.events.some((e) => e.id === patch.during)) return doc;
+  const { needs: _needs, during: _during, ...rest } = k;
+  const settled = patch.settled ?? k.needs === "settled";
+  const during = patch.during === undefined ? k.during : patch.during;
+  const next: Check = { ...rest, ...(patch.tries === undefined ? {} : { tries: patch.tries }), ...(patch.fallback === undefined ? {} : { fallback: patch.fallback }), ...(settled ? { needs: "settled" as const } : {}), ...(during ? { during } : {}) };
+  return JSON.stringify(next) === JSON.stringify(k) ? doc : { ...doc, deal: { ...doc.deal, checks: patched(doc.deal.checks, id, () => next) } };
+}
+
+/** One id switched in or out of a list of ids, kept in the order the document declares them. */
+const switched = (of: readonly string[], all: readonly string[], id: string, on: boolean): string[] => all.filter((x) => (x === id ? on : of.includes(x)));
+
+/** A draw a check covers, switched on or off. */
+export function withCovered(doc: Document, id: string, draw: string, on: boolean): Document {
+  const k = doc.deal.checks.find((x) => x.id === id);
+  if (!k || k.draws.includes(draw) === on || !doc.deal.draws.some((d) => d.id === draw)) return doc;
+  return { ...doc, deal: { ...doc.deal, checks: patched(doc.deal.checks, id, (x) => ({ ...x, draws: switched(x.draws, doc.deal.draws.map((d) => d.id), draw, on) })) } };
+}
+
+/** The fields of the events a payout pays on that it may count by: a number or places every one of them carries. */
+export function countable(doc: Document, payout: Payout): string[] {
+  const events = payout.on.map((id) => doc.events.find((e) => e.id === id)).filter((e) => e !== undefined);
+  const first = events[0];
+  return first ? Object.keys(first.fields).filter((f) => events.every((e) => ["number", "places"].includes(e.fields[f] ?? ""))) : [];
+}
+
+/**
+ * An event a payout pays on, switched on or off. A payout pays on at least one event, each carrying points, and a
+ * multiplier that scales it on the event keeps the event.
+ */
+export function withPaidOn(doc: Document, id: string, event: string, on: boolean): Document {
+  const p = doc.payouts.find((x) => x.id === id);
+  if (!p || p.on.includes(event) === on) return doc;
+  if (on ? !paying(doc).includes(event) : p.on.length === 1 || doc.multipliers.some((m) => namesEvent(m.on, event) && m.scales.includes(id))) return doc;
+  return { ...doc, payouts: patched(doc.payouts, id, (x) => ({ ...x, on: switched(x.on, doc.events.map((e) => e.id), event, on) })) };
+}
+
+/** The field a payout counts by, or none: a payout that grows counts by one. */
+export function withCounts(doc: Document, id: string, counts: string | null): Document {
+  const p = doc.payouts.find((x) => x.id === id);
+  if (!p || (p.counts ?? null) === counts) return doc;
+  if (counts === null ? p.growth !== "flat" : !countable(doc, p).includes(counts)) return doc;
+  return { ...doc, payouts: patched(doc.payouts, id, ({ counts: _was, ...rest }) => (counts === null ? rest : { ...rest, counts })) };
+}
+
+/** A payout a multiplier scales, switched on or off. It scales at least one. */
+export function withScaled(doc: Document, id: string, payout: string, on: boolean): Document {
+  const m = doc.multipliers.find((x) => x.id === id);
+  if (!m || m.scales.includes(payout) === on || (on ? !doc.payouts.some((p) => p.id === payout) : m.scales.length === 1)) return doc;
+  return { ...doc, multipliers: patched(doc.multipliers, id, (x) => ({ ...x, scales: switched(x.scales, doc.payouts.map((p) => p.id), payout, on) })) };
+}
+
+/** An event a multiplier is read on, switched on or off. It is read on at least one. */
+export function withMultiplierOn(doc: Document, id: string, event: string, on: boolean): Document {
+  const m = doc.multipliers.find((x) => x.id === id);
+  if (!m || !doc.events.some((e) => e.id === event)) return doc;
+  const next = withEventSwitched(m.on, doc.events.map((e) => e.id), event, on);
+  return next === m.on ? doc : { ...doc, multipliers: patched(doc.multipliers, id, (x) => ({ ...x, on: next })) };
+}
+
+/** What a streak counts, and an event that builds it or breaks it switched on or off. A streak that counts events takes no grace. */
+export function withStreakOf(doc: Document, patch: { counts?: "moves" | "events"; builds?: { event: string; on: boolean }; breaks?: { event: string; on: boolean } }): Document {
+  const s = doc.streak;
+  if (!s) return doc;
+  const has = (id: string): boolean => doc.events.some((e) => e.id === id);
+  if ((patch.builds && !has(patch.builds.event)) || (patch.breaks && !has(patch.breaks.event))) return doc;
+  const all = doc.events.map((e) => e.id);
+  const { counts: _counts, ...rest } = s;
+  const counts = patch.counts ?? s.counts;
+  const next = {
+    ...rest,
+    ...(counts ? { counts } : {}),
+    ...(counts === "events" ? { grace: 0 } : {}),
+    ...(patch.builds ? { builds: { ...s.builds, event: withEventSwitched(s.builds.event, all, patch.builds.event, patch.builds.on) } } : {}),
+    ...(patch.breaks ? { breaksOn: switched(s.breaksOn, all, patch.breaks.event, patch.breaks.on) } : {}),
+  };
+  return JSON.stringify(next) === JSON.stringify(s) ? doc : { ...doc, streak: next };
+}
+
+/** How many of a task are open at once, and the grades it ends with, best first. */
+export function withTask(doc: Document, id: string, patch: { open?: number; grades?: readonly string[] }): Document {
+  const k = doc.tasks.find((x) => x.id === id);
+  if (!k) return doc;
+  const next = { ...k, ...(patch.open === undefined ? {} : { open: patch.open }), ...(patch.grades ? { grades: [...patch.grades] } : {}) };
+  return JSON.stringify(next) === JSON.stringify(k) ? doc : { ...doc, tasks: patched(doc.tasks, id, () => next) };
+}
+
+/** The most a gauge reads, and where its danger starts: a number, or none. A setting that holds one is tuned in its own row. */
+export function withGauge(doc: Document, id: string, key: "most" | "danger", value: number | null): Document {
+  const g = doc.gauges.find((x) => x.id === id);
+  if (!g || typeof g[key] === "string" || (g[key] ?? null) === value) return doc;
+  return { ...doc, gauges: patched(doc.gauges, id, ({ [key]: _was, ...rest }) => (value === null ? rest : { ...rest, [key]: value }) as typeof g) };
 }
