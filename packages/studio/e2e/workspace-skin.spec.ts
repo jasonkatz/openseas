@@ -119,6 +119,33 @@ async function steady(page: Page): Promise<number> {
 test.describe("a project's skin in the workspace", () => {
   test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 
+  test("lays Drawings out as the design canvas draws it: the kinds told apart without colour, the checks as lines, and a tint picked (ADR 0163)", async ({ page }) => {
+    const s = await service(page);
+    await page.goto("/projects/swap");
+    await settled(page);
+    await openSkin(page, "drawings");
+    // The kinds, and under them the whole set with its colour taken away and what that proves.
+    await expect(page.getByTestId("sprites")).toHaveClass(/is-designed/);
+    await expect(page.getByTestId("sprites-apart")).toHaveAttribute("data-alike", "0");
+    await expect(page.locator(".sprite-strip canvas")).toHaveCount(await page.locator("[data-testid^=piece-]:not([data-testid^=piece-dot-])").count());
+    // The open drawing at three sizes, each named, and what was checked said in a line.
+    await page.getByTestId("piece-kind-2").click();
+    await expect(page.locator(".sprite-shot figcaption")).toHaveText(["24 px", "48 px", "no colour"]);
+    await expect(page.getByTestId("sprite-ok").or(page.getByTestId("sprite-notes"))).toBeVisible();
+    // A layer is added by its kind's tile, each a mark and its name.
+    for (const k of ["rect", "disc", "poly", "bar", "arc", "path"]) await expect(page.getByTestId(`layer-add-${k}`)).toHaveText(k);
+    // The tint is one of the palette's tokens, picked by its dot and written to the skin.
+    const merged = JSON.parse(swapFiles()["skin.json"]!) as { pieces: Record<string, { tint?: string }> };
+    const to = merged.pieces["kind-2"]!.tint === "rose" ? "sky" : "rose";
+    await expect(page.getByTestId("sprite-tint")).toHaveAttribute("data-value", merged.pieces["kind-2"]!.tint ?? "cream");
+    await page.getByTestId(`tint-${to}`).click();
+    await expect(page.getByTestId("sprite-tint")).toHaveAttribute("data-value", to);
+    await expect(page.getByTestId(`tint-${to}`)).toHaveAttribute("aria-checked", "true");
+    await expect.poll(() => s.writes.length).toBe(1);
+    expect((JSON.parse(s.writes[0]!.text) as typeof merged).pieces["kind-2"]!.tint).toBe(to);
+    await expect(page.getByTestId("piece-dot-kind-2")).toBeVisible();
+  });
+
   test("redraws a piece in Sprites: written to the working copy's skin file, drawn on the board at once, and put back", async ({ page }) => {
     const s = await service(page);
     await page.goto("/projects/swap");

@@ -61,7 +61,7 @@ export function SpritesPanel({ project, edit, focus, onFocus }: { project: Proje
           </div>
         </section>
       )}
-      <PiecesPanel id={project.id} shipped={shipped} drawn={drawn} focus={focus} onFocus={onFocus} onChange={(name, d) => write(name, d ?? shipped[name]!, d ? `piece ${name}: redrawn` : `piece ${name}: reset`)} />
+      <PiecesPanel designed id={project.id} shipped={shipped} drawn={drawn} focus={focus} onFocus={onFocus} onChange={(name, d) => write(name, d ?? shipped[name]!, d ? `piece ${name}: redrawn` : `piece ${name}: reset`)} />
     </>
   );
 }

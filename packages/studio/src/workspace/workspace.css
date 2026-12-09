@@ -3558,3 +3558,108 @@ button.mo-pick {
 .wd-row-text.is-owed {
   color: var(--st-mark-text);
 }
+
+/* Drawings, laid out as the design canvas draws it (ADR 0163). */
+.sprites.is-designed .sprite-plain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--st-line);
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.sprites.is-designed .sprite-plain .is-ok {
+  color: var(--st-ok-text);
+}
+.sprites.is-designed .sprite-plain .is-owed {
+  color: var(--st-mark-text);
+}
+.sprites.is-designed .sprite-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex-basis: 100%;
+}
+.sprites.is-designed .sprite-previews {
+  align-items: flex-end;
+}
+.sprites.is-designed .sprite-shot {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.sprites.is-designed .sprite-shot figcaption {
+  color: var(--st-muted);
+  font-size: 11px;
+}
+.sprites.is-designed .sprite-checks {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.sprites.is-designed .sprite-checks li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sprites.is-designed .sprite-checks svg {
+  flex: none;
+  color: var(--st-ok-text);
+}
+.sprites.is-designed .sprite-checks.is-owed {
+  color: var(--st-mark-text);
+}
+.sprites.is-designed .layer-pick > svg {
+  flex: none;
+  color: var(--st-muted);
+}
+.sprites.is-designed .layer-add.is-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 6px;
+}
+.sprites.is-designed .layer-tile {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 7px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--st-well);
+  color: var(--st-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.sprites.is-designed .layer-tile:hover {
+  color: var(--st-fg);
+  box-shadow: inset 0 0 0 1px var(--st-line-strong);
+}
+.sprites.is-designed .tint-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sprites.is-designed .tint-dot {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--st-line-strong);
+  cursor: pointer;
+}
+.sprites.is-designed .tint-dot[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--st-surface), 0 0 0 4px var(--st-accent-bg);
+}
+.studio.is-wide .sprites.is-designed > .sprite-edit {
+  align-content: start;
+  overflow-y: auto;
+}
