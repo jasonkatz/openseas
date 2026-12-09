@@ -1,20 +1,21 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { t } from "@openseas/boards";
 import { GROWTHS, withPayout, withStreak, type Project } from "@openseas/projects";
 import type { Document, SettingDecl } from "@openseas/puzzle";
 import { placed } from "./placed.js";
+import { withEnding, withGesture, withGrid, withLogLimit, withShape, withTeaching, withTempo, withTick, withVerb, wholeFrom } from "./docEdit.js";
 import type { Merged } from "./changed.js";
 import { Glyph, type GlyphGroup } from "./glyphs.js";
 import type { DocumentChapter } from "./modes.js";
-import { AmountField, None, RatingPanel, SettingRow, docText, found, settingFound, type Edit } from "./panels.jsx";
+import { AmountField, Back, None, RatingPanel, SettingRow, docText, found, settingFound, type Edit } from "./panels.jsx";
 
 /**
  * The five chapters built from the document (ADR 0146 decision 2, ADR 0156): Round, Board, Deal, Scoring and
  * Judgement. Each is sections under headings, a section a list the document holds, and each declaration stands with
  * the numbers it reads under it. Nothing here draws the puzzle: a fixed choice of the document's shape is its glyph,
- * the same for any project, and a project's own ids and settings are a form. A declaration is read here and not yet
- * changed, but for what the page could already change: a number, a payout's growth and cap, the streak's grace, and
- * where the tiers start.
+ * the same for any project, and a project's own ids and settings are a form. What a declaration fixes by itself is
+ * changed here (ADR 0157): a closed choice, a flag, and a whole number the document holds. A declaration is not yet
+ * added, removed or renamed.
  */
 
 interface Ctx {
@@ -90,15 +91,94 @@ function Chip({ children, tone, glyph }: { children: ReactNode; tone?: "link" | 
  * With words, each glyph has its value beside it; without, its value is its tip. A choice the page cannot change yet
  * is read and takes no press.
  */
-function Choice({ group, values, value, words = false, label, onChange, testId }: { group: GlyphGroup; values: readonly string[]; value: string; words?: boolean; label: string; onChange?: (value: string) => void; testId?: string }) {
+function Choice({
+  group,
+  values,
+  value,
+  words = false,
+  ids = false,
+  glyphOf,
+  label,
+  onChange,
+  testId,
+}: {
+  group: GlyphGroup;
+  values: readonly string[];
+  value: string;
+  words?: boolean;
+  /** The values are the project's own ids: each is spelled beside its glyph as the document spells it. */
+  ids?: boolean;
+  /** The glyph a value is drawn with, where it is not the value's own. */
+  glyphOf?: (value: string) => string;
+  label: string;
+  onChange?: (value: string) => void;
+  testId?: string;
+}) {
   return (
     <span className={`ch-choice${onChange ? "" : " is-read"}`} role="radiogroup" aria-label={label} aria-disabled={onChange ? undefined : true} data-testid={testId} data-value={value}>
       {values.map((v) => (
-        <button key={v} type="button" role="radio" aria-checked={v === value} aria-label={v} data-tip={words ? undefined : v} className={`ch-opt${words ? "" : " tip"}`} tabIndex={onChange ? 0 : -1} onClick={onChange && v !== value ? () => onChange(v) : undefined} data-testid={testId ? `${testId}-${v}` : undefined}>
-          <Glyph group={group} value={v} />
-          {words && <span>{v.charAt(0).toUpperCase() + v.slice(1)}</span>}
+        <button key={v} type="button" role="radio" aria-checked={v === value} aria-label={v} data-tip={words || ids ? undefined : v} className={`ch-opt${words || ids ? "" : " tip"}`} tabIndex={onChange ? 0 : -1} onClick={onChange && v !== value ? () => onChange(v) : undefined} data-testid={testId ? `${testId}-${v}` : undefined}>
+          <Glyph group={group} value={glyphOf ? glyphOf(v) : v} />
+          {ids ? <span className="mono">{v}</span> : words && <span>{v.charAt(0).toUpperCase() + v.slice(1)}</span>}
         </button>
       ))}
+    </span>
+  );
+}
+
+/** A whole number the document holds itself, typed or stepped, never less than one. */
+function Whole({ value, label, unit, onChange, testId }: { value: number; label: string; unit?: string; onChange(v: number): void; testId: string }) {
+  const shown = String(value);
+  const [text, setText] = useState(shown);
+  const [was, setWas] = useState(shown);
+  // A value changed from elsewhere (put back as merged, or a working copy arriving) is shown as it now is.
+  if (shown !== was) {
+    setWas(shown);
+    if (shown !== text.trim()) setText(shown);
+  }
+  const wrong = wholeFrom(text) === null;
+  return (
+    <span className="ch-whole">
+      <span className="tune-stepper">
+        <button type="button" className="btn btn-mini btn-sq" onClick={() => onChange(value - 1)} disabled={value <= 1} aria-label={t("studio.less", { key: label })} data-testid={`less-${testId}`}>
+          −
+        </button>
+        <input
+          type="text"
+          className="tune-number mono"
+          inputMode="numeric"
+          value={text}
+          aria-label={label}
+          aria-invalid={wrong}
+          onChange={(e) => {
+            setText(e.target.value);
+            const n = wholeFrom(e.target.value);
+            if (n !== null && n !== value) onChange(n);
+          }}
+          data-testid={`input-${testId}`}
+        />
+        <button type="button" className="btn btn-mini btn-sq" onClick={() => onChange(value + 1)} aria-label={t("studio.more", { key: label })} data-testid={`more-${testId}`}>
+          +
+        </button>
+      </span>
+      {unit && <span className="ch-dim">{unit}</span>}
+    </span>
+  );
+}
+
+/** A flag of the document, a switch. */
+function Flag({ on, label, onChange, testId }: { on: boolean; label: string; onChange(on: boolean): void; testId: string }) {
+  return <input type="checkbox" role="switch" className="switch" checked={on} aria-label={label} onChange={(e) => onChange(e.target.checked)} data-testid={testId} />;
+}
+
+/** What a changed value was when merged, with the button that puts it back. Nothing where it is as merged. */
+function Was({ now, merged, name, onReset, testId }: { now: unknown; merged: unknown; name: string; onReset(): void; testId: string }) {
+  if (merged === undefined || JSON.stringify(now) === JSON.stringify(merged)) return null;
+  const value = String(merged);
+  return (
+    <span className="ch-was" data-testid={`was-${testId}`}>
+      {t("workspace.was", { value })}
+      <Back name={name} value={value} onReset={onReset} testId={`reset-${testId}`} />
     </span>
   );
 }
@@ -152,10 +232,17 @@ const fields = (of: Readonly<Record<string, string>>): ReactNode =>
     </Chip>
   ));
 
+const GESTURES = ["tap", "long-press", "draw", "drag", "swipe", "slice", "turn", "hold"] as const;
+
 function RoundChapter({ c }: { c: Ctx }) {
   const { doc } = c;
   const at = placed(doc);
   const tempo = doc.round.tempo;
+  const was = c.merged.document;
+  const write = (next: Document, summary: string): void => {
+    if (next !== doc) c.edit("puzzle.json", docText(next), summary);
+  };
+  const answers = c.project.composed ? Boolean(c.project.composed.rules.hint || c.project.composed.rules.listMoves) : true;
   const pace = some(c, at.tempo, t("workspace.sec.tempo"), tempo.kind);
   const endings = shown(c, doc.round.ends, (e) => [e.id, e.by, t("workspace.sec.endings")], (e) => at.endings[e.id] ?? []);
   const log = found(c.q, t("workspace.round.log_cap"), t("workspace.sec.endings"));
@@ -173,7 +260,16 @@ function RoundChapter({ c }: { c: Ctx }) {
     <Sections c={c}>
       {pace !== null && (
         <Sec key="tempo" id="tempo" title={t("workspace.sec.tempo")} says={tempo.kind === "ticking" ? t("workspace.round.ticking", { ms: String(tempo.tickMs) }) : t("workspace.round.still")}>
-          <Choice group="round.tempo.kind" values={["still", "ticking"]} value={tempo.kind} words label={t("workspace.sec.tempo")} testId="tempo-kind" />
+          <div className="ch-line">
+            <Choice group="round.tempo.kind" values={["still", "ticking"]} value={tempo.kind} words label={t("workspace.sec.tempo")} onChange={(k) => write(withTempo(doc, k as typeof tempo.kind), `tempo ${k}`)} testId="tempo-kind" />
+            <Was now={tempo.kind} merged={was?.round.tempo.kind} name={t("workspace.sec.tempo")} onReset={() => was && write({ ...doc, round: { ...doc.round, tempo: was.round.tempo } }, `tempo ${was.round.tempo.kind}`)} testId="tempo-kind" />
+          </div>
+          {tempo.kind === "ticking" && (
+            <Field label={t("workspace.round.tick")}>
+              <Whole value={tempo.tickMs} label={t("workspace.round.tick")} unit={t("workspace.round.ms")} onChange={(ms) => write(withTick(doc, ms), `tick ${ms} ms`)} testId="tick" />
+              {was?.round.tempo.kind === "ticking" && <Was now={tempo.tickMs} merged={was.round.tempo.tickMs} name={t("workspace.round.tick")} onReset={() => was.round.tempo.kind === "ticking" && write(withTick(doc, was.round.tempo.tickMs), `tick ${was.round.tempo.tickMs} ms`)} testId="tick" />}
+            </Field>
+          )}
           <Under c={c} settings={pace} />
         </Sec>
       )}
@@ -184,21 +280,29 @@ function RoundChapter({ c }: { c: Ctx }) {
               key={e.id}
               id={e.id}
               testId={`ending-${e.id}`}
-              gloss={
-                <>
-                  <Glyph group="round.ends.by" value={e.by} size={13} /> {t(`workspace.round.by.${e.by}`)}
-                </>
-              }
             >
+              <Field label={t("workspace.round.counts")}>
+                <Choice group="round.ends.by" values={["budget", "clock"]} value={e.by} words label={t("workspace.round.counts")} onChange={(by) => write(withEnding(doc, e.id, by as typeof e.by), `ending ${e.id} by ${by}`)} testId={`ends-${e.id}`} />
+                {(() => {
+                  const m = was?.round.ends.find((x) => x.id === e.id);
+                  return m ? <Was now={e.by} merged={m.by} name={e.id} onReset={() => write(withEnding(doc, e.id, m.by), `ending ${e.id} by ${m.by}`)} testId={`ends-${e.id}`} /> : null;
+                })()}
+              </Field>
               <Under c={c} settings={under} />
             </Decl>
           ))}
           {log && (
             <div className="ch-decl" data-testid="log-cap">
               <Field label={t("workspace.round.log_cap")}>
-                <span className="mono">{doc.round.logLimit}</span> <span className="ch-dim">{t("workspace.round.entries")}</span>
+                <Whole value={doc.round.logLimit} label={t("workspace.round.log_cap")} unit={t("workspace.round.entries")} onChange={(n) => write(withLogLimit(doc, n), `log cap ${n}`)} testId="log-cap" />
+                <Was now={doc.round.logLimit} merged={was?.round.logLimit} name={t("workspace.round.log_cap")} onReset={() => was && write(withLogLimit(doc, was.round.logLimit), `log cap ${was.round.logLimit}`)} testId="log-cap" />
               </Field>
               <p className="ch-desc">{t("workspace.round.log_cap_says")}</p>
+              {was && was.round.logLimit !== doc.round.logLimit && (
+                <p className="ch-desc is-owed" data-testid="log-cap-major">
+                  {t("workspace.round.log_cap_major", { was: String(was.round.logLimit) })}
+                </p>
+              )}
             </div>
           )}
         </Sec>
@@ -206,12 +310,13 @@ function RoundChapter({ c }: { c: Ctx }) {
       {moves.length > 0 && (
         <Sec key="moves" id="moves" title={t("workspace.sec.moves")} count={doc.moves.length} says={t("workspace.sec.moves_says")}>
           {c.q === "" && (
-            <Field label={t("workspace.round.verb")}>
-              <Chip tone="on">
-                <span className="mono">{doc.verb}</span>
-              </Chip>
-              <span className="ch-dim">{t("workspace.round.verb_says")}</span>
-            </Field>
+            <div className="ch-decl" data-testid="verb">
+              <Field label={t("workspace.round.verb")}>
+                <Choice group="moves.gesture" values={doc.moves.map((m) => m.id)} value={doc.verb} ids glyphOf={(id) => doc.moves.find((m) => m.id === id)?.gesture ?? "tap"} label={t("workspace.round.verb")} onChange={(id) => write(withVerb(doc, id), `verb ${id}`)} testId="verb-is" />
+                <Was now={doc.verb} merged={was?.verb} name={t("workspace.round.verb")} onReset={() => was && write(withVerb(doc, was.verb), `verb ${was.verb}`)} testId="verb" />
+              </Field>
+              <p className="ch-desc">{t("workspace.round.verb_says")}</p>
+            </div>
           )}
           {moves.map(({ it: m }) => (
             <Decl
@@ -219,12 +324,14 @@ function RoundChapter({ c }: { c: Ctx }) {
               id={m.id}
               testId={`move-${m.id}`}
               says={m.description}
-              gloss={
-                <>
-                  <Glyph group="moves.gesture" value={m.gesture} size={13} /> {m.gesture}
-                </>
-              }
             >
+              <Field label={t("workspace.round.gesture")}>
+                <Choice group="moves.gesture" values={GESTURES} value={m.gesture} label={t("workspace.round.gesture")} onChange={(g) => write(withGesture(doc, m.id, g as typeof m.gesture), `move ${m.id} by ${g}`)} testId={`gesture-${m.id}`} />
+                {(() => {
+                  const w = was?.moves.find((x) => x.id === m.id);
+                  return w ? <Was now={m.gesture} merged={w.gesture} name={m.id} onReset={() => write(withGesture(doc, m.id, w.gesture), `move ${m.id} by ${w.gesture}`)} testId={`gesture-${m.id}`} /> : null;
+                })()}
+              </Field>
               {Object.keys(m.fields).length > 0 && <Field label={t("workspace.round.carries")}>{fields(m.fields)}</Field>}
             </Decl>
           ))}
@@ -278,14 +385,21 @@ function RoundChapter({ c }: { c: Ctx }) {
       )}
       {teaching && (
         <Sec key="teaching" id="teaching" title={t("workspace.sec.teaching")} says={t("workspace.sec.teaching_says")}>
-          <Field label={t("workspace.round.preview")}>
-            <Chip tone={doc.teaching.preview ? "on" : undefined}>{t(doc.teaching.preview ? "workspace.on" : "workspace.off")}</Chip>
-            <span className="ch-dim">{t("workspace.round.preview_says")}</span>
-          </Field>
-          <Field label={t("workspace.round.hint")}>
-            <Chip tone={doc.teaching.hint ? "on" : undefined}>{t(doc.teaching.hint ? "workspace.on" : "workspace.off")}</Chip>
-            <span className="ch-dim">{t("workspace.round.hint_says")}</span>
-          </Field>
+          {(["preview", "hint"] as const).map((k) => (
+            <div key={k} className="ch-decl ch-teach" data-testid={`teaching-${k}`} data-changed={was && was.teaching[k] !== doc.teaching[k] ? "1" : undefined}>
+              <div className="ch-teach-head">
+                <span className="ch-teach-name">{t(`workspace.round.${k}`)}</span>
+                {was && was.teaching[k] !== doc.teaching[k] && <Back name={t(`workspace.round.${k}`)} value={t(was.teaching[k] ? "workspace.on" : "workspace.off")} onReset={() => write(withTeaching(doc, { [k]: was.teaching[k] }), `${k} ${was.teaching[k] ? "on" : "off"}`)} testId={`reset-teaching-${k}`} />}
+                <Flag on={doc.teaching[k]} label={t(`workspace.round.${k}`)} onChange={(on) => write(withTeaching(doc, { [k]: on }), `${k} ${on ? "on" : "off"}`)} testId={`flag-${k}`} />
+              </div>
+              <p className="ch-desc">{t(`workspace.round.${k}_says`)}</p>
+              {k === "hint" && doc.teaching.hint && !answers && (
+                <p className="ch-desc is-owed" data-testid="hint-unanswered">
+                  {t("workspace.round.hint_unanswered")}
+                </p>
+              )}
+            </div>
+          ))}
         </Sec>
       )}
     </Sections>
@@ -344,6 +458,11 @@ function BoardChapter({ c }: { c: Ctx }) {
   const { doc } = c;
   const at = placed(doc);
   const b = doc.board;
+  const was = c.merged.document;
+  const wasGrid = was?.board.shape === "grid" ? was.board : null;
+  const write = (next: Document, summary: string): void => {
+    if (next !== doc) c.edit("puzzle.json", docText(next), summary);
+  };
   const shape = some(c, at.shape, t("workspace.sec.shape"), b.shape);
   const terrain = shown(c, doc.terrain, (x) => [x.id, ...(x.states ?? []), t("workspace.sec.terrain")]);
   const pieces = shown(c, doc.pieces, (p) => [p.id, p.family, p.of, t("workspace.sec.pieces")], (p) => at.pieces[p.id] ?? []);
@@ -360,7 +479,8 @@ function BoardChapter({ c }: { c: Ctx }) {
             <Schematic doc={doc} />
             <div className="ch-shape-rows">
               <Field label={t("workspace.sec.shape")}>
-                <Choice group="board.shape" values={["grid", "rings"]} value={b.shape} words label={t("workspace.sec.shape")} testId="board-shape" />
+                <Choice group="board.shape" values={["grid", "rings"]} value={b.shape} words label={t("workspace.sec.shape")} onChange={(x) => write(withShape(doc, x as typeof b.shape), `board ${x}`)} testId="board-shape" />
+                <Was now={b.shape} merged={was?.board.shape} name={t("workspace.sec.shape")} onReset={() => was && write({ ...doc, board: was.board }, `board ${was.board.shape}`)} testId="board-shape" />
               </Field>
               {b.shape === "grid" ? (
                 <>
@@ -371,10 +491,12 @@ function BoardChapter({ c }: { c: Ctx }) {
                     <Chip tone="link">{b.height}</Chip>
                   </Field>
                   <Field label={t("workspace.board.touch")}>
-                    <Choice group="board.touch" values={["4", "8"]} value={String(b.touch)} words label={t("workspace.board.touch")} testId="board-touch" />
+                    <Choice group="board.touch" values={["4", "8"]} value={String(b.touch)} words label={t("workspace.board.touch")} onChange={(n) => write(withGrid(doc, { touch: n === "8" ? 8 : 4 }), `touch ${n}`)} testId="board-touch" />
+                    <Was now={b.touch} merged={wasGrid?.touch} name={t("workspace.board.touch")} onReset={() => wasGrid && write(withGrid(doc, { touch: wasGrid.touch }), `touch ${wasGrid.touch}`)} testId="board-touch" />
                   </Field>
                   <Field label={t("workspace.board.rim")}>
-                    <Chip tone={b.rim ? "on" : undefined}>{t(b.rim ? "workspace.on" : "workspace.off")}</Chip>
+                    <Flag on={b.rim} label={t("workspace.board.rim")} onChange={(rim) => write(withGrid(doc, { rim }), `rim ${rim ? "on" : "off"}`)} testId="board-rim" />
+                    {wasGrid && wasGrid.rim !== b.rim && <Back name={t("workspace.board.rim")} value={t(wasGrid.rim ? "workspace.on" : "workspace.off")} onReset={() => write(withGrid(doc, { rim: wasGrid.rim }), `rim ${wasGrid.rim ? "on" : "off"}`)} testId="reset-board-rim" />}
                   </Field>
                 </>
               ) : (
@@ -389,6 +511,11 @@ function BoardChapter({ c }: { c: Ctx }) {
               )}
             </div>
           </div>
+          {was && was.board.shape !== b.shape && (
+            <p className="ch-desc is-owed" data-testid="board-shape-owed">
+              {t("workspace.board.shape_owed")}
+            </p>
+          )}
           <Under c={c} settings={shape} />
         </Sec>
       )}

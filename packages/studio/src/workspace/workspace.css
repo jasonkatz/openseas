@@ -2628,7 +2628,7 @@ summary.ck-cap {
 }
 .ch-field {
   display: grid;
-  grid-template-columns: 74px minmax(0, 1fr);
+  grid-template-columns: 80px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   min-height: 28px;
@@ -2828,4 +2828,40 @@ summary.ck-cap {
 }
 .ws-studio:not(.is-wide) .ws-chapter .tune-stepper > .tune-number {
   padding: 0 4px;
+}
+/* What a declaration fixes by itself, changed in its place (ADR 0157). */
+.ch-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ch-whole {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ch-was {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--st-mark-text);
+  font-size: 12px;
+}
+.ch-desc.is-owed {
+  margin-top: 4px;
+  color: var(--st-mark-text);
+}
+.ch-teach-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+.ch-teach-name {
+  margin-right: auto;
+  font-size: 13px;
+}
+.ch-teach[data-changed] .ch-teach-name {
+  color: var(--st-mark-text);
 }

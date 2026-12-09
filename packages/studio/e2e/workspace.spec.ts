@@ -1705,6 +1705,61 @@ test.describe("the puzzle workspace", () => {
       await page.getByTestId("ws-discard").click();
     });
 
+    test("Round and Board change what a declaration fixes by itself: a choice, a flag and a whole number, each marked and put back (ADR 0157)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=round");
+      await settled(page);
+      const copy = (): { round: { tempo: { kind: string; tickMs?: number }; ends: { by: string }[]; logLimit: number }; verb: string; moves: { gesture: string }[]; teaching: { preview: boolean }; board: { touch: number; rim: boolean } } => JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? swapFiles()["puzzle.json"]!);
+      // The tempo set ticking is given a tick, which is stepped; put back, the round is still again.
+      await page.getByTestId("tempo-kind-ticking").click();
+      await expect(page.getByTestId("tempo-kind")).toHaveAttribute("data-value", "ticking");
+      await expect(page.getByTestId("input-tick")).toHaveValue("200");
+      await page.getByTestId("more-tick").click();
+      await expect.poll(() => copy().round.tempo).toEqual({ kind: "ticking", tickMs: 201 });
+      await expect(page.getByTestId("ws-tab-dot-round")).toBeVisible();
+      await expect(page.getByTestId("was-tempo-kind")).toContainText("was still");
+      await page.getByTestId("reset-tempo-kind").click();
+      await expect(page.getByTestId("tempo-kind")).toHaveAttribute("data-value", "still");
+      await expect(page.getByTestId("input-tick")).toHaveCount(0);
+      await expect(page.getByTestId("ws-tab-dot-round")).toHaveCount(0);
+      // What an ending counts, and the log cap, which says a change to it is a major version.
+      await page.getByTestId("ends-moves-clock").click();
+      await expect.poll(() => copy().round.ends[0]!.by).toBe("clock");
+      await page.getByTestId("reset-ends-moves").click();
+      await expect(page.getByTestId("ends-moves")).toHaveAttribute("data-value", "budget");
+      await page.getByTestId("input-log-cap").fill("50");
+      await expect.poll(() => copy().round.logLimit).toBe(50);
+      await expect(page.getByTestId("log-cap-major")).toBeVisible();
+      await page.getByTestId("input-log-cap").fill("0");
+      await expect(page.getByTestId("input-log-cap")).toHaveAttribute("aria-invalid", "true");
+      expect(copy().round.logLimit).toBe(50);
+      await page.getByTestId("reset-log-cap").click();
+      await expect(page.getByTestId("log-cap-major")).toHaveCount(0);
+      // The verb is one of the puzzle's own moves, and a move's gesture one of the eight.
+      await expect(page.getByTestId("verb-is")).toHaveAttribute("data-value", "swap");
+      await page.getByTestId("gesture-swap-hold").click();
+      await expect.poll(() => copy().moves[0]!.gesture).toBe("hold");
+      await page.getByTestId("reset-gesture-swap").click();
+      // Teaching is two switches.
+      await page.getByTestId("flag-preview").click();
+      await expect.poll(() => copy().teaching.preview).toBe(true);
+      await expect(page.getByTestId("teaching-preview")).toHaveAttribute("data-changed", "1");
+      await page.getByTestId("reset-teaching-preview").click();
+      await expect(page.getByTestId("flag-preview")).not.toBeChecked();
+      // Board: how a cell is touched redraws the schematic's neighbours, and the rim is a switch.
+      await chapter(page, "board");
+      await expect(page.locator("[data-testid=board-schematic] .is-near")).toHaveCount(4);
+      await page.getByTestId("board-touch-8").click();
+      await expect(page.locator("[data-testid=board-schematic] .is-near")).toHaveCount(8);
+      await page.getByTestId("board-rim").click();
+      await expect.poll(() => copy().board).toMatchObject({ touch: 8, rim: true });
+      await expect(page.getByTestId("ws-tab-dot-board")).toBeVisible();
+      await page.getByTestId("reset-board-touch").click();
+      await page.getByTestId("reset-board-rim").click();
+      await expect(page.getByTestId("ws-tab-dot-board")).toHaveCount(0);
+      await expect.poll(() => copy()).toEqual(JSON.parse(swapFiles()["puzzle.json"]!));
+    });
+
     test("marks what is changed from merged on its row and on the rail, puts one value back, and finds a declaration by a word (ADR 0138)", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);
