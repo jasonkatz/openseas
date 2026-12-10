@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { skin as openSkin } from "./helpers.js";
 import { SERVICE } from "./standin.js";
 
 /**
@@ -91,13 +92,13 @@ function scoringSwap(board: string): { a: [number, number]; b: [number, number] 
   throw new Error("the board has no scoring swap");
 }
 
-/** A hash of the board's pixels: it changes when a piece is drawn another way. */
+/** A hash of the board's pixels, every one: it changes when a piece is drawn another way, at whatever size the board stands. */
 const inked = (page: Page): Promise<number> =>
   page.evaluate(() => {
     const c = document.querySelector<HTMLCanvasElement>('[data-testid="ws-canvas"]')!;
     const data = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
     let h = 0;
-    for (let i = 0; i < data.length; i += 16) h = (Math.imul(h, 31) + data[i]!) | 0;
+    for (let i = 0; i < data.length; i += 1) h = (Math.imul(h, 31) + data[i]!) | 0;
     return h;
   });
 
@@ -118,12 +119,38 @@ async function steady(page: Page): Promise<number> {
 test.describe("a project's skin in the workspace", () => {
   test.beforeEach(() => test.skip(test.info().project.name !== "desktop", "the workspace's panels are a desktop tool"));
 
+  test("lays Drawings out as the design canvas draws it: the kinds told apart without colour, the checks as lines, and a tint picked (ADR 0163)", async ({ page }) => {
+    const s = await service(page);
+    await page.goto("/projects/swap");
+    await settled(page);
+    await openSkin(page, "drawings");
+    // The kinds, and under them the whole set with its colour taken away and what that proves.
+    await expect(page.getByTestId("sprites")).toHaveClass(/is-designed/);
+    await expect(page.getByTestId("sprites-apart")).toHaveAttribute("data-alike", "0");
+    await expect(page.locator(".sprite-strip canvas")).toHaveCount(await page.locator("[data-testid^=piece-]:not([data-testid^=piece-dot-])").count());
+    // The open drawing at three sizes, each named, and what was checked said in a line.
+    await page.getByTestId("piece-kind-2").click();
+    await expect(page.locator(".sprite-shot figcaption")).toHaveText(["24 px", "48 px", "no colour"]);
+    await expect(page.getByTestId("sprite-ok").or(page.getByTestId("sprite-notes"))).toBeVisible();
+    // A layer is added by its kind's tile, each a mark and its name.
+    for (const k of ["rect", "disc", "poly", "bar", "arc", "path"]) await expect(page.getByTestId(`layer-add-${k}`)).toHaveText(k);
+    // The tint is one of the palette's tokens, picked by its dot and written to the skin.
+    const merged = JSON.parse(swapFiles()["skin.json"]!) as { pieces: Record<string, { tint?: string }> };
+    const to = merged.pieces["kind-2"]!.tint === "rose" ? "sky" : "rose";
+    await expect(page.getByTestId("sprite-tint")).toHaveAttribute("data-value", merged.pieces["kind-2"]!.tint ?? "cream");
+    await page.getByTestId(`tint-${to}`).click();
+    await expect(page.getByTestId("sprite-tint")).toHaveAttribute("data-value", to);
+    await expect(page.getByTestId(`tint-${to}`)).toHaveAttribute("aria-checked", "true");
+    await expect.poll(() => s.writes.length).toBe(1);
+    expect((JSON.parse(s.writes[0]!.text) as typeof merged).pieces["kind-2"]!.tint).toBe(to);
+    await expect(page.getByTestId("piece-dot-kind-2")).toBeVisible();
+  });
+
   test("redraws a piece in Sprites: written to the working copy's skin file, drawn on the board at once, and put back", async ({ page }) => {
     const s = await service(page);
     await page.goto("/projects/swap");
     await settled(page);
-    await page.getByTestId("ws-tab-sprites").click();
-    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-mode", "sprites");
+    await openSkin(page, "drawings");
     // Every drawing in the skin, the older page's editor for one, and the board still beside it.
     await expect(page.locator("[data-testid^=piece-kind-]")).toHaveCount(8);
     await expect(page.getByTestId("sprite-editor")).toBeVisible();
@@ -146,15 +173,15 @@ test.describe("a project's skin in the workspace", () => {
     await expect.poll(() => s.writes.at(-1)?.summary).toBe("piece kind-1: reset");
     expect(JSON.parse(s.writes.at(-1)!.text)).toEqual(merged);
     await expect.poll(() => inked(page)).toBe(before);
-    // The panel closes from wide to beside the board, and stays so.
-    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "1");
+    // The chapter widens from beside the board to over the middle, and stays so from part to part.
+    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "0");
     await page.getByTestId("ws-panel-wide").click();
-    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "0");
-    await page.getByTestId("ws-tab-sounds").click();
-    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "0");
+    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "1");
+    await openSkin(page, "sounds");
+    await expect(page.getByTestId("ws-project")).toHaveAttribute("data-wide", "1");
   });
 
-  test("copies a cue from the theme in Sounds, names it for an event, and the board sounds it when that event plays", async ({ page }) => {
+  test("copies a cue from the theme in Sounds, names it for an event, and the board sounds it when that event plays (ADR 0164)", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
     // Count the tones the page asks the browser for: a cue played is at least one.
@@ -170,7 +197,7 @@ test.describe("a project's skin in the workspace", () => {
     const tones = (): Promise<number> => page.evaluate(() => (window as unknown as { tones: number }).tones);
     await page.goto("/projects/swap");
     const dealt = await settled(page);
-    await page.getByTestId("ws-tab-sounds").click();
+    await openSkin(page, "sounds");
     // A skin starts silent: no cue, and every event of the puzzle and the host's two moments to voice.
     await expect(page.getByTestId("ws-cues-none")).toBeVisible();
     await expect(page.getByTestId("cue-editor")).toHaveCount(0);
@@ -179,10 +206,31 @@ test.describe("a project's skin in the workspace", () => {
     await page.getByTestId("ws-cue-add").click();
     await expect(page.getByTestId("cue-clear")).toBeVisible();
     await expect(page.getByTestId("ws-cues-none")).toHaveCount(0);
-    // The older page's editor, on the skin's own copy, with the two things an event says of itself.
+    // The cue's row: its name, its shape and how long it lasts. And the count beside the heading.
+    await expect(page.getByTestId("ws-cues-count")).toHaveText("1");
+    await expect(page.getByTestId("cue-edit-clear")).toContainText(/\d+ ms/);
+    // The open cue as the canvas draws it (ADR 0164): the skin's own copy, the row it is heard with, how long it
+    // lasts of what it may, and its voices as a strip with one open.
     await expect(page.getByTestId("cue-editor")).toContainText("Swap's own copy");
-    await expect(page.getByTestId("probe-0")).toContainText("step 1, size 3");
+    await expect(page.getByTestId("cue-probe").locator("option").first()).toHaveText("as step 1 · size 3");
+    const lasts = Number(await page.getByTestId("cue-lasts").getAttribute("data-ms"));
+    expect(lasts).toBeGreaterThan(0);
+    expect(lasts).toBeLessThanOrEqual(400);
+    await expect(page.getByTestId("cue-lasts")).toContainText("of 400 ms");
+    await expect(page.getByTestId("voice-tab-0")).toHaveAttribute("aria-selected", "true");
+    const voices = await page.locator("[data-testid^=voice-tab-]").count();
+    await page.getByTestId(`voice-tab-${voices - 1}`).click();
+    await expect(page.getByTestId(`voice-tab-${voices - 1}`)).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("voice-sound")).toHaveAttribute("data-value", /sine|triangle|air/);
+    await expect(page.getByTestId("cue-whole").getByTestId("cue-level")).toBeVisible();
     await expect(page.getByTestId("cue-problems")).toHaveCount(0);
+    const heard = await tones();
+    await page.getByTestId("cue-audition").click();
+    await expect.poll(tones, "Play plays the open cue").toBeGreaterThan(heard);
+    // An event that plays nothing says so, and the host's two moments are marked as its own.
+    await expect(page.getByTestId("voiced-clear")).toContainText("silent");
+    await expect(page.getByTestId("voiced-start")).toContainText("host");
+    await expect(page.getByTestId("voiced-clear")).not.toContainText("host");
     let before = await tones();
     await page.getByTestId("cue-play-clear").click();
     await expect.poll(tones, "the cue plays from the list").toBeGreaterThan(before);
@@ -206,6 +254,7 @@ test.describe("a project's skin in the workspace", () => {
     // Named for the clear, it sounds when a line clears.
     await page.getByTestId("voiced-add-clear").selectOption("clear");
     await expect(page.getByTestId("voiced-clear-clear")).toBeVisible();
+    await expect(page.getByTestId("voiced-clear")).not.toContainText("silent");
     await expect(page.getByTestId("ws-edit")).toHaveClass(/is-here/);
     const again = await settled(page);
     const next = scoringSwap(again.view);
@@ -216,6 +265,7 @@ test.describe("a project's skin in the workspace", () => {
     await settled(page);
     // A voice moved breaks no rule and is the skin's; the cue removed is played by no event.
     await page.getByTestId("voice-add-tone").click();
+    await expect(page.locator("[data-testid^=voice-tab-]")).toHaveCount(voices + 1);
     await expect(page.getByTestId("cue-problems")).toHaveCount(0);
     await page.getByTestId("cue-remove-clear").click();
     await expect(page.getByTestId("ws-cues-none")).toBeVisible();

@@ -86,7 +86,7 @@
 
 /* ---- a project's page: the older page's grid without the chat's column, until the chat is made generic */
 .studio.ws-studio {
-  grid-template-columns: 48px minmax(280px, 320px) minmax(0, 1fr);
+  grid-template-columns: 48px minmax(300px, 384px) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "top top top"
@@ -129,7 +129,7 @@
 /* The chat (ADR 0137), for the signed-in owner: the older page's column on the right, and under the board
    when the panel takes the middle. */
 .studio.ws-studio.has-chat {
-  grid-template-columns: 48px minmax(280px, 320px) minmax(0, 1fr) minmax(260px, 340px);
+  grid-template-columns: 48px minmax(300px, 384px) minmax(0, 1fr) minmax(260px, 340px);
   grid-template-areas:
     "top top top top"
     "rail panel stage rest"
@@ -279,7 +279,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* A board that takes no touch says so on its own edge (ADR 0152): a badge over the device's corner, which moves nothing. */
+/* A board with no gesture yet says so on its own edge, over the device's corner, and moves nothing. That a take is
+   reviewed, or where the rules refuse it, is in the timeline's label. */
 .ws-reviewing {
   position: absolute;
   top: -11px;
@@ -297,11 +298,6 @@
   font: 500 11.5px var(--st-ui);
   white-space: nowrap;
 }
-.ws-reviewing.is-broke {
-  background: var(--st-raised);
-  box-shadow: 0 0 0 2px var(--st-danger);
-  color: var(--st-danger);
-}
 .ws-reviewing.is-quiet {
   background: var(--st-raised);
   box-shadow: 0 0 0 1px var(--st-line-strong);
@@ -318,6 +314,17 @@
 }
 .ws-edit.is-saving {
   color: var(--st-mark-text);
+}
+/* Nothing is marked for being as it should be: as merged, or safe in a working copy, is said to a reader of the screen
+   and drawn nowhere. */
+.ws-edit.is-merged,
+.ws-edit.is-saved {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .studio-device.ws-device {
   flex: 0 0 auto;
@@ -528,38 +535,6 @@
 }
 .ws-studio.is-wide .ws-tune .num-ctl > .switch {
   justify-self: end;
-}
-/* The words, wide: one card, each key beside what it says. */
-.ws-studio.is-wide .ws-tune.ws-texts {
-  grid-template-columns: minmax(0, 880px);
-}
-.ws-studio.is-wide .ws-texts .num-row.is-block {
-  grid-template-columns: minmax(200px, 0.7fr) minmax(0, 1fr) 20px;
-  grid-template-rows: auto 1fr;
-  align-items: start;
-}
-.ws-studio.is-wide .ws-texts .panel-cap + .num-row {
-  border-top: 0;
-}
-.ws-studio.is-wide .ws-texts .num-row.is-block > .num-label {
-  grid-area: 1 / 1;
-  min-height: 28px;
-}
-/* What the key is for stands under it, and its text beside the two (ADR 0140). */
-.ws-studio.is-wide .ws-texts .num-row.is-block > .tune-desc {
-  grid-area: 2 / 1;
-}
-.ws-studio.is-wide .ws-texts .num-row.is-block > .num-ctl {
-  grid-area: 1 / 2 / 3 / 3;
-  padding: 0;
-}
-.ws-studio.is-wide .ws-texts .num-row.is-block > .num-reset {
-  grid-area: 1 / 3;
-  margin-top: 4px;
-}
-.ws-studio .ws-texts .num-ctl > input[type="text"],
-.ws-studio .ws-texts .num-ctl > textarea {
-  width: 100%;
 }
 /* The search over a panel's rows stands under its title, as on the older page. */
 .ws-studio .panel-tools input[type="search"] {
@@ -1099,11 +1074,7 @@ body:has(.ws-phone) {
   background: var(--st-hover);
 }
 .tp-cap {
-  font-family: var(--st-display);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font: 12px var(--st-ui);
   color: var(--st-muted);
 }
 .st .tp-field select,
@@ -1187,7 +1158,10 @@ body:has(.ws-phone) {
 .ws-bench-step {
   margin-top: 4px;
   font-size: 10.5px;
-  letter-spacing: 0.04em;
+}
+/* A word among the readouts' numbers: a tier, a seed. Mono is kept for what the document spells. */
+.ws-bench-word {
+  font-variant-numeric: tabular-nums;
 }
 .ws-bench-by {
   padding-left: 10px;
@@ -1304,10 +1278,15 @@ body:has(.ws-phone) {
   }
 }
 .tl-where {
+  position: relative;
   padding: 0 6px;
   color: var(--st-muted);
-  font-size: 11px;
+  font: 12px var(--st-ui);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.tl-where.is-broke {
+  color: var(--st-danger);
 }
 .tl-grow {
   flex: 1;
@@ -1450,10 +1429,9 @@ body:has(.ws-phone) {
 }
 .tl-pin {
   top: -9px;
-  left: 100%;
+  left: 50%;
   width: 7px;
   height: 7px;
-  margin-left: 1px;
   border-radius: 50% 50% 50% 0;
   background: var(--st-fg);
   transform: translateX(-50%) rotate(-45deg);
@@ -1541,7 +1519,10 @@ body:has(.ws-phone) {
 }
 .tl-strip > .tl-pin {
   left: auto;
-  margin-left: 0;
+}
+/* A pin stands on its move (ADR 0167). Where the move also carries a mark, the pin stands over the mark. */
+.tl-cell:has(> .tl-mark) > .tl-pin {
+  top: -18px;
 }
 .tl-strip > .tl-mark {
   margin-left: -5px;
@@ -1567,7 +1548,8 @@ body:has(.ws-phone) {
   min-width: 86px;
   padding-right: 2px;
   color: var(--st-muted);
-  font-size: 10.5px;
+  font: 11px var(--st-ui);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .tl-row.is-on .tl-end {
@@ -2005,7 +1987,8 @@ body:has(.ws-phone) {
   border-radius: 99px;
   background: var(--st-well);
   color: var(--st-muted);
-  font: 11px var(--st-mono);
+  font: 11.5px var(--st-ui);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .ms-chip.is-stale {
@@ -2047,7 +2030,8 @@ body:has(.ws-phone) {
 }
 .ms-strip text {
   fill: var(--st-muted);
-  font: 10.5px var(--st-mono);
+  font: 11px var(--st-ui);
+  font-variant-numeric: tabular-nums;
 }
 .ms-strip .ms-bot {
   fill: var(--st-fg);
@@ -2155,24 +2139,20 @@ body:has(.ws-phone) {
 .ms-seeds-table table {
   width: 100%;
   border-collapse: collapse;
-  font: 12px var(--st-mono);
+  font: 12px var(--st-ui);
   font-variant-numeric: tabular-nums;
 }
 .ms-seeds-table th {
   padding: 4px 8px;
-  color: var(--st-faint);
-  font: 600 10.5px var(--st-ui);
-  letter-spacing: 0.08em;
+  color: var(--st-muted);
+  font: 500 12px var(--st-display);
   text-align: right;
-  text-transform: uppercase;
 }
 .ms-seeds-table th:first-child {
   text-align: left;
 }
 .ms-seeds-table tbody th {
   border-top: 1px solid var(--st-line);
-  letter-spacing: 0;
-  text-transform: none;
   font: 12px var(--st-mono);
   color: var(--st-muted);
 }
@@ -2283,10 +2263,9 @@ button.chip.ws-state:focus-visible {
 }
 .ck-tile {
   display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--st-well);
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 4px 10px;
 }
 .ck-tile b {
   display: flex;
@@ -2305,9 +2284,14 @@ button.chip.ws-state:focus-visible {
   min-height: 28px;
 }
 .ck-how {
-  color: var(--st-faint);
-  font: 11.5px var(--st-mono);
+  color: var(--st-muted);
+  font: 11.5px var(--st-ui);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+/* A score, as the kept round spells it. */
+.ck-how.is-score {
+  font-family: var(--st-mono);
 }
 .ck-how.is-diverges {
   color: var(--st-mark-text);
@@ -2330,24 +2314,19 @@ summary.ck-file:hover {
 }
 .ck-cap {
   margin: 0;
-  color: var(--st-faint);
-  font: 600 10.5px var(--st-ui);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  color: var(--st-muted);
+  font: 500 12px var(--st-display);
 }
 .ck-cap span {
   margin-left: 6px;
-  font-weight: 400;
-  font-size: 11.5px;
-  letter-spacing: 0;
-  text-transform: none;
+  font: 400 11.5px var(--st-ui);
 }
 summary.ck-cap {
   cursor: pointer;
 }
 .ck-rows {
   display: grid;
-  gap: 2px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2357,9 +2336,8 @@ summary.ck-cap {
   align-items: center;
   gap: 10px;
   min-height: 36px;
-  padding: 0 6px 0 10px;
-  border-radius: 8px;
-  background: var(--st-well);
+  padding: 0 2px 0 4px;
+  border-top: 1px solid var(--st-line);
 }
 .ck-row > .ck-mark {
   flex: none;
@@ -2439,4 +2417,1642 @@ summary.ck-cap {
   font: 11.5px/1.5 var(--st-mono);
   overflow: auto;
   scrollbar-width: thin;
+}
+
+/* ---- a title is a heading: sentence case in the display face, with no small caps and no tracking. The older page keeps
+   its own until it is gone. */
+.ws-studio .panel-cap {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---- a chapter (ADR 0146, ADR 0156): the open one a sidebar beside the rail, sections under headings, one box deep */
+.rail-btn[aria-pressed="true"] {
+  background: var(--st-accent-bg);
+  color: var(--st-on-accent, #f2f8f8);
+}
+.rail-btn[aria-pressed="true"] .rail-dot {
+  box-shadow: 0 0 0 2px var(--st-accent-bg);
+}
+.ws-chapter-panel .panel-head {
+  gap: 8px;
+}
+.ws-chapter-panel .panel-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.ws-chapter-panel .panel-head p.ch-hint {
+  min-height: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.ch-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.ch-changed {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--st-mark);
+}
+.ch-tools {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+/* Skin's sections and Code's two files: a switch beside the chapter's title. */
+.ch-switch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--st-well);
+}
+.ch-switch > button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  min-width: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--st-muted);
+  font: 12px var(--st-ui);
+  cursor: pointer;
+}
+.ch-switch > button:hover {
+  color: var(--st-fg);
+}
+.ch-switch > button[aria-selected="true"] {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  color: var(--st-accent-text);
+}
+.ch-switch.is-files > button {
+  padding: 0 9px;
+}
+.ch-switch .rail-dot {
+  top: 2px;
+  right: 2px;
+}
+.ws-chapter {
+  display: block;
+  padding: 4px 16px 20px;
+  font: 13px/1.4 var(--st-ui);
+}
+.ch-sec {
+  display: grid;
+  gap: 8px;
+  padding: 16px 0 6px;
+}
+.ch-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--st-fg);
+  font: 500 14px var(--st-display);
+}
+.ch-n {
+  color: var(--st-muted);
+  font: 400 13px var(--st-ui);
+  font-variant-numeric: tabular-nums;
+}
+.ch-says {
+  margin: 0;
+  color: var(--st-muted);
+}
+/* A list this project leaves empty is still drawn: a rule, its title and one line. */
+.ch-sec.is-none {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 12px 0 10px;
+  border-top: 1px solid var(--st-line);
+  margin-top: 10px;
+}
+.ch-sec.is-none + .ch-sec.is-none {
+  margin-top: 0;
+}
+.ch-sec.is-none .ch-h {
+  color: var(--st-muted);
+  font-size: 13px;
+}
+.ch-sec.is-none .ch-says {
+  grid-area: 2 / 1;
+  font-size: 12px;
+}
+.ch-none {
+  grid-area: 1 / 2;
+  color: var(--st-faint);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ch-decl {
+  display: grid;
+  gap: 6px;
+  padding: 6px 0 4px;
+}
+.ch-decl + .ch-decl {
+  border-top: 1px solid var(--st-line);
+  padding-top: 10px;
+}
+.ch-decl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.ch-id {
+  color: var(--st-fg);
+  font-size: 12.5px;
+}
+.ch-gloss {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.ch-desc,
+.ch-reads,
+.ch-brings {
+  margin: 0;
+  color: var(--st-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ch-reads {
+  color: var(--st-fg);
+}
+.ch-field {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.ch-label {
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.ch-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.ch-dim {
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.ch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--st-well);
+  color: var(--st-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.ch-chip .mono {
+  font-size: 11px;
+}
+.ch-chip.is-link,
+.ch-chip.is-on {
+  background: var(--st-accent-soft);
+  color: var(--st-accent-text);
+}
+.ch-chip.is-link {
+  font-family: var(--st-mono);
+  font-size: 11px;
+}
+.ch-chip.is-bad {
+  background: color-mix(in srgb, var(--st-danger) 16%, transparent);
+  color: var(--st-danger);
+}
+/* A closed choice: every value its glyph, the one held pressed. Read only, it takes no press and dims the rest. */
+.ch-choice {
+  display: inline-flex;
+  justify-self: start;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--st-well);
+}
+.ch-opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  min-width: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--st-muted);
+  font: 500 12.5px var(--st-ui);
+  cursor: pointer;
+}
+.ch-opt:hover {
+  color: var(--st-fg);
+}
+.ch-opt[aria-checked="true"] {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  color: var(--st-accent-text);
+}
+.ch-choice.is-read .ch-opt {
+  cursor: default;
+}
+.ch-choice.is-read .ch-opt:not([aria-checked="true"]) {
+  color: var(--st-faint);
+}
+.ch-shape {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.ch-schematic {
+  width: 112px;
+  height: 112px;
+  border-radius: 10px;
+  background: var(--st-well);
+  fill: none;
+  stroke: var(--st-line-strong);
+  stroke-width: 1;
+}
+.ch-schematic .is-rim {
+  stroke: var(--st-muted);
+  stroke-width: 2;
+}
+.ch-schematic .is-at {
+  fill: var(--st-accent-bg);
+  stroke: var(--st-accent-text);
+}
+.ch-schematic .is-near {
+  stroke: var(--st-accent-text);
+}
+.ch-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 34px;
+  border-top: 1px solid var(--st-line);
+}
+.ch-ladder {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-stage {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+}
+.ch-step {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  color: var(--st-accent-text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ch-stage-body,
+.ch-layer {
+  display: grid;
+  gap: 5px;
+}
+.ch-brings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.ws-chapter .ws-sized {
+  margin: 2px 0 2px 2px;
+  padding-left: 14px;
+}
+.ws-chapter .ws-sized > .num-row + .num-row {
+  margin-top: 6px;
+}
+.ws-chapter .ws-amount {
+  width: 84px;
+}
+/* Wide, a chapter is columns of its sections, each kept whole. */
+.ws-studio.is-wide .ws-chapter {
+  columns: 380px;
+  column-gap: 40px;
+  padding: 4px 24px 24px;
+}
+.ws-studio.is-wide .ws-chapter > .ch-sec {
+  break-inside: avoid;
+}
+/* The older cards a chapter still holds, Judgement's tiers and pace, are sections by the same rules. */
+.ws-chapter-panel .ws-tune:not(.ws-chapter) {
+  padding: 0 16px 16px;
+}
+.ws-chapter-panel .ws-tune:not(.ws-chapter) > .panel-sec {
+  padding: 16px 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.ws-chapter-panel .ws-tune:not(.ws-chapter) > .panel-sec > .panel-cap {
+  color: var(--st-fg);
+  font-size: 14px;
+}
+/* Beside the bench a stepper holds five figures whole. */
+.ws-studio:not(.is-wide) .ws-chapter .tune-stepper {
+  grid-template-columns: 26px 52px 26px;
+}
+.ws-studio:not(.is-wide) .ws-chapter .tune-stepper > .tune-number {
+  padding: 0 4px;
+}
+/* What a declaration fixes by itself, changed in its place (ADR 0157). */
+.ch-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ch-whole {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ch-was {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--st-mark-text);
+  font-size: 12px;
+}
+.ch-desc.is-owed {
+  margin-top: 4px;
+  color: var(--st-mark-text);
+}
+.ch-teach-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+.ch-teach-name {
+  margin-right: auto;
+  font-size: 13px;
+}
+.ch-teach[data-changed] .ch-teach-name {
+  color: var(--st-mark-text);
+}
+/* A list changed in its place (ADR 0158): added to at its foot, a name typed over, a remove at the row's end. */
+.ch-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px 0 7px;
+  border: 1px dashed var(--st-line-strong);
+  border-radius: 99px;
+  background: none;
+  color: var(--st-muted);
+  font: 500 12px var(--st-ui);
+  cursor: pointer;
+}
+.ch-add:hover {
+  border-style: solid;
+  color: var(--st-fg);
+}
+.ch-add.is-small {
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+}
+.ch-adding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.ch-adding.is-small {
+  display: inline-flex;
+}
+.ch-input,
+.ch-line-input {
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--st-line-strong);
+  border-radius: 6px;
+  background: var(--st-canvas);
+  color: var(--st-fg);
+  font-size: 12px;
+}
+.ch-input {
+  width: 16ch;
+}
+.ch-adding.is-small .ch-input {
+  width: 12ch;
+  height: 22px;
+}
+.ch-input:focus-visible,
+.ch-line-input:focus-visible {
+  border-color: var(--st-accent-text);
+  outline: 0;
+}
+.ch-input[aria-invalid="true"] {
+  border-color: var(--st-danger);
+}
+/* The line that says what a thing is reads as prose until it is pressed. */
+.st .ch-decl > input.ch-line-input {
+  width: calc(100% + 8px);
+  margin-left: -8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--st-muted);
+  font-family: var(--st-ui);
+}
+.st .ch-decl > input.ch-line-input:hover {
+  border-color: var(--st-line-strong);
+}
+.st .ch-decl > input.ch-line-input:focus-visible {
+  border-color: var(--st-accent-text);
+  background: var(--st-canvas);
+  color: var(--st-fg);
+}
+/* A layer's rule: prose shown whole, on as many rows as it takes, until it is pressed. */
+.st textarea.ch-line-input.is-wraps {
+  width: calc(100% + 8px);
+  height: auto;
+  min-height: 24px;
+  margin-left: -8px;
+  padding: 3px 7px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--st-muted);
+  font: 12px/1.4 var(--st-ui);
+  resize: none;
+  field-sizing: content;
+}
+.st textarea.ch-line-input.is-wraps:hover {
+  border-color: var(--st-line-strong);
+}
+.st textarea.ch-line-input.is-wraps:focus-visible {
+  border-color: var(--st-accent-text);
+  background: var(--st-canvas);
+  color: var(--st-fg);
+}
+.ch-choice.is-wraps {
+  flex-wrap: wrap;
+}
+.ch-hint {
+  color: var(--st-faint);
+  font-size: 11.5px;
+}
+.ch-refused {
+  margin: 0;
+  color: var(--st-danger);
+  font-size: 12px;
+}
+.ch-name {
+  border: 0;
+  cursor: text;
+}
+button.ch-id.ch-name {
+  margin-left: -4px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: none;
+}
+.ch-name:hover {
+  box-shadow: inset 0 0 0 1px var(--st-line-strong);
+}
+button.ch-chip {
+  border: 0;
+  cursor: pointer;
+}
+.ch-decl-head.is-edit {
+  align-items: center;
+}
+.ch-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--st-faint);
+  cursor: pointer;
+}
+.ch-remove:hover {
+  background: var(--st-well);
+  color: var(--st-fg);
+}
+.ch-remove.is-refused {
+  box-shadow: inset 0 0 0 1px var(--st-danger);
+  color: var(--st-danger);
+}
+.ch-state .ch-remove,
+.ch-field-edit .ch-remove {
+  width: 18px;
+  height: 18px;
+  margin-left: 0;
+}
+.ch-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.ch-held {
+  display: grid;
+  gap: 5px;
+}
+/* A layer opened under its stage's row: one well, nothing boxed inside it. */
+.ch-open {
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: var(--st-well);
+}
+.ch-open .ch-choice,
+.ch-open .ch-chip {
+  background: var(--st-canvas);
+}
+.ch-choice .ch-opt > .mono {
+  padding: 0 4px;
+  font-size: 11px;
+}
+.ch-held .ch-desc.is-owed {
+  margin-top: 0;
+}
+.ch-links,
+.ch-fields,
+.ch-field-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.ch-field-edit {
+  flex-basis: 100%;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.ch-field-edit .ch-opt {
+  min-width: 24px;
+  padding: 0 3px;
+}
+.ch-value > .ch-refused {
+  flex-basis: 100%;
+}
+.ch-link-what {
+  font-family: var(--st-ui);
+  opacity: 0.75;
+}
+.ch-link:hover {
+  filter: brightness(1.15);
+}
+.ch-foot {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding-top: 6px;
+}
+.ch-sec.is-none .ch-foot {
+  grid-column: 1 / -1;
+}
+.ch-gone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--st-mark-text);
+  font-size: 12px;
+}
+.ch-gone > .mono {
+  text-decoration: line-through;
+}
+.ch-listbox {
+  display: grid;
+  flex-basis: 100%;
+  justify-self: start;
+  max-height: 180px;
+  overflow: auto;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--st-well);
+}
+.ch-listbox > button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  height: 24px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--st-fg);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.ch-listbox > button:hover,
+.ch-listbox > button[aria-selected="true"] {
+  background: var(--st-accent-soft);
+  color: var(--st-accent-text);
+}
+.ch-opt[aria-pressed="true"] {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  color: var(--st-accent-text);
+}
+/* The project's own sheet, at the head of its menu (ADR 0159). */
+.ws-sheet {
+  gap: 5px;
+  padding: 14px 16px;
+}
+.ws-sheet-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.ws-sheet-h {
+  margin: 10px 0 2px;
+  color: var(--st-fg);
+  font: 500 12.5px var(--st-display);
+}
+.st .ws-sheet .ws-sheet-input {
+  width: 100%;
+  height: auto;
+  min-height: 30px;
+  padding: 6px 10px;
+  resize: none;
+  line-height: 1.35;
+}
+.ws-sheet-version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 9px;
+}
+.ws-sheet-n {
+  font: 500 20px var(--st-display);
+  font-variant-numeric: tabular-nums;
+}
+.ws-sheet-n.is-next {
+  color: var(--st-mark-text);
+}
+.ws-sheet-history {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ws-sheet-history > li {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--st-line);
+  color: var(--st-muted);
+  font-size: 12.5px;
+}
+.ws-sheet-v {
+  flex: none;
+  width: 28px;
+  color: var(--st-fg);
+  font-variant-numeric: tabular-nums;
+}
+/* A chip that is a switch among the project's own ids. */
+.ch-many[aria-pressed="false"] {
+  font-family: var(--st-mono);
+  font-size: 11px;
+}
+
+/* Motion, the fourth part of Skin (ADR 0161): the changes, lengths and events on one side, the picked change on the other. */
+.ws-motion {
+  display: grid;
+  gap: 4px;
+  padding: 0 16px 16px;
+}
+.mo-changes {
+  order: 1;
+}
+.mo-main {
+  order: 2;
+}
+.mo-lengths {
+  order: 3;
+}
+.mo-played-sec {
+  order: 4;
+}
+/* Wide, the picked change stands beside the three lists, which scroll with the panel. */
+.ws-studio.is-wide .ws-motion {
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 0 28px;
+  align-items: start;
+  height: 100%;
+  overflow: auto;
+}
+.ws-studio.is-wide .ws-motion > .ch-sec {
+  grid-column: 1;
+}
+.ws-studio.is-wide .mo-main {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  position: sticky;
+  top: 0;
+}
+.mo-main {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding-top: 16px;
+}
+.mo-head .ch-add {
+  flex: none;
+  white-space: nowrap;
+}
+.mo-list {
+  display: grid;
+  gap: 2px;
+}
+.mo-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  border-radius: 8px;
+}
+.mo-row.is-read {
+  grid-template-columns: minmax(0, 1fr);
+  padding-left: 36px;
+  color: var(--st-muted);
+}
+.mo-row.is-on {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+}
+.mo-pick {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 12.5px var(--st-ui);
+  text-align: left;
+}
+button.mo-pick {
+  cursor: pointer;
+}
+.mo-row-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 11.5px;
+}
+.mo-length {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 30px;
+}
+.mo-length > .ch-desc {
+  flex-basis: 100%;
+}
+.mo-length > .ch-remove {
+  margin-left: auto;
+}
+.mo-ms {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mo-ms > .tune-number {
+  width: 6ch;
+  height: 24px;
+  text-align: right;
+}
+.mo-played {
+  display: grid;
+  gap: 0;
+}
+.mo-event {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  border-top: 1px solid var(--st-line);
+  font-size: 12px;
+}
+.ws-motion .ch-link {
+  justify-self: start;
+}
+.mo-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mo-title {
+  margin: 0 0 4px;
+  font: 600 14px var(--st-ui);
+}
+.mo-stage {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--st-well);
+}
+.mo-strip {
+  --mo-run: 180px;
+  position: relative;
+  height: 56px;
+  overflow: hidden;
+}
+.mo-piece {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--st-accent-text);
+}
+.mo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mo-tools .ch-choice {
+  background: var(--st-canvas);
+}
+.mo-tools .btn[aria-pressed="true"] {
+  background: var(--st-accent-soft);
+  color: var(--st-accent-text);
+}
+.mo-reduced {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.mo-len-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mo-bar {
+  position: relative;
+  padding-bottom: 18px;
+}
+.mo-bar > input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--st-accent-text);
+}
+.mo-theme-mark {
+  position: absolute;
+  bottom: 0;
+  left: var(--mo-theme);
+  padding-left: 5px;
+  border-left: 1px dashed var(--st-line-strong);
+  color: var(--st-faint);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.mo-pair {
+  grid-template-columns: repeat(auto-fit, minmax(180px, max-content));
+  gap: 14px 28px;
+}
+.mo-pair > div {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.ch-opt.mo-ease {
+  flex-direction: column;
+  gap: 2px;
+  height: 46px;
+  min-width: 52px;
+}
+.ch-opt.mo-ease > .mono {
+  font-size: 10.5px;
+}
+.mo-notes {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--st-accent-text);
+  font-size: 12px;
+}
+.mo-notes > .is-dim {
+  color: var(--st-faint);
+}
+.mo-notes > .is-owed {
+  color: var(--st-mark-text);
+}
+
+/* Words, a part of Skin (ADR 0162): the picked text above its list, or beside it where the chapter is wide. */
+.ws-words {
+  display: grid;
+  gap: 4px;
+  padding: 0 16px 16px;
+}
+.wd-detail {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding-top: 14px;
+}
+.ws-studio.is-wide .ws-words {
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 0 28px;
+  align-items: start;
+  height: 100%;
+  overflow: auto;
+}
+.ws-studio.is-wide .wd-list {
+  grid-column: 1;
+  grid-row: 1;
+}
+.ws-studio.is-wide .wd-detail {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: 0;
+}
+.wd-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.wd-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin-right: auto;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.wd-key > .mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wd-head > .btn:first-child {
+  order: 0;
+}
+.st .ws-words input.wd-box,
+.st .ws-words textarea.wd-box {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--st-accent-bg);
+  border-radius: 10px;
+  background: var(--st-well);
+  color: var(--st-fg);
+  font: 13.5px/1.55 var(--st-ui);
+}
+.st .ws-words textarea.wd-box.is-prose {
+  min-height: 96px;
+  resize: vertical;
+  field-sizing: content;
+}
+.st .ws-words .wd-box:focus-visible {
+  border-color: var(--st-accent-text);
+  outline: 0;
+}
+.st .ws-words .wd-box[aria-invalid="true"] {
+  border-color: var(--st-danger);
+}
+.wd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0;
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.wd-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wd-changed {
+  margin-left: auto;
+  color: var(--st-mark-text);
+}
+.wd-says,
+.wd-was {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.wd-was {
+  color: var(--st-muted);
+  white-space: pre-wrap;
+}
+.wd-rule {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--st-accent-text);
+  font-size: 12px;
+}
+.wd-merged-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wd-rows {
+  display: grid;
+  gap: 2px;
+}
+.wd-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 1px 10px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--st-muted);
+  text-align: left;
+  cursor: pointer;
+}
+.wd-row:hover {
+  background: var(--st-well);
+}
+.wd-row.is-on {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+}
+.wd-row > svg {
+  grid-row: 1 / span 2;
+}
+.wd-row-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--st-fg);
+  font-size: 12px;
+}
+.wd-row-text {
+  overflow: hidden;
+  font: 12px var(--st-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wd-row-text.is-owed {
+  color: var(--st-mark-text);
+}
+
+/* Drawings, laid out as the design canvas draws it (ADR 0163). */
+.sprites.is-designed .sprite-plain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--st-line);
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.sprites.is-designed .sprite-plain .is-ok {
+  color: var(--st-ok-text);
+}
+.sprites.is-designed .sprite-plain .is-owed {
+  color: var(--st-mark-text);
+}
+.sprites.is-designed .sprite-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex-basis: 100%;
+}
+.sprites.is-designed .sprite-previews {
+  align-items: flex-end;
+}
+.sprites.is-designed .sprite-shot {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.sprites.is-designed .sprite-shot figcaption {
+  color: var(--st-muted);
+  font-size: 11px;
+}
+.sprites.is-designed .sprite-checks {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.sprites.is-designed .sprite-checks li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sprites.is-designed .sprite-checks svg {
+  flex: none;
+  color: var(--st-ok-text);
+}
+.sprites.is-designed .sprite-checks.is-owed {
+  color: var(--st-mark-text);
+}
+.sprites.is-designed .layer-pick > svg {
+  flex: none;
+  color: var(--st-muted);
+}
+.sprites.is-designed .layer-add.is-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 6px;
+}
+.sprites.is-designed .layer-tile {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 7px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--st-well);
+  color: var(--st-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.sprites.is-designed .layer-tile:hover {
+  color: var(--st-fg);
+  box-shadow: inset 0 0 0 1px var(--st-line-strong);
+}
+.sprites.is-designed .tint-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sprites.is-designed .tint-dot {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--st-line-strong);
+  cursor: pointer;
+}
+.sprites.is-designed .tint-dot[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--st-surface), 0 0 0 4px var(--st-accent-bg);
+}
+.studio.is-wide .sprites.is-designed > .sprite-edit {
+  align-content: start;
+  overflow-y: auto;
+}
+
+/* Sounds, laid out as the design canvas draws it (ADR 0164). */
+.st .cue-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--st-accent-bg);
+  color: var(--st-fg);
+  font-weight: 600;
+}
+.ws-sounds.is-designed .cue-rows {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+.ws-sounds.is-designed .cue-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 6px;
+  border-radius: 7px;
+}
+.ws-sounds.is-designed .cue-row:hover {
+  background: var(--st-well);
+}
+.ws-sounds.is-designed .cue-row.is-on {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+}
+.ws-sounds.is-designed .cue-row-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--st-fg);
+  text-align: left;
+  cursor: pointer;
+}
+.ws-sounds.is-designed .cue-row-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-sounds.is-designed .cue-row-shape {
+  width: 72px;
+  height: 18px;
+}
+.ws-sounds.is-designed .cue-row-shape path {
+  fill: color-mix(in srgb, var(--st-accent-text) 22%, transparent);
+  stroke: var(--st-accent-text);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+.ws-sounds.is-designed .cue-row-ms {
+  color: var(--st-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.ws-sounds.is-designed .ch-says.is-owed {
+  color: var(--st-mark-text);
+}
+.ws-sounds.is-designed .ch-label {
+  margin-top: 12px;
+}
+.ws-sounds.is-designed .ws-cue-add {
+  margin-top: 4px;
+}
+.ws-sounds.is-designed .ws-voiced {
+  gap: 0;
+  margin-top: 8px;
+}
+.ws-sounds.is-designed .ws-voiced li {
+  grid-template-columns: minmax(84px, 0.45fr) minmax(0, 1fr) 30px;
+  min-height: 30px;
+  border-top: 1px solid var(--st-line);
+}
+.ws-sounds.is-designed .ws-voiced-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+}
+.ws-sounds.is-designed .ws-voiced-name small {
+  color: var(--st-faint);
+  font-size: 10.5px;
+}
+.ws-sounds.is-designed .ws-voiced-silent {
+  color: var(--st-faint);
+  font-size: 11.5px;
+}
+.ws-sounds.is-designed .ws-voiced-cues .ch-chip {
+  cursor: pointer;
+}
+.st .ws-sounds.is-designed select.ws-voiced-add {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--st-well);
+  color: var(--st-muted);
+  font-size: 13px;
+  text-align: center;
+  text-align-last: center;
+  appearance: none;
+  cursor: pointer;
+}
+.cue-stage.is-designed {
+  min-width: 0;
+}
+.studio.is-wide .tune.assets > .cue-stage.is-designed {
+  display: block;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--st-line-strong) transparent;
+}
+.cue-stage.is-designed > .panel-sec:last-child {
+  border-bottom: 0;
+}
+.cue-stage.is-designed .cue-audition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.cue-stage.is-designed .cue-audition select {
+  width: auto;
+}
+.cue-stage.is-designed .cue-lasts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--st-muted);
+  font-size: 11.5px;
+}
+.cue-stage.is-designed .cue-lasts .mono {
+  color: var(--st-fg);
+}
+.cue-stage.is-designed .cue-lasts i {
+  width: 60px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--st-line);
+}
+.cue-stage.is-designed .cue-lasts b {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--st-ok-text);
+}
+.cue-stage.is-designed .cue-lasts.is-over b {
+  background: var(--st-mark-text);
+}
+.cue-stage.is-designed .cue-lasts.is-over .mono {
+  color: var(--st-mark-text);
+}
+.cue-stage.is-designed .cue-voices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.cue-stage.is-designed .cue-voice-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.cue-stage.is-designed .cue-voice-tab b {
+  font-weight: 600;
+}
+.cue-stage.is-designed .cue-voice-tab[aria-selected="true"] {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+  color: var(--st-accent-text);
+}
+.cue-stage.is-designed .cue-voice-tab.is-add {
+  color: var(--st-muted);
+}
+.cue-stage.is-designed .cue-voice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cue-stage.is-designed .panel-sec .panel-sec {
+  margin-top: 10px;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--st-line);
+  border-bottom: 0;
+}
+/* A cue's rule is a row of fields. The game's own `.rule` is a hairline, and its height reached here. */
+.studio .tune .rule {
+  height: auto;
+  margin-top: 8px;
+  background: none;
+}
+.cue-stage.is-designed .cue-voice-open input,
+.cue-stage.is-designed .cue-voice-open select {
+  background: var(--st-surface);
+}
+/* In a sidebar the open cue stands between the cues and what each event plays. */
+.studio:not(.is-wide) .ws-sounds.is-designed {
+  display: flex;
+  flex-direction: column;
+}
+.studio:not(.is-wide) .ws-sounds.is-designed > .cue-list-sec {
+  display: contents;
+}
+.studio:not(.is-wide) .ws-sounds.is-designed > .cue-list-sec > .panel-sec:first-child {
+  order: 1;
+}
+.studio:not(.is-wide) .ws-sounds.is-designed > .cue-stage {
+  order: 2;
+}
+.studio:not(.is-wide) .ws-sounds.is-designed > .cue-list-sec > .panel-sec:last-child {
+  order: 3;
+  border-top: 1px solid var(--st-line);
+}
+.cue-stage.is-designed .rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.cue-stage.is-designed .rule > .rule-label {
+  flex: 0 0 96px;
+  align-self: center;
+}
+.cue-stage.is-designed .rule > select {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 92px;
+}
+.cue-stage.is-designed .rule > label {
+  flex: 1 1 64px;
+  max-width: 96px;
+}
+
+/* The five lists the shape admits since ADR 0165: relations, bounds, controls, zones and signals out (ADR 0166). */
+.ch-not-run {
+  color: var(--st-faint);
+}
+.rl-head {
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.rl-head > .ch-remove {
+  margin-left: auto;
+}
+.rl-row.is-bad {
+  box-shadow: inset 2px 0 0 var(--st-danger);
+  padding-left: 10px;
+}
+.rl-bars,
+.rl-steps {
+  margin: 8px 0 4px;
+}
+.rl-bars p,
+.rl-count {
+  display: grid;
+  grid-template-columns: minmax(72px, 0.5fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 3px 0;
+  color: var(--st-muted);
+  font-size: 11.5px;
+}
+.rl-count {
+  grid-template-columns: 96px auto;
+  justify-content: start;
+}
+.rl-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--st-line);
+}
+.rl-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--st-accent-text);
+}
+.rl-bar i.is-b {
+  background: var(--st-muted);
+}
+.rl-bar i.is-bad,
+.rl-row.is-bad .rl-bar i.is-a {
+  background: var(--st-danger);
+}
+.rl-steps {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 56px;
+}
+.rl-steps span {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: stretch;
+  width: 34px;
+  height: 100%;
+}
+.rl-steps i {
+  align-self: end;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--st-accent-text) 60%, transparent);
+}
+.rl-steps span.is-bad i {
+  background: var(--st-danger);
+}
+.rl-steps b {
+  color: var(--st-muted);
+  font-size: 10.5px;
+  font-weight: 400;
+  text-align: center;
+}
+.sg-way + .sg-way {
+  margin-top: 14px;
+}
+.sg-way-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sg-bounds {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.st .sg-num {
+  width: 64px;
+}
+.st .ct-key {
+  width: 34px;
+  text-align: center;
+  text-transform: uppercase;
+}
+.st .ct-key.is-bad {
+  box-shadow: inset 0 0 0 1px var(--st-danger);
+}
+.zn-spots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+}
+.zn-spots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--st-well);
+  box-shadow: inset 0 0 0 1px var(--st-line-strong);
+}
+.zn-spots small {
+  margin-left: 4px;
+  color: var(--st-muted);
+  font-size: 11px;
+}
+.ch-decl-head.rl-head {
+  position: relative;
+  padding-right: 28px;
+}
+.ch-decl-head.rl-head > .ch-remove {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  margin: 0;
+}
+.st input.sg-num,
+.st input.ct-key {
+  background: var(--st-well);
+  text-align: right;
 }

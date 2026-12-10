@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hint, play, preview, read, type AnyMove, type Composed, type Event, type Read, type Round } from "@openseas/puzzle";
 import { shownAfter, ticks, type ProjectEntry, type Shown } from "@openseas/projects";
-import { accepted, branched, dealt, endOf, kept, loadTakes, marksOf, pinned, recordOf, repinned, replayed, saveTakes, snippetAt, stageOf, standing, stepFrom, type Standing, type Take } from "./takes.js";
+import { accepted, branched, dealt, endOf, kept, loadTakes, marksOf, pinned, recordOf, repinned, replayed, saveTakes, snippetAt, snippetHeld, stageOf, standing, stepFrom, type Standing, type Take } from "./takes.js";
 
 export { cellsOf } from "@openseas/projects";
 
@@ -92,7 +92,7 @@ export interface Timeline {
   /** Whether playback repeats the snippet. */
   readonly loop: boolean;
   setLoop(on: boolean): void;
-  /** The snippet the playhead is in: the stretch between the pins around it. Null on a take with no pin. */
+  /** The snippet the playhead is in: the stretch from one pinned move to the next, kept until the playhead leaves it. Null on a take with no pin. */
   readonly snippet: readonly [number, number] | null;
 }
 
@@ -158,7 +158,7 @@ export function useRound(project: string, composed: Composed | null, seed: strin
   const [speed, setSpeedState] = useState(1);
   const [gap, setGapState] = useState(readGap);
   const [loop, setLoopState] = useState(false);
-  /** The snippet being repeated, held while it plays so that reaching its far pin does not move it on. */
+  /** The snippet the playhead is in, held until the playhead leaves it, so that resting on its far pin does not move it on (ADR 0167). */
   const looping = useRef<readonly [number, number] | null>(null);
 
   // Reconcile what the page asks for with what the board holds: a new deal is a new take, and a new working
@@ -261,6 +261,7 @@ export function useRound(project: string, composed: Composed | null, seed: strin
       const last = endOf(t, live);
       const head = Math.max(0, Math.min(reachOf(t, s.broke), Math.round(to)));
       const seek = jump ? s.seek + 1 : s.seek;
+      looping.current = snippetHeld(t, head, last, looping.current);
       // A snippet that runs to the take's end is shown there and repeated, so `stay` keeps the board reviewed.
       if (head >= last && s.broke === null && !stay) {
         // At the end the take is played on. A ticking one waits there, held, for its clock to be let go.
@@ -293,7 +294,7 @@ export function useRound(project: string, composed: Composed | null, seed: strin
         if (s.head === null) return;
         const t = s.takes.find((x) => x.id === s.id);
         const next = live ? s.head + tickMs : s.head + 1;
-        const range = loop && t ? (looping.current ??= snippetAt(t, s.head, endOf(t, live))) : null;
+        const range = loop && t ? (looping.current = snippetHeld(t, s.head, endOf(t, live), looping.current)) : null;
         if (!range) return goTo(next, false);
         // The snippet on repeat (ADR 0147 decision 12): played to its far pin, then drawn again from its near one.
         if (s.head >= range[1]) return goTo(range[0], true, true);
@@ -385,11 +386,9 @@ export function useRound(project: string, composed: Composed | null, seed: strin
         }
       },
       to: (h) => {
-        looping.current = null;
         goTo(h, true);
       },
       step: (by) => {
-        looping.current = null;
         const s = latest.current;
         const t = live && s.head === null ? { ...take, until: playedTo(s) } : take;
         goTo(stepFrom(t, live, s.head ?? reachOf(t, s.broke), by), by < 0);
@@ -398,8 +397,8 @@ export function useRound(project: string, composed: Composed | null, seed: strin
         const s = latest.current;
         if (s.playing && s.head !== null) return setState((x) => ({ ...x, playing: false }));
         const last = endOf(take, live);
-        const range = loop ? snippetAt(take, s.head ?? last, last) : null;
-        looping.current = range;
+        const range = loop ? snippetHeld(take, s.head ?? last, last, looping.current) : null;
+        if (range) looping.current = range;
         if (range) {
           // The snippet plays from the playhead where it is inside it, else from its near pin.
           if (s.head === null || s.head >= range[1]) goTo(range[0], true, true);
@@ -463,7 +462,9 @@ export function useRound(project: string, composed: Composed | null, seed: strin
         const s = latest.current;
         const at = Math.round(s.head ?? (live ? playedTo(s) : endOf(take, false)));
         const next = { ...pinned(take, at), until: live ? Math.max(take.until, at) : take.until };
-        looping.current = null;
+        // A pin set after another ends the snippet that one starts: the two pinned moves are the snippet (ADR 0167).
+        const ends = (next.pins ?? []).some((p) => p.at === at) && (next.pins ?? []).some((p) => p.at < at);
+        looping.current = ends ? snippetAt(next, at - 0.5, Math.max(endOf(next, live), at)) : null;
         setState({ ...s, takes: s.takes.map((x) => (x.id === take.id ? next : x)) });
       },
       repin: (id, at, name) => {
@@ -486,10 +487,9 @@ export function useRound(project: string, composed: Composed | null, seed: strin
       },
       loop,
       setLoop: (on) => {
-        looping.current = null;
         setLoopState(on);
       },
-      snippet: (current.playing && loop ? looping.current : null) ?? snippetAt(take, current.head ?? end, end),
+      snippet: snippetHeld(take, current.head ?? end, end, looping.current),
     };
   }, [take, current, live, end, reach, reviewing, gap, loop, goTo, playedTo, reachOf, hold, composed, generation, again, onOpen]);
 

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { buildParts, openProject, type ProjectEntry } from "@openseas/projects";
 import { listMoves, play, read, start, type AnyMove, type Composed, type Round } from "@openseas/puzzle";
-import { TAKES_KEPT, accepted, branched, dealt, endOf, kept, pinned, recordOf, repaid, replayed, snippetAt, stacked, standing, stepFrom, under, type Take } from "../src/workspace/takes.js";
+import { TAKES_KEPT, accepted, branched, dealt, endOf, kept, pinned, recordOf, repaid, replayed, snippetAt, snippetHeld, stacked, standing, stepFrom, under, type Take } from "../src/workspace/takes.js";
 
 const PUZZLES = join(fileURLToPath(import.meta.url), "../../../../puzzles");
 const composedOf = (id: string): Composed => {
@@ -123,6 +123,21 @@ describe("a take (ADR 0147)", () => {
     expect(snippetAt(take, 7, 8)).toEqual([6, 8]);
     expect(snippetAt(take, 8, 8)).toEqual([6, 8]);
     expect(pinned(take, 3).pins).toEqual([{ at: 6 }]);
+  });
+
+  it("keeps the snippet the playhead was in until the playhead leaves it (ADR 0167)", () => {
+    const take = pinned(pinned(played(swap, 8).take, 6), 3);
+    // Come to its last pinned move from inside it, the snippet is still the playhead's. Read alone, that move starts the next.
+    expect(snippetHeld(take, 6, 8, [3, 6])).toEqual([3, 6]);
+    expect(snippetHeld(take, 6, 8, null)).toEqual([6, 8]);
+    expect(snippetHeld(take, 6, 8, [6, 8])).toEqual([6, 8]);
+    expect(snippetHeld(take, 3, 8, [0, 3])).toEqual([0, 3]);
+    // Once the playhead has left it, the snippet is the one the playhead is in.
+    expect(snippetHeld(take, 7, 8, [3, 6])).toEqual([6, 8]);
+    expect(snippetHeld(take, 2, 8, [3, 6])).toEqual([0, 3]);
+    // A snippet the pins no longer make is not kept: a pin set inside it, or one of its own removed.
+    expect(snippetHeld(pinned(take, 5), 6, 8, [3, 6])).toEqual([6, 8]);
+    expect(snippetHeld(pinned(take, 3), 6, 8, [3, 6])).toEqual([6, 8]);
   });
 
   it("is kept past the twenty while it has a name or a pin", () => {

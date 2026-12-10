@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { chapter, code, skin } from "./helpers.js";
 import { SERVICE } from "./standin.js";
 
 /**
@@ -769,10 +770,11 @@ test.describe("the puzzle workspace", () => {
     test("builds Setup from the document, holds a value to its bounds, and keeps an edit in the browser without a service", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);
-      await page.getByTestId("ws-tab-setup").click();
+      await chapter(page, "round");
       await expect(page.getByTestId("setting-moves")).toContainText("Moves in a round");
       await expect(page.getByTestId("setting-moves")).toContainText("moves in a round");
       await page.getByTestId("input-moves").fill("7");
+      await chapter(page, "deal");
       await expect(page.getByTestId("ws-moves")).toHaveText("7");
       await expect(page.getByTestId("ws-edit")).toHaveClass(/is-here/);
       await page.getByTestId("input-kinds").fill("12");
@@ -783,55 +785,66 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-moves")).toHaveText("20");
     });
 
-    test("stands each scoring number under what it pays for, the pace in Tuning, and rates in a mode of its own (ADR 0139)", async ({ page }) => {
+    test("stands each number under what reads it: an ending's in Round, a draw's in Deal, a payout's in Scoring, and rates in Judgement (ADR 0139, ADR 0156)", async ({ page }) => {
       await page.goto("/projects/cooling");
       await settled(page);
       // Scoring is what pays: a payout, a multiplier and the streak, each with the settings that size it.
-      await page.getByTestId("ws-tab-scoring").click();
+      await chapter(page, "scoring");
       await expect(page.getByTestId("payout-trim").getByTestId("setting-trimPoints")).toBeVisible();
       await expect(page.getByTestId("multiplier-cascade").getByTestId("setting-cascadePercent")).toBeVisible();
-      await expect(page.getByTestId("streak").getByTestId("setting-streakGrace")).toBeVisible();
-      await expect(page.getByTestId("group-scoring").getByTestId("setting-lineMin")).toBeVisible();
+      await expect(page.getByTestId("sec-streak").getByTestId("setting-streakGrace")).toBeVisible();
+      await expect(page.getByTestId("sec-scoring-rest").getByTestId("setting-lineMin")).toBeVisible();
       await expect(page.getByTestId("tiers")).toHaveCount(0);
       // The search finds a setting under what it sizes, and a payout by its own name.
       await page.getByTestId("ws-find").fill("magnet");
       await expect(page.getByTestId("payout-wipe").getByTestId("setting-wipePoints")).toBeVisible();
       await expect(page.getByTestId("payout-trim")).toHaveCount(0);
-      // Tempo is two things: how long a round is, and how fast it moves.
-      await page.getByTestId("ws-tab-setup").click();
-      await expect(page.getByTestId("group-round").getByTestId("setting-roundSeconds")).toBeVisible();
-      await expect(page.getByTestId("setting-heatRiseMoves")).toHaveCount(0);
-      await page.getByTestId("ws-tab-tuning").click();
-      await expect(page.getByTestId("group-pace").getByTestId("setting-heatRiseMoves")).toBeVisible();
-      await expect(page.getByTestId("group-deal").getByTestId("setting-slagPermille")).toBeVisible();
-      // Rating: where each tier starts, on a scale when open wide, marked and put back as any number is.
-      await page.getByTestId("ws-tab-rating").click();
-      await expect(page.getByTestId("tier-scale")).toBeVisible();
+      // Round holds how a round ends, with the number each ending reads, and the pace under its tempo.
+      await chapter(page, "round");
+      await expect(page.getByTestId("ending-clock").getByTestId("setting-roundSeconds")).toBeVisible();
+      await expect(page.getByTestId("sec-tempo").getByTestId("setting-heatRiseMoves")).toBeVisible();
+      await expect(page.getByTestId("setting-slagPermille")).toHaveCount(0);
+      // Deal holds each draw, and under it what it reads.
+      await chapter(page, "deal");
+      await expect(page.getByTestId("draw-rise").getByTestId("setting-slagPermille")).toBeVisible();
+      await expect(page.getByTestId("by-rise")).toHaveAttribute("data-value", /\w+/);
+      // Board draws its shape from the two numbers that size it.
+      await chapter(page, "board");
+      await expect(page.getByTestId("board-schematic")).toBeVisible();
+      await expect(page.getByTestId("sec-shape").getByTestId("setting-width")).toBeVisible();
+      // Judgement: the ladder, then where each tier starts, marked and put back as any number is.
+      await chapter(page, "judgement");
+      await expect(page.getByTestId("sec-ladder")).toBeVisible();
       await expect(page.getByTestId("pace-window")).toHaveValue("10");
       await page.getByTestId("tier-sharp").fill("600");
       await expect(page.getByTestId("tier-row-sharp")).toHaveAttribute("data-changed", "1");
-      await expect(page.getByTestId("ws-tab-dot-rating")).toBeVisible();
+      await expect(page.getByTestId("ws-tab-dot-judgement")).toBeVisible();
+      await expect(page.getByTestId("ws-chapter-changed")).toBeVisible();
       await expect(page.getByTestId("ws-tab-dot-scoring")).toHaveCount(0);
       await page.getByTestId("reset-tier-sharp").click();
       await expect(page.getByTestId("tier-sharp")).toHaveValue("585");
-      await expect(page.getByTestId("ws-tab-dot-rating")).toHaveCount(0);
+      await expect(page.getByTestId("ws-tab-dot-judgement")).toHaveCount(0);
+      // Open wide, the tiers are on a scale.
+      await page.getByTestId("ws-panel-wide").click();
+      await expect(page.getByTestId("tier-scale")).toBeVisible();
       // A puzzle that says nowhere where its tiers start is given them from here.
       await page.goto("/projects/tug");
       await settled(page);
-      await page.getByTestId("ws-tab-rating").click();
+      await chapter(page, "judgement");
       await expect(page.getByTestId("unjudged")).toBeVisible();
       await page.getByTestId("judge").click();
       await expect(page.getByTestId("tier-steady")).toHaveValue("100");
     });
 
-    test("Text says what each key is for, types a line on one line and gives only prose room for more (ADR 0140)", async ({ page }) => {
+    test("Words lists every key with its text, and the picked one says what it is for, types a line on one line and gives only prose room for more (ADR 0140, ADR 0162)", async ({ page }) => {
       await page.goto("/projects/cooling");
       await settled(page);
-      await page.getByTestId("ws-tab-text").click();
-      // A card for each kind of key, and under each key what its text is for.
-      await expect(page.getByTestId("texts-puzzle").getByTestId("text-name")).toBeVisible();
-      await expect(page.getByTestId("texts-callout").getByTestId("says-text-callout.quad")).toContainText("four or more lines clear in one step");
+      await skin(page, "words");
+      // A list for each kind of key, each key with its text. One is picked: the first, the puzzle's name.
+      await expect(page.getByTestId("texts-puzzle").getByTestId("text-name")).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByTestId("texts-puzzle").getByTestId("text-name")).toContainText("Cooling");
       await expect(page.getByTestId("texts-reason").getByTestId("text-reason.along_row")).toBeVisible();
+      await expect(page.getByTestId("wd-detail")).toHaveAttribute("data-key", "name");
       // A line is a one-line field, which holds no break. Only how to play is prose.
       const name = page.getByTestId("input-text-name");
       expect(await name.evaluate((el) => el.tagName)).toBe("INPUT");
@@ -839,15 +852,34 @@ test.describe("the puzzle workspace", () => {
       await name.fill("Cooling down");
       await expect(name).toHaveValue("Cooling down");
       await expect(page.locator(".ws-name")).toHaveText("Cooling down");
+      // The picked text says how long it is, that it is changed, and what it was when merged, with a button back (ADR 0162).
+      await expect(page.getByTestId("wd-count")).toHaveText("12 characters");
+      await expect(page.getByTestId("wd-changed")).toBeVisible();
+      await expect(page.getByTestId("text-name")).toHaveAttribute("data-changed", "1");
+      await expect(page.getByTestId("wd-merged")).toContainText("Cooling");
+      await page.getByTestId("reset-text-name").click();
+      await expect(name).toHaveValue("Cooling");
+      await expect(page.getByTestId("wd-merged")).toHaveCount(0);
+      // The arrow steps to the next text in the list, and a press on a row picks it.
+      await page.getByTestId("wd-after").click();
       const how = page.getByTestId("input-text-how_to");
       expect(await how.evaluate((el) => el.tagName)).toBe("TEXTAREA");
       await expect(page.getByTestId("text-how_to")).toHaveAttribute("data-form", "prose");
+      await expect(page.getByTestId("input-text-name")).toHaveCount(0);
+      // Under the picked text, what it is for. A value in braces it does not declare is refused in words.
+      await page.getByTestId("text-callout.quad").click();
+      await expect(page.getByTestId("says-text-callout.quad")).toContainText("four or more lines clear in one step");
+      await page.getByTestId("input-text-callout.quad").fill("Quad {lines}!");
+      await expect(page.getByTestId("wd-stray")).toContainText("{lines}");
+      await page.getByTestId("reset-text-callout.quad").click();
+      await expect(page.getByTestId("wd-stray")).toHaveCount(0);
       // The search finds a key by what it is for.
       await page.getByTestId("ws-find").fill("magnet");
       await expect(page.getByTestId("text-piece.magnet")).toBeVisible();
       await page.getByTestId("ws-find").fill("three lines clear");
       await expect(page.getByTestId("text-callout.triple")).toBeVisible();
       await expect(page.getByTestId("text-name")).toHaveCount(0);
+      await expect(page.getByTestId("wd-detail")).toHaveAttribute("data-key", "callout.triple");
     });
 
     test("writes each edit to a working copy, saves it to a pull request, and opens on it again", async ({ page }) => {
@@ -855,13 +887,13 @@ test.describe("the puzzle workspace", () => {
       await page.goto("/projects/swap");
       await settled(page);
       await expect(page.getByTestId("ws-edit")).toHaveText("As merged");
-      await page.getByTestId("ws-tab-setup").click();
+      await chapter(page, "round");
       await page.getByTestId("input-moves").fill("12");
       await expect(page.getByTestId("ws-edit")).toHaveClass(/is-saved/);
       expect(s.writes).toEqual([{ project: "swap", file: "puzzle.json", summary: "moves: 20 -> 12" }]);
       expect(JSON.parse(s.copies.get("swap")!.files["puzzle.json"]!).settings.find((x: { id: string }) => x.id === "moves").default).toBe(12);
 
-      await page.getByTestId("ws-tab-text").click();
+      await skin(page, "words");
       await page.getByTestId("input-text-name").fill("Swap, tuned");
       await expect(page.getByTestId("ws-edit")).toHaveClass(/is-saved/);
       await expect(page.locator(".ws-name")).toHaveText("Swap, tuned");
@@ -897,8 +929,11 @@ test.describe("the puzzle workspace", () => {
       await settled(page);
       // Checks is no entry of the rail: the chip in the top bar opens it in the board's place (ADR 0151).
       await expect(page.getByTestId("ws-tab-checks")).toHaveCount(0);
-      await expect(page.getByTestId("ws-state")).toHaveText("Valid");
-      await page.getByTestId("ws-state").click();
+      // A valid project with nothing to look at wears no chip (ADR 0155): Checks is opened from the switch over the board.
+      await expect(page.getByTestId("ws-state")).toBeHidden();
+      await expect(page.getByTestId("ws-edit")).toHaveCSS("width", "1px");
+      await expect(page.getByTestId("ws-status")).toHaveCount(0);
+      await page.getByTestId("ws-face-checks").click();
       await expect(page.getByTestId("ws-faces")).toHaveAttribute("data-face", "checks");
       await expect(page.getByTestId("ws-canvas")).toBeHidden();
       await expect(page.getByTestId("checks-state")).toContainText("Valid");
@@ -950,7 +985,7 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ck-open")).toHaveText("");
       await expect(page.getByTestId("ck-open")).toHaveAttribute("aria-label", "Open on the timeline");
       // A change to the deal moves it: the chip counts it, Checks marks it, and Accept there makes now its record.
-      await page.getByTestId("ws-tab-tuning").click();
+      await chapter(page, "deal");
       await page.getByTestId("input-startRods").fill("3");
       await expect(scenario).not.toHaveAttribute("data-state", "holds");
       expect(Number((await page.getByTestId("ws-state").getAttribute("data-look"))!)).toBeGreaterThan(before);
@@ -970,7 +1005,7 @@ test.describe("the puzzle workspace", () => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap");
       await settled(page);
-      await page.getByTestId("ws-tab-rules").click();
+      await code(page, "parts");
       const editor = page.getByTestId("code-editor");
       // The editor wraps long lines where its font runs out of room, and a runner without the page's
       // fonts wraps inside a call, so the file is read with its whitespace taken out.
@@ -1006,7 +1041,7 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "invalid");
       await expect(page.getByTestId("ws-invalid")).toContainText("names Math.random");
       await expect(page.getByTestId("ws-state")).toHaveText("Invalid");
-      await expect(page.getByTestId("ws-panel-rules")).toBeVisible();
+      await expect(page.getByTestId("ws-panel-code")).toBeVisible();
       await expect(page.getByTestId("preview-none")).toBeVisible();
 
       // A rule of its own is built and played when saved, by the button too, and written to the working copy.
@@ -1034,7 +1069,7 @@ test.describe("the puzzle workspace", () => {
       await settled(page);
 
       // Swap brings no board file: the stock board draws it, and Board says so, shows its parts and offers a file.
-      await page.getByTestId("ws-tab-board").click();
+      await code(page, "board");
       await expect(page.getByTestId("code-no-board")).toContainText("stock board");
       await expect(page.getByTestId("board-parts")).toContainText("grid");
       await expect(page.getByTestId("board-parts")).toContainText("drag");
@@ -1069,10 +1104,10 @@ test.describe("the puzzle workspace", () => {
 
       // Each file comes back as it was left, with what was typed and not saved.
       await type(`${board}// not saved yet\n`);
-      await page.getByTestId("ws-tab-rules").click();
+      await code(page, "parts");
       await expect(editor.locator(".view-lines")).toContainText("rules(document");
-      await page.getByTestId("ws-tab-play").click();
-      await page.getByTestId("ws-tab-board").click();
+      await page.getByTestId("ws-panel-close").click();
+      await code(page, "board");
       await expect(editor.locator(".view-lines")).toContainText("not saved yet");
       await expect(page.getByTestId("code-file")).toHaveAttribute("data-unsaved", "");
 
@@ -1094,8 +1129,8 @@ test.describe("the puzzle workspace", () => {
     test("the edge between the code and the board is dragged, and moved by the arrow keys", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);
-      await page.getByTestId("ws-tab-rules").click();
-      const panel = page.getByTestId("ws-panel-rules");
+      await code(page, "parts");
+      const panel = page.getByTestId("ws-panel-code");
       const before = (await panel.boundingBox())!.width;
       const divider = page.getByTestId("code-divider");
       await divider.focus();
@@ -1112,20 +1147,20 @@ test.describe("the puzzle workspace", () => {
       await page.goto("/projects/swap?seed=7");
       const first = await settled(page);
       await expect(page.getByTestId("ws-project")).toHaveClass(/studio/);
-      await expect(page.getByTestId("ws-status")).toContainText("Seed 7");
+      await expect(page.getByTestId("ws-seed")).toHaveValue("7");
       // The menu on the project's name lists every project, and the bar's arrow leads home.
       await page.getByTestId("menu-project").click();
       await expect(page.getByTestId("ws-goto-swap")).toHaveAttribute("aria-current", "page");
       await page.keyboard.press("Escape");
       // The transport deals a new round, and the same round again.
       await page.getByTestId("ws-new-round").click();
-      await expect(page.getByTestId("ws-status")).toContainText("Seed 8");
+      await expect(page.getByTestId("ws-seed")).toHaveValue("8");
       const next = await settled(page);
       expect(next.view).not.toBe(first.view);
       await page.getByTestId("ws-restart").click();
       expect((await settled(page)).view).toBe(next.view);
       // A whole number steps by one, and stops at its bounds.
-      await page.getByTestId("ws-tab-setup").click();
+      await chapter(page, "round");
       await page.getByTestId("less-moves").click();
       await expect(page.getByTestId("ws-moves")).toHaveText("19");
       await page.getByTestId("ws-back").click();
@@ -1161,7 +1196,7 @@ test.describe("the puzzle workspace", () => {
       await expect(bar).toHaveAttribute("data-paused", "1");
       // A new round starts running, at the speed the last one had.
       await page.keyboard.press("Alt+KeyN");
-      await expect(page.getByTestId("ws-status")).toContainText("Seed 2");
+      await expect(page.getByTestId("ws-seed")).toHaveValue("2");
       await expect(bar).toHaveAttribute("data-paused", "0");
       await expect(page.getByTestId("ws-speed-2")).toHaveAttribute("aria-checked", "true");
       // A round that waits on its moves has no clock to hold.
@@ -1196,8 +1231,9 @@ test.describe("the puzzle workspace", () => {
       await expect(line).toHaveAttribute("data-head", String(end - 1));
       await expect(line).toHaveAttribute("data-reviewing", "1");
       await expect(page.getByTestId("ws-says")).toContainText("Branch");
-      // The board says it takes no touch on its own edge, and nothing under it moves it (ADR 0152).
-      await expect(page.getByTestId("ws-reviewing")).toHaveText("Reviewing");
+      // The timeline's label says the take is reviewed (ADR 0155), and nothing under the board moves it (ADR 0152).
+      await expect(page.getByTestId("tl-where")).toContainText("Reviewing");
+      await expect(page.getByTestId("ws-reviewing")).toHaveCount(0);
       await expect(page.getByTestId("ws-hint")).toHaveCount(0);
       const back = await settled(page);
       await canvas.focus();
@@ -1236,6 +1272,57 @@ test.describe("the puzzle workspace", () => {
       await expect(line).toHaveAttribute("data-head", "1", { timeout: 3_000 });
       await expect(line).toHaveAttribute("data-reviewing", "0", { timeout: 10_000 });
       expect((await settled(page)).board).toBe(atEnd.board);
+    });
+
+    test("stands a pin on its move, runs the snippet from one pinned move to the next, and keeps it while the playhead rests on its last move (ADR 0167)", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/projects/reactor?seed=3");
+      const canvas = page.getByTestId("ws-canvas");
+      const line = page.getByTestId("ws-timeline");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      await canvas.focus();
+      for (let i = 0; i < 8 && Number(await line.getAttribute("data-end")) < 5; i++)
+        for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+          await page.keyboard.press(key);
+          await expect(canvas).toHaveAttribute("data-busy", "0");
+        }
+      expect(Number(await line.getAttribute("data-end"))).toBeGreaterThanOrEqual(5);
+      const cell = (i: number) => page.locator(`[data-testid=tl-cell][data-i="${i}"]`);
+      const box = async (of: ReturnType<typeof cell>) => (await of.boundingBox())!;
+      // A pin is drawn inside its move's cell, over its middle, not on the line between two moves.
+      await cell(1).click();
+      await page.getByTestId("tl-pin-here").click();
+      await expect(cell(1).getByTestId("tl-pin")).toHaveCount(1);
+      const on = await box(cell(1));
+      const pin = await box(cell(1).getByTestId("tl-pin"));
+      expect(Math.abs(pin.x + pin.width / 2 - (on.x + on.width / 2))).toBeLessThan(2);
+      // A second pin ends the snippet the first starts: it runs under both pinned moves and what is between them.
+      await cell(3).click();
+      await page.getByTestId("tl-pin-here").click();
+      await page.getByTestId("tl-loop").click();
+      const spans = async (from: number, to: number) => {
+        const snip = await box(page.getByTestId("tl-snip"));
+        const a = await box(cell(from));
+        const b = await box(cell(to));
+        expect(Math.abs(snip.x - a.x)).toBeLessThan(2);
+        expect(Math.abs(snip.x + snip.width - (b.x + b.width))).toBeLessThan(2);
+      };
+      await expect(line).toHaveAttribute("data-head", "3");
+      await spans(1, 3);
+      // Played from its last move it starts again on the first pinned move, and paused it is still that snippet.
+      await page.getByTestId("ws-gap").selectOption("500");
+      await page.getByTestId("tl-play").click();
+      await expect(line).toHaveAttribute("data-head", "1", { timeout: 4_000 });
+      await expect(line).toHaveAttribute("data-head", "3", { timeout: 4_000 });
+      await page.getByTestId("tl-play").click();
+      await spans(1, 3);
+      // Stepped onto its last move it is kept, and the next snippet is the playhead's only once it has left this one.
+      await cell(2).click();
+      await page.getByTestId("tl-next").click();
+      await expect(line).toHaveAttribute("data-head", "3");
+      await spans(1, 3);
+      await cell(4).click();
+      await spans(3, Number(await line.getAttribute("data-end")));
     });
 
     test("stacks its takes as tracks: pinned, a snippet repeated, a press on any track, and a take marked where it diverges until accepted (ADR 0147, ADR 0148)", async ({ page }) => {
@@ -1417,10 +1504,10 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ms-starts-match")).toBeVisible();
       await expect(page.getByTestId("ws-edit")).toHaveClass(/is-here/);
       await expect(measure).toHaveAttribute("data-stale", "0");
-      await page.getByTestId("ws-tab-rating").click();
+      await chapter(page, "judgement");
       await expect(page.getByTestId("tier-masterful")).toHaveValue(String(rollout > 200 ? Math.round(rollout / 10) * 10 : rollout));
       // A change to a number marks the run out of date and plays nothing; run again and the run before stands hollow behind.
-      await page.getByTestId("ws-tab-scoring").click();
+      await chapter(page, "scoring");
       await page.getByTestId("input-dischargePoints").fill("150");
       await expect(page.getByTestId("ms-stale")).toBeVisible();
       await expect(measure).toHaveAttribute("data-running", "0");
@@ -1449,8 +1536,8 @@ test.describe("the puzzle workspace", () => {
       await expect(canvas).toHaveAttribute("data-busy", "0");
       await expect(line).toHaveAttribute("data-take", /\d+/);
       const first = Number(await line.getAttribute("data-take"));
-      // The rail's first entry is the bench; Play is the pair in the top bar.
-      await expect(page.getByTestId("ws-tab-play")).toHaveAttribute("aria-label", "Bench");
+      // The bench has no entry on the rail (ADR 0156); Play is the pair in the top bar.
+      await expect(page.getByTestId("ws-tab-play")).toHaveCount(0);
       await expect(page.getByTestId("ws-play-here")).toHaveText("From the deal");
       await canvas.focus();
       for (let i = 0; i < 8 && Number(await line.getAttribute("data-end")) < 3; i++)
@@ -1540,7 +1627,7 @@ test.describe("the puzzle workspace", () => {
       const project = page.getByTestId("ws-project");
       const canvas = page.getByTestId("ws-canvas");
       await expect(canvas).toHaveAttribute("data-busy", "0");
-      await expect(project).toHaveAttribute("data-mode", "play");
+      await expect(project).toHaveAttribute("data-chapter", "");
       await expect(page.locator(".studio-panel")).toHaveCount(0);
       // The board stands in the middle of what the rail leaves.
       const stage = (await page.locator(".studio-stage").boundingBox())!;
@@ -1551,7 +1638,6 @@ test.describe("the puzzle workspace", () => {
       // The seed is on the transport: entered, it deals that round and gives the focus back.
       const seed = page.getByTestId("ws-transport").getByTestId("ws-seed");
       await seed.fill("9");
-      await expect(page.getByTestId("ws-status")).toContainText("Seed 9");
       await seed.press("Enter");
       await expect(seed).not.toBeFocused();
       await page.getByTestId("ws-new-round").click();
@@ -1568,9 +1654,9 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-bench-line").first()).toContainText("+");
       await expect(canvas).toBeFocused();
       await expect(page.getByTestId("ws-bench-paid")).toHaveCSS("pointer-events", "none");
-      // In any other mode the panel is back, the bench is gone, and the transport keeps the seed.
-      await page.getByTestId("ws-tab-setup").click();
-      await expect(page.getByTestId("ws-panel-setup")).toBeVisible();
+      // With a chapter open the panel is back, the bench is gone, and the transport keeps the seed.
+      await chapter(page, "board");
+      await expect(page.getByTestId("ws-panel-board")).toBeVisible();
       await expect(page.getByTestId("ws-bench-paid")).toHaveCount(0);
       await expect(page.getByTestId("ws-seed")).toHaveValue("10");
 
@@ -1587,60 +1673,617 @@ test.describe("the puzzle workspace", () => {
       await expect(canvas).toHaveAttribute("data-busy", "0");
     });
 
-    test("any mode but Play and Checks opens wide over the middle, by button and by key, and the board stands still beside the code (ADR 0138)", async ({ page }) => {
+    test("the rail is seven chapters: each opens as a sidebar and widens over the middle, the open one's entry closes it, and an older link opens the chapter that took its mode in (ADR 0156)", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);
       const project = page.getByTestId("ws-project");
-      await expect(page.getByTestId("ws-panel-wide")).toHaveCount(0);
-      // Play has no panel (ADR 0141); a panel beside the board is never wider than this.
+      // The bench alone: no chapter is open, and the rail has no entry for it.
+      await expect(project).toHaveAttribute("data-chapter", "");
       await expect(page.locator(".studio-panel")).toHaveCount(0);
-      const beside = 320;
-      // A mode's panel opens wide by default, as on the older page, and the round on the board carries on.
+      await expect(page.locator("[data-testid^=ws-tab-]:not([data-testid^=ws-tab-dot-])")).toHaveCount(7);
+      // A chapter opens as a sidebar, never wider than this, and the round on the board carries on.
+      const beside = 384;
       const round = (await shown(page)).board;
-      for (const mode of ["setup", "tuning", "scoring", "rating", "text", "sprites", "sounds"]) {
-        await page.getByTestId(`ws-tab-${mode}`).click();
-        await expect(project).toHaveAttribute("data-wide", "1");
-        expect((await page.getByTestId(`ws-panel-${mode}`).boundingBox())!.width).toBeGreaterThan(beside + 60);
+      for (const c of ["round", "board", "deal", "scoring", "judgement", "skin"] as const) {
+        await chapter(page, c);
+        await expect(project).toHaveAttribute("data-chapter", c);
+        await expect(page.getByTestId(`ws-tab-${c}`)).toHaveAttribute("aria-pressed", "true");
+        await expect(project).toHaveAttribute("data-wide", "0");
+        await expect.poll(async () => (await page.getByTestId(`ws-panel-${c}`).boundingBox())!.width).toBeLessThan(beside + 2);
       }
       expect((await shown(page)).board).toBe(round);
-      // The board is where it is beside the code: the rail is turned without it moving.
-      const canvas = page.getByTestId("ws-canvas");
-      await page.getByTestId("ws-tab-setup").click();
-      const wide = (await canvas.boundingBox())!;
-      await page.getByTestId("ws-tab-rules").click();
-      await expect(project).toHaveAttribute("data-mode", "rules");
-      const coded = (await canvas.boundingBox())!;
-      expect(Math.abs(coded.x - wide.x)).toBeLessThan(2);
-      expect(Math.abs(coded.width - wide.width)).toBeLessThan(2);
-      // Shut by key, it stays shut in every mode; Checks and Play never open.
-      await page.getByTestId("ws-tab-setup").click();
-      await expect(page.getByTestId("code-divider")).toBeVisible();
-      await page.keyboard.press("Alt+Backslash");
-      await expect(project).toHaveAttribute("data-wide", "0");
-      await expect(page.getByTestId("code-divider")).toHaveCount(0);
-      await expect.poll(async () => (await page.getByTestId("ws-panel-setup").boundingBox())!.width).toBeLessThan(beside + 2);
-      await page.getByTestId("ws-tab-text").click();
-      await expect(project).toHaveAttribute("data-wide", "0");
-      await page.getByTestId("ws-tab-play").click();
-      await expect(page.getByTestId("ws-panel-wide")).toHaveCount(0);
-      await page.getByTestId("ws-tab-text").click();
+      // Widened by its button it lies over the middle, and stays so from chapter to chapter.
+      await chapter(page, "round");
       await page.getByTestId("ws-panel-wide").click();
       await expect(project).toHaveAttribute("data-wide", "1");
+      await expect.poll(async () => (await page.getByTestId("ws-panel-round").boundingBox())!.width).toBeGreaterThan(beside + 60);
+      await chapter(page, "scoring");
+      await expect(project).toHaveAttribute("data-wide", "1");
+      // The board is where it is beside the code: the rail is turned without it moving.
+      const canvas = page.getByTestId("ws-canvas");
+      // Once it has flown to its place beside the panel (ADR 0138).
+      await page.waitForTimeout(700);
+      const wide = (await canvas.boundingBox())!;
+      await code(page, "parts");
+      await expect(async () => {
+        const coded = (await canvas.boundingBox())!;
+        expect(Math.abs(coded.x - wide.x)).toBeLessThan(2);
+        expect(Math.abs(coded.width - wide.width)).toBeLessThan(2);
+      }).toPass({ timeout: 3000 });
+      // Code has no button to widen: its editor is always over the middle.
+      await expect(page.getByTestId("ws-panel-wide")).toHaveCount(0);
+      // Narrowed by key, it stays narrow in every chapter.
+      await chapter(page, "round");
+      await page.keyboard.press("Alt+Backslash");
+      await expect(project).toHaveAttribute("data-wide", "0");
+      await skin(page, "words");
+      await expect(project).toHaveAttribute("data-wide", "0");
+      // Skin's parts are a switch at its head, and Code's files.
+      await skin(page, "sounds");
+      await expect(page.getByTestId("ws-part-sounds")).toHaveAttribute("aria-selected", "true");
+      await code(page, "board");
+      await expect(page.getByTestId("ws-file-board")).toHaveAttribute("aria-selected", "true");
+      // The open chapter's entry closes it, and so does the panel's own button: the bench alone again.
+      await page.getByTestId("ws-tab-code").click();
+      await expect(project).toHaveAttribute("data-chapter", "");
+      await chapter(page, "deal");
+      await page.getByTestId("ws-panel-close").click();
+      await expect(project).toHaveAttribute("data-chapter", "");
+      await expect(page.getByTestId("ws-bench-paid")).toBeVisible();
+      // An address opens on its chapter, and an older link on the chapter that took its mode in.
+      await page.goto("/projects/swap?chapter=deal");
+      await expect(page.getByTestId("ws-panel-deal")).toBeVisible();
+      await page.goto("/projects/swap?mode=tuning");
+      await expect(page.getByTestId("ws-panel-deal")).toBeVisible();
+      await page.goto("/projects/swap?mode=text");
+      await expect(page.getByTestId("ws-panel-skin")).toBeVisible();
+      await expect(project).toHaveAttribute("data-part", "words");
+      await page.goto("/projects/swap?mode=rules");
+      await expect(project).toHaveAttribute("data-part", "parts.ts");
     });
 
-    test("marks what is changed from merged on its row and on the rail, puts one value back, and finds a setting by a word (ADR 0138)", async ({ page }) => {
+    test("a chapter draws what the document declares: a fixed choice by its glyph, a list with nothing in it still drawn, and each declaration in its place (ADR 0156)", async ({ page }) => {
+      await page.goto("/projects/swap?chapter=round");
+      await settled(page);
+      // Round: its tempo, how it ends, its moves and its events; controls are a key the shape keeps empty.
+      await expect(page.getByTestId("tempo-kind")).toHaveAttribute("data-value", "still");
+      await expect(page.getByTestId("ending-moves").getByTestId("setting-moves")).toBeVisible();
+      await expect(page.getByTestId("move-swap")).toBeVisible();
+      await expect(page.getByTestId("event-clear")).toBeVisible();
+      await expect(page.getByTestId("sec-controls")).toHaveClass(/is-none/);
+      await expect(page.getByTestId("sec-controls")).toContainText("Nothing declared");
+      // Deal: a draw's three choices are glyphs, each named to a reader. They are changed there since ADR 0159.
+      await chapter(page, "deal");
+      const by = page.getByTestId("by-fill");
+      await expect(by.locator("svg")).toHaveCount(4);
+      const held = await by.getAttribute("data-value");
+      await expect(by.getByRole("radio", { checked: true })).toHaveAttribute("aria-label", held!);
+      await expect(page.getByTestId("ws-edit")).toHaveClass(/is-merged/);
+      // Board: a schematic of its shape, by the numbers that size it.
+      await chapter(page, "board");
+      await expect(page.getByTestId("board-schematic")).toHaveAttribute("data-cells", /^\d+x\d+$/);
+      await expect(page.getByTestId("board-shape")).toHaveAttribute("data-value", "grid");
+      await expect(page.getByTestId("sec-zones")).toHaveClass(/is-none/);
+      // Scoring: how a payout grows is still chosen here, now by its glyph.
+      await chapter(page, "scoring");
+      await page.getByTestId("growth-clear-flat").click();
+      await expect(page.getByTestId("growth-clear")).toHaveAttribute("data-value", "flat");
+      await expect(page.getByTestId("ws-tab-dot-scoring")).toBeVisible();
+      await page.getByTestId("ws-discard").click();
+      await page.getByTestId("ws-discard").click();
+    });
+
+    test("Round and Board change what a declaration fixes by itself: a choice, a flag and a whole number, each marked and put back (ADR 0157)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=round");
+      await settled(page);
+      const copy = (): { round: { tempo: { kind: string; tickMs?: number }; ends: { by: string }[]; logLimit: number }; verb: string; moves: { gesture: string }[]; teaching: { preview: boolean }; board: { touch: number; rim: boolean } } => JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? swapFiles()["puzzle.json"]!);
+      // The tempo set ticking is given a tick, which is stepped; put back, the round is still again.
+      await page.getByTestId("tempo-kind-ticking").click();
+      await expect(page.getByTestId("tempo-kind")).toHaveAttribute("data-value", "ticking");
+      await expect(page.getByTestId("input-tick")).toHaveValue("200");
+      await page.getByTestId("more-tick").click();
+      await expect.poll(() => copy().round.tempo).toEqual({ kind: "ticking", tickMs: 201 });
+      await expect(page.getByTestId("ws-tab-dot-round")).toBeVisible();
+      await expect(page.getByTestId("was-tempo-kind")).toContainText("was still");
+      await page.getByTestId("reset-tempo-kind").click();
+      await expect(page.getByTestId("tempo-kind")).toHaveAttribute("data-value", "still");
+      await expect(page.getByTestId("input-tick")).toHaveCount(0);
+      await expect(page.getByTestId("ws-tab-dot-round")).toHaveCount(0);
+      // What an ending counts, and the log cap, which says a change to it is a major version.
+      await page.getByTestId("ends-moves-clock").click();
+      await expect.poll(() => copy().round.ends[0]!.by).toBe("clock");
+      await page.getByTestId("reset-ends-moves").click();
+      await expect(page.getByTestId("ends-moves")).toHaveAttribute("data-value", "budget");
+      await page.getByTestId("input-log-cap").fill("50");
+      await expect.poll(() => copy().round.logLimit).toBe(50);
+      await expect(page.getByTestId("log-cap-major")).toBeVisible();
+      await page.getByTestId("input-log-cap").fill("0");
+      await expect(page.getByTestId("input-log-cap")).toHaveAttribute("aria-invalid", "true");
+      expect(copy().round.logLimit).toBe(50);
+      await page.getByTestId("reset-log-cap").click();
+      await expect(page.getByTestId("log-cap-major")).toHaveCount(0);
+      // The verb is one of the puzzle's own moves, and a move's gesture one of the eight.
+      await expect(page.getByTestId("verb-is")).toHaveAttribute("data-value", "swap");
+      await page.getByTestId("gesture-swap-hold").click();
+      await expect.poll(() => copy().moves[0]!.gesture).toBe("hold");
+      await page.getByTestId("reset-gesture-swap").click();
+      // Teaching is two switches.
+      await page.getByTestId("flag-preview").click();
+      await expect.poll(() => copy().teaching.preview).toBe(true);
+      await expect(page.getByTestId("teaching-preview")).toHaveAttribute("data-changed", "1");
+      await page.getByTestId("reset-teaching-preview").click();
+      await expect(page.getByTestId("flag-preview")).not.toBeChecked();
+      // Board: how a cell is touched redraws the schematic's neighbours, and the rim is a switch.
+      await chapter(page, "board");
+      await expect(page.locator("[data-testid=board-schematic] .is-near")).toHaveCount(4);
+      await page.getByTestId("board-touch-8").click();
+      await expect(page.locator("[data-testid=board-schematic] .is-near")).toHaveCount(8);
+      await page.getByTestId("board-rim").click();
+      await expect.poll(() => copy().board).toMatchObject({ touch: 8, rim: true });
+      await expect(page.getByTestId("ws-tab-dot-board")).toBeVisible();
+      await page.getByTestId("reset-board-touch").click();
+      await page.getByTestId("reset-board-rim").click();
+      await expect(page.getByTestId("ws-tab-dot-board")).toHaveCount(0);
+      await expect.poll(() => copy()).toEqual(JSON.parse(swapFiles()["puzzle.json"]!));
+    });
+
+    test("Round and Board add, rename and remove a declaration in its list, refuse a remove while anything names it, and put one back (ADR 0158)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=round");
+      await settled(page);
+      type Doc = { moves: { id: string }[]; events: { id: string; description: string; fields: Record<string, string>; changes?: string[]; mistake?: boolean }[]; round: { ends: { id: string; setting: string }[] }; terrain: { id: string; states?: string[] }[]; pieces: { id: string }[] };
+      const copy = (): Doc => JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? swapFiles()["puzzle.json"]!);
+      const event = (id: string): Doc["events"][number] | undefined => copy().events.find((e) => e.id === id);
+      // An event is added by its id: one that is taken or is no id is refused in words, and Enter adds one that is neither.
+      await page.getByTestId("add-event").click();
+      await page.getByTestId("new-event").fill("clear");
+      await expect(page.getByTestId("new-event-wrong")).toContainText("already");
+      await page.getByTestId("new-event").fill("Not an id");
+      await expect(page.getByTestId("new-event-wrong")).toBeVisible();
+      await page.getByTestId("new-event").fill("spark");
+      await page.getByTestId("new-event").press("Enter");
+      await expect.poll(() => event("spark")).toEqual({ id: "spark", description: "", fields: {} });
+      await expect(page.getByTestId("ws-state")).not.toHaveText("Invalid");
+      // What it is, what it carries, what it does on the board and its marks are each changed on its row.
+      await page.getByTestId("says-event-spark").fill("a spark flew");
+      await page.getByTestId("says-event-spark").press("Enter");
+      await expect.poll(() => event("spark")?.description).toBe("a spark flew");
+      await page.getByTestId("add-fields-event-spark").click();
+      await page.getByTestId("new-fields-event-spark").fill("size");
+      await page.getByTestId("new-fields-event-spark").press("Enter");
+      await expect.poll(() => event("spark")?.fields).toEqual({ size: "number" });
+      await page.getByTestId("fields-event-spark-type-flag").click();
+      await expect.poll(() => event("spark")?.fields).toEqual({ size: "flag" });
+      await page.getByTestId("fields-event-spark-name").click();
+      await page.getByTestId("fields-event-spark-name-input").fill("big");
+      await page.getByTestId("fields-event-spark-name-input").press("Enter");
+      await expect.poll(() => event("spark")?.fields).toEqual({ big: "flag" });
+      await page.getByTestId("changes-spark-arrive").click();
+      await page.getByTestId("marks-spark-mistake").click();
+      await expect.poll(() => event("spark")).toMatchObject({ changes: ["arrive"], mistake: true });
+      await page.getByTestId("fields-event-spark-remove").click();
+      await expect.poll(() => event("spark")?.fields).toEqual({});
+      // Typed over, its id is renamed, and the row says what it was.
+      await page.getByTestId("id-event-spark").click();
+      await page.getByTestId("id-event-spark-input").fill("flash");
+      await page.getByTestId("id-event-spark-input").press("Enter");
+      await expect.poll(() => event("flash")?.description).toBe("a spark flew");
+      await expect(page.getByTestId("event-flash")).toContainText("was spark");
+      // Nothing names it, so it is removed at once, and put back as it was, where it was.
+      await page.getByTestId("remove-event-flash").click();
+      await expect(page.getByTestId("gone-event-flash")).toBeVisible();
+      await expect.poll(() => event("flash")).toBeUndefined();
+      await page.getByTestId("back-event-flash").click();
+      await expect.poll(() => event("flash")).toMatchObject({ description: "a spark flew", changes: ["arrive"], mistake: true });
+      await expect(page.getByTestId("gone-event-flash")).toHaveCount(0);
+      await page.getByTestId("remove-event-flash").click();
+      await expect.poll(() => copy().events).toEqual(JSON.parse(swapFiles()["puzzle.json"]!).events);
+      // An event a payout pays on stays: its row says what names it, each a link to where, and its points stay too.
+      await page.getByTestId("remove-event-clear").click();
+      await expect(page.getByTestId("held-event-clear")).toContainText("clear stays");
+      await expect(page.getByTestId("held-links-event-clear")).toContainText("payout");
+      await page.getByTestId("fields-event-clear-points").click();
+      await page.getByTestId("fields-event-clear-remove").click();
+      await expect(page.getByTestId("fields-event-clear-held")).toContainText("payout clear");
+      expect(event("clear")?.fields.points).toBe("points");
+      await page.getByTestId("held-links-event-clear").getByRole("button").first().click();
+      await expect(page.getByTestId("ws-panel-scoring")).toBeVisible();
+      await chapter(page, "round");
+      // The one move a puzzle has stays.
+      await page.getByTestId("remove-move-swap").click();
+      await expect(page.getByTestId("held-move-swap")).toBeVisible();
+      expect(copy().moves).toHaveLength(1);
+      // The setting an ending reads is picked from the whole settings.
+      await page.getByTestId("reads-moves").click();
+      await page.getByTestId("reads-moves-lineMin").click();
+      await expect.poll(() => copy().round.ends[0]!.setting).toBe("lineMin");
+      await page.getByTestId("reads-moves").click();
+      await page.getByTestId("reads-moves-moves").click();
+      await expect.poll(() => copy().round.ends[0]!.setting).toBe("moves");
+      // Board: a list with nothing declared still offers its add. A terrain is added, given states, and removed.
+      await chapter(page, "board");
+      await expect(page.getByTestId("sec-terrain")).toHaveClass(/is-none/);
+      await page.getByTestId("add-terrain").click();
+      await page.getByTestId("new-terrain").fill("ice");
+      await page.getByTestId("new-terrain").press("Enter");
+      for (const state of ["thin", "thick"]) {
+        await page.getByTestId("add-states-terrain-ice").click();
+        await page.getByTestId("new-states-terrain-ice").fill(state);
+        await page.getByTestId("new-states-terrain-ice").press("Enter");
+      }
+      await expect.poll(() => copy().terrain).toEqual([{ id: "ice", states: ["thin", "thick"] }]);
+      await page.getByTestId("states-terrain-ice-remove-thin").click();
+      await expect.poll(() => copy().terrain).toEqual([{ id: "ice", states: ["thick"] }]);
+      await page.getByTestId("remove-terrain-ice").click();
+      await expect.poll(() => copy().terrain).toEqual([]);
+      await expect(page.getByTestId("gone-terrain-ice")).toBeVisible();
+      // A piece only its layer lists is removed with its place in the layer, and put back into both.
+      await page.getByTestId("remove-piece-kind").click();
+      await expect.poll(() => copy().pieces).toEqual([]);
+      await page.getByTestId("back-piece-kind").click();
+      await expect.poll(() => copy()).toEqual(JSON.parse(swapFiles()["puzzle.json"]!));
+    });
+
+    test("a rename goes through where the code still says the old id: the page says which lines, and Round stays open to put it back (ADR 0158)", async ({ page }) => {
+      await page.goto("/projects/cooling?chapter=round");
+      await settled(page);
+      await page.getByTestId("id-move-swap").click();
+      await page.getByTestId("id-move-swap-input").fill("trade");
+      await page.getByTestId("id-move-swap-input").press("Enter");
+      await expect(page.getByTestId("verb-is")).toHaveAttribute("data-value", "trade");
+      await expect(page.getByTestId("move-trade")).toContainText("was swap");
+      await expect(page.getByTestId("stale-move-trade")).toContainText("The code still says swap");
+      await expect(page.getByTestId("stale-links-move-trade")).toContainText("board.ts");
+      // The parts still work the move by its old id, so the project is invalid, and Round is where it is put back.
+      await expect(page.getByTestId("ws-state")).toHaveText("Invalid");
+      await expect(page.getByTestId("ws-panel-round")).toBeVisible();
+      await expect(page.getByTestId("ws-tab-skin")).toBeDisabled();
+      await page.getByTestId("id-move-trade").click();
+      await page.getByTestId("id-move-trade-input").fill("swap");
+      await page.getByTestId("id-move-trade-input").press("Enter");
+      await expect(page.getByTestId("ws-state")).not.toHaveText("Invalid");
+      await expect(page.getByTestId("stale-move-swap")).toHaveCount(0);
+      await expect(page.getByTestId("move-swap")).not.toContainText("was");
+    });
+
+    test("Deal and Scoring change their declarations in place: a draw, a check, a payout and a multiplier, each added, pointed at what it names, and held by what names it (ADR 0159)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=deal");
+      await settled(page);
+      type Doc = { deal: { draws: { id: string; by: string; when: unknown; reads: string[] }[]; checks: { id: string; draws: string[]; tries: number; needs?: string }[] }; payouts: { id: string; on: string[]; counts?: string }[]; multipliers: { id: string; scales: string[]; on: string; by: unknown }[]; stats: { id: string; description: string }[]; gauges: { id: string; most?: number }[] };
+      const merged: Doc = JSON.parse(swapFiles()["puzzle.json"]!);
+      const copy = (): Doc => JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? swapFiles()["puzzle.json"]!);
+      // A draw's three choices are pressed, and one drawn every so often reads a whole setting picked from a list.
+      await page.getByTestId("by-fill-bag").click();
+      await expect.poll(() => copy().deal.draws[0]!.by).toBe("bag");
+      await page.getByTestId("when-rise-every").click();
+      await expect.poll(() => copy().deal.draws[1]).toMatchObject({ when: { every: "width" }, reads: ["kinds", "width"] });
+      await page.getByTestId("every-rise").click();
+      await page.getByTestId("every-rise-lineMin").click();
+      await expect.poll(() => copy().deal.draws[1]).toMatchObject({ when: { every: "lineMin" }, reads: ["kinds", "lineMin"] });
+      await page.getByTestId("when-rise-refill").click();
+      await page.getByTestId("by-fill-even").click();
+      await expect.poll(() => copy().deal.draws).toEqual(merged.deal.draws);
+      // A draw a check covers stays, and a new one is added and removed.
+      await page.getByTestId("remove-draw-fill").click();
+      await expect(page.getByTestId("held-links-draw-fill")).toContainText("check");
+      await page.getByTestId("add-draw").click();
+      await page.getByTestId("new-draw").fill("bonus");
+      await page.getByTestId("new-draw").press("Enter");
+      await expect.poll(() => copy().deal.draws.map((d) => d.id)).toEqual(["fill", "rise", "bonus"]);
+      // The check covers it by a press, its tries are stepped, and it asks for a settled board by a switch.
+      await page.getByTestId("covers-playable-bonus").click();
+      await page.getByTestId("more-tries-playable").click();
+      await page.getByTestId("settled-playable").click();
+      await expect.poll(() => copy().deal.checks[0]).toMatchObject({ draws: ["fill", "bonus"], tries: 51, needs: "settled" });
+      await page.getByTestId("covers-playable-bonus").click();
+      await page.getByTestId("less-tries-playable").click();
+      await page.getByTestId("settled-playable").click();
+      await page.getByTestId("remove-draw-bonus").click();
+      await expect.poll(() => copy().deal).toEqual(merged.deal);
+      // Scoring: a payout pays on at least one event, and counts by a field of the event it pays on.
+      await chapter(page, "scoring");
+      await page.getByTestId("pays-clear-clear").click();
+      await expect(page.getByTestId("pays-clear-refused")).toContainText("at least one");
+      await page.getByTestId("counts-clear").click();
+      await page.getByTestId("counts-clear-size").click();
+      await expect.poll(() => copy().payouts[0]!.counts).toBe("size");
+      await page.getByTestId("counts-clear").click();
+      await page.getByTestId("counts-clear-pieces").click();
+      // A multiplier is added scaling the first payout, and then holds that payout from being removed.
+      await page.getByTestId("add-multiplier").click();
+      await page.getByTestId("new-multiplier").fill("combo");
+      await page.getByTestId("new-multiplier").press("Enter");
+      await expect.poll(() => copy().multipliers).toEqual([{ id: "combo", description: "", scales: ["clear"], on: "clear", by: { percent: "width" } }]);
+      await page.getByTestId("scales-combo-clear").click();
+      await expect(page.getByTestId("scales-combo-refused")).toBeVisible();
+      await page.getByTestId("remove-payout-clear").click();
+      await expect(page.getByTestId("held-links-payout-clear")).toContainText("combo");
+      await page.getByTestId("remove-multiplier-combo").click();
+      await expect.poll(() => copy().multipliers).toEqual([]);
+      // A stat and a gauge are added by an id, said in a line, and removed.
+      await page.getByTestId("add-stat").click();
+      await page.getByTestId("new-stat").fill("lines");
+      await page.getByTestId("new-stat").press("Enter");
+      await page.getByTestId("says-stat-lines").fill("lines cleared");
+      await page.getByTestId("says-stat-lines").press("Enter");
+      await expect.poll(() => copy().stats).toEqual([{ id: "lines", description: "lines cleared" }]);
+      await page.getByTestId("add-gauge").click();
+      await page.getByTestId("new-gauge").fill("heat");
+      await page.getByTestId("new-gauge").press("Enter");
+      await page.getByTestId("most-heat").fill("9");
+      await expect.poll(() => copy().gauges).toEqual([{ id: "heat", description: "", most: 9 }]);
+      await page.getByTestId("remove-gauge-heat").click();
+      await page.getByTestId("remove-stat-lines").click();
+      await expect.poll(() => copy()).toEqual(merged);
+    });
+
+    test("the five lists the shape admits are changed in place: a relation held and broken, a bound, a control and its key, a signal out and a zone (ADR 0165, ADR 0166)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=deal");
+      await settled(page);
+      type Doc = { relations: Record<string, string>[]; deal: { bounds: { setting: string; caps: string }[] }; controls: { id: string; move: string; key: string }[]; signals: { out: { id: string; type: string; min?: number }[] }; zones: { id: string; holds: number; player: string; each?: string; seenBy?: string }[] };
+      const copy = (): Doc => JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? swapFiles()["puzzle.json"]!);
+      // A relation is added as the first the settings can hold, and says what it keeps.
+      await page.getByTestId("add-relation").click();
+      await expect.poll(() => copy().relations).toEqual([{ is: "at-most", a: "width", b: "height" }]);
+      await expect(page.getByTestId("relation-0")).toHaveAttribute("data-broken", "0");
+      await expect(page.getByTestId("relation-says-0")).toHaveText("width is never more than height.");
+      // Pointed at a setting that breaks it, it says so in red, as a round would be refused.
+      await page.getByTestId("relation-a-0").click();
+      await page.getByTestId("relation-a-0-moves").click();
+      await expect.poll(() => copy().relations).toEqual([{ is: "at-most", a: "moves", b: "height" }]);
+      await expect(page.getByTestId("relation-0")).toHaveAttribute("data-broken", "1");
+      await expect(page.getByTestId("relation-says-0")).toContainText("moves is 20, and must be at most height, which is 7");
+      await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "invalid");
+      // Its kind is a glyph: against the board it holds again, and its second setting is gone.
+      await page.getByTestId("relation-is-0-fits").click();
+      await expect.poll(() => copy().relations).toEqual([{ is: "fits", a: "moves", b: "board" }]);
+      await expect(page.getByTestId("relation-0")).toHaveAttribute("data-broken", "0");
+      await expect(page.getByTestId("relation-0")).toContainText("20 of 42 cells");
+      await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "valid");
+      // Removed, and put back where it was.
+      await page.getByTestId("remove-relation-0").click();
+      await expect.poll(() => copy().relations).toEqual([]);
+      await page.getByTestId("back-relation").click();
+      await expect.poll(() => copy().relations).toEqual([{ is: "fits", a: "moves", b: "board" }]);
+      // A bound names a setting and a draw, and the draw it caps stays while it does.
+      await page.getByTestId("add-bound").click();
+      await expect.poll(() => copy().deal.bounds).toEqual([{ setting: "width", caps: "fill" }]);
+      await page.getByTestId("bound-caps-0").click();
+      await page.getByTestId("bound-caps-0-rise").click();
+      await expect.poll(() => copy().deal.bounds).toEqual([{ setting: "width", caps: "rise" }]);
+      await page.getByTestId("remove-draw-rise").click();
+      await expect(page.getByTestId("held-links-draw-rise")).toContainText("bound");
+      await page.getByTestId("remove-bound-0").click();
+      await expect.poll(() => copy().deal.bounds).toEqual([]);
+      // Round: a control is a switch with a letter of its own, and a letter the scheme keeps is refused in words.
+      await page.getByTestId("ws-tab-round").click();
+      await page.getByTestId("add-control").click();
+      await page.getByTestId("new-control").fill("pass");
+      await page.getByTestId("new-control").press("Enter");
+      await expect.poll(() => copy().controls).toEqual([{ id: "pass", move: "none", key: "N" }]);
+      await page.getByTestId("control-key-pass").fill("w");
+      await expect(page.getByTestId("control-key-wrong-pass")).toBeVisible();
+      expect(copy().controls[0]!.key).toBe("N");
+      await page.getByTestId("control-key-pass").fill("x");
+      await expect.poll(() => copy().controls[0]!.key).toBe("X");
+      // A signal out is added under Out, and one that carries a flag has no least or most.
+      await page.getByTestId("add-signal_out").click();
+      await page.getByTestId("new-signal_out").fill("heat");
+      await page.getByTestId("new-signal_out").press("Enter");
+      await expect.poll(() => copy().signals.out.map((x) => x.id)).toEqual(["heat"]);
+      await page.getByTestId("signal-min-heat").fill("2");
+      await page.getByTestId("signal-min-heat").press("Enter");
+      await expect.poll(() => copy().signals.out[0]!.min).toBe(2);
+      await page.getByTestId("signal-type-heat-flag").click();
+      await expect.poll(() => copy().signals.out[0]).toEqual({ id: "heat", description: "", type: "flag", when: "on-change" });
+      await expect(page.getByTestId("signal-min-heat")).toHaveCount(0);
+      // Board: a zone holds a number of pieces, and who sees it is narrowed by whose it is.
+      await page.getByTestId("ws-tab-board").click();
+      await page.getByTestId("add-zone").click();
+      await page.getByTestId("new-zone").fill("tray");
+      await page.getByTestId("new-zone").press("Enter");
+      await expect.poll(() => copy().zones).toEqual([{ id: "tray", holds: 1, player: "watches" }]);
+      await page.getByTestId("more-zone-holds-tray").click();
+      await page.getByTestId("zone-player-tray-takes").click();
+      await expect(page.getByTestId("zone-seen-tray-seat")).toHaveCount(0);
+      await page.getByTestId("zone-each-tray-seat").click();
+      await page.getByTestId("zone-seen-tray-seat").click();
+      await expect.poll(() => copy().zones).toEqual([{ id: "tray", holds: 2, player: "takes", each: "seat", seenBy: "seat" }]);
+      await page.getByTestId("zone-each-tray-round").click();
+      await expect.poll(() => copy().zones).toEqual([{ id: "tray", holds: 2, player: "takes" }]);
+      // The project is still one the studio plays: what was declared breaks nothing.
+      await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "valid");
+    });
+
+    test("Judgement changes the ladder in place: a stage added, renamed and removed, a layer moved, a rule worded and a bar set (ADR 0160)", async ({ page }) => {
+      await page.goto("/projects/salvage?chapter=judgement");
+      await settled(page);
+      const stages = (): Promise<string[]> => page.locator(".ch-stage").evaluateAll((all) => all.map((el) => el.getAttribute("data-testid")!.replace("stage-", "")));
+      expect(await stages()).toEqual(["paths", "streak", "loops", "full"]);
+      // The whole puzzle is the last stage: it has no rename, no remove and no bar.
+      await expect(page.getByTestId("id-stage-full")).toHaveCount(0);
+      await expect(page.getByTestId("remove-stage-full")).toHaveCount(0);
+      await expect(page.getByTestId("measure-full")).toHaveCount(0);
+      // A bar is what is measured, a glyph each, and the number to reach. A changed number says what it was.
+      await expect(page.getByTestId("measure-paths").locator("svg")).toHaveCount(4);
+      await page.getByTestId("measure-paths-wins").click();
+      await expect(page.getByTestId("measure-paths")).toHaveAttribute("data-value", "wins");
+      await page.getByTestId("input-bar-paths").fill("3");
+      await expect(page.getByTestId("stage-paths")).toContainText("Passed by 3 wins.");
+      await expect(page.getByTestId("was-bar-paths")).toContainText("120");
+      await expect(page.getByTestId("ws-tab-dot-judgement")).toBeVisible();
+      await page.getByTestId("reset-bar-paths").click();
+      await page.getByTestId("measure-paths-best-round").click();
+      await expect(page.getByTestId("stage-paths")).toContainText("Passed by a best round of 120.");
+      // A stage is added by its id, just before the whole puzzle. It says what it still owes: a layer, and its two texts.
+      await page.getByTestId("add-stage").click();
+      await page.getByTestId("new-stage").fill("full");
+      await expect(page.getByTestId("new-stage-wrong")).toBeVisible();
+      await page.getByTestId("new-stage").fill("chains");
+      await page.getByTestId("new-stage").press("Enter");
+      expect(await stages()).toEqual(["paths", "streak", "loops", "chains", "full"]);
+      await expect(page.getByTestId("teaches-nothing-chains")).toBeVisible();
+      await expect(page.getByTestId("owes-links-chains")).toContainText("stage.chains_intro");
+      // A layer is a chip in its stage. Pressed, it opens: its rule typed in place, its part in Code, and the stage that teaches it.
+      await page.getByTestId("layer-chip-prizes").click();
+      await expect(page.getByTestId("layer-part-prizes")).toContainText("parts.ts");
+      await page.getByTestId("rule-prizes").fill("crates sink as you dig under them");
+      await page.getByTestId("rule-prizes").press("Enter");
+      await expect(page.getByTestId("taught-prizes")).toHaveAttribute("data-value", "streak");
+      await page.getByTestId("taught-prizes-chains").click();
+      await expect(page.getByTestId("teaches-chains").getByTestId("layer-chip-prizes")).toBeVisible();
+      await expect(page.getByTestId("rule-prizes")).toHaveValue("crates sink as you dig under them");
+      await expect(page.getByTestId("teaches-nothing-chains")).toHaveCount(0);
+      // A stage that teaches a layer stays, and says which. Once it teaches nothing it goes, and is put back.
+      await page.getByTestId("remove-stage-chains").click();
+      await expect(page.getByTestId("held-links-stage-chains")).toContainText("prizes");
+      await page.getByTestId("taught-prizes-streak").click();
+      await page.getByTestId("remove-stage-chains").click();
+      expect(await stages()).toEqual(["paths", "streak", "loops", "full"]);
+      await page.getByTestId("back-stage-chains").click();
+      expect(await stages()).toEqual(["paths", "streak", "loops", "chains", "full"]);
+      // A stage is renamed by typing over its id, and says what it was.
+      await page.getByTestId("id-stage-chains").click();
+      await page.getByTestId("id-stage-chains-input").fill("nets");
+      await page.getByTestId("id-stage-chains-input").press("Enter");
+      expect(await stages()).toEqual(["paths", "streak", "loops", "nets", "full"]);
+      await expect(page.getByTestId("stage-nets")).toContainText("chains");
+      await expect(page.getByTestId("owes-links-nets")).toContainText("stage.nets");
+      // The project is still one that plays.
+      await expect(page.getByTestId("ws-invalid")).toHaveCount(0);
+    });
+
+    test("a project whose rules are one layer has one stage, and words its rule there (ADR 0160)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=judgement");
+      await settled(page);
+      await expect(page.getByTestId("add-stage")).toHaveCount(0);
+      await expect(page.getByTestId("layer-chip-full")).toHaveCount(0);
+      await expect(page.getByTestId("taught-full")).toHaveCount(0);
+      await page.getByTestId("rule-full").fill("trade two pieces to make a line");
+      await page.getByTestId("rule-full").press("Enter");
+      await expect.poll(() => (JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? "{}") as { layers?: { rule: string }[] }).layers?.[0]?.rule).toBe("trade two pieces to make a line");
+    });
+
+    test("Motion is the fourth part of Skin: a board change timed, eased and left to the theme again, and a length named (ADR 0161)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=skin&part=motion");
+      await settled(page);
+      type Skin = { motion?: { changes?: Record<string, { ms: number; ease?: string; as?: string }>; lengths?: Record<string, number> } };
+      const copy = (): Skin => JSON.parse(s.copies.get("swap")?.files["skin.json"] ?? swapFiles()["skin.json"]!);
+      await expect(page.getByTestId("ws-part-motion")).toHaveAttribute("aria-selected", "true");
+      // Every change plays as the theme does until the skin says otherwise, and a change of state is made at once.
+      for (const kind of ["travel", "arrive", "leave"]) await expect(page.getByTestId(`mo-change-${kind}`)).toHaveAttribute("data-own", "0");
+      await expect(page.getByTestId("mo-change-change")).toContainText("made at once");
+      await expect(page.getByTestId("mo-to-theme")).toHaveCount(0);
+      // A leave is timed, eased and told how it leaves. Each is written to the skin, and marks Motion on the switch and Skin on the rail.
+      await page.getByTestId("mo-pick-leave").click();
+      await expect(page.getByTestId("mo-detail")).toHaveAttribute("data-change", "leave");
+      await page.getByTestId("mo-ms").fill("90");
+      await expect.poll(() => copy().motion?.changes?.leave).toEqual({ ms: 90, ease: "out", as: "shrink" });
+      await page.getByTestId("mo-ease-in-out").click();
+      await page.getByTestId("mo-as-fade").click();
+      await expect.poll(() => copy().motion?.changes?.leave).toEqual({ ms: 90, ease: "in-out", as: "fade" });
+      await expect(page.getByTestId("mo-dot-leave")).toBeVisible();
+      await expect(page.getByTestId("ws-part-dot-motion")).toBeVisible();
+      await expect(page.getByTestId("ws-tab-dot-skin")).toBeVisible();
+      await expect(page.getByTestId("ws-part-dot-drawings")).toHaveCount(0);
+      await expect(page.getByTestId("mo-notes")).toContainText("Shorter than the theme's 160 ms.");
+      // Only a leave says how it leaves.
+      await page.getByTestId("mo-pick-travel").click();
+      await expect(page.getByTestId("mo-as")).toHaveCount(0);
+      await page.getByTestId("mo-slider").fill("200");
+      await expect.poll(() => copy().motion?.changes?.travel).toEqual({ ms: 200, ease: "out" });
+      // The strip plays it, slowly and in a loop if asked, and not at all for reduced motion.
+      await page.getByTestId("mo-play").click();
+      await page.getByTestId("mo-speed-quarter").click();
+      await page.getByTestId("mo-reduced").check();
+      await expect(page.getByTestId("mo-preview")).toHaveAttribute("data-kind", "travel");
+      // Left to the theme, each is gone from the skin.
+      await page.getByTestId("mo-to-theme").click();
+      await page.getByTestId("mo-pick-leave").click();
+      await page.getByTestId("mo-to-theme").click();
+      await expect.poll(() => copy().motion).toBeUndefined();
+      // A length is named, timed and removed. A name that is none is refused.
+      await page.getByTestId("add-length").click();
+      await page.getByTestId("new-length").fill("Two Words");
+      await expect(page.getByTestId("new-length-wrong")).toBeVisible();
+      await page.getByTestId("new-length").fill("burst");
+      await page.getByTestId("new-length").press("Enter");
+      await page.getByTestId("mo-length-ms-burst").fill("240");
+      await expect.poll(() => copy().motion?.lengths).toEqual({ burst: 240 });
+      await page.getByTestId("mo-length-remove-burst").click();
+      await expect.poll(() => copy().motion).toBeUndefined();
+      // The events that move pieces are listed with the changes each plays, set in Round.
+      await expect(page.getByTestId("mo-played").locator(".mo-event").first()).toBeVisible();
+      await page.getByTestId("mo-round").click();
+      await expect(page.getByTestId("ws-panel-round")).toBeVisible();
+    });
+
+    test("Motion lists the lengths a board file asks its skin for, each timed and put back (ADR 0161)", async ({ page }) => {
+      await page.goto("/projects/cooling?chapter=skin&part=motion");
+      await settled(page);
+      for (const name of ["heat", "slow", "rise"]) await expect(page.getByTestId(`mo-length-${name}`)).toBeVisible();
+      // A length the board file asks for is not removed here.
+      await expect(page.getByTestId("mo-length-remove-heat")).toHaveCount(0);
+      await page.getByTestId("mo-length-ms-heat").fill("900");
+      await expect(page.getByTestId("mo-length-was-heat")).toContainText("600");
+      await page.getByTestId("mo-length-reset-heat").click();
+      await expect(page.getByTestId("mo-length-ms-heat")).toHaveValue("600");
+      await page.getByTestId("mo-board-file").click();
+      await expect(page.getByTestId("ws-panel-code")).toBeVisible();
+    });
+
+    test("the project's sheet heads its menu: the mechanic typed in place, the version a change owes, and the history line that raises it (ADR 0159)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=round");
+      await settled(page);
+      const merged = JSON.parse(swapFiles()["puzzle.json"]!) as { version: string; mechanic: string; history: { version: string; description: string }[] };
+      const copy = (): typeof merged => JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? swapFiles()["puzzle.json"]!);
+      await page.getByTestId("menu-project").click();
+      await expect(page.getByTestId("sheet-version")).toHaveAttribute("data-owes", "0");
+      await expect(page.getByTestId("sheet-version")).toHaveText(merged.version);
+      await expect(page.getByTestId("sheet-history").locator("li")).toHaveCount(merged.history.length);
+      // The mechanic is wording: typed in place, it owes the version nothing.
+      await page.getByTestId("sheet-mechanic").fill("Trade two touching pieces");
+      await page.getByTestId("sheet-mechanic").blur();
+      await expect.poll(() => copy().mechanic).toBe("Trade two touching pieces");
+      await expect(page.getByTestId("sheet-version")).toHaveAttribute("data-owes", "0");
+      await expect(page.getByTestId("sheet-line")).toHaveCount(0);
+      // A number changed owes a minor, and the line written for it raises the version and joins the history.
+      await page.keyboard.press("Escape");
+      await page.getByTestId("more-moves").click();
+      await page.getByTestId("menu-project").click();
+      await expect(page.getByTestId("sheet-version")).toContainText("0.3");
+      await page.getByTestId("sheet-line").fill("One more move in a round");
+      await page.getByTestId("sheet-line").press("Enter");
+      await expect.poll(() => copy().version).toBe("0.3");
+      expect(copy().history.at(-1)).toEqual({ version: "0.3", description: "One more move in a round" });
+      await expect(page.getByTestId("sheet-history").locator("li").first()).toContainText("One more move in a round");
+      await expect(page.getByTestId("sheet-version")).toContainText("when this is saved and merged");
+      // The line emptied, the version and the history are as merged again.
+      await page.getByTestId("sheet-line").fill("");
+      await page.getByTestId("sheet-line").press("Enter");
+      await expect.poll(() => copy().version).toBe(merged.version);
+      expect(copy().history).toEqual(merged.history);
+    });
+
+    test("marks what is changed from merged on its row and on the rail, puts one value back, and finds a declaration by a word (ADR 0138)", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);
-      await page.getByTestId("ws-tab-setup").click();
-      await expect(page.getByTestId("ws-tab-dot-setup")).toHaveCount(0);
+      await chapter(page, "round");
+      await expect(page.getByTestId("ws-tab-dot-round")).toHaveCount(0);
       await page.getByTestId("more-moves").click();
       await expect(page.getByTestId("ws-moves")).toHaveText("21");
       await expect(page.getByTestId("setting-moves")).toHaveAttribute("data-changed", "1");
-      await expect(page.getByTestId("ws-tab-dot-setup")).toBeVisible();
+      await expect(page.getByTestId("ws-tab-dot-round")).toBeVisible();
       await expect(page.getByTestId("ws-tab-dot-scoring")).toHaveCount(0);
-      // The search keeps the rows that say the word, by name or by what they do.
-      await page.getByTestId("ws-find").fill("kinds");
-      await expect(page.getByTestId("setting-kinds")).toBeVisible();
+      // The search keeps what says the word, by name or by what it does.
+      await page.getByTestId("ws-find").fill("clear");
+      await expect(page.getByTestId("event-clear")).toBeVisible();
       await expect(page.getByTestId("setting-moves")).toHaveCount(0);
       await page.getByTestId("ws-find").fill("no such thing");
       await expect(page.getByTestId("ws-find-none")).toContainText("no such thing");
@@ -1649,14 +2292,15 @@ test.describe("the puzzle workspace", () => {
       await page.getByTestId("reset-moves").click();
       await expect(page.getByTestId("ws-moves")).toHaveText("20");
       await expect(page.getByTestId("reset-moves")).toHaveCount(0);
-      await expect(page.getByTestId("ws-tab-dot-setup")).toHaveCount(0);
-      // A word rewritten is Text's, and is put back the same way.
-      await page.getByTestId("ws-tab-text").click();
+      await expect(page.getByTestId("ws-tab-dot-round")).toHaveCount(0);
+      // A word rewritten is Skin's, on its rail entry and on its part, and is put back the same way.
+      await skin(page, "words");
       await page.getByTestId("input-text-name").fill("Trade");
-      await expect(page.getByTestId("ws-tab-dot-text")).toBeVisible();
+      await expect(page.getByTestId("ws-tab-dot-skin")).toBeVisible();
+      await expect(page.getByTestId("ws-part-dot-words")).toBeVisible();
       await page.getByTestId("reset-text-name").click();
       await expect(page.getByTestId("input-text-name")).toHaveValue("Swap");
-      await expect(page.getByTestId("ws-tab-dot-text")).toHaveCount(0);
+      await expect(page.getByTestId("ws-tab-dot-skin")).toHaveCount(0);
       await page.getByTestId("ws-discard").click();
       await page.getByTestId("ws-discard").click();
     });

@@ -1,5 +1,5 @@
 import { Hasher, InvalidMoveError, type PuzzleDef, type PuzzleId, type PuzzleSummary } from "@openseas/engine";
-import { advance, play, read, signal, start, type AnyMove, type AnySignal, type Composed, type Round, type Setting } from "@openseas/puzzle";
+import { advance, play, read, relationProblem, signal, start, type AnyMove, type AnySignal, type Composed, type Round, type Setting } from "@openseas/puzzle";
 import { settingProblem } from "./project.js";
 
 /**
@@ -49,6 +49,9 @@ export function projectDef(id: PuzzleId, p: Composed): PuzzleDef<Round, ProjectE
         const wrong = settingProblem(s, settings[s.id] ?? s.default);
         if (wrong) throw new Error(`${id}: ${wrong}`);
       }
+      // And to what the settings keep between one another (ADR 0165).
+      const broke = relationProblem(p.document, settings);
+      if (broke) throw new Error(`${id}: ${broke}`);
     },
     create: (seed, settings) => start(p, { seed, settings }) as Round,
     reduce(round, entry) {

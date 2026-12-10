@@ -84,3 +84,24 @@ export function watchDrawn(page: Page, puzzle: string): { check: () => Promise<v
     },
   };
 }
+
+/** Opens a chapter of a project's page (ADR 0156). Pressing the open chapter's entry on the rail would close it, so one that is open is left. */
+export async function chapter(page: Page, name: "round" | "board" | "deal" | "scoring" | "judgement" | "skin" | "code"): Promise<void> {
+  const tab = page.getByTestId(`ws-tab-${name}`);
+  if ((await tab.getAttribute("aria-pressed")) !== "true") await tab.click();
+  await expect(page.getByTestId(`ws-panel-${name}`)).toBeVisible();
+}
+
+/** Opens Skin on one of its parts, by the switch at the chapter's head. */
+export async function skin(page: Page, part: "drawings" | "sounds" | "words"): Promise<void> {
+  await chapter(page, "skin");
+  await page.getByTestId(`ws-part-${part}`).click();
+  await expect(page.getByTestId("ws-project")).toHaveAttribute("data-part", part);
+}
+
+/** Opens Code on one of its two files. */
+export async function code(page: Page, file: "parts" | "board"): Promise<void> {
+  await chapter(page, "code");
+  await page.getByTestId(`ws-file-${file}`).click();
+  await expect(page.getByTestId("ws-project")).toHaveAttribute("data-part", `${file}.ts`);
+}
