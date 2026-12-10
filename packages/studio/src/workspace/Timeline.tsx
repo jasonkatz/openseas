@@ -186,7 +186,7 @@ function Track({ line, row, span, now, accept, onPin }: { line: Line; row: Row; 
                 </i>
               );
             })}
-            {snippet && <i className="tl-snip" style={{ gridColumn: `${snippet[0] + 2} / ${snippet[1] + 2}` }} data-testid="tl-snip" />}
+            {snippet && <i className="tl-snip" style={{ gridColumn: `${Math.max(snippet[0], start) + 1} / ${snippet[1] + 2}` }} data-testid="tl-snip" />}
           </span>
         ) : (
           <span className="tl-strip">

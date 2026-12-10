@@ -1274,6 +1274,57 @@ test.describe("the puzzle workspace", () => {
       expect((await settled(page)).board).toBe(atEnd.board);
     });
 
+    test("stands a pin on its move, runs the snippet from one pinned move to the next, and keeps it while the playhead rests on its last move (ADR 0167)", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/projects/reactor?seed=3");
+      const canvas = page.getByTestId("ws-canvas");
+      const line = page.getByTestId("ws-timeline");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      await canvas.focus();
+      for (let i = 0; i < 8 && Number(await line.getAttribute("data-end")) < 5; i++)
+        for (const key of ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+          await page.keyboard.press(key);
+          await expect(canvas).toHaveAttribute("data-busy", "0");
+        }
+      expect(Number(await line.getAttribute("data-end"))).toBeGreaterThanOrEqual(5);
+      const cell = (i: number) => page.locator(`[data-testid=tl-cell][data-i="${i}"]`);
+      const box = async (of: ReturnType<typeof cell>) => (await of.boundingBox())!;
+      // A pin is drawn inside its move's cell, over its middle, not on the line between two moves.
+      await cell(1).click();
+      await page.getByTestId("tl-pin-here").click();
+      await expect(cell(1).getByTestId("tl-pin")).toHaveCount(1);
+      const on = await box(cell(1));
+      const pin = await box(cell(1).getByTestId("tl-pin"));
+      expect(Math.abs(pin.x + pin.width / 2 - (on.x + on.width / 2))).toBeLessThan(2);
+      // A second pin ends the snippet the first starts: it runs under both pinned moves and what is between them.
+      await cell(3).click();
+      await page.getByTestId("tl-pin-here").click();
+      await page.getByTestId("tl-loop").click();
+      const spans = async (from: number, to: number) => {
+        const snip = await box(page.getByTestId("tl-snip"));
+        const a = await box(cell(from));
+        const b = await box(cell(to));
+        expect(Math.abs(snip.x - a.x)).toBeLessThan(2);
+        expect(Math.abs(snip.x + snip.width - (b.x + b.width))).toBeLessThan(2);
+      };
+      await expect(line).toHaveAttribute("data-head", "3");
+      await spans(1, 3);
+      // Played from its last move it starts again on the first pinned move, and paused it is still that snippet.
+      await page.getByTestId("ws-gap").selectOption("500");
+      await page.getByTestId("tl-play").click();
+      await expect(line).toHaveAttribute("data-head", "1", { timeout: 4_000 });
+      await expect(line).toHaveAttribute("data-head", "3", { timeout: 4_000 });
+      await page.getByTestId("tl-play").click();
+      await spans(1, 3);
+      // Stepped onto its last move it is kept, and the next snippet is the playhead's only once it has left this one.
+      await cell(2).click();
+      await page.getByTestId("tl-next").click();
+      await expect(line).toHaveAttribute("data-head", "3");
+      await spans(1, 3);
+      await cell(4).click();
+      await spans(3, Number(await line.getAttribute("data-end")));
+    });
+
     test("stacks its takes as tracks: pinned, a snippet repeated, a press on any track, and a take marked where it diverges until accepted (ADR 0147, ADR 0148)", async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/projects/reactor?seed=3");

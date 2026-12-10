@@ -1429,10 +1429,9 @@ body:has(.ws-phone) {
 }
 .tl-pin {
   top: -9px;
-  left: 100%;
+  left: 50%;
   width: 7px;
   height: 7px;
-  margin-left: 1px;
   border-radius: 50% 50% 50% 0;
   background: var(--st-fg);
   transform: translateX(-50%) rotate(-45deg);
@@ -1520,7 +1519,10 @@ body:has(.ws-phone) {
 }
 .tl-strip > .tl-pin {
   left: auto;
-  margin-left: 0;
+}
+/* A pin stands on its move (ADR 0167). Where the move also carries a mark, the pin stands over the mark. */
+.tl-cell:has(> .tl-mark) > .tl-pin {
+  top: -18px;
 }
 .tl-strip > .tl-mark {
   margin-left: -5px;

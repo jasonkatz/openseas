@@ -75,12 +75,14 @@ play from the middle of a take: a board being reviewed takes no touch, so no tak
 _Avoid_: fork, overwrite, punch in
 
 **Pin**:
-A marked point on a take.
+A marked point on a take. On a still take it is a move, and the pin stands on that move.
 _Avoid_: bookmark, anchor, marker, keyframe
 
 **Snippet**:
-The stretch of a take between two pins, played on repeat while the project is changed. It is always the
-stretch the playhead is in: the deal and the take's end stand in where there is no pin on a side.
+The stretch of a take from one pin to the next, both pinned moves in it, played on repeat while the
+project is changed. It is the stretch the playhead is in, and is kept until the playhead leaves it, so a
+playhead resting on its last pinned move is still in it. The deal and the take's end stand in where
+there is no pin on a side.
 _Avoid_: loop (the loop is the puzzle's: the stages every round runs), region, clip
 
 **Scenario**:
