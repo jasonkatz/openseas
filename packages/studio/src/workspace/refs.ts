@@ -68,8 +68,8 @@ function parsed<T>(text: string | undefined): T | null {
 const pretty = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 /** An id as a project may spell one: a small letter, then letters, digits and underscores. */
-export const idProblem = (doc: Document, kind: Kind, id: string): "empty" | "shape" | "taken" | null =>
-  id === "" ? "empty" : !/^[a-z][a-zA-Z0-9_]*$/.test(id) || id.length > 40 ? "shape" : [...LIST[kind](doc), ...(SHARES[kind] ? LIST[SHARES[kind]](doc) : [])].some((x) => x.id === id) ? "taken" : null;
+export const idProblem = (doc: Document, kind: Kind, id: string): "empty" | "shape" | "taken" | "reserved" | null =>
+  id === "" ? "empty" : kind === "move" && id === "none" ? "reserved" : !/^[a-z][a-zA-Z0-9_]*$/.test(id) || id.length > 40 ? "shape" : [...LIST[kind](doc), ...(SHARES[kind] ? LIST[SHARES[kind]](doc) : [])].some((x) => x.id === id) ? "taken" : null;
 
 interface Entry {
   readonly move?: { readonly move?: string };
@@ -145,6 +145,24 @@ function rekeyed<T>(of: Record<string, T> | undefined, rename: (key: string) => 
   return of && Object.fromEntries(Object.entries(of).map(([k, v]) => [rename(k), v]));
 }
 
+/** A destination can already hold work even when no declaration has that id. */
+export function renameProblem(files: Files, doc: Document, kind: Kind, id: string, to: string) {
+  const problem = idProblem(doc, kind, to);
+  if (problem) return problem;
+  if (WORDED.includes(kind)) {
+    const target = `${kind}.${to}`;
+    const words = parsed<Record<string, string>>(files["words.json"]);
+    if (doc.texts.some((x) => x.key === target) || (words && Object.hasOwn(words, target))) return "label";
+  }
+  if (kind === "terrain" || kind === "piece" || kind === "event") {
+    const skin = parsed<Skin>(files["skin.json"]);
+    const entries = kind === "terrain" ? skin?.terrain : kind === "piece" ? skin?.pieces : skin?.events;
+    if (entries && Object.hasOwn(entries, to)) return "asset";
+    if (kind === "terrain" && skin?.terrain && terrainKeys(skin, id).some((k) => Object.hasOwn(skin.terrain!, to + k.slice(id.length)))) return "asset";
+  }
+  return null;
+}
+
 /**
  * The project's files with one declaration renamed, and everything that names it exactly renamed with it: the
  * document, the skin, the words and the kept rounds. The two files of code are as they were. The same files where the
@@ -152,7 +170,7 @@ function rekeyed<T>(of: Record<string, T> | undefined, rename: (key: string) => 
  */
 export function renamed(files: Files, kind: Kind, id: string, to: string): Files {
   const doc = parsed<Document>(files["puzzle.json"]);
-  if (!doc || id === to || idProblem(doc, kind, to) !== null || !LIST[kind](doc).some((x) => x.id === id)) return files;
+  if (!doc || id === to || renameProblem(files, doc, kind, id, to) !== null || !LIST[kind](doc).some((x) => x.id === id)) return files;
   const re = <T extends { id: string }>(list: readonly T[]): T[] => list.map((x) => (x.id === id ? { ...x, id: to } : x));
   let next: Document = { ...doc, layers: doc.layers.map((l) => (l.brings[BROUGHT[kind]] ? { ...l, brings: { ...l.brings, [BROUGHT[kind]]: swapped(l.brings[BROUGHT[kind]]!, id, to) } } : l)) };
   if (kind === "move") next = { ...next, moves: re(next.moves), verb: next.verb === id ? to : next.verb, controls: next.controls.map((k) => (k.move === id ? { ...k, move: to } : k)) };

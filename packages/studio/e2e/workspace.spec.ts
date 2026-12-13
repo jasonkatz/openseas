@@ -1925,9 +1925,37 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(() => copy()).toEqual(JSON.parse(swapFiles()["puzzle.json"]!));
     });
 
+    test("a removed event survives its id being reused (ADR 0158)", async ({ page }) => {
+      await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=round");
+      await settled(page);
+      await page.getByTestId("add-event").click();
+      await page.getByTestId("new-event").fill("flash");
+      await page.getByTestId("new-event").press("Enter");
+      await page.getByTestId("says-event-flash").fill("a spark flew");
+      await page.getByTestId("says-event-flash").press("Enter");
+      await page.getByTestId("remove-event-flash").click();
+      // Reusing the id must not lose the original declaration.
+      await page.getByTestId("add-event").click();
+      await page.getByTestId("new-event").fill("flash");
+      await page.getByTestId("new-event").press("Enter");
+      await expect(page.getByTestId("back-event-flash")).toBeDisabled();
+      await page.getByTestId("id-event-flash").click();
+      await page.getByTestId("id-event-flash-input").fill("temporary");
+      await page.getByTestId("id-event-flash-input").press("Enter");
+      await page.getByTestId("remove-event-temporary").click();
+      await page.getByTestId("back-event-flash").click();
+      await expect(page.getByTestId("says-event-flash")).toHaveValue("a spark flew");
+    });
+
     test("a rename goes through where the code still says the old id: the page says which lines, and Round stays open to put it back (ADR 0158)", async ({ page }) => {
       await page.goto("/projects/cooling?chapter=round");
       await settled(page);
+      await page.getByTestId("id-move-swap").click();
+      await expect(page.getByTestId("rename-impact")).toContainText("board.ts");
+      await page.getByTestId("id-move-swap-input").fill("none");
+      await expect(page.getByTestId("id-move-swap-wrong")).toContainText("switch");
+      await page.getByTestId("id-move-swap-input").press("Escape");
       await page.getByTestId("id-move-swap").click();
       await page.getByTestId("id-move-swap-input").fill("trade");
       await page.getByTestId("id-move-swap-input").press("Enter");

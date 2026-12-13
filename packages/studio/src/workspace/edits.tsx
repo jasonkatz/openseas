@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { t } from "@openseas/boards";
 import type { Document } from "@openseas/puzzle";
 import { Tool } from "../studio/icons.jsx";
@@ -6,7 +6,7 @@ import { added, broughtBy, declared, nameProblem, restored } from "./docEdit.js"
 import { Glyph, type GlyphGroup } from "./glyphs.js";
 import type { Place } from "./modes.js";
 import { docText, type Edit } from "./panels.jsx";
-import { holds, idProblem, namedBy, removed, renamed, type Kind, type Ref } from "./refs.js";
+import { holds, idProblem, namedBy, removed, renamed, renameProblem, type Kind, type Ref } from "./refs.js";
 
 /**
  * How a list in a chapter is changed (ADR 0158), drawn once for every list: a declaration is added by its id at the
@@ -14,7 +14,7 @@ import { holds, idProblem, namedBy, removed, renamed, type Kind, type Ref } from
  * anything names it and says what does.
  */
 
-type Problem = "empty" | "shape" | "taken" | null;
+type Problem = ReturnType<typeof renameProblem>;
 type Files = Readonly<Record<string, string>>;
 
 export const Plus = ({ size = 12 }: { size?: number }) => (
@@ -29,13 +29,23 @@ const Cross = () => (
 );
 
 /** Why a name typed cannot be one, in words. Nothing for a name not typed yet. */
-const saysProblem = (problem: Problem, name: string, what: string): string | null => (problem === "taken" ? t("workspace.edit.taken", { id: name, what }) : problem === "shape" ? t("workspace.edit.shape") : null);
+function saysProblem(problem: Problem, name: string, what: string): string | null {
+  switch (problem) {
+    case "taken": return t("workspace.edit.taken", { id: name, what });
+    case "shape": return t("workspace.edit.shape");
+    case "reserved": return t("workspace.edit.reserved");
+    case "label": return t("workspace.edit.label_taken", { id: name });
+    case "asset": return t("workspace.edit.asset_taken", { id: name });
+    default: return null;
+  }
+}
 
 /**
  * The button at the foot of a list that names what it adds. Pressed, it is a row with one field, the id, focused:
  * Enter adds it once it is an id no other of the list has, and Escape drops it.
  */
 export function Adder({ what, check, onAdd, small = false, testId }: { what: string; check(id: string): Problem; onAdd(id: string): void; small?: boolean; testId: string }) {
+  const feedback = useId();
   const [text, setText] = useState<string | null>(null);
   if (text === null)
     return (
@@ -57,12 +67,14 @@ export function Adder({ what, check, onAdd, small = false, testId }: { what: str
         placeholder={t("workspace.edit.id")}
         aria-label={t("workspace.edit.new_id", { what: what.toLowerCase() })}
         aria-invalid={says !== null}
+        aria-describedby={says ? feedback : undefined}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => {
           if (problem === null) onAdd(id);
           setText(null);
         }}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
           if (e.key === "Escape") setText(null);
           if (e.key === "Enter" && problem === null) {
             onAdd(id);
@@ -73,7 +85,7 @@ export function Adder({ what, check, onAdd, small = false, testId }: { what: str
       />
       {!small && <span className="ch-hint">{t("workspace.edit.enter")}</span>}
       {says && (
-        <span className="ch-refused" role="alert" data-testid={`new-${testId}-wrong`}>
+        <span id={feedback} className="ch-refused" role="alert" data-testid={`new-${testId}-wrong`}>
           {says}
         </span>
       )}
@@ -81,8 +93,23 @@ export function Adder({ what, check, onAdd, small = false, testId }: { what: str
   );
 }
 
+/** Only scan the project while a declaration is being renamed. */
+function RenameImpact({ files, kind, id }: { files: Files; kind: Kind; id: string }) {
+  const refs = useMemo(() => namedBy(files, kind, id), [files, kind, id]);
+  const changed = new Set(["puzzle.json"]);
+  const manual = new Set<string>();
+  for (const ref of refs) (ref.place.chapter === "code" ? manual : changed).add(ref.file);
+  return (
+    <span className="ch-hint ch-impact" data-testid="rename-impact">
+      {t("workspace.edit.updates", { files: [...changed].join(", ") })}
+      {manual.size > 0 && <span className="is-owed"> {t("workspace.edit.manual", { files: [...manual].join(", ") })}</span>}
+    </span>
+  );
+}
+
 /** A name pressed and typed over in place: Enter or leaving it renames, Escape leaves it as it was. */
-export function Name({ value, what, check, onRename, testId, chip = false }: { value: string; what: string; check(name: string): Problem; onRename(to: string): void; testId: string; chip?: boolean }) {
+export function Name({ value, what, check, onRename, testId, chip = false, impact }: { impact?: ReactNode; value: string; what: string; check(name: string): Problem; onRename(to: string): void; testId: string; chip?: boolean }) {
+  const feedback = useId();
   const [text, setText] = useState<string | null>(null);
   if (text === null)
     return (
@@ -103,20 +130,24 @@ export function Name({ value, what, check, onRename, testId, chip = false }: { v
         autoFocus
         type="text"
         className="ch-input mono"
-        style={{ width: `${Math.max(6, text.length + 2)}ch` }}
+        style={{ width: `${Math.max(6, text.length + 2)}ch`, maxWidth: "100%" }}
+        onFocus={(e) => e.currentTarget.select()}
         value={text}
         aria-label={t("workspace.edit.rename", { id: value })}
         aria-invalid={says !== null}
+        aria-describedby={says ? feedback : undefined}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
           if (e.key === "Escape") setText(null);
           if (e.key === "Enter" && problem === null) commit();
         }}
         data-testid={`${testId}-input`}
       />
+      {!says && impact}
       {says && (
-        <span className="ch-refused" role="alert" data-testid={`${testId}-wrong`}>
+        <span id={feedback} className="ch-refused" role="alert" data-testid={`${testId}-wrong`}>
           {says}
         </span>
       )}
@@ -241,6 +272,7 @@ export function useListEdits(doc: Document, projectFiles: Files, edit: Edit, onG
     was,
     check: (kind, id) => idProblem(doc, kind, id),
     add(kind, id) {
+      if (idProblem(doc, kind, id)) return;
       const next = added(doc, kind, id);
       if (next) write(next, `${kind} ${id}: added`);
     },
@@ -261,7 +293,10 @@ export function useListEdits(doc: Document, projectFiles: Files, edit: Edit, onG
       setRefusing(null);
     },
     putBack(g) {
-      write(restored(doc, g.kind, g.decl, g.index, g.brought), `${g.kind} ${g.id}: put back`);
+      if (idProblem(doc, g.kind, g.id) === "taken") return;
+      const next = restored(doc, g.kind, g.decl, g.index, g.brought);
+      if (next === doc) return;
+      write(next, `${g.kind} ${g.id}: put back`);
       setGone((all) => all.filter((x) => x !== g));
     },
   };
@@ -282,7 +317,7 @@ export function EditDecl({ L, kind, id, says, onSays, gloss, testId, children }:
   return (
     <div className="ch-decl" data-testid={testId}>
       <div className="ch-decl-head is-edit">
-        <Name value={id} what={what} check={(to) => L.check(kind, to)} onRename={(to) => L.rename(kind, id, to)} testId={`id-${kind}-${id}`} />
+        <Name value={id} impact={<RenameImpact files={L.files} kind={kind} id={id} />} what={what} check={(to) => renameProblem(L.files, L.doc, kind, id, to)} onRename={(to) => L.rename(kind, id, to)} testId={`id-${kind}-${id}`} />
         {old !== undefined && <span className="ch-was">{t("workspace.was", { value: old })}</span>}
         {gloss && <span className="ch-gloss">{gloss}</span>}
         <Remove what={id} refused={refused} onPress={() => L.remove(kind, id)} testId={`remove-${kind}-${id}`} />
@@ -312,16 +347,20 @@ export function ListFoot({ L, kind, disabled }: { L: ListEdits; kind: Kind; disa
     <div className="ch-foot">
       {L.gone
         .filter((g) => g.kind === kind)
-        .map((g) => (
-          <div key={g.id} className="ch-gone" data-testid={`gone-${kind}-${g.id}`}>
-            <span className="mono">{g.id}</span>
-            <span>{t("workspace.edit.removed")}</span>
-            <button type="button" className="ch-add" onClick={() => L.putBack(g)} data-testid={`back-${kind}-${g.id}`}>
-              <Tool icon="undo" size={12} />
-              {t("workspace.edit.put_back")}
-            </button>
-          </div>
-        ))}
+        .map((g, index) => {
+          const taken = L.check(kind, g.id) === "taken";
+          return (
+            <div key={`${g.id}-${index}`} className="ch-gone" data-testid={`gone-${kind}-${g.id}`}>
+              <span className="mono">{g.id}</span>
+              <span>{t("workspace.edit.removed")}</span>
+              <button type="button" className="ch-add" disabled={taken} onClick={() => L.putBack(g)} data-testid={`back-${kind}-${g.id}`}>
+                <Tool icon="undo" size={12} />
+                {t("workspace.edit.put_back")}
+              </button>
+              {taken && <span className="ch-refused">{t("workspace.edit.restore_taken", { id: g.id })}</span>}
+            </div>
+          );
+        })}
       {disabled ? <p className="ch-desc">{disabled}</p> : <Adder what={what.charAt(0).toUpperCase() + what.slice(1)} check={(id) => L.check(kind, id)} onAdd={(id) => L.add(kind, id)} testId={kind} />}
     </div>
   );

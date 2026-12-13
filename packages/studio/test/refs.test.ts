@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { documentProblem, shapeProblems, type Document } from "@openseas/puzzle";
-import { KINDS, holds, idProblem, namedBy, removed, renamed, type Kind } from "../src/workspace/refs.js";
+import { KINDS, holds, idProblem, namedBy, removed, renamed, renameProblem, type Kind } from "../src/workspace/refs.js";
 
 /** What names a declaration (ADR 0146 decision 3): found in every file, followed by a rename, and what refuses a remove. */
 
@@ -39,6 +39,29 @@ const said = (files: Record<string, string>, kind: Kind, id: string): string[] =
 
 const cooling = filesOf("cooling");
 const gunnery = filesOf("gunnery");
+
+describe("safe declaration edits", () => {
+  const doc = docOf(cooling);
+  it("keeps the switch sentinel out of moves only", () => {
+    expect(idProblem(doc, "move", "none")).toBe("reserved");
+    expect(idProblem(doc, "event", "none")).toBeNull();
+    expect(renamed(cooling, "move", doc.moves[0]!.id, "none")).toBe(cooling);
+  });
+
+  it("does not overwrite existing words, drawings, or terrain states", () => {
+    const files = {
+      ...cooling,
+      "words.json": JSON.stringify({ "piece.magnet": "Magnet", "piece.coil": "Coil" }),
+      "skin.json": JSON.stringify({ pieces: { magnet: {}, rod: {} }, terrain: { "hot-on": {}, "cold-on": {} } }),
+    };
+    expect(renameProblem(files, doc, "piece", "magnet", "coil")).toBe("label");
+    expect(renameProblem(files, doc, "piece", "magnet", "rod")).toBe("asset");
+    expect(renamed(files, "piece", "magnet", "coil")).toBe(files);
+    expect(renamed(files, "piece", "magnet", "rod")).toBe(files);
+    expect(renamed(files, "terrain", "hot", "cold")).toBe(files);
+    expect(renamed(files, "terrain", "hot", "warm")).not.toBe(files);
+  });
+});
 
 describe("what names a declaration", () => {
   it("finds an event in what pays on it, the streak, the layer that brings it, and the code that reports it", () => {

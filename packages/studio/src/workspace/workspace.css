@@ -2859,7 +2859,12 @@ summary.ck-cap {
   height: 20px;
   padding: 0;
 }
+.ch-impact {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
 .ch-adding {
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3054,6 +3059,7 @@ button.ch-chip {
   grid-column: 1 / -1;
 }
 .ch-gone {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 8px;
