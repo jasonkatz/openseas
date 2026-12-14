@@ -381,6 +381,14 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
             {locked ? timelineNote(line) : over ? "" : round.refused ? say(round.refused, round.refused) : takes ? "" : t("workspace.no_gesture")}
           </p>
         </div>
+        {locked && !inPlay && (
+          <span className="ws-reviewing is-locked tip tip-below" data-tip={t("workspace.locked_says")} data-testid="ws-locked">
+            <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3" />
+            </svg>
+            {t("workspace.locked_badge")}
+          </span>
+        )}
         {!locked && !over && !takes && !inPlay && (
           <span className="ws-reviewing is-quiet tip tip-below" data-tip={t("workspace.no_gesture")} data-testid="ws-no-gesture">
             {t("workspace.no_gesture_badge")}
@@ -748,6 +756,9 @@ export function ProjectPage({ id }: { id: string }) {
   // The piece and the cue open in their editors, kept while another mode shows.
   const [piece, setPiece] = useState<string | null>(null);
   const [cue, setCue] = useState<string | null>(null);
+  // Where a link landed: the text key Words opens on, and the line Code shows. Each is a new object a press, so the same link lands again.
+  const [wordAt, setWordAt] = useState<{ readonly key: string } | null>(null);
+  const [codeAt, setCodeAt] = useState<{ readonly file: CodeFile; readonly line?: number; readonly find?: string } | null>(null);
   const [wide, setWide] = useState(readWide);
   const [query, setQuery] = useState("");
   // Play is apart from the rail (ADR 0146 decision 10): entered from the top bar, where the stage puts its two buttons.
@@ -800,6 +811,8 @@ export function ProjectPage({ id }: { id: string }) {
     setChapter(next?.chapter ?? null);
     if (next?.part) setPart(next.part);
     if (next?.file) setFile(next.file);
+    setWordAt(next?.key ? { key: next.key } : null);
+    setCodeAt(next?.file && (next.line !== undefined || next.find !== undefined) ? { file: next.file, ...(next.line !== undefined ? { line: next.line } : {}), ...(next.find !== undefined ? { find: next.find } : {}) } : null);
     setQuery("");
   };
 
@@ -994,7 +1007,7 @@ export function ProjectPage({ id }: { id: string }) {
             {inDocument && <DocumentChapterBody chapter={open as DocumentChapter} project={project} edit={handle.edit} merged={merged} query={q} scores={scores} onGoto={goto} />}
             {open === "skin" && part === "words" && playable && (
               <div data-mode-panel="words">
-                <WordsPanel project={project} edit={handle.edit} merged={merged} query={q} />
+                <WordsPanel project={project} edit={handle.edit} merged={merged} query={q} focus={wordAt} />
               </div>
             )}
             {open === "skin" && part === "drawings" && playable && (
@@ -1013,7 +1026,7 @@ export function ProjectPage({ id }: { id: string }) {
               </div>
             )}
           </WidePanel.Provider>
-          {coded && <CodePanel project={project} file={file} files={handle.files ?? project.files} merged={BUNDLED.get(id)?.files ?? null} edit={handle.edit} />}
+          {coded && <CodePanel project={project} file={file} files={handle.files ?? project.files} merged={BUNDLED.get(id)?.files ?? null} edit={handle.edit} seek={codeAt?.file === file ? codeAt : null} />}
         </div>
         {over && panel && <Divider panel={panel} />}
       </aside>

@@ -162,6 +162,19 @@ export function added(doc: Document, kind: Listed, id: string): Document | null 
   return setting === undefined ? null : { ...doc, round: { ...doc.round, ends: [...doc.round.ends, { id, by: "budget", setting }] } };
 }
 
+/**
+ * The id a declaration had when merged, where it has only been renamed since: the merged list holds another id in its
+ * place, and that id is nowhere in the list now. Undefined for one that is as merged, new, or moved.
+ */
+export function wasNamed(doc: Document, merged: Document | null | undefined, kind: Listed, id: string): string | undefined {
+  if (!merged) return undefined;
+  const then = listOf(merged, kind);
+  const now = listOf(doc, kind);
+  if (then.some((x) => x.id === id)) return undefined;
+  const old = then[now.findIndex((x) => x.id === id)]?.id;
+  return old !== undefined && !now.some((x) => x.id === old) ? old : undefined;
+}
+
 /** The list of a document a kind is declared in, read and written. */
 function listOf(doc: Document, kind: Listed): readonly { readonly id: string }[] {
   if (kind === "draw") return doc.deal.draws;

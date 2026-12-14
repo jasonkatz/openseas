@@ -188,7 +188,12 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
       <section className="ck-sec">
         <div className="ck-head">
           <h3 className="ck-cap">{t("workspace.witnesses")}</h3>
-          <Act icon="record" says={t("workspace.record_witness")} onClick={actions.recordWitnesses} testId="record-witness" />
+          <button type="button" className="btn btn-mini tip ck-record" data-tip={t("workspace.record_witness_says")} onClick={actions.recordWitnesses} data-testid="record-witness">
+            <svg viewBox="0 0 24 24" width={14} height={14} aria-hidden="true">
+              {ICONS.record}
+            </svg>
+            {t("workspace.record_witness")}
+          </button>
         </div>
         {stood.length > 0 && (
           <ul className="ck-rows" data-testid="ck-witnesses">

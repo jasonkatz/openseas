@@ -199,6 +199,8 @@ export function MotionPanel({
   };
   return (
     <div className="ws-motion st" data-testid="motion">
+      {/* The three lists are one column that scrolls on its own when wide; as a sidebar they are laid out with the rest. */}
+      <div className="mo-lists">
       <section className="ch-sec mo-changes" data-testid="mo-changes">
         <h3 className="ch-h">
           {t("workspace.motion.changes")}
@@ -394,7 +396,7 @@ export function MotionPanel({
             <button
               type="button"
               className="ch-chip ch-link is-link"
-              onClick={() => onGoto({ chapter: "code", file: "board.ts" })}
+              onClick={() => onGoto({ chapter: "code", file: "board.ts", find: "length(" })}
               data-testid="mo-board-file"
             >
               <span className="ch-link-what">board.ts</span>
@@ -439,6 +441,7 @@ export function MotionPanel({
           {t("workspace.motion.set_in_round")}
         </button>
       </section>
+      </div>
       <div className="mo-main" data-testid="mo-detail" data-change={picked}>
         <div className="mo-head">
           <div>

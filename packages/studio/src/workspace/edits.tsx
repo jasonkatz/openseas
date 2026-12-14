@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@openseas/boards";
 import type { Document } from "@openseas/puzzle";
 import { Tool } from "../studio/icons.jsx";
-import { added, broughtBy, declared, nameProblem, restored } from "./docEdit.js";
+import { added, broughtBy, declared, nameProblem, restored, wasNamed } from "./docEdit.js";
 import { Glyph, type GlyphGroup } from "./glyphs.js";
 import type { Place } from "./modes.js";
-import { docText, type Edit } from "./panels.jsx";
+import { Back, docText, type Edit } from "./panels.jsx";
 import { holds, idProblem, namedBy, removed, renamed, type Kind, type Ref } from "./refs.js";
 
 /**
@@ -102,8 +102,8 @@ export function Name({ value, what, check, onRename, testId, chip = false }: { v
       <input
         autoFocus
         type="text"
-        className="ch-input mono"
-        style={{ width: `${Math.max(6, text.length + 2)}ch` }}
+        className="ch-input is-fit mono"
+        style={{ width: `${Math.max(8, text.length + 2)}ch` }}
         value={text}
         aria-label={t("workspace.edit.rename", { id: value })}
         aria-invalid={says !== null}
@@ -219,11 +219,13 @@ export interface ListEdits {
   readonly gone: readonly Gone[];
   /** The id a declaration had before it was renamed in this visit, by its kind and its id now. */
   readonly was: Readonly<Record<string, string>>;
+  /** The document as merged, where the project has one: what a renamed declaration was called is also read from it. */
+  readonly merged: Document | null;
 }
 
 const key = (kind: Kind, id: string): string => `${kind}:${id}`;
 
-export function useListEdits(doc: Document, projectFiles: Files, edit: Edit, onGoto: (place: Place) => void): ListEdits {
+export function useListEdits(doc: Document, projectFiles: Files, edit: Edit, onGoto: (place: Place) => void, merged?: Document | null): ListEdits {
   const [refusing, setRefusing] = useState<string | null>(null);
   const [gone, setGone] = useState<readonly Gone[]>([]);
   const [was, setWas] = useState<Readonly<Record<string, string>>>({});
@@ -239,6 +241,7 @@ export function useListEdits(doc: Document, projectFiles: Files, edit: Edit, onG
     refusing,
     gone,
     was,
+    merged: merged ?? null,
     check: (kind, id) => idProblem(doc, kind, id),
     add(kind, id) {
       const next = added(doc, kind, id);
@@ -277,13 +280,18 @@ export function EditDecl({ L, kind, id, says, onSays, gloss, testId, children }:
   const refused = L.refusing === key(kind, id);
   const held = refused ? holds(L.files, kind, id) : [];
   const last = kind === "move" && L.doc.moves.length === 1;
-  const old = L.was[key(kind, id)];
+  const old = L.was[key(kind, id)] ?? wasNamed(L.doc, L.merged, kind, id);
   const stale = old === undefined ? [] : namedBy(L.files, kind, old).filter((r) => r.place.chapter === "code");
   return (
     <div className="ch-decl" data-testid={testId}>
       <div className="ch-decl-head is-edit">
         <Name value={id} what={what} check={(to) => L.check(kind, to)} onRename={(to) => L.rename(kind, id, to)} testId={`id-${kind}-${id}`} />
-        {old !== undefined && <span className="ch-was">{t("workspace.was", { value: old })}</span>}
+        {old !== undefined && (
+          <span className="ch-was" data-testid={`was-${kind}-${id}`}>
+            {t("workspace.was", { value: old })}
+            {L.check(kind, old) === null && <Back name={id} value={old} onReset={() => L.rename(kind, id, old)} testId={`reset-${kind}-${id}`} />}
+          </span>
+        )}
         {gloss && <span className="ch-gloss">{gloss}</span>}
         <Remove what={id} refused={refused} onPress={() => L.remove(kind, id)} testId={`remove-${kind}-${id}`} />
       </div>
@@ -447,8 +455,25 @@ export function Reads({ doc, value, options, onChange, testId }: { doc: Document
 export function Pick({ value, what, label, options, hint, none, onChange, testId }: { value: string | null; what: string; label: string; options: readonly string[]; hint?: (id: string) => string; none?: string; onChange(id: string | null): void; testId: string }) {
   const [open, setOpen] = useState(false);
   const all: readonly (string | null)[] = none === undefined ? options : [null, ...options];
+  const at = useRef<HTMLSpanElement>(null);
+  // The list lies over what is under it and moves nothing. A press anywhere else, or Escape, closes it.
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent): void => {
+      if (!at.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
   return (
-    <>
+    <span ref={at} className="ch-pick">
       <button type="button" className={`ch-chip ch-link${value === null ? "" : " is-link"}`} aria-expanded={open} onClick={() => setOpen(!open)} data-testid={testId}>
         {value !== null && <span className="ch-link-what">{what}</span>}
         {value ?? none}
@@ -473,7 +498,7 @@ export function Pick({ value, what, label, options, hint, none, onChange, testId
           ))}
         </span>
       )}
-    </>
+    </span>
   );
 }
 

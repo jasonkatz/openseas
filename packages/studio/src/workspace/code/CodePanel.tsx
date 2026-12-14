@@ -84,9 +84,11 @@ export interface CodePanelProps {
   /** The project's files as merged, or null for one that is only a working copy: what Revert puts a file back to. */
   readonly merged: Readonly<Record<string, string>> | null;
   edit(file: WritableFile, text: string, summary: string): void;
+  /** Where a link into this file landed: a line, or text whose first line is shown. A new object each press. */
+  readonly seek?: { readonly line?: number; readonly find?: string } | null;
 }
 
-export function CodePanel({ project, file, files, merged, edit }: CodePanelProps) {
+export function CodePanel({ project, file, files, merged, edit, seek = null }: CodePanelProps) {
   const [ready, setReady] = useState<Bench | null>(bench);
   const [problems, setProblems] = useState<readonly CodeProblem[]>(() => bench?.problemsOf(file) ?? []);
   const [unsaved, setUnsaved] = useState(() => bench?.unsaved(file) ?? false);
@@ -135,6 +137,13 @@ export function CodePanel({ project, file, files, merged, edit }: CodePanelProps
     ready.focus();
     return () => ready.hide();
   }, [ready, has, file]);
+  // A link that names a place in the file puts the cursor on its line. Declared after the editor is shown, so it runs after it.
+  useLayoutEffect(() => {
+    if (!ready || !has || !seek) return;
+    const found = seek.find === undefined ? -1 : (live.current.files[file] ?? "").split("\n").findIndex((l) => l.includes(seek.find!));
+    const line = seek.line ?? (found < 0 ? null : found + 1);
+    if (line !== null) ready.reveal(line, 1);
+  }, [ready, has, file, seek]);
 
   // Why each file is not what the board plays, when it is not.
   const partsWhy = project.state === "invalid" ? (project.invalid[0] ?? null) : null;

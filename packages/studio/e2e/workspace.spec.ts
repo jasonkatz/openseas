@@ -1233,7 +1233,8 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-says")).toContainText("Branch");
       // The timeline's label says the take is reviewed (ADR 0155), and nothing under the board moves it (ADR 0152).
       await expect(page.getByTestId("tl-where")).toContainText("Reviewing");
-      await expect(page.getByTestId("ws-reviewing")).toHaveCount(0);
+      // The board says itself that it is locked: a badge on its edge, over a ring that is hard to miss.
+      await expect(page.getByTestId("ws-locked")).toContainText("board locked");
       await expect(page.getByTestId("ws-hint")).toHaveCount(0);
       const back = await settled(page);
       await canvas.focus();
@@ -1800,6 +1801,7 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("log-cap-major")).toBeVisible();
       await page.getByTestId("input-log-cap").fill("0");
       await expect(page.getByTestId("input-log-cap")).toHaveAttribute("aria-invalid", "true");
+      await expect(page.getByTestId("wrong-log-cap")).toContainText("Still 50");
       expect(copy().round.logLimit).toBe(50);
       await page.getByTestId("reset-log-cap").click();
       await expect(page.getByTestId("log-cap-major")).toHaveCount(0);
@@ -1933,6 +1935,9 @@ test.describe("the puzzle workspace", () => {
       await page.getByTestId("id-move-swap-input").press("Enter");
       await expect(page.getByTestId("verb-is")).toHaveAttribute("data-value", "trade");
       await expect(page.getByTestId("move-trade")).toContainText("was swap");
+      // The verb only followed its move: what changed, and its undo, are on the move's own row.
+      await expect(page.getByTestId("was-verb")).toHaveCount(0);
+      await expect(page.getByTestId("reset-move-trade")).toBeVisible();
       await expect(page.getByTestId("stale-move-trade")).toContainText("The code still says swap");
       await expect(page.getByTestId("stale-links-move-trade")).toContainText("board.ts");
       // The parts still work the move by its old id, so the project is invalid, and Round is where it is put back.
@@ -2154,6 +2159,9 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("owes-links-nets")).toContainText("stage.nets");
       // The project is still one that plays.
       await expect(page.getByTestId("ws-invalid")).toHaveCount(0);
+      // A link to a text opens that text in Words, not the first one in the list.
+      await page.getByTestId("owes-links-nets").locator("button").last().click();
+      await expect(page.getByTestId("wd-detail")).toHaveAttribute("data-key", /^stage\.nets/);
     });
 
     test("a project whose rules are one layer has one stage, and words its rule there (ADR 0160)", async ({ page }) => {
@@ -2177,7 +2185,7 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-part-motion")).toHaveAttribute("aria-selected", "true");
       // Every change plays as the theme does until the skin says otherwise, and a change of state is made at once.
       for (const kind of ["travel", "arrive", "leave"]) await expect(page.getByTestId(`mo-change-${kind}`)).toHaveAttribute("data-own", "0");
-      await expect(page.getByTestId("mo-change-change")).toContainText("made at once");
+      await expect(page.getByTestId("mo-change-change")).toContainText("instant, no motion");
       await expect(page.getByTestId("mo-to-theme")).toHaveCount(0);
       // A leave is timed, eased and told how it leaves. Each is written to the skin, and marks Motion on the switch and Skin on the rail.
       await page.getByTestId("mo-pick-leave").click();
@@ -2235,6 +2243,8 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("mo-length-ms-heat")).toHaveValue("600");
       await page.getByTestId("mo-board-file").click();
       await expect(page.getByTestId("ws-panel-code")).toBeVisible();
+      // The link lands on the line of the board file that first asks for a length, not at the file's head.
+      await expect(page.locator(".ws-code-at")).toContainText("48", { timeout: 20_000 });
     });
 
     test("the project's sheet heads its menu: the mechanic typed in place, the version a change owes, and the history line that raises it (ADR 0159)", async ({ page }) => {

@@ -51,7 +51,7 @@ describe("what names a declaration", () => {
     expect(code.length).toBeGreaterThan(0);
     for (const r of code) {
       expect(cooling["parts.ts"]!.split("\n")[r.line! - 1]!.trim()).toBe(r.text);
-      expect(r.place).toEqual({ chapter: "code", file: "parts.ts" });
+      expect(r.place).toEqual({ chapter: "code", file: "parts.ts", line: r.line });
     }
     expect(namedBy(cooling, "event", "no_such_event")).toEqual([]);
   });

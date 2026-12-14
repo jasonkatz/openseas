@@ -25,8 +25,14 @@ const Tick = () => (
   </svg>
 );
 
-export function WordsPanel({ project, edit, merged, query }: { project: Project; edit: Edit; merged: Merged; query: string }) {
-  const [picked, setPicked] = useState<string | null>(null);
+export function WordsPanel({ project, edit, merged, query, focus = null }: { project: Project; edit: Edit; merged: Merged; query: string; focus?: { readonly key: string } | null }) {
+  const [picked, setPicked] = useState<string | null>(focus?.key ?? null);
+  // A link that names a text opens it: each press is a new object, so the same link lands again after another text was picked.
+  const [landed, setLanded] = useState(focus);
+  if (focus !== landed) {
+    setLanded(focus);
+    if (focus) setPicked(focus.key);
+  }
   const texts = project.document!.texts.filter((x) => found(query, x.key, x.description, project.words[x.key]));
   if (texts.length === 0) return <None query={query} />;
   const write = (key: string, text: string): void => edit("words.json", jsonFile({ ...project.words, [key]: text }), `text ${key}`);

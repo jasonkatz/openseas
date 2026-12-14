@@ -103,7 +103,7 @@ function inDocument(doc: Document, kind: Kind, id: string): Ref[] {
   if (kind === "move") for (const k of doc.controls) if (k.move === id) ref("control", k.id, "round");
   if (kind === "draw") for (const b of doc.deal.bounds) if (b.caps === id) ref("bound", b.setting, "deal");
   if (kind === "piece") for (const p of doc.pieces) if (p.of === id) ref("piece", p.id, "board");
-  if (WORDED.includes(kind)) for (const x of doc.texts) if (x.key === `${kind}.${id}`) ref("text", x.key, "skin");
+  if (WORDED.includes(kind)) for (const x of doc.texts) if (x.key === `${kind}.${id}`) out.push({ file: "puzzle.json", what: "text", name: x.key, place: { chapter: "skin", part: "words", key: x.key } });
   if (kind === "draw") for (const k of doc.deal.checks) if (k.draws.includes(id)) ref("check", k.id, "deal");
   if (kind === "payout") for (const m of doc.multipliers) if (m.scales.includes(id)) ref("multiplier", m.id, "scoring");
   if (kind === "terrain")
@@ -115,7 +115,7 @@ function inDocument(doc: Document, kind: Kind, id: string): Ref[] {
 function inCode(files: Files, id: string): Ref[] {
   const quoted = new RegExp(`(["'\`])${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\1`);
   return (["parts.ts", "board.ts"] as const).flatMap((file) =>
-    (files[file] ?? "").split("\n").flatMap((text, i): Ref[] => (quoted.test(text) ? [{ file, what: file, name: "", line: i + 1, text: text.trim(), place: { chapter: "code", file } }] : [])),
+    (files[file] ?? "").split("\n").flatMap((text, i): Ref[] => (quoted.test(text) ? [{ file, what: file, name: "", line: i + 1, text: text.trim(), place: { chapter: "code", file, line: i + 1 } }] : [])),
   );
 }
 
@@ -129,7 +129,7 @@ export function namedBy(files: Files, kind: Kind, id: string): Ref[] {
   if (kind === "piece" && skin.pieces?.[id] !== undefined) out.push({ file: "skin.json", what: "drawing", name: id, place: { chapter: "skin", part: "drawings" } });
   if (kind === "terrain") for (const k of terrainKeys(skin, id)) out.push({ file: "skin.json", what: "drawing", name: k, place: { chapter: "skin", part: "drawings" } });
   const words = parsed<Record<string, string>>(files["words.json"]) ?? {};
-  if (WORDED.includes(kind) && words[`${kind}.${id}`] !== undefined) out.push({ file: "words.json", what: "words", name: `${kind}.${id}`, place: { chapter: "skin", part: "words" } });
+  if (WORDED.includes(kind) && words[`${kind}.${id}`] !== undefined) out.push({ file: "words.json", what: "words", name: `${kind}.${id}`, place: { chapter: "skin", part: "words", key: `${kind}.${id}` } });
   if (kind === "move")
     for (const file of ["witness.json", "scenarios.json"] as const)
       for (const k of parsed<Kept[]>(files[file]) ?? [])

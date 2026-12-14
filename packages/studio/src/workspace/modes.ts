@@ -26,6 +26,11 @@ export interface Place {
   readonly chapter: Chapter;
   readonly part?: SkinPart;
   readonly file?: CodeFile;
+  /** In Skin's Words, the text key to open. */
+  readonly key?: string;
+  /** In Code, the line to show, or text whose first line is shown. */
+  readonly line?: number;
+  readonly find?: string;
 }
 
 /** What the bench shows in the board's place (ADR 0146 decision 9): the board, Measure's runs (ADR 0153), or Checks (ADR 0151). */

@@ -3,7 +3,7 @@ import { t } from "@openseas/boards";
 import { GROWTHS, withPayout, withStreak, type Project } from "@openseas/projects";
 import { relationProblem, type Document, type SettingDecl } from "@openseas/puzzle";
 import { placed } from "./placed.js";
-import { boundAdded, freeKey, keyProblem, listSettings, placeless, relationAdded, relationAs, relationRestored, seenByOf, withBound, withControl, withRelation, withSignal, withZone, countable, eventsIn, fieldReadBy, paying, withCheck, withCounts, withCovered, withDraw, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom } from "./docEdit.js";
+import { boundAdded, freeKey, keyProblem, listSettings, placeless, relationAdded, relationAs, relationRestored, seenByOf, withBound, withControl, withRelation, withSignal, withZone, countable, eventsIn, fieldReadBy, paying, withCheck, withCounts, withCovered, withDraw, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom, wasNamed } from "./docEdit.js";
 import { Adder, EditDecl, Plus, Fields, Line, Links, ListFoot, Many, Name, Pick, Reads, Remove, States, Toggles, useListEdits } from "./edits.jsx";
 import { FULL, MEASURES, staged, stageHolds, stageProblem, stageRemoved, stageRenamed, stageRestored, stageTexts, taughtAt, untaught, withAdvance, withLayerAt, withRule, withStage, type GoneStage } from "./ladder.js";
 import { Tool } from "../studio/icons.jsx";
@@ -168,6 +168,11 @@ function Whole({ value, label, unit, onChange, testId }: { value: number; label:
         </button>
       </span>
       {unit && <span className="ch-dim">{unit}</span>}
+      {wrong && (
+        <span className="ch-refused" role="alert" data-testid={`wrong-${testId}`}>
+          {t("workspace.edit.whole_wrong", { value: shown })}
+        </span>
+      )}
     </span>
   );
 }
@@ -547,7 +552,7 @@ function RoundChapter({ c }: { c: Ctx }) {
   const write = (next: Document, summary: string): void => {
     if (next !== doc) c.edit("puzzle.json", docText(next), summary);
   };
-  const L = useListEdits(doc, c.project.files, c.edit, c.onGoto);
+  const L = useListEdits(doc, c.project.files, c.edit, c.onGoto, c.merged.document);
   const whole = wholeSettings(doc);
   const answers = c.project.composed ? Boolean(c.project.composed.rules.hint || c.project.composed.rules.listMoves) : true;
   const pace = some(c, at.tempo, t("workspace.sec.tempo"), tempo.kind);
@@ -620,7 +625,8 @@ function RoundChapter({ c }: { c: Ctx }) {
             <div className="ch-decl" data-testid="verb">
               <Field label={t("workspace.round.verb")}>
                 <Choice group="moves.gesture" values={doc.moves.map((m) => m.id)} value={doc.verb} ids glyphOf={(id) => doc.moves.find((m) => m.id === id)?.gesture ?? "tap"} label={t("workspace.round.verb")} onChange={(id) => write(withVerb(doc, id), `verb ${id}`)} testId="verb-is" />
-                <Was now={doc.verb} merged={was?.verb} name={t("workspace.round.verb")} onReset={() => was && write(withVerb(doc, was.verb), `verb ${was.verb}`)} testId="verb" />
+                {/* A verb that only followed its move's new id is not a change to the verb: the move's own row says what it was. */}
+                {wasNamed(doc, was, "move", doc.verb) !== was?.verb && <Was now={doc.verb} merged={was?.verb} name={t("workspace.round.verb")} onReset={() => was && write(withVerb(doc, was.verb), `verb ${was.verb}`)} testId="verb" />}
               </Field>
               <p className="ch-desc">{t("workspace.round.verb_says")}</p>
             </div>
@@ -791,7 +797,7 @@ function BoardChapter({ c }: { c: Ctx }) {
   const write = (next: Document, summary: string): void => {
     if (next !== doc) c.edit("puzzle.json", docText(next), summary);
   };
-  const L = useListEdits(doc, c.project.files, c.edit, c.onGoto);
+  const L = useListEdits(doc, c.project.files, c.edit, c.onGoto, c.merged.document);
   const shape = some(c, at.shape, t("workspace.sec.shape"), b.shape);
   const terrain = shown(c, doc.terrain, (x) => [x.id, ...(x.states ?? []), t("workspace.sec.terrain")]);
   const pieces = shown(c, doc.pieces, (p) => [p.id, p.family, p.of, t("workspace.sec.pieces")], (p) => at.pieces[p.id] ?? []);
@@ -940,7 +946,7 @@ const WHENS = ["start", "refill", "task", "tick", "every"] as const;
 function DealChapter({ c }: { c: Ctx }) {
   const { doc } = c;
   const at = placed(doc);
-  const L = useListEdits(doc, c.project.files, c.edit, c.onGoto);
+  const L = useListEdits(doc, c.project.files, c.edit, c.onGoto, c.merged.document);
   const whole = wholeSettings(doc);
   const write = (next: Document, summary: string): void => {
     if (next !== doc) c.edit("puzzle.json", docText(next), summary);
@@ -1037,7 +1043,7 @@ function DealChapter({ c }: { c: Ctx }) {
 function ScoringChapter({ c }: { c: Ctx }) {
   const { doc } = c;
   const at = placed(doc);
-  const L = useListEdits(doc, c.project.files, c.edit, c.onGoto);
+  const L = useListEdits(doc, c.project.files, c.edit, c.onGoto, c.merged.document);
   const write = (next: Document, summary: string): void => {
     if (next !== doc) c.edit("puzzle.json", docText(next), summary);
   };
@@ -1268,7 +1274,7 @@ function LayerBody({ c, layer, write }: { c: Ctx; layer: Document["layers"][numb
         <div className="ch-decl-head">
           <span className="ch-id mono">{layer.id}</span>
           {part && (
-            <button type="button" className="ch-chip ch-link is-link" onClick={() => c.onGoto({ chapter: "code", file: "parts.ts" })} title={t("workspace.judgement.part_open")} data-testid={`layer-part-${layer.id}`}>
+            <button type="button" className="ch-chip ch-link is-link" onClick={() => c.onGoto({ chapter: "code", file: "parts.ts", find: `"${layer.id}"` })} title={t("workspace.judgement.part_open")} data-testid={`layer-part-${layer.id}`}>
               <span className="ch-link-what">parts.ts</span>
               {layer.id}
             </button>
@@ -1386,7 +1392,7 @@ function JudgementChapter({ c, scores }: { c: Ctx; scores: readonly number[] }) 
                       {owed.length > 0 && doc.texts.some((x) => x.key === owed[0]) && (
                         <div className="ch-held" data-testid={`owes-${s.stage}`}>
                           <p className="ch-desc is-owed">{t("workspace.judgement.owes_texts")}</p>
-                          <Links refs={owed.map((k) => ({ file: "words.json", what: "words", name: k, place: { chapter: "skin", part: "words" } }))} onGoto={c.onGoto} testId={`owes-links-${s.stage}`} />
+                          <Links refs={owed.map((k) => ({ file: "words.json", what: "words", name: k, place: { chapter: "skin", part: "words", key: k } }))} onGoto={c.onGoto} testId={`owes-links-${s.stage}`} />
                         </div>
                       )}
                       {refusing === s.stage && (
