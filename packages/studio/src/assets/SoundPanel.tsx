@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { EnginePuzzleId } from "@openseas/engine";
 import { CUE_PARAMS, LIMITS, NOTES, PROBES, auditionCue, auditionData, cueFrom, cueProblemsWith, playCueData, shippedCueOf, t, type CueName, type CueParam } from "@openseas/boards";
@@ -112,6 +113,8 @@ export interface CueEditorProps {
   onChange(data: CueData | null): void;
   /** Laid out as the studio's design canvas draws Sounds (ADR 0164): the project page's. The older page's is as it was. */
   readonly designed?: boolean;
+  /** Designed, a place that stands still above what scrolls: the cue's own row and roll are drawn there (ADR 0169). */
+  readonly pin?: HTMLElement | null;
 }
 
 /** A voice's sound as a mark, where the design canvas draws one. */
@@ -134,7 +137,7 @@ const waveOf = (v: VoiceData): keyof typeof WAVE_MARK => (v.kind === "tone" ? v.
  * its rules. It reads and writes through its props, so a draft's cue and a project's skin's cue (ADR 0136)
  * are edited by the same hands.
  */
-export function CueEditor({ name, data, shipped, params, probes, limit, note, onChange, designed = false }: CueEditorProps) {
+export function CueEditor({ name, data, shipped, params, probes, limit, note, onChange, designed = false, pin = null }: CueEditorProps) {
   const wide = useWidePanel();
   const room = useRef<HTMLElement>(null);
   const box = useBox(room, wide);
@@ -329,42 +332,45 @@ export function CueEditor({ name, data, shipped, params, probes, limit, note, on
     const lasts = Math.round(Math.max(0, ...heard.voices.map((v) => voiceEnd(v as VoiceData))) * 1000);
     const most = Math.round(limit * 1000);
     const label = (p: readonly unknown[]): string => (params.length === 0 ? t("studio.sounds.as_is") : t("workspace.sounds.as", { row: params.map((q, k) => `${q.name} ${String(p[k])}`).join(" · ") }));
+    const head = (
+      <section className="panel-sec" data-testid="cue-editor">
+        <div className="sprite-head">
+          <div>
+            <h3 className="mo-title mono">{name}</h3>
+            <p className="ch-says" data-testid="cue-shared">{note}</p>
+          </div>
+          {tools}
+        </div>
+        <div className="cue-audition">
+          <button type="button" className="btn btn-mini cue-go" onClick={() => play()} data-testid="cue-audition">
+            <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true">
+              <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
+            </svg>
+            {t("workspace.sounds.play")}
+          </button>
+          {probes.length > 1 && (
+            <select value={probe} aria-label={t("workspace.sounds.heard_as")} onChange={(e) => { const i = Number(e.target.value); setProbe(i); play(i); }} data-testid="cue-probe">
+              {probes.map((p, i) => (
+                <option key={i} value={i}>
+                  {label(p)}
+                </option>
+              ))}
+            </select>
+          )}
+          <span className={`cue-lasts${lasts > most ? " is-over" : ""}`} data-testid="cue-lasts" data-ms={lasts}>
+            <i aria-hidden="true">
+              <b style={{ width: `${Math.min(100, (lasts / most) * 100)}%` }} />
+            </i>
+            <span className="mono">{lasts}</span> {t("workspace.sounds.of", { most })}
+          </span>
+        </div>
+        {roll}
+        {problemList}
+      </section>
+    );
     return (
       <div ref={room as unknown as RefObject<HTMLDivElement>} className="cue-stage is-designed">
-        <section className="panel-sec" data-testid="cue-editor">
-          <div className="sprite-head">
-            <div>
-              <h3 className="mo-title mono">{name}</h3>
-              <p className="ch-says" data-testid="cue-shared">{note}</p>
-            </div>
-            {tools}
-          </div>
-          <div className="cue-audition">
-            <button type="button" className="btn btn-mini cue-go" onClick={() => play()} data-testid="cue-audition">
-              <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true">
-                <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
-              </svg>
-              {t("workspace.sounds.play")}
-            </button>
-            {probes.length > 1 && (
-              <select value={probe} aria-label={t("workspace.sounds.heard_as")} onChange={(e) => { const i = Number(e.target.value); setProbe(i); play(i); }} data-testid="cue-probe">
-                {probes.map((p, i) => (
-                  <option key={i} value={i}>
-                    {label(p)}
-                  </option>
-                ))}
-              </select>
-            )}
-            <span className={`cue-lasts${lasts > most ? " is-over" : ""}`} data-testid="cue-lasts" data-ms={lasts}>
-              <i aria-hidden="true">
-                <b style={{ width: `${Math.min(100, (lasts / most) * 100)}%` }} />
-              </i>
-              <span className="mono">{lasts}</span> {t("workspace.sounds.of", { most })}
-            </span>
-          </div>
-          {roll}
-          {problemList}
-        </section>
+        {pin ? createPortal(head, pin) : head}
         <section className="panel-sec" data-testid="cue-voices">
           <h3 className="ch-h">
             {t("workspace.sounds.voices")}

@@ -2,13 +2,14 @@ import { CODE_FILES, type CodeFile } from "./code/files.js";
 
 /**
  * The chapters of a project's page (ADR 0146 decision 2, ADR 0156): each holds everything of one concern that the
- * project declares, and every number it reads. The first five are chapters of the puzzle's domain guide.
+ * project declares, and every number it reads. The first five are chapters of the puzzle's domain guide. The last,
+ * Files, declares nothing: it shows every file of the project as it will be saved, read and never edited (ADR 0169).
  */
-export const CHAPTERS = ["round", "board", "deal", "scoring", "judgement", "skin", "code"] as const;
+export const CHAPTERS = ["round", "board", "deal", "scoring", "judgement", "skin", "code", "files"] as const;
 export type Chapter = (typeof CHAPTERS)[number];
 
-/** The rail, top to bottom: a null is the gap between the puzzle's own chapters, its skin and its code. */
-export const RAIL: readonly (Chapter | null)[] = ["round", "board", "deal", "scoring", "judgement", null, "skin", null, "code"];
+/** The rail, top to bottom: a null is the gap between the puzzle's own chapters, its skin, and its code and files. */
+export const RAIL: readonly (Chapter | null)[] = ["round", "board", "deal", "scoring", "judgement", null, "skin", null, "code", "files"];
 
 /** The chapters built from the document: what it declares of one concern, read from its shape. */
 export const DOCUMENT_CHAPTERS = ["round", "board", "deal", "scoring", "judgement"] as const satisfies readonly Chapter[];
@@ -28,17 +29,18 @@ export interface Place {
   readonly file?: CodeFile;
   /** In Skin's Words, the text key to open. */
   readonly key?: string;
-  /** In Code, the line to show, or text whose first line is shown. */
+  /** In Code, the line to show, or text whose first line is shown, or the part whose definition is. */
   readonly line?: number;
   readonly find?: string;
+  readonly define?: string;
 }
 
 /** What the bench shows in the board's place (ADR 0146 decision 9): the board, Measure's runs (ADR 0153), or Checks (ADR 0151). */
 export const FACES = ["board", "measure", "checks"] as const;
 export type Face = (typeof FACES)[number];
 
-/** The chapters an invalid project still opens: its two files of code, where it is put right. */
-export const OPEN_WHEN_INVALID: readonly Chapter[] = ["code"];
+/** The chapters an invalid project still opens: its two files of code, where it is put right, and its files as they stand. */
+export const OPEN_WHEN_INVALID: readonly Chapter[] = ["code", "files"];
 
 /**
  * The chapters an invalid project also opens while its document is still a puzzle document (ADR 0158, ADR 0159): the

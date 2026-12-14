@@ -13,6 +13,7 @@ import { useAltKey } from "../studio/Transport.jsx";
 import { WidePanel } from "../studio/wide.js";
 import { useWideMotion } from "../studio/wideMotion.js";
 import { BUNDLED } from "./bundle.js";
+import { FilesPanel } from "./FilesPanel.jsx";
 import { CodePanel, useWarmCode } from "./code/CodePanel.jsx";
 import { changedIn, mergedOf, type Merged } from "./changed.js";
 import { DocumentChapterBody } from "./chapters.jsx";
@@ -758,7 +759,7 @@ export function ProjectPage({ id }: { id: string }) {
   const [cue, setCue] = useState<string | null>(null);
   // Where a link landed: the text key Words opens on, and the line Code shows. Each is a new object a press, so the same link lands again.
   const [wordAt, setWordAt] = useState<{ readonly key: string } | null>(null);
-  const [codeAt, setCodeAt] = useState<{ readonly file: CodeFile; readonly line?: number; readonly find?: string } | null>(null);
+  const [codeAt, setCodeAt] = useState<{ readonly file: CodeFile; readonly line?: number; readonly find?: string; readonly define?: string } | null>(null);
   const [wide, setWide] = useState(readWide);
   const [query, setQuery] = useState("");
   // Play is apart from the rail (ADR 0146 decision 10): entered from the top bar, where the stage puts its two buttons.
@@ -794,9 +795,10 @@ export function ProjectPage({ id }: { id: string }) {
   const opens = (c: Chapter): boolean => playable || OPEN_WHEN_INVALID.includes(c) || (drawn && OPEN_ON_DOCUMENT.includes(c));
   const open: Chapter | null = chapter !== null && opens(chapter) ? chapter : null;
   const coded = open === "code";
+  const filed = open === "files";
   const widened = wide && open !== null && WIDENS.includes(open);
-  // Over the middle: a chapter opened wide, and Code, which always is.
-  const over = widened || coded;
+  // Over the middle: a chapter opened wide, and Code and Files, which always are.
+  const over = widened || coded || filed;
   // No chapter open: the board alone in the middle, with the readouts beside it.
   const bare = open === null;
   const toggleWide = (): void => {
@@ -812,7 +814,7 @@ export function ProjectPage({ id }: { id: string }) {
     if (next?.part) setPart(next.part);
     if (next?.file) setFile(next.file);
     setWordAt(next?.key ? { key: next.key } : null);
-    setCodeAt(next?.file && (next.line !== undefined || next.find !== undefined) ? { file: next.file, ...(next.line !== undefined ? { line: next.line } : {}), ...(next.find !== undefined ? { find: next.find } : {}) } : null);
+    setCodeAt(next?.file && (next.line !== undefined || next.find !== undefined || next.define !== undefined) ? { file: next.file, ...(next.line !== undefined ? { line: next.line } : {}), ...(next.find !== undefined ? { find: next.find } : {}), ...(next.define !== undefined ? { define: next.define } : {}) } : null);
     setQuery("");
   };
 
@@ -1002,7 +1004,7 @@ export function ProjectPage({ id }: { id: string }) {
             </div>
           )}
         </header>
-        <div className={`panel-body${coded ? " ws-code-body" : ""}${widened && open === "skin" ? " is-split" : ""}`}>
+        <div className={`panel-body${coded || filed ? " ws-code-body" : ""}${widened && open === "skin" ? " is-split" : ""}${!widened && open === "skin" ? " is-pinned" : ""}`}>
           <WidePanel.Provider value={widened}>
             {inDocument && <DocumentChapterBody chapter={open as DocumentChapter} project={project} edit={handle.edit} merged={merged} query={q} scores={scores} onGoto={goto} />}
             {open === "skin" && part === "words" && playable && (
@@ -1026,6 +1028,7 @@ export function ProjectPage({ id }: { id: string }) {
               </div>
             )}
           </WidePanel.Provider>
+          {filed && <FilesPanel files={handle.files ?? project.files} merged={mergedFiles} />}
           {coded && <CodePanel project={project} file={file} files={handle.files ?? project.files} merged={BUNDLED.get(id)?.files ?? null} edit={handle.edit} seek={codeAt?.file === file ? codeAt : null} />}
         </div>
         {over && panel && <Divider panel={panel} />}

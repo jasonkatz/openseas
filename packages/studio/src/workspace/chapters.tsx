@@ -1274,7 +1274,7 @@ function LayerBody({ c, layer, write }: { c: Ctx; layer: Document["layers"][numb
         <div className="ch-decl-head">
           <span className="ch-id mono">{layer.id}</span>
           {part && (
-            <button type="button" className="ch-chip ch-link is-link" onClick={() => c.onGoto({ chapter: "code", file: "parts.ts", find: `"${layer.id}"` })} title={t("workspace.judgement.part_open")} data-testid={`layer-part-${layer.id}`}>
+            <button type="button" className="ch-chip ch-link is-link" onClick={() => c.onGoto({ chapter: "code", file: "parts.ts", define: layer.id })} title={t("workspace.judgement.part_open")} data-testid={`layer-part-${layer.id}`}>
               <span className="ch-link-what">parts.ts</span>
               {layer.id}
             </button>

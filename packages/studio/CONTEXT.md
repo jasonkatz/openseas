@@ -32,7 +32,8 @@ _Avoid_: sidebar, nav, mode bar
 **Chapter**:
 One entry of the rail, holding everything of one concern that a project declares and every number it
 reads: Round, Board, Deal, Scoring, Judgement, Skin and Code. The first five are chapters of the
-puzzle's domain guide.
+puzzle's domain guide. Under them the rail has **Files** (ADR 0169): every file of the project as it
+will be saved, read and never edited.
 _Avoid_: mode (a mode was a panel of the older page, sliced by file), tab, section (a section is a part
 of a chapter)
 

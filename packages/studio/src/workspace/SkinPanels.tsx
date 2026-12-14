@@ -4,6 +4,7 @@ import { drawingsNeeded, nameOf, type Project } from "@openseas/projects";
 import { ProjectSkinSchema, type CueData, type Drawing, type ProjectSkin } from "@openseas/protocol";
 import { CueEditor } from "../assets/SoundPanel.jsx";
 import { PiecesPanel } from "../assets/SpritePanel.jsx";
+import { useWidePanel } from "../studio/wide.js";
 import { BUNDLED } from "./bundle.js";
 import type { Edit } from "./panels.jsx";
 import { EVENT_CUES_MOST, voicedMoments, withCue, withEventCues, withPiece } from "./skinEdit.js";
@@ -92,7 +93,12 @@ export function SoundsPanel({ project, edit, focus, onFocus }: { project: Projec
   const described = new Map(project.document?.events.map((e) => [e.id, e.description]) ?? []);
   const voice = (cue: string, data: CueData | null, summary: string): void => edit("skin.json", withCue(text, cue, data), summary);
 
+  // As a sidebar the open cue's row and roll stand still above the rest, which scrolls under them (ADR 0169).
+  const wide = useWidePanel();
+  const [pin, setPin] = useState<HTMLElement | null>(null);
   return (
+    <>
+    <div ref={setPin} className="cue-pin" />
     <div className="tune assets ws-sounds is-designed" data-testid="sounds">
       <div className="cue-list-sec">
         <section className="panel-sec">
@@ -223,6 +229,7 @@ export function SoundsPanel({ project, edit, focus, onFocus }: { project: Projec
           limit={LIMITS.cue}
           note={t("workspace.sounds.own", { name: nameOf(project) })}
           designed
+          pin={wide ? null : pin}
           onChange={(d) => {
             const next = d ?? merged?.cues?.[name];
             if (next) voice(name, next, d ? `cue ${name}: revoiced` : `cue ${name}: reset`);
@@ -230,5 +237,6 @@ export function SoundsPanel({ project, edit, focus, onFocus }: { project: Projec
         />
       )}
     </div>
+    </>
   );
 }

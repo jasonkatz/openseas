@@ -19,6 +19,8 @@ import { ALIKE, NUMBER_FIELDS, dragged, extent, fresh, handles, mask, overlap, p
 
 const KINDS: readonly LayerKind[] = ["rect", "disc", "poly", "bar", "arc", "path"];
 const STAGE = 288;
+/** Designed, as a sidebar, the stage stands still over the list (ADR 0169): smaller, so the list keeps its room. */
+const PINNED_STAGE = 208;
 /** The stage in a panel opened wide (ADR 0068): a piece large enough to place a handle by eye, as large as the room allows up to this. */
 const WIDE_STAGE = 560;
 const isToken = (v: unknown): v is Token => typeof v === "string" && v in PALETTE;
@@ -171,7 +173,7 @@ function SpriteEditor({ puzzle, name, drawing, shipped, others, pieces, onChange
   // the stage takes the editor's width and leaves its height for the tools over and under it.
   const bodyH = useBodyHeight(room, wide);
   const fit = Math.floor(Math.min(WIDE_STAGE, box.width - 32, bodyH - 150));
-  const stage = wide && box.width > 0 && bodyH > 0 ? Math.max(STAGE, fit) : STAGE;
+  const stage = wide && box.width > 0 && bodyH > 0 ? Math.max(STAGE, fit) : designed ? PINNED_STAGE : STAGE;
   const [sel, setSel] = useState(0);
   // What the stage shows while a handle is held: the draft is written when it is let go.
   const [held, setHeld] = useState<Drawing | null>(null);
@@ -421,6 +423,18 @@ function SpriteEditor({ puzzle, name, drawing, shipped, others, pieces, onChange
           {inspector}
         </div>
         {editSec}
+      </>
+    );
+  // Designed, as a sidebar (ADR 0169): the drawing stands still at the head and the rest scrolls under it.
+  if (designed)
+    return (
+      <>
+        {editSec}
+        <div className="sprite-rest">
+          {pieces}
+          {layersSec}
+          {inspector}
+        </div>
       </>
     );
   return (

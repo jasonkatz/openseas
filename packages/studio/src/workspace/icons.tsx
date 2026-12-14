@@ -10,6 +10,7 @@ const MARKS: Readonly<Record<Chapter | SkinPart | "parts.ts" | "board.ts" | "wid
   judgement: <path d="M5 20v-6h3v6zM10.5 20V9h3v11zM16 20V4h3v16zM4 20h16" />,
   skin: <path d="M4 5h16v14H4zM4 16l5-4 4 3 3-2 4 3M9 9h.01" />,
   code: <path d="M9 8l-4 4 4 4M15 8l4 4-4 4" />,
+  files: <path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" />,
   drawings: <path d="M4 14h7v7H4zM17.5 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM7.5 3L11 10H4z" />,
   sounds: <path d="M2 12h2M6 8v8M10 4v16M14 8v8M18 6v12M22 12h-2" />,
   words: <path d="M4 7V5h16v2M9 19h6M12 5v14" />,

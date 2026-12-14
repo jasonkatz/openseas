@@ -57,15 +57,15 @@ describe("the glyph of every fixed choice (ADR 0156)", () => {
 });
 
 describe("the rail of a project's page (ADR 0156)", () => {
-  it("has every chapter once, the puzzle's five first, then its skin, then its code", () => {
+  it("has every chapter once, the puzzle's five first, then its skin, then its code and its files", () => {
     expect(RAIL.filter((c) => c !== null)).toEqual([...CHAPTERS]);
     expect(CHAPTERS.slice(0, 5)).toEqual([...DOCUMENT_CHAPTERS]);
     expect(RAIL.filter((c) => c === null).length).toBe(2);
   });
 
-  it("opens every chapter as a sidebar that widens but Code, the one an invalid project still opens", () => {
-    expect([...WIDENS]).toEqual(CHAPTERS.filter((c) => c !== "code"));
-    expect([...OPEN_WHEN_INVALID]).toEqual(["code"]);
+  it("opens every chapter as a sidebar that widens but Code and Files, the two an invalid project still opens (ADR 0169)", () => {
+    expect([...WIDENS]).toEqual(CHAPTERS.filter((c) => c !== "code" && c !== "files"));
+    expect([...OPEN_WHEN_INVALID]).toEqual(["code", "files"]);
     // The document's chapters open on one too while its document is whole: a change its code has not followed is put back there (ADR 0158, ADR 0159).
     expect([...OPEN_ON_DOCUMENT]).toEqual([...DOCUMENT_CHAPTERS]);
   });

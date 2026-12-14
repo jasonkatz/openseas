@@ -49,7 +49,6 @@ const ICONS = {
       <circle cx="12" cy="12" r="3" fill="currentColor" />
     </>
   ),
-  copy: <path d="M9 9h10v11H9zM5 15V4h10" {...stroke} />,
 } as const satisfies Record<string, ReactNode>;
 
 /** A button that is an icon: its words are its label and its tip. */
@@ -74,12 +73,10 @@ function Mark({ state }: { state: "holds" | "diverges" | "breaks" | "missing" })
 /**
  * Checks (ADR 0151): whether the project can be saved as it stands, in the board's place. Three tiles say it at a
  * glance (ADR 0152): the project, its scenarios and its witness rounds, each with the mark of the worst in it. Under
- * them, worst first, a line each: what it lacks, its scenarios with how each stands, its witness rounds, and the
- * document as it will be saved, folded, read and never edited here. What a line leaves out is its tip. An invalid project shows only why it cannot be played, and the way to its two files of code.
+ * them, worst first, a line each: what it lacks, its scenarios with how each stands, and its witness rounds. The
+ * document as it will be saved is in Files, on the rail (ADR 0169). What a line leaves out is its tip. An invalid project shows only why it cannot be played, and the way to its two files of code.
  */
 export function Checks({ project, scenarios, actions, onGoto }: { project: Project; scenarios: readonly ScenarioRow[]; actions: CheckActions | null; onGoto(place: Place): void }) {
-  const [copied, setCopied] = useState(false);
-  const doc = project.files["puzzle.json"] ?? "";
   if (project.state === "invalid" || !project.composed || !project.document || !actions)
     return (
       <div className="ws-checks st" data-testid="ws-checks" data-state="invalid">
@@ -106,12 +103,6 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
   const inText = new Set([...textsLack(project.document), ...wordsLack(project.document, project.words)]);
   const missing = project.lacks.filter((line) => !witnessWrong.has(line));
   const rows = [...scenarios].sort((a, b) => ORDER[a.state] - ORDER[b.state]);
-  const copy = (): void => {
-    void navigator.clipboard
-      ?.writeText(doc)
-      .then(() => setCopied(true))
-      .catch(() => setCopied(false));
-  };
   return (
     <div className="ws-checks st" data-testid="ws-checks" data-state="valid" data-look={toLookAt(project, scenarios)}>
       <div className="ck-tiles" data-testid="ck-tiles">
@@ -212,17 +203,6 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
           </ul>
         )}
       </section>
-      <details className="ck-sec ck-doc" data-testid="ck-document">
-        <summary className="ck-file" title={t("workspace.checks.document_says")}>
-          puzzle.json
-        </summary>
-        <div className="ck-acts">
-          <Act icon={copied ? "accept" : "copy"} says={copied ? t("workspace.checks.copied") : t("workspace.checks.copy")} onClick={copy} testId="ck-copy" />
-        </div>
-        <pre tabIndex={0} data-testid="ck-document-text">
-          {doc}
-        </pre>
-      </details>
       </div>
     </div>
   );

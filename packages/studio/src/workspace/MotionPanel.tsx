@@ -199,7 +199,74 @@ export function MotionPanel({
   };
   return (
     <div className="ws-motion st" data-testid="motion">
-      {/* The three lists are one column that scrolls on its own when wide; as a sidebar they are laid out with the rest. */}
+      {/* What is picked plays in a strip that stands still at the head; the lists and the picked change scroll under it, or beside it when wide (ADR 0169). */}
+      <div className="mo-stage">
+        <Preview
+          kind={picked}
+          motion={now}
+          run={run}
+          loop={loop}
+          slow={slow}
+          reduced={reduced}
+        />
+        <div className="mo-tools">
+          <button
+            type="button"
+            className="btn btn-mini"
+            onClick={() => setRun((n) => n + 1)}
+            data-testid="mo-play"
+          >
+            <PlayMark /> {t("workspace.motion.play_word")}
+          </button>
+          <button
+            type="button"
+            className="btn btn-mini btn-quiet"
+            aria-pressed={loop}
+            onClick={() => setLoop((x) => !x)}
+            data-testid="mo-loop"
+          >
+            {t("workspace.motion.loop")}
+          </button>
+          <span
+            className="ch-choice"
+            role="radiogroup"
+            aria-label={t("workspace.motion.speed")}
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!slow}
+              className="ch-opt"
+              onClick={() => setSlow(false)}
+              data-testid="mo-speed-1"
+            >
+              1×
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={slow}
+              className="ch-opt"
+              onClick={() => setSlow(true)}
+              data-testid="mo-speed-quarter"
+            >
+              ¼×
+            </button>
+          </span>
+          <label className="mo-reduced">
+            <span>{t("workspace.motion.reduced")}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="switch"
+              checked={reduced}
+              onChange={(e) => setReduced(e.target.checked)}
+              data-testid="mo-reduced"
+            />
+          </label>
+        </div>
+      </div>
+      <div className="mo-scroll">
       <div className="mo-lists">
       <section className="ch-sec mo-changes" data-testid="mo-changes">
         <h3 className="ch-h">
@@ -471,72 +538,6 @@ export function MotionPanel({
             </button>
           )}
         </div>
-        <div className="mo-stage">
-          <Preview
-            kind={picked}
-            motion={now}
-            run={run}
-            loop={loop}
-            slow={slow}
-            reduced={reduced}
-          />
-          <div className="mo-tools">
-            <button
-              type="button"
-              className="btn btn-mini"
-              onClick={() => setRun((n) => n + 1)}
-              data-testid="mo-play"
-            >
-              <PlayMark /> {t("workspace.motion.play_word")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-mini btn-quiet"
-              aria-pressed={loop}
-              onClick={() => setLoop((x) => !x)}
-              data-testid="mo-loop"
-            >
-              {t("workspace.motion.loop")}
-            </button>
-            <span
-              className="ch-choice"
-              role="radiogroup"
-              aria-label={t("workspace.motion.speed")}
-            >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={!slow}
-                className="ch-opt"
-                onClick={() => setSlow(false)}
-                data-testid="mo-speed-1"
-              >
-                1×
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={slow}
-                className="ch-opt"
-                onClick={() => setSlow(true)}
-                data-testid="mo-speed-quarter"
-              >
-                ¼×
-              </button>
-            </span>
-            <label className="mo-reduced">
-              <span>{t("workspace.motion.reduced")}</span>
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
-                checked={reduced}
-                onChange={(e) => setReduced(e.target.checked)}
-                data-testid="mo-reduced"
-              />
-            </label>
-          </div>
-        </div>
         <section className="ch-sec">
           <div className="mo-len-head">
             <h3 className="ch-h">{t("workspace.motion.length_word")}</h3>
@@ -652,6 +653,7 @@ export function MotionPanel({
           </li>
           <li className="is-dim">{t("workspace.motion.note_board")}</li>
         </ul>
+      </div>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { t } from "@openseas/boards";
 import { nameOf, type Project } from "@openseas/projects";
 import type { WritableFile } from "@openseas/protocol";
-import { CODE_KEY, lineOf, starterBoard, type CodeFile, type CodeProblem } from "./files.js";
+import { CODE_KEY, definedAt, lineOf, starterBoard, type CodeFile, type CodeProblem } from "./files.js";
 import { Preview } from "./Preview.jsx";
 
 type Bench = typeof import("./bench.js");
@@ -85,7 +85,7 @@ export interface CodePanelProps {
   readonly merged: Readonly<Record<string, string>> | null;
   edit(file: WritableFile, text: string, summary: string): void;
   /** Where a link into this file landed: a line, or text whose first line is shown. A new object each press. */
-  readonly seek?: { readonly line?: number; readonly find?: string } | null;
+  readonly seek?: { readonly line?: number; readonly find?: string; readonly define?: string } | null;
 }
 
 export function CodePanel({ project, file, files, merged, edit, seek = null }: CodePanelProps) {
@@ -140,7 +140,8 @@ export function CodePanel({ project, file, files, merged, edit, seek = null }: C
   // A link that names a place in the file puts the cursor on its line. Declared after the editor is shown, so it runs after it.
   useLayoutEffect(() => {
     if (!ready || !has || !seek) return;
-    const found = seek.find === undefined ? -1 : (live.current.files[file] ?? "").split("\n").findIndex((l) => l.includes(seek.find!));
+    const text = live.current.files[file] ?? "";
+    const found = seek.define !== undefined ? definedAt(text, seek.define) : seek.find === undefined ? -1 : text.split("\n").findIndex((l) => l.includes(seek.find!));
     const line = seek.line ?? (found < 0 ? null : found + 1);
     if (line !== null) ready.reveal(line, 1);
   }, [ready, has, file, seek]);

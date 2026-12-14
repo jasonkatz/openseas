@@ -42,3 +42,24 @@ export function starterBoard(document: Document | null, name: string): string {
     "",
   ].join("\n");
 }
+
+/**
+ * The line a part's definition begins on, from 0, or -1: the statement that holds `name: "<id>"`, found by walking up
+ * from that line to the first that is not indented. Not the first place the name is said.
+ */
+export function definedAt(text: string, id: string): number {
+  const lines = text.split("\n");
+  const named = lines.findIndex((l) => new RegExp(`^\\s+name:\\s*["'\`]${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["'\`]`).test(l));
+  if (named < 0) return lines.findIndex((l) => l.includes(`"${id}"`));
+  for (let i = named; i >= 0; i--) if (/^\S/.test(lines[i]!) && !/^[)}\]]/.test(lines[i]!)) return i;
+  return named;
+}
+
+/** The files a project is known by, in the order they are read: the document, its code, its look and words, then what holds it. */
+const FIRST = ["puzzle.json", "parts.ts", "board.ts", "skin.json", "words.json", "scenarios.json", "witness.json", "design.md"];
+
+/** A project's files in reading order: the known ones first, any other after them by name. */
+export function filesInOrder(files: Readonly<Record<string, string>>): readonly string[] {
+  const names = Object.keys(files);
+  return [...FIRST.filter((f) => names.includes(f)), ...names.filter((f) => !FIRST.includes(f)).sort()];
+}

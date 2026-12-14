@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@openseas/boards";
 import type { Document } from "@openseas/puzzle";
 import { Tool } from "../studio/icons.jsx";
@@ -456,6 +456,15 @@ export function Pick({ value, what, label, options, hint, none, onChange, testId
   const [open, setOpen] = useState(false);
   const all: readonly (string | null)[] = none === undefined ? options : [null, ...options];
   const at = useRef<HTMLSpanElement>(null);
+  const list = useRef<HTMLSpanElement>(null);
+  // A list that would run past its panel's right edge hangs from the chip's right edge instead (ADR 0169): the panel never scrolls sideways.
+  const [end, setEnd] = useState(false);
+  useLayoutEffect(() => {
+    if (!open || !list.current || !at.current) return setEnd(false);
+    const body = list.current.closest(".panel-body");
+    const edge = body ? body.getBoundingClientRect().left + body.clientWidth : window.innerWidth;
+    setEnd(at.current.getBoundingClientRect().left + list.current.offsetWidth > edge - 8);
+  }, [open]);
   // The list lies over what is under it and moves nothing. A press anywhere else, or Escape, closes it.
   useEffect(() => {
     if (!open) return;
@@ -479,7 +488,7 @@ export function Pick({ value, what, label, options, hint, none, onChange, testId
         {value ?? none}
       </button>
       {open && (
-        <span className="ch-listbox" role="listbox" aria-label={label} data-testid={`${testId}-list`}>
+        <span ref={list} className={`ch-listbox${end ? " is-end" : ""}`} role="listbox" aria-label={label} data-testid={`${testId}-list`}>
           {all.map((id) => (
             <button
               key={id ?? ""}

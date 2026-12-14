@@ -1224,6 +1224,19 @@ body:has(.ws-phone) {
 .tl-extra {
   display: contents;
 }
+/* The bar's last marks stand at its right edge: their words open leftward, inside the page, so the page never scrolls
+   sideways for a tip nobody sees (ADR 0169). */
+.tl-bar > .tl-toggle:nth-last-child(-n + 2)[data-tip]::after,
+.tl-bar > .tl-branch[data-tip]::after,
+.tl-bar .tl-more-btn[data-tip]::after {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+/* And the page itself is never wider than its window, whatever is drawn in it. */
+.ws-studio {
+  overflow-x: clip;
+}
 .tl-more-btn {
   display: none;
 }
@@ -2313,15 +2326,6 @@ button.chip.ws-state:focus-visible {
 .ck-how.is-breaks {
   color: var(--st-danger);
 }
-summary.ck-file {
-  width: fit-content;
-  color: var(--st-muted);
-  font: 11.5px var(--st-mono);
-  cursor: pointer;
-}
-summary.ck-file:hover {
-  color: var(--st-fg);
-}
 .ck-sec {
   display: grid;
   gap: 6px;
@@ -2432,17 +2436,6 @@ summary.ck-cap {
   height: 8px;
   border: 2px solid var(--st-mark);
   border-radius: 3px;
-}
-.ck-doc pre {
-  max-height: 320px;
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--st-well);
-  color: var(--st-muted);
-  font: 11.5px/1.5 var(--st-mono);
-  overflow: auto;
-  scrollbar-width: thin;
 }
 
 /* ---- a title is a heading: sentence case in the display face, with no small caps and no tracking. The older page keeps
@@ -3110,32 +3103,43 @@ button.ch-chip {
 }
 .ch-listbox {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 0;
   z-index: 20;
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   width: max-content;
   min-width: max(100%, 168px);
   max-width: 280px;
-  max-height: 208px;
-  overflow: auto;
-  padding: 3px;
+  max-height: 216px;
+  overflow-y: auto;
+  padding: 4px;
   border-radius: 8px;
   background: var(--st-raised);
   box-shadow: 0 0 0 1px var(--st-line-strong), var(--st-float);
+  scrollbar-width: thin;
+  scrollbar-color: var(--st-line-strong) transparent;
+}
+/* A list that would run past the panel's right edge hangs from its chip's right edge instead: the panel never scrolls sideways. */
+.ch-listbox.is-end {
+  left: auto;
+  right: 0;
 }
 .ch-listbox > button {
+  flex: none;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 24px;
-  padding: 0 7px;
+  height: 26px;
+  padding: 0 8px;
   border: 0;
   border-radius: 5px;
   background: none;
   color: var(--st-fg);
   font-size: 12px;
+  line-height: 1;
   text-align: left;
   cursor: pointer;
 }
@@ -3229,12 +3233,11 @@ button.ch-chip {
 .mo-played-sec {
   order: 4;
 }
-/* Wide, the picked change stands beside the three lists, which scroll with the panel. */
-/* Wide, the three lists are a column that scrolls on its own, its scrollbar at its own edge, and the picked change
-   stands still beside it. */
+/* Wide, the three lists are a column that scrolls on its own, its scrollbar at its own edge; beside it the strip
+   stands still and the picked change scrolls under it. */
 .ws-studio.is-wide .ws-motion {
   grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 0 20px;
   height: 100%;
   padding-right: 0;
@@ -3244,66 +3247,102 @@ button.ch-chip {
 .mo-lists {
   display: contents;
 }
+.ws-studio.is-wide .mo-scroll {
+  display: contents;
+}
 .ws-studio.is-wide .mo-lists {
   display: grid;
   align-content: start;
   gap: 4px;
   grid-column: 1;
+  grid-row: 1 / -1;
   min-height: 0;
   padding: 0 10px 16px 0;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--st-line-strong) transparent;
 }
-.ws-studio.is-wide .mo-main {
+.ws-studio.is-wide .mo-stage {
   grid-column: 2;
   grid-row: 1;
+  margin: 16px 16px 0 0;
+}
+.ws-studio.is-wide .mo-main {
+  grid-column: 2;
+  grid-row: 2;
   min-height: 0;
   padding: 16px 16px 16px 0;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--st-line-strong) transparent;
 }
-/* As a sidebar, the preview of what is picked is pinned under the tabs and everything else scrolls under it. */
-.ws-studio:not(.is-wide) .mo-main {
-  display: contents;
+/* As a sidebar (ADR 0169), what is picked stands still under the tabs and only what is under it scrolls: the panel's
+   body does not scroll, so its scrollbar starts under what is pinned and the pinned part never moves with it. */
+.ws-studio:not(.is-wide) .panel-body.is-pinned {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  scrollbar-gutter: auto;
 }
-.ws-studio:not(.is-wide) .mo-main > * {
-  order: 2;
-}
-.ws-studio:not(.is-wide) .mo-stage {
-  order: 0;
-  position: sticky;
-  top: 10px;
-  z-index: 5;
-  box-shadow: 0 0 0 10px var(--st-surface), 0 14px 0 6px var(--st-surface);
-}
-.ws-studio:not(.is-wide) .wd-detail,
-.ws-studio:not(.is-wide) .sprites.is-designed > .sprite-edit,
-.ws-studio:not(.is-wide) .cue-stage.is-designed > .panel-sec:first-child {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: var(--st-surface);
-  box-shadow: 0 1px 0 var(--st-line), 0 8px 12px -8px rgba(0, 0, 0, 0.5);
-}
-.ws-studio:not(.is-wide) .wd-detail {
-  margin: 0 -16px;
-  padding: 14px 16px 12px;
-}
-.ws-studio:not(.is-wide) .sprites.is-designed,
-.ws-studio:not(.is-wide) .ws-sounds.is-designed {
+.ws-studio:not(.is-wide) .panel-body.is-pinned > [data-mode-panel] {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
-.ws-studio:not(.is-wide) .sprites.is-designed > .sprite-edit {
-  order: -1;
+.ws-studio:not(.is-wide) .is-pinned .ws-motion,
+.ws-studio:not(.is-wide) .is-pinned .ws-words,
+.ws-studio:not(.is-wide) .is-pinned .sprites.is-designed {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
 }
-.ws-studio:not(.is-wide) .ws-sounds.is-designed > .cue-stage.is-designed {
-  display: contents;
+.ws-studio:not(.is-wide) .is-pinned .mo-scroll,
+.ws-studio:not(.is-wide) .is-pinned .wd-list,
+.ws-studio:not(.is-wide) .is-pinned .sprite-rest,
+.ws-studio:not(.is-wide) .is-pinned .ws-sounds.is-designed {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--st-line-strong) transparent;
 }
-.ws-studio:not(.is-wide) .cue-stage.is-designed > .panel-sec:first-child {
-  order: -1;
+.ws-studio:not(.is-wide) .is-pinned .mo-stage,
+.ws-studio:not(.is-wide) .is-pinned .wd-detail,
+.ws-studio:not(.is-wide) .is-pinned .sprite-edit,
+.ws-studio:not(.is-wide) .is-pinned .cue-pin {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 1px 0 var(--st-line), 0 8px 12px -8px rgba(0, 0, 0, 0.5);
+}
+.ws-studio:not(.is-wide) .is-pinned .mo-stage {
+  margin: 10px 16px 12px;
+  box-shadow: none;
+}
+.ws-studio:not(.is-wide) .is-pinned .mo-scroll {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--st-line);
+}
+.ws-studio:not(.is-wide) .is-pinned .wd-detail {
+  padding: 14px 16px 12px;
+}
+.ws-studio:not(.is-wide) .is-pinned .wd-list {
+  padding: 0 16px 16px;
+}
+.cue-pin:empty {
+  display: none;
+}
+.cue-pin > .panel-sec {
+  border-bottom: 0;
 }
 .mo-main {
   display: grid;
@@ -3487,7 +3526,8 @@ button.mo-pick {
 }
 .ch-opt.mo-ease {
   flex-direction: column;
-  gap: 2px;
+  justify-content: center;
+  gap: 3px;
   height: 46px;
   min-width: 52px;
 }
@@ -4174,4 +4214,119 @@ button.mo-pick {
 .st input.ct-key {
   background: var(--st-well);
   text-align: right;
+}
+
+/* ---- Files (ADR 0169): the project's folder as a list, and the file picked beside it, read and never edited. */
+.ws-files {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+}
+.fl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 10px 8px;
+  border-right: 1px solid var(--st-line);
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.fl-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--st-muted);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.fl-row .rail-dot {
+  position: static;
+}
+.fl-row small {
+  margin-left: auto;
+  color: var(--st-faint);
+  font: 11px var(--st-mono);
+}
+.fl-row:hover {
+  color: var(--st-fg);
+}
+.fl-row[aria-selected="true"] {
+  background: var(--st-accent-soft);
+  color: var(--st-accent-text);
+}
+.fl-main {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fl-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px solid var(--st-line);
+}
+.fl-name {
+  color: var(--st-fg);
+  font-size: 12.5px;
+}
+.fl-tag {
+  color: var(--st-faint);
+  font-size: 11.5px;
+}
+.fl-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.fl-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 0 16px;
+  color: var(--st-fg);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow: auto;
+  tab-size: 2;
+  scrollbar-width: thin;
+  scrollbar-color: var(--st-line-strong) transparent;
+}
+.fl-line > i {
+  display: inline-block;
+  width: 52px;
+  padding-right: 16px;
+  color: var(--st-faint);
+  font-style: normal;
+  text-align: right;
+  user-select: none;
+}
+@media (max-width: 899px) {
+  .ws-files {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .fl-list {
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid var(--st-line);
+    overflow-x: auto;
+  }
+  .fl-row small {
+    display: none;
+  }
 }

@@ -943,9 +943,18 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("witness-count")).toContainText("1");
       await expect(page.getByTestId("checks-lacks")).toHaveCount(0);
       await expect(page.getByTestId("ck-witness")).toHaveAttribute("data-state", "holds");
-      // The document is there whole, as it will be saved, and is read only.
-      await page.getByTestId("ck-document").locator("summary").click();
-      await expect(page.getByTestId("ck-document-text")).toContainText('"id": "swap"');
+      // The document is not here: it is in Files, on the rail, whole and read only, with every other file (ADR 0169).
+      await expect(page.getByTestId("ck-document")).toHaveCount(0);
+      await page.getByTestId("ws-tab-files").click();
+      await expect(page.getByTestId("fl-name")).toHaveText("puzzle.json");
+      await expect(page.getByTestId("fl-text")).toContainText('"id": "swap"');
+      await page.getByTestId("fl-file-parts.ts").click();
+      await expect(page.getByTestId("fl-text")).toContainText("rules(document");
+      await expect(page.getByTestId("fl-text")).not.toHaveAttribute("contenteditable");
+      await page.getByTestId("ws-tab-files").click();
+      await expect(page.getByTestId("record-witness")).toBeVisible();
+      // The page is never wider than its window.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       // A witness round opens on the timeline as a take, and the board is back.
       await page.getByTestId("ck-open-witness").click();
       await expect(page.getByTestId("ws-faces")).toHaveAttribute("data-face", "board");
@@ -1674,14 +1683,43 @@ test.describe("the puzzle workspace", () => {
       await expect(canvas).toHaveAttribute("data-busy", "0");
     });
 
-    test("the rail is seven chapters: each opens as a sidebar and widens over the middle, the open one's entry closes it, and an older link opens the chapter that took its mode in (ADR 0156)", async ({ page }) => {
+    test("a layer's link to its part lands on the line the part's definition begins on, a picker's list stays inside its panel, and Skin's pinned preview stands outside what scrolls (ADR 0169)", async ({ page }) => {
+      await page.goto("/projects/salvage?chapter=judgement");
+      await settled(page);
+      await page.getByTestId("layer-chip-paths").click();
+      await page.getByTestId("layer-part-paths").click();
+      await expect(page.getByTestId("ws-code")).toHaveAttribute("data-file", "parts.ts");
+      // The first line that says "paths" is a helper above it: the link lands on `const paths = part`.
+      await expect(page.locator(".ws-code-at")).toContainText("Ln 45,", { timeout: 20_000 });
+      // A picker's list opens inside the panel: neither the panel nor the page scrolls sideways.
+      await page.goto("/projects/cooling?chapter=deal");
+      await settled(page);
+      if (await page.getByTestId("ws-project").evaluate((el) => el.classList.contains("is-wide"))) await page.getByTestId("ws-panel-wide").click();
+      const pick = page.locator(".ch-pick > button").first();
+      await pick.click();
+      const list = page.locator(".ch-listbox");
+      await expect(list).toBeVisible();
+      expect(await list.evaluate((el) => { const body = el.closest(".panel-body")!; return el.getBoundingClientRect().right <= body.getBoundingClientRect().right && body.scrollWidth <= body.clientWidth; })).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.keyboard.press("Escape");
+      // As a sidebar, Motion's strip is no part of what scrolls: the panel's body does not scroll, the list under the strip does.
+      await page.goto("/projects/salvage?chapter=skin&part=motion");
+      await settled(page);
+      if (await page.getByTestId("ws-project").evaluate((el) => el.classList.contains("is-wide"))) await page.getByTestId("ws-panel-wide").click();
+      const stage = page.locator(".mo-stage");
+      const top = (await stage.boundingBox())!.y;
+      expect(await page.locator(".mo-scroll").evaluate((el) => { el.scrollTop = 300; return el.scrollTop > 0 && !el.contains(document.querySelector(".mo-stage")) && getComputedStyle(el.closest(".panel-body")!).overflowY === "hidden"; })).toBe(true);
+      expect((await stage.boundingBox())!.y).toBe(top);
+    });
+
+    test("the rail is seven chapters and the files: each opens as a sidebar and widens over the middle, the open one's entry closes it, and an older link opens the chapter that took its mode in (ADR 0156)", async ({ page }) => {
       await page.goto("/projects/swap");
       await settled(page);
       const project = page.getByTestId("ws-project");
       // The bench alone: no chapter is open, and the rail has no entry for it.
       await expect(project).toHaveAttribute("data-chapter", "");
       await expect(page.locator(".studio-panel")).toHaveCount(0);
-      await expect(page.locator("[data-testid^=ws-tab-]:not([data-testid^=ws-tab-dot-])")).toHaveCount(7);
+      await expect(page.locator("[data-testid^=ws-tab-]:not([data-testid^=ws-tab-dot-])")).toHaveCount(8);
       // A chapter opens as a sidebar, never wider than this, and the round on the board carries on.
       const beside = 384;
       const round = (await shown(page)).board;
