@@ -6,4 +6,4 @@ export * from "./stock.js";
 export * from "./mount.js";
 export * from "./paint.js";
 // The puzzle's own shapes a board file reads: an event, a move, a place.
-export type { AnyMove, Cell, Change, Direction, Document, Event, Ground, Piece, Settings } from "@openseas/puzzle";
+export type { AnyMove, Cell, Change, Direction, Document, Event, Ground, Piece, Place, Settings, Spot, SpotChange } from "@openseas/puzzle";
