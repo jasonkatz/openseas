@@ -2,7 +2,7 @@
 // valid or not (ADR 0142). Nothing here reads a disk or a network: a host hands in the files and the parts.
 import { HOST_MOMENTS, ProjectSkinSchema, ProjectWordsSchema, type ProjectSkin, type ProjectWords } from "@openseas/protocol";
 import { board, stockBoard, type BoardDef, type BoardPart } from "@openseas/board";
-import { read, rules, shapeProblems, start, witnessProblems, type Composed, type Document, type Part, type Setting, type SettingDecl, type TextDecl, type Witness } from "@openseas/puzzle";
+import { read, relationProblem, rules, shapeProblems, start, witnessProblems, type Composed, type Document, type Part, type Setting, type SettingDecl, type TextDecl, type Witness } from "@openseas/puzzle";
 
 /** The stock starter's id. Every new project is a copy of it or of another project. */
 export const STARTER = "starter";
@@ -213,6 +213,8 @@ export function openProject(id: string, files: Readonly<Record<string, string>>,
       const wrong = settingProblem(s, s.default);
       if (wrong) invalid.push(wrong);
     }
+    const broke = relationProblem(composed.document);
+    if (broke) invalid.push(broke);
     if (invalid.length === 0) {
       try {
         read(start(composed, { seed: "open" }));

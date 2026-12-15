@@ -12,7 +12,7 @@ export interface Before {
 const WORDING = new Set(["description", "label", "mechanic", "rule", "history", "version", "texts"]);
 
 /** A document with its wording taken out: what is left is what a round or a judgement can turn on. */
-function numbersOf(value: unknown): unknown {
+export function numbersOf(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(numbersOf);
   if (value === null || typeof value !== "object") return value;
   return Object.fromEntries(

@@ -301,6 +301,76 @@ export function documentProblem(doc: Document): string | null {
     if (!starts.every((n, i) => Number.isInteger(n) && n > (starts[i - 1] ?? 0))) return "the tier starts are whole numbers that rise: steady, then sharp, then masterful, then legendary";
     if (!(Number.isInteger(paceWindowSeconds) && paceWindowSeconds >= 1)) return "pace is read over a whole number of seconds";
   }
+  // The five lists the shape kept empty until ADR 0165: what each names is the puzzle's own.
+  for (const z of doc.zones) {
+    if (typeof z.holds === "string" ? !typed(z.holds, "whole") : !(Number.isInteger(z.holds) && z.holds >= 1)) return `zone ${z.id} holds ${z.holds}, which is no whole number of pieces, and no whole number among the settings`;
+    const each = z.each ?? "round";
+    if (z.seenBy === "seat" && each !== "seat") return `zone ${z.id} is seen by its seat, so it must be one a seat`;
+    if (z.seenBy === "side" && each === "round") return `zone ${z.id} is seen by its side, so it must be one a seat or a side`;
+  }
+  for (const r of doc.relations) {
+    const what = `the relation ${r.is} on ${r.a}`;
+    if (!typed(r.a, r.is === "ascending" ? "list" : "whole")) return `${what} holds for ${r.a}, which is no ${r.is === "ascending" ? "list" : "whole number"} among the settings`;
+    if ((r.is === "at-most" || r.is === "below") && !typed(r.b, "whole")) return `${what} is held against ${r.b}, which is no whole number among the settings`;
+    if ((r.is === "at-most" || r.is === "below") && r.a === r.b) return `${what} is held against itself`;
+  }
+  for (const b of doc.deal.bounds) {
+    if (!typed(b.setting, "whole")) return `a bound's cap is ${b.setting}, which is no whole number among the settings`;
+    if (!doc.deal.draws.some((d) => d.id === b.caps)) return `the bound ${b.setting} caps the draw ${b.caps}, which the puzzle does not have`;
+  }
+  const letters = new Set<string>();
+  for (const c of doc.controls) {
+    const what = `control ${c.id}`;
+    if (c.move !== "none") {
+      const move = doc.moves.find((m) => m.id === c.move);
+      if (!move) return `${what} makes the move ${c.move}, which the puzzle does not have`;
+      if (Object.values(move.fields).some((f) => f === "place" || f === "places")) return `${what} makes the move ${c.move}, which carries a place, and a control points at none`;
+    }
+    const key = c.key.toUpperCase();
+    if (!/^[A-Z]$/.test(key)) return `${what} has the key ${c.key}, which is no one letter`;
+    if ("WASDQEF".includes(key)) return `${what} has the key ${key}, which the shared scheme uses`;
+    if (doc.board.shape === "grid" && doc.board.touch === 8 && "ZC".includes(key)) return `${what} has the key ${key}, which moves the cursor on a grid whose cells touch on eight`;
+    if (letters.has(key)) return `${what} has the key ${key}, which another control uses`;
+    letters.add(key);
+  }
+  for (const [what, list] of [["zone", doc.zones], ["control", doc.controls], ["signal", [...doc.signals.in, ...doc.signals.out]]] as const) {
+    const seen = new Set<string>();
+    for (const { id } of list) {
+      if (seen.has(id)) return `two ${what}s are named ${id}`;
+      seen.add(id);
+    }
+  }
+  return null;
+}
+
+/**
+ * What a round's settings break of the relations the document declares (ADR 0165), or null. Every host holds a
+ * round's settings to them before it starts, with each setting's own bounds, so every host refuses the same
+ * settings. A setting left out is read at its default.
+ */
+export function relationProblem(doc: Document, settings: Readonly<Record<string, Setting | undefined>> = {}): string | null {
+  const of = (id: string): Setting | undefined => settings[id] ?? doc.settings.find((s) => s.id === id)?.default;
+  const cells = (): number | null => {
+    const sides = doc.board.shape === "grid" ? [of(doc.board.width), of(doc.board.height)] : [of(doc.board.rings), of(doc.board.sectors)];
+    return typeof sides[0] === "number" && typeof sides[1] === "number" ? sides[0] * sides[1] : null;
+  };
+  for (const r of doc.relations) {
+    const a = of(r.a);
+    if (r.is === "ascending") {
+      if (Array.isArray(a) && a.some((n, i) => i > 0 && typeof n === "number" && typeof a[i - 1] === "number" && n < (a[i - 1] as number))) return `${r.a} falls from one entry to the next, and must never fall`;
+      continue;
+    }
+    if (typeof a !== "number") continue;
+    if (r.is === "fits") {
+      const most = cells();
+      if (most !== null && a > most) return `${r.a} is ${a}, and the board has ${most} cells`;
+      continue;
+    }
+    const b = of(r.b);
+    if (typeof b !== "number") continue;
+    if (r.is === "at-most" && a > b) return `${r.a} is ${a}, and must be at most ${r.b}, which is ${b}`;
+    if (r.is === "below" && a >= b) return `${r.a} is ${a}, and must be below ${r.b}, which is ${b}`;
+  }
   return null;
 }
 

@@ -3,8 +3,8 @@ import { t } from "@openseas/boards";
 import { textsLack, wordsLack, type Project } from "@openseas/projects";
 import { witnessProblem, type Witness } from "@openseas/puzzle";
 import type { ScenarioRow } from "./Timeline.jsx";
-import { WorkspaceIcon } from "./icons.jsx";
-import type { WorkspaceMode } from "./modes.js";
+import { WorkspaceIcon, type WorkspaceMark } from "./icons.jsx";
+import type { Place } from "./modes.js";
 import { stateLine } from "./panels.jsx";
 import { toLookAt } from "./scenarios.js";
 
@@ -49,11 +49,10 @@ const ICONS = {
       <circle cx="12" cy="12" r="3" fill="currentColor" />
     </>
   ),
-  copy: <path d="M9 9h10v11H9zM5 15V4h10" {...stroke} />,
 } as const satisfies Record<string, ReactNode>;
 
 /** A button that is an icon: its words are its label and its tip. */
-function Act({ icon, says, onClick, owed = false, disabled = false, testId }: { icon: keyof typeof ICONS | WorkspaceMode; says: string; onClick(): void; owed?: boolean; disabled?: boolean; testId?: string }) {
+function Act({ icon, says, onClick, owed = false, disabled = false, testId }: { icon: keyof typeof ICONS | WorkspaceMark; says: string; onClick(): void; owed?: boolean; disabled?: boolean; testId?: string }) {
   return (
     <button type="button" className={`tp-btn ck-act${owed ? " is-owed" : ""}`} aria-label={says} data-tip={says} disabled={disabled} onClick={onClick} data-testid={testId}>
       {icon in ICONS ? (
@@ -61,7 +60,7 @@ function Act({ icon, says, onClick, owed = false, disabled = false, testId }: { 
           {ICONS[icon as keyof typeof ICONS]}
         </svg>
       ) : (
-        <WorkspaceIcon mode={icon as WorkspaceMode} />
+        <WorkspaceIcon mark={icon as WorkspaceMark} />
       )}
     </button>
   );
@@ -74,12 +73,10 @@ function Mark({ state }: { state: "holds" | "diverges" | "breaks" | "missing" })
 /**
  * Checks (ADR 0151): whether the project can be saved as it stands, in the board's place. Three tiles say it at a
  * glance (ADR 0152): the project, its scenarios and its witness rounds, each with the mark of the worst in it. Under
- * them, worst first, a line each: what it lacks, its scenarios with how each stands, its witness rounds, and the
- * document as it will be saved, folded, read and never edited here. What a line leaves out is its tip. An invalid project shows only why it cannot be played, and the way to its two files of code.
+ * them, worst first, a line each: what it lacks, its scenarios with how each stands, and its witness rounds. The
+ * document as it will be saved is in Files, on the rail (ADR 0169). What a line leaves out is its tip. An invalid project shows only why it cannot be played, and the way to its two files of code.
  */
-export function Checks({ project, scenarios, actions, onGoto }: { project: Project; scenarios: readonly ScenarioRow[]; actions: CheckActions | null; onGoto(mode: WorkspaceMode): void }) {
-  const [copied, setCopied] = useState(false);
-  const doc = project.files["puzzle.json"] ?? "";
+export function Checks({ project, scenarios, actions, onGoto }: { project: Project; scenarios: readonly ScenarioRow[]; actions: CheckActions | null; onGoto(place: Place): void }) {
   if (project.state === "invalid" || !project.composed || !project.document || !actions)
     return (
       <div className="ws-checks st" data-testid="ws-checks" data-state="invalid">
@@ -94,8 +91,8 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
             ))}
           </ul>
           <div className="ck-acts">
-            <Act icon="rules" says={t("workspace.checks.open", { mode: t("workspace.mode.rules") })} onClick={() => onGoto("rules")} testId="ck-open-rules" />
-            <Act icon="board" says={t("workspace.checks.open", { mode: t("workspace.mode.board") })} onClick={() => onGoto("board")} testId="ck-open-board" />
+            <Act icon="parts.ts" says={t("workspace.checks.open", { mode: "parts.ts" })} onClick={() => onGoto({ chapter: "code", file: "parts.ts" })} testId="ck-open-rules" />
+            <Act icon="board.ts" says={t("workspace.checks.open", { mode: "board.ts" })} onClick={() => onGoto({ chapter: "code", file: "board.ts" })} testId="ck-open-board" />
           </div>
         </section>
       </div>
@@ -106,12 +103,6 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
   const inText = new Set([...textsLack(project.document), ...wordsLack(project.document, project.words)]);
   const missing = project.lacks.filter((line) => !witnessWrong.has(line));
   const rows = [...scenarios].sort((a, b) => ORDER[a.state] - ORDER[b.state]);
-  const copy = (): void => {
-    void navigator.clipboard
-      ?.writeText(doc)
-      .then(() => setCopied(true))
-      .catch(() => setCopied(false));
-  };
   return (
     <div className="ws-checks st" data-testid="ws-checks" data-state="valid" data-look={toLookAt(project, scenarios)}>
       <div className="ck-tiles" data-testid="ck-tiles">
@@ -146,14 +137,14 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
           </h3>
           <ul className="ck-rows" data-testid="checks-lacks">
             {missing.map((line) => {
-              const to: WorkspaceMode | null = inText.has(line) ? "text" : line.startsWith("its board file") ? "board" : null;
+              const to: Place | null = inText.has(line) ? { chapter: "skin", part: "words" } : line.startsWith("its board file") ? { chapter: "code", file: "board.ts" } : null;
               return (
                 <li key={line} className="ck-row">
                   <Mark state="missing" />
                   <span className="ck-what">{line}</span>
                   {to && (
                     <span className="ck-acts">
-                      <Act icon={to} says={t("workspace.checks.open", { mode: t(`workspace.mode.${to}`) })} onClick={() => onGoto(to)} />
+                      <Act icon={to.part ?? to.file ?? to.chapter} says={t("workspace.checks.open", { mode: to.file ?? t(`workspace.part.${to.part ?? "words"}`) })} onClick={() => onGoto(to)} />
                     </span>
                   )}
                 </li>
@@ -188,7 +179,12 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
       <section className="ck-sec">
         <div className="ck-head">
           <h3 className="ck-cap">{t("workspace.witnesses")}</h3>
-          <Act icon="record" says={t("workspace.record_witness")} onClick={actions.recordWitnesses} testId="record-witness" />
+          <button type="button" className="btn btn-mini tip ck-record" data-tip={t("workspace.record_witness_says")} onClick={actions.recordWitnesses} data-testid="record-witness">
+            <svg viewBox="0 0 24 24" width={14} height={14} aria-hidden="true">
+              {ICONS.record}
+            </svg>
+            {t("workspace.record_witness")}
+          </button>
         </div>
         {stood.length > 0 && (
           <ul className="ck-rows" data-testid="ck-witnesses">
@@ -196,7 +192,7 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
               <li key={i} className="ck-row" data-testid="ck-witness" data-state={wrong ? "diverges" : "holds"} title={t("workspace.checks.witness", { seed: w.seed, stage: project.words[`stage.${w.stage}`] ?? w.stage, version: w.version })}>
                 <Mark state={wrong ? "diverges" : "holds"} />
                 <span className="ck-what">{project.document!.ladder.length > 1 ? `${w.seed} · ${project.words[`stage.${w.stage}`] ?? w.stage}` : w.seed}</span>
-                <small className={`ck-how${wrong ? " is-diverges" : ""}`} title={wrong ?? t("workspace.checks.witness_holds", { score: String(w.read.score) })}>
+                <small className={`ck-how${wrong ? " is-diverges" : " is-score"}`} title={wrong ?? t("workspace.checks.witness_holds", { score: String(w.read.score) })}>
                   {wrong ? t("workspace.checks.witness_wrong") : String(w.read.score)}
                 </small>
                 <span className="ck-acts">
@@ -207,17 +203,6 @@ export function Checks({ project, scenarios, actions, onGoto }: { project: Proje
           </ul>
         )}
       </section>
-      <details className="ck-sec ck-doc" data-testid="ck-document">
-        <summary className="ck-file" title={t("workspace.checks.document_says")}>
-          puzzle.json
-        </summary>
-        <div className="ck-acts">
-          <Act icon={copied ? "accept" : "copy"} says={copied ? t("workspace.checks.copied") : t("workspace.checks.copy")} onClick={copy} testId="ck-copy" />
-        </div>
-        <pre tabIndex={0} data-testid="ck-document-text">
-          {doc}
-        </pre>
-      </details>
       </div>
     </div>
   );

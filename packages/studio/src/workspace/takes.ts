@@ -299,8 +299,10 @@ export function pinned(take: Take, at: number): Take {
 }
 
 /**
- * The snippet the playhead is in (decision 12): the stretch between the pin at or before it and the next pin
- * after it, the deal and the take's end standing in where there is no pin on a side. Null on a take with no pin.
+ * The snippet a playhead that has just come to `head` is in (ADR 0147 decision 12, ADR 0167): the stretch from the
+ * pinned move at or before it to the next pinned move after it, both moves in it, the deal and the take's end
+ * standing in where there is no pin on a side. A pinned move ends one snippet and starts the next, and read alone
+ * it starts one; `snippetHeld` says which it is for a playhead that came from somewhere. Null on a take with no pin.
  */
 export function snippetAt(take: Take, head: number, end: number): readonly [number, number] | null {
   const pins = (take.pins ?? []).map((p) => p.at).filter((at) => at > 0 && at <= end);
@@ -308,6 +310,20 @@ export function snippetAt(take: Take, head: number, end: number): readonly [numb
   const from = Math.max(0, ...pins.filter((at) => at <= head && at < end));
   const to = Math.min(end, ...pins.filter((at) => at > from && at > head));
   return to > from ? [from, to] : null;
+}
+
+/**
+ * The snippet the playhead is in, given the one it was in (ADR 0167): a snippet is kept until the playhead leaves
+ * it, so a playhead that comes to rest on its last pinned move is still in it. A snippet the take's pins no longer
+ * make is not kept.
+ */
+export function snippetHeld(take: Take, head: number, end: number, held: readonly [number, number] | null): readonly [number, number] | null {
+  if (held && head >= held[0] && head <= held[1]) {
+    const pins = (take.pins ?? []).map((p) => p.at).filter((at) => at > 0 && at <= end);
+    const edge = (at: number, side: number): boolean => at === side || pins.includes(at);
+    if (held[1] > held[0] && edge(held[0], 0) && edge(held[1], end) && !pins.some((at) => at > held[0] && at < held[1])) return held;
+  }
+  return snippetAt(take, head, end);
 }
 
 /** Where a take ends: on a still tempo its entries, on a ticking one the time it was played to. */
