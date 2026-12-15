@@ -2070,7 +2070,7 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(() => copy()).toEqual(merged);
     });
 
-    test("the five lists the shape admits are changed in place: a relation held and broken, a bound, a control and its key, a signal out and a zone (ADR 0165, ADR 0166)", async ({ page }) => {
+    test("the five lists the shape admits are changed in place: a relation held and broken, a bound, a control and its key, a signal out and a zone, with the control and the zone on the board (ADR 0165, ADR 0166, ADR 0171)", async ({ page }) => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap?chapter=deal");
       await settled(page);
@@ -2120,6 +2120,12 @@ test.describe("the puzzle workspace", () => {
       expect(copy().controls[0]!.key).toBe("N");
       await page.getByTestId("control-key-pass").fill("x");
       await expect.poll(() => copy().controls[0]!.key).toBe("X");
+      // The control is on the board (ADR 0171): a button under it, and a switch its letter turns over.
+      const canvas = page.getByTestId("ws-canvas");
+      await expect(canvas).toHaveAttribute("data-controls", "pass");
+      await expect(canvas).toHaveAttribute("data-busy", "0");
+      await canvas.press("x");
+      await expect(canvas).toHaveAttribute("data-controls", "pass*");
       // A signal out is added under Out, and one that carries a flag has no least or most.
       await page.getByTestId("add-signal_out").click();
       await page.getByTestId("new-signal_out").fill("heat");
@@ -2145,6 +2151,8 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(() => copy().zones).toEqual([{ id: "tray", holds: 2, player: "takes", each: "seat", seenBy: "seat" }]);
       await page.getByTestId("zone-each-tray-round").click();
       await expect.poll(() => copy().zones).toEqual([{ id: "tray", holds: 2, player: "takes" }]);
+      // And the zone is on the board, a strip of the spots it holds.
+      await expect(canvas).toHaveAttribute("data-zones", "tray:2");
       // The project is still one the studio plays: what was declared breaks nothing.
       await expect(page.getByTestId("ws-project")).toHaveAttribute("data-state", "valid");
     });
