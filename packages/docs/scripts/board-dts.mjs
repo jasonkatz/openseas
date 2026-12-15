@@ -11,9 +11,9 @@ const PACKAGES = join(HERE, "..", "..");
 export const BOARD_DTS_PATH = join(HERE, "..", "content", "api", "sdk", "board.d.ts");
 
 /** The puzzle's own shapes a board file reads, as the puzzle engine declares them. */
-const FROM_PUZZLE = ["Cell", "Piece", "MapRows", "Setting", "Settings", "Change", "Ground", "Event", "AnyMove"];
+const FROM_PUZZLE = ["Cell", "Spot", "Piece", "MapRows", "Setting", "Settings", "Change", "SpotChange", "Ground", "Event", "AnyMove"];
 /** Everything a board file is written in, in reading order. */
-const FROM_BOARD = ["BoardPart", "BoardDef", "Ctx", "Sheet", "Playback", "Moves", "Gesture", "By", "Scene", "Field", "Zone", "ScenePiece", "Mark", "Readout", "CanvasItem", "Frame", "Pen", "Skin", "Drawing", "Layer", "LayerBase", "TerrainLook", "Motion", "ChangeMotion", "Ease"];
+const FROM_BOARD = ["BoardPart", "BoardDef", "Ctx", "Sheet", "Playback", "Moves", "Gesture", "By", "Scene", "Field", "Zone", "ControlItem", "ScenePiece", "Mark", "Readout", "CanvasItem", "Frame", "Pen", "Skin", "Drawing", "Layer", "LayerBase", "TerrainLook", "Motion", "ChangeMotion", "Ease"];
 
 /** The functions a board file calls. Each is held to the SDK's own by the site's test. */
 const FUNCTIONS = `/** A board: the document it draws, and its parts in the order they are asked in. A board file's one export. */
@@ -26,6 +26,8 @@ export function grid(): BoardPart;
 export function drag(move?: string): BoardPart;
 /** The stock part for a move of one place: a tap on it. */
 export function tap(move?: string): BoardPart;
+/** The stock part for a move that takes a piece from a zone: a carry from its spot to a place, or a pick of the spot and a tap on the place. */
+export function carry(move: string): BoardPart;
 /** The stock part that shows one of the document's gauges as a row of pips above the board. */
 export function gauge(id: string): BoardPart;
 /** The stock board, which draws a project that brings no board file. */

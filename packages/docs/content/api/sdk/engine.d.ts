@@ -79,6 +79,7 @@ export interface Changes<P extends Puzzle> {
   sitOut(seat: Seat, phase?: PhaseId<P>): this;
   pay(payout: PayoutId<P>, to: Seat | Side): this;
   set(id: CountId<P>, value: number): this;
+  signal(id: string, value: number | boolean): this;
   open(task: TaskId<P>, holds?: { readonly [name: string]: unknown }): this;
   done(task: TaskId<P>): this;
   gather(into: ZoneRef, ...from: ZoneRef[]): this;

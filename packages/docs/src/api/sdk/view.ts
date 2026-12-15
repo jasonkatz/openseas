@@ -697,6 +697,19 @@ const emit: Member = {
           refused: ["The puzzle declares no such gauge or stat.", "It is `streak` or `best_streak`, which the engine keeps.", "It belongs to a layer that is off."],
         },
         {
+          name: "signal",
+          kind: "method",
+          signature: "signal(id: string, value: number | boolean): this",
+          description: "Sets a signal out to a value.",
+          about: ["The engine hands the signal on when it flows: with the entry that changed its value where it flows on change, once with the entry that ended the round where it flows at the end, and whenever a host reads it where it is sampled."],
+          params: [
+            { name: "id", type: "string", description: "The id of one of the puzzle's [signals out](/reference/puzzle#signals)." },
+            { name: "value", type: "number | boolean", description: "What it stands at from now on.", values: [{ value: "number", description: "A whole number, for a signal that carries a number." }, { value: "boolean", description: "True or false, for a signal that carries a flag." }] },
+          ],
+          returns: { type: "this", description: "The builder, to chain." },
+          refused: ["The puzzle declares no such signal out.", "The value is not what the signal carries, or is a number outside its least and most.", "It belongs to a layer that is off."],
+        },
+        {
           name: "open",
           kind: "method",
           signature: "open(task: TaskId<P>, holds?: { readonly [name: string]: unknown }): this",
