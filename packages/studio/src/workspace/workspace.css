@@ -4330,3 +4330,123 @@ button.mo-pick {
     display: none;
   }
 }
+
+/* A file read in Files is coloured as the code editor colours it, and a Markdown file is drawn as its page (ADR 0170). */
+.fl-text .tk-comment {
+  color: var(--st-faint);
+}
+.fl-text .tk-keyword,
+.fl-text .tk-key {
+  color: var(--st-accent-text);
+}
+.fl-text .tk-string,
+.fl-text .tk-number {
+  color: var(--st-mark-text);
+}
+.fl-text .tk-type {
+  color: var(--st-ok-text, var(--st-accent-text));
+}
+.fl-text .tk-mark {
+  color: var(--st-muted);
+}
+.fl-as {
+  margin-left: auto;
+}
+.fl-as > button {
+  padding: 0 9px;
+  font-size: 12px;
+}
+.fl-as + .fl-copy {
+  margin-left: 0;
+}
+.fl-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 18px 28px 28px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--st-line-strong) transparent;
+}
+.ws-md {
+  max-width: 68ch;
+  color: var(--st-fg);
+  font: 13.5px/1.6 var(--st-ui);
+}
+.ws-md > :first-child {
+  margin-top: 0;
+}
+.ws-md h1,
+.ws-md h2,
+.ws-md h3,
+.ws-md h4 {
+  margin: 1.5em 0 0.4em;
+  font-family: var(--st-display, var(--st-ui));
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ws-md h1 {
+  font-size: 21px;
+}
+.ws-md h2 {
+  font-size: 16.5px;
+}
+.ws-md h3,
+.ws-md h4 {
+  font-size: 14px;
+}
+.ws-md p,
+.ws-md ul,
+.ws-md ol,
+.ws-md pre,
+.ws-md table,
+.ws-md blockquote {
+  margin: 0 0 0.8em;
+}
+.ws-md ul,
+.ws-md ol {
+  padding-left: 1.4em;
+}
+.ws-md li + li {
+  margin-top: 0.25em;
+}
+.ws-md code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--st-well);
+  font-size: 0.9em;
+}
+.ws-md pre {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--st-well);
+  font-size: 12px;
+  overflow-x: auto;
+}
+.ws-md a {
+  color: var(--st-accent-text);
+}
+.ws-md blockquote {
+  padding-left: 12px;
+  border-left: 2px solid var(--st-line-strong);
+  color: var(--st-muted);
+}
+.ws-md hr {
+  margin: 1.4em 0;
+  border: 0;
+  border-top: 1px solid var(--st-line);
+}
+.ws-md table {
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.ws-md th,
+.ws-md td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--st-line);
+  text-align: left;
+  vertical-align: top;
+}
+.ws-md th {
+  color: var(--st-muted);
+  font-weight: 600;
+}

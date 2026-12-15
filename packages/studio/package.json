@@ -22,6 +22,7 @@
     "@openseas/projects": "workspace:*",
     "@openseas/protocol": "workspace:*",
     "@openseas/puzzle": "workspace:*",
+    "marked": "^18.3.0",
     "monaco-editor": "0.52.2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

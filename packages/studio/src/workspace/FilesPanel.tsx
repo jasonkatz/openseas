@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { t } from "@openseas/boards";
 import { filesInOrder } from "./code/files.js";
+import { languageOf, linesOf, tokensOf } from "./code/tokens.js";
+import { Markdown } from "./Markdown.jsx";
 
 /**
  * Files (ADR 0169): every file that makes the project, as it will be saved, read and never edited here. The list is
@@ -13,7 +15,10 @@ export function FilesPanel({ files, merged }: { files: Readonly<Record<string, s
   const [copied, setCopied] = useState<string | null>(null);
   const file = names.includes(picked) ? picked : (names[0] ?? "");
   const text = files[file] ?? "";
-  const lines = text.replace(/\n$/, "").split("\n");
+  // A Markdown file is drawn as the page it writes, or read as its source by a switch; any other is coloured as the code editor colours it.
+  const prose = file.endsWith(".md");
+  const [source, setSource] = useState(false);
+  const lines = useMemo(() => linesOf(tokensOf(text.replace(/\n$/, ""), languageOf(file))), [text, file]);
   const copy = (): void => {
     void navigator.clipboard
       .writeText(text)
@@ -39,6 +44,16 @@ export function FilesPanel({ files, merged }: { files: Readonly<Record<string, s
             {file}
           </span>
           <span className="fl-tag">{t("workspace.files.read_only")}</span>
+          {prose && (
+            <span className="ch-switch fl-as" role="tablist" aria-label={t("workspace.files.shown_as")}>
+              <button type="button" role="tab" aria-selected={!source} onClick={() => setSource(false)} data-testid="fl-as-page">
+                {t("workspace.files.as_page")}
+              </button>
+              <button type="button" role="tab" aria-selected={source} onClick={() => setSource(true)} data-testid="fl-as-source">
+                {t("workspace.files.as_source")}
+              </button>
+            </span>
+          )}
           <button type="button" className="btn btn-mini btn-quiet fl-copy" onClick={copy} data-testid="fl-copy">
             <svg viewBox="0 0 24 24" width={15} height={15} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={copied === file ? "M5 12.5l4.5 4.5L19 7.5" : "M9 9h10v11H9zM5 15V4h10"} />
@@ -46,15 +61,21 @@ export function FilesPanel({ files, merged }: { files: Readonly<Record<string, s
             {copied === file ? t("workspace.checks.copied") : t("workspace.checks.copy")}
           </button>
         </div>
-        <pre className="fl-text mono" tabIndex={0} data-testid="fl-text">
-          {lines.map((line, i) => (
-            <span key={i} className="fl-line">
-              <i aria-hidden="true">{i + 1}</i>
-              {line}
-              {"\n"}
-            </span>
-          ))}
-        </pre>
+        {prose && !source ? (
+          <div className="fl-page" tabIndex={0}>
+            <Markdown text={text} testId="fl-page" />
+          </div>
+        ) : (
+          <pre className="fl-text mono" tabIndex={0} data-testid="fl-text" data-language={languageOf(file) ?? ""}>
+            {lines.map((line, i) => (
+              <span key={i} className="fl-line">
+                <i aria-hidden="true">{i + 1}</i>
+                {line.map((token, k) => (token.kind === "plain" ? token.text : <span key={k} className={`tk-${token.kind}`}>{token.text}</span>))}
+                {"\n"}
+              </span>
+            ))}
+          </pre>
+        )}
       </section>
     </div>
   );

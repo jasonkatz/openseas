@@ -60,7 +60,8 @@ describe("the rail of a project's page (ADR 0156)", () => {
   it("has every chapter once, the puzzle's five first, then its skin, then its code and its files", () => {
     expect(RAIL.filter((c) => c !== null)).toEqual([...CHAPTERS]);
     expect(CHAPTERS.slice(0, 5)).toEqual([...DOCUMENT_CHAPTERS]);
-    expect(RAIL.filter((c) => c === null).length).toBe(2);
+    // No gap stands in it (ADR 0170).
+    expect(RAIL.filter((c) => c === null).length).toBe(0);
   });
 
   it("opens every chapter as a sidebar that widens but Code and Files, the two an invalid project still opens (ADR 0169)", () => {

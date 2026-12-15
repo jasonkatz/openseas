@@ -951,6 +951,14 @@ test.describe("the puzzle workspace", () => {
       await page.getByTestId("fl-file-parts.ts").click();
       await expect(page.getByTestId("fl-text")).toContainText("rules(document");
       await expect(page.getByTestId("fl-text")).not.toHaveAttribute("contenteditable");
+      // A file is coloured as the code editor colours it, and the design file is drawn as its page, or read as its source (ADR 0170).
+      await expect(page.locator("[data-testid=fl-text] .tk-keyword").first()).toHaveText("import");
+      await page.getByTestId("fl-file-design.md").click();
+      await expect(page.getByTestId("fl-page").locator("h1")).toBeVisible();
+      await page.getByTestId("fl-as-source").click();
+      await expect(page.getByTestId("fl-text")).toContainText("# ");
+      // The rail has no gap in it.
+      await expect(page.locator(".studio-rail .rail-gap")).toHaveCount(0);
       await page.getByTestId("ws-tab-files").click();
       await expect(page.getByTestId("record-witness")).toBeVisible();
       // The page is never wider than its window.

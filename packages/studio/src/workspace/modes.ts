@@ -8,8 +8,8 @@ import { CODE_FILES, type CodeFile } from "./code/files.js";
 export const CHAPTERS = ["round", "board", "deal", "scoring", "judgement", "skin", "code", "files"] as const;
 export type Chapter = (typeof CHAPTERS)[number];
 
-/** The rail, top to bottom: a null is the gap between the puzzle's own chapters, its skin, and its code and files. */
-export const RAIL: readonly (Chapter | null)[] = ["round", "board", "deal", "scoring", "judgement", null, "skin", null, "code", "files"];
+/** The rail, top to bottom, with no gap in it (ADR 0170). A null would be a gap. */
+export const RAIL: readonly (Chapter | null)[] = ["round", "board", "deal", "scoring", "judgement", "skin", "code", "files"];
 
 /** The chapters built from the document: what it declares of one concern, read from its shape. */
 export const DOCUMENT_CHAPTERS = ["round", "board", "deal", "scoring", "judgement"] as const satisfies readonly Chapter[];
