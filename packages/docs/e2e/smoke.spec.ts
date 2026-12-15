@@ -147,9 +147,10 @@ const SDK = [
   { root: "hooks", sections: 22 },
   { root: "view", sections: 7 },
   { root: "context", sections: 2 },
-  // The board SDK: a part's four hooks, and the four members of its context written out in full.
+  // The board SDK: a part's four hooks, and the members of its context written out in full, a zone and a switch among
+  // them (ADR 0171).
   { root: "board", sections: 4 },
-  { root: "board-context", sections: 5 },
+  { root: "board-context", sections: 7 },
 ];
 
 for (const o of SDK) {
@@ -188,7 +189,7 @@ test("an event's builder is defined in the section of emit, and the SDK's types 
   await page.goto("/reference/context#e-arrive");
   await expect(page.locator("#e-arrive")).toBeInViewport();
   await expect(page.locator("#e-arrive .values")).toContainText("in place");
-  expect(await page.getByTestId("sdk-context-emit").getByTestId("sdk-inner").count()).toBe(14);
+  expect(await page.getByTestId("sdk-context-emit").getByTestId("sdk-inner").count()).toBe(15);
   await page.goto("/reference/sdk");
   await expect(page.getByTestId("sdk-types")).toBeVisible();
   expect(await page.getByTestId("sdk-type").count()).toBeGreaterThan(25);
@@ -299,7 +300,7 @@ test("a board hook's section defines what it is handed, and a name in it leads t
   await expect(page).toHaveURL(/\/reference\/board-sdk#event$/);
   await expect(page.locator("#event")).toBeInViewport();
   await expect(page.getByTestId("board-types")).toBeVisible();
-  expect(await page.getByTestId("sdk-function").count()).toBe(7);
+  expect(await page.getByTestId("sdk-function").count()).toBe(8);
   expect(await page.getByTestId("sdk-type").count()).toBeGreaterThan(25);
   expect(await fits(page)).toBe(true);
 });
