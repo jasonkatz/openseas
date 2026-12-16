@@ -2,3 +2,4 @@
 export { WorkspaceHome } from "./WorkspaceHome.jsx";
 export { ProjectPage } from "./ProjectPage.jsx";
 import "./workspace.css";
+import "./front.css";
