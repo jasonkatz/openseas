@@ -11,9 +11,13 @@
   "callout.clear": "Clear",
   "callout.foul": "Foul",
   "callout.spill": "Spilled",
-  "callout.dump": "Dump",
+  "callout.dump": "Dumped",
   "reason.round_over": "The round is over.",
   "reason.unknown_move": "That is not a move of this puzzle.",
   "reason.off_board": "That is off the tower.",
-  "reason.not_linked": "Those two cannot trade places that way round."
+  "reason.not_linked": "Those two cannot trade places that way round.",
+  "callout.smooth": "Smooth",
+  "callout.smoke": "Smoke",
+  "callout.over": "Tank full, keep going",
+  "callout.full": "Tank full"
 }
