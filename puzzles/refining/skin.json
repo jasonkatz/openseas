@@ -140,7 +140,8 @@
       "tick": 100,
       "draw": 240,
       "bump": 180,
-      "pulse": 420
+      "pulse": 420,
+      "swap": 100
     }
   },
   "cues": {

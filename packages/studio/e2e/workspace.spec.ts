@@ -421,18 +421,22 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBe(before - 2);
   });
 
-  test("plays Refining on its board file: the tower drains down to the lamp, a drag carries a piece several steps, and a swap and a draw are made by key (ADR 0122)", async ({ page }) => {
+  test("plays Refining on its board file: the tower drains down to the lamp, a drag carries a piece several steps, and a swap and a draw are made by key (ADR 0122, ADR 0171) @phone", async ({ page }) => {
     await page.goto("/projects/refining");
     const canvas = page.getByTestId("ws-canvas");
     const view = async (): Promise<string> => (await canvas.getAttribute("data-view")) ?? "";
     await expect.poll(async () => (await view()).length).toBeGreaterThan(0);
     await expect(canvas).toHaveAttribute("data-busy", "0");
     // The clock at half speed, so no draw moves the tower while the drag below is worked out and made, however slow the machine.
+    // On a phone the pace is folded behind More, which is closed again so nothing lies over the board.
+    const folded = !(await page.getByTestId("ws-speed-0.5").isVisible());
+    if (folded) await page.getByTestId("tl-more").click();
     await page.getByTestId("ws-speed-0.5").click();
+    if (folded) await page.getByTestId("tl-more").click();
     const box = (await canvas.boundingBox())!;
-    // The sheet is the tower's nine columns and a half across, for the rows that stand to the right, and eleven rows: the tower's ten and the strip under them.
-    const [W, H] = [9, 10];
-    const [SW, SH] = [W + 0.5, H + 1];
+    // The sheet is the tower's six columns and a half across, for the rows that stand to the right, and its nine rows with the strip under them.
+    const [W, H] = [6, 9];
+    const [SW, SH] = [W + 0.5, H + 1.1];
     const grid = (v: string): string[][] => v.split("/").map((row) => row.match(/vapour|oil|tar|smoke|catalyst/g)!);
     // Its rows are flat, and every other one stands half a piece to the right; which ones turns over with each draw.
     let draws = 0;
@@ -473,7 +477,7 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(async () => grid(await view()), { timeout: 4000 }).toEqual(after);
     // A tap on the lamp under the outlet draws its row now: every row moves down a place, and fresh feed comes in at the top.
     const carried = await view();
-    await page.mouse.click(box.x + ((SW - 0.5) * box.width) / SW, box.y + ((H + 0.5) * box.height) / SH);
+    await page.mouse.click(box.x + ((SW - 0.5) * box.width) / SW, box.y + ((H + 0.55) * box.height) / SH);
     await expect.poll(view, { timeout: 4000 }).not.toBe(carried);
     draws++;
     // Spilled vapour may come back as smoke where it stood, so smoke is read as the vapour it was.

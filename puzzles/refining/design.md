@@ -1,74 +1,156 @@
 # Refining
 
-Status: a project. A prototype (ADR 0036, ADR 0080) whose rules moved into this folder in
-ADR 0122, and held tick for tick to the example they moved from until 1.0, when the tower was turned on end
-(below). In the studio at `/projects/refining`. The
-prototype's own page, engine and board are still at `/play/refining` until this folder replaces them.
+Status: a project, at 2.0 (ADR 0171). In the studio at `/projects/refining`. A successor, not one of the
+game's own new designs: it follows the original's Distilling, keeps that puzzle's mechanics and gives
+everything a player sees and hears its own form. Where it departs is in `docs/DESIGN.md` section 6.
 
-Its role, scoring, luck and skill are in `docs/prototypes/refining.md`, and its rules are those with the tower
-turned on end. This file says what is the folder's own.
+The prototype it grew from (ADR 0080) is still at `/play/refining`, with its own engine, board and guide:
+a 120 second round on a tower that drains sideways. Its design file is `docs/prototypes/refining.md`.
+This folder no longer follows it.
+
+## Role
+
+A prototype still: dealt only in the studio. It is a crafting puzzle, and `docs/DESIGN.md` lists all
+crafting as later. The role it could take is a batch at a refinery: a round fills one tank, and the tier
+says how good the tank is.
+
+## The puzzle
+
+A refinery's tower holds three fractions and is sorted before the outlet draws it off. The tower is six
+wide and nine tall, always full, and packed as a honeycomb on its side: its rows are flat and every
+other one stands half a piece to the right, so a piece touches two in the row above and two in the row
+below. Those four are its partners: a swap is diagonal only.
+
+- **Three fractions in a cycle.** Vapour (a drop), oil (a disc) and tar (a block). A pair on a diagonal
+  may trade when its left piece is vapour beside tar, tar beside oil, or oil beside vapour. So each
+  fraction moves right past one partner and left past another, up or down as the player likes:
+
+  | Fraction | Moves right past | Moves left past |
+  |---|---|---|
+  | Vapour | Tar | Oil |
+  | Tar | Oil | Vapour |
+  | Oil | Vapour | Tar |
+
+  The pair a swap leaves is the wrong way round, so no swap is undone straight away. The original's
+  tower drains sideways and its pieces trade up and down: this is that tower turned a quarter.
+- **The clock draws the outlet.** Every ten seconds (`pulseTicks`) the outlet, the bottom row, leaves.
+  Every row moves down a place, keeping where it stands, and a fresh row of feed comes in at the top.
+  The player may draw early, and the clock starts again from there.
+- **Up or down by weight.** A row with more tar than vapour and smoke sinks to the sump. Any other
+  rises to the tank. Oil and catalysts weigh nothing.
+- **A row that sinks pays nothing and fills nothing.** With no vapour in it, it is a **dump**: the way
+  to be rid of tar and oil. With vapour in it, it is a **spill**, and every second vapour spilled
+  (`smokeEvery`) comes back as smoke.
+- **A row that rises is paid a piece at a time:** 10 a vapour, 2 an oil, 30 a catalyst, and 20 off a
+  tar and 30 off a smoke. It is **clear** (vapour and catalysts only), **smooth** (no tar or smoke,
+  more vapour than oil), **plain** (no tar or smoke, but not smooth) or **foul** (tar or smoke in it).
+  A smooth row adds 20.
+- **The clear run.** The k-th clear row in a run adds 40 × k, k capped at `runCap`. Only a row that
+  rises and is not clear ends the run: a dump or a spill leaves it alone.
+- **The tank is the round.** It holds eight rising rows (`tankRows`), and the round ends when it is
+  full. Nothing is paid for speed. A clock of five minutes stands behind it, so a round that only dumps
+  still ends.
+- **A tank filled clear plays on.** If all eight rows are clear, the round goes on: every clear row
+  after that is paid at the cap, and the first draw that is not a clear row ends it.
+- **Smoke** stands in place of the first vapour in the row nearest the outlet that holds any. It
+  weighs and swaps as vapour and fouls a rising row.
+- **Catalysts.** A piece of feed is a catalyst 30 times in a thousand. It never moves and swaps with
+  nothing. A row with one needs a vapour fewer to be clear. One that sinks costs 10.
+- **The opening.** The outlet opens on a row of tar, so the first draw is a dump, and the first row
+  that can be graded has a whole count to be sorted in.
+
+The compound move the puzzle pays most for: **a tank of clear rows in one run**, the feed sorted into
+vapour for the tank and tar and oil for the sump, row after row, with the junk rows each kept a tar so
+they sink.
+
+## Luck and skill
+
+- **Luck:** the opening tower, the fresh feed and where catalysts fall, each on a stream of its own.
+  A row is seen for nine draws before it is the outlet.
+- **First skill:** reading the links. A line joins every pair that may trade, and the outlet's frame
+  and the lamp say how its row would go and what it would pay.
+- **Second skill:** routes. Vapour goes right only past tar and left only past oil, so a row is
+  fixed with a short chain: a swap to line a piece up, then the swap across.
+- **Third skill:** dumps. A row of oil alone rises, plain, and ends the run. A junk row needs a tar in
+  it to sink, and no vapour, or it spills.
+- **Fourth skill:** working the tower, not the outlet. Rows higher up have longer, and vapour gathered
+  there comes down already sorted.
+- **Fifth skill:** the run. Every row in the tank clear, so the tank stays open.
+
+Bait: drawing early on a row that merely rises. It fills the tank sooner, and the tank is all there is.
 
 ## Rules in code
 
-`parts.ts`: one part, the tower, on the puzzle engine, on a ticking tempo of a tenth of a second. Every number
-is a setting in `puzzle.json`. The tower drains downward: the outlet is the bottom row, a draw grades it, moves every row
-down a place and feeds a fresh row in at the top. The rows are flat and every other one stands half a piece to
-the right, so a piece touches two in the row above and two in the row below; a swap is with one of the two below,
-and what the example asks of the upper piece of a pair is asked of the left one: vapour left of tar, tar left of
-oil and oil left of vapour may trade, so each fraction moves left past one partner and right past another. A row keeps where it stands as it moves down, so which
-rows stand to the right turns over with every draw: the tower is the example's turned a quarter. A row is graded as the example grades a column, and smoke comes back on the first
-vapour in the row nearest the outlet that holds any. A draw reports two events: the grade, with the outlet leaving
-and every row moving down, and then `refill`, the fresh feed arriving. The feed is luck, and a preview stops where
-luck comes in, so with the two apart a board asking what a draw would do is told the grade. The example still
-drains sideways into a column, so the folder is no longer held to it (`moved.test.ts`).
+`parts.ts`: one part, the tower, on the puzzle engine, on a ticking tempo of a tenth of a second. Every
+number is a setting in `puzzle.json`. A draw reports two events: the grade, with the outlet leaving and
+every row moving down, and then `refill`, the fresh feed arriving. The feed is luck, and a preview stops
+where luck comes in, so a board asking what a draw would do is told the grade and its points.
 
-## Size and clock
-
-The owner chose the shape: a tower that stands tall, nine columns by ten rows, so it fits a phone held upright,
-with fresh feed coming in at the top. A row is drawn every twelve seconds and a round is three minutes, where the
-prototype's tower is six by five, drawn every eight seconds over two minutes. Every row has ten draws to be sorted
-on its way down, but a clear row needs nine vapour (eight with a catalyst), which a feed of 45 vapour in a hundred
-rarely gives (see Tiers). On the way, eight by five sideways was tried and played as before, and ten by nine
-sideways left the bots scoring almost nothing.
+The tank is a task, `row`, and the round's first ending is a stock that counts it (ADR 0171). A rising
+row finishes the task and the fresh feed opens the next. The last row of a tank filled clear leaves the
+task open, and that is the whole of playing on. The rules' hint is the swap that sorts the tower most.
 
 ## Input and feedback
 
-Its board file draws it (`board.ts`): one part of its own, the tower.
+Its board file draws it (`board.ts`): one part of its own, the tower. A ticking round never holds the
+board, so a touch is always taken.
 
-- **The tower** is a honeycomb on its side. The field's rows are shifted, every other one half a cell to the
-  right, and the SDK draws the fractions, the marks and the touches by that (ADR 0150). Which rows stand to the
-  right turns over with every draw, so a piece keeps where it stands as its row moves down: the board counts the
-  draws it plays. The outlet's row, the bottom one, is framed.
-- **Fractions** are drawn by the SDK from the skin, each a silhouette of its own: vapour a drop, oil a disc,
-  tar a block, smoke a cloud and a catalyst a hex nut.
-- **A line** joins every pair that may swap. Which may is a rule, so the board asks the rules for each pair
-  whenever the tower changes, and never works one out.
-- **The strip** under the tower holds a pip for each clear row the run pays for, filled for each in the run,
-  and the lamp under the outlet. A ring round the lamp fills as the clock comes round to the next draw. In it
-  is how the outlet's row would go if drawn now, asked of the rules: an arrow up for a row that rises,
-  filled when it is clear and struck when it is foul, and an arrow down for one that sinks.
-- **A drag carries its piece.** Each time the press comes onto a piece it may trade with, the two swap and the
-  drag goes on from there, so one drag takes a piece several steps; the carried piece wears an amber ring while the
-  press is down. A step the rules would refuse stops the piece until the press moves on. Each swap waits on the one
-  before it to come back, so a fast drag is followed through every place it crossed, and let go, the piece goes on
-  to where the press ended. A draw while the press is down lets the piece go: its row has moved.
-- **A swap** is also a tap on a piece, which rings it in amber, and then on the other.
+- **A drag carries its piece.** Each time the press comes onto a piece it may trade with, the two swap
+  and the drag goes on from there, so one drag takes a piece several steps. The piece in hand is drawn
+  larger with an amber ring, its links are amber, and a disc lies under each piece it may trade with.
+  A step the rules would refuse leans the piece that way and back, and it stays. A draw while the press
+  is down lets the piece go: its row has moved.
+- **A swap** is also a tap on a piece, which picks it and lights where it may go, and then on the other.
+  The two slide past each other in a tenth of a second, eased.
 - **A draw** by hand is a tap on the lamp.
-- By the keys: arrows move the cursor, which is drawn once the keys are used. Space or Enter swaps the piece under it with the one down and to its
-  left, and Shift with either the one down and to its right. The down arrow past the tower's bottom draws the outlet.
-- **A row drawn** is washed where it stood: amber for a clear or a smooth one, red for a foul one, dim for
-  one that sank. A clear row is called out, bigger the longer the run (`callout.clear`), and so are a foul
-  one, a spill and a dump. **Smoke** is ringed in red where it comes back.
+- By the keys: arrows move the cursor. Space or Enter swaps the piece under it with the one down and to
+  its left, and Shift with either the one down and to its right. The down arrow past the bottom draws.
+- **The outlet,** the bottom row, is framed. The frame wears how the row would go if drawn now: amber
+  and washed for a clear row, cream for a smooth one, red for a foul one. A line along its foot fills as
+  the clock comes round, and throbs over the last fifth.
+- **The lamp** is a ring that fills with the clock round an arrow: up for a row that rises, filled
+  when clear and struck when foul, and down for one that sinks, struck when it would spill. Beside it
+  is what the row would pay.
+- **The tank** is a row of eight places under the tower, each signed by how its row went: a filled
+  triangle for a clear row, a ring for a smooth one, a bar for a plain one, a cross for a foul one.
+  Beside it is the run, once it is two or more, and the clear rows drawn past a full tank.
+- **A row drawn** lifts and fades when it rises and drops when it sinks, the tower moves down and the
+  feed slides in, in a quarter of a second. The row is washed in its tone and called out: Clear, Smooth,
+  Foul, Spilled, Dumped. Smoke is ringed in red where it comes back, and called out.
+- **The beat,** one amber pulse of the board, is kept for a clear run of three or more, stronger the
+  longer the run.
+- **Sounds:** a swap, each grade, smoke and the round's end each have a cue in the skin.
 
-Not here yet, and in the prototype's board: the points the outlet would pay written by the lamp (the grade event
-carries no points), and the six keys that step round the honeycomb.
+Not here yet: a stage ladder (the puzzle has one layer and says so), and a host readout of the tank in
+place of the clock's.
 
 ## Tiers
 
-At nine by ten, drained downward, the three generic bots (ADR 0144) do not come apart, so `starts` sets none: over
-12 seeds they averaged 2 at random, 19 taking the best move in sight and 4 planning ahead, and the best round any of
-them played scored 70. Careless play lands below plain play, as rule 17 of the `puzzles` skill asks, but planning
-ahead does worse than taking the best move in sight. The starts stand where they were set at eight by five
-sideways, a draw every eight seconds: Steady 30, Sharp 43, Masterful 88, Legendary 250 (the bots' means then were
-18, 43 and 88). Open for play: whether a person sorts a nine-wide row clear, and whether the feed's vapour or what
-makes a row clear should move.
+Set by hand from three bots of this puzzle's own, since the three generic bots (ADR 0144) do not come
+apart on it: a swap scores nothing now, so the best move in sight is no better than a random one, and
+`starts` sets none (careless 156, one move 145, rollout 167 over 12 seeds, before tar cost 20).
+
+| Bot | Mean score | Clear rows |
+|---|---|---|
+| idle: the clock's draws and nothing else | 107 | 0.1 |
+| careless: any move at random, draws included | 81 | 0.2 |
+| sorter: the swap that sorts the tower most, twice a second | 279 | 1.3 |
+| two ahead: the first of the two swaps that sort it most, drawing early on a clear row or a dump | about 490 at tar 15 | 3.3 |
+
+Steady starts at 190, halfway from idle to the sorter. Sharp at 280, the sorter. Masterful at 450, two
+ahead. Legendary at 1,000, which takes a run of six or so: a tank of eight clear rows in one run pays
+1,920. Idle and careless play land Green, a tier below plain sorting, as rule 17 of the `puzzles` skill
+asks. Tar was moved from 15 to 20 a piece so that leaving the tower alone stays there.
+
+Open for play: whether a person sorts a six-wide row clear in the ninety seconds it takes to come down,
+whether ten seconds a draw is the right wait when nothing is paid for speed, and how often a tank is
+filled clear.
+
+## The bar
+
+- **Broken, rule 12:** a round is its tank, not its clock (ADR 0171). The clock is only behind it.
+- **Broken, rule 17:** the starts are not from the generic bots, for the reason above.
+- **Broken, rule 26:** no ladder yet.
+- **Open, rule 14:** clear rows and their run are about half of a planner's score and nearly all of a
+  perfect one's. That is the original's shape; the piece values are what keep a middling round from
+  being worth nothing.

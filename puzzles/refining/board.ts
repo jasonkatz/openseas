@@ -69,6 +69,12 @@ interface Drag {
 const WAIT_MS = 2000;
 type SwapMove = { move: "swap"; at: Cell; dir: number };
 const same = (a: Cell | null, b: Cell): boolean => a !== null && a.x === b.x && a.y === b.y;
+/** How far the clock has come round to the next draw, from 0 to 1, by the frame's time. A closed tank has no clock. */
+function through(s: Tower, ctx: Ctx<Tower>, time: number): number {
+  s.since ??= time;
+  const pulse = Number(ctx.settings.pulseTicks ?? 0) * ctx.length("tick");
+  return s.full || pulse <= 0 ? 0 : Math.min(1, (time - s.since) / pulse);
+}
 /** The piece a player has in hand: the one a drag carries, or the one a tap picked. */
 const inHand = (s: Tower): Cell | null => (s.drag && !s.drag.done && !s.drag.dead ? s.drag.carried : s.held);
 
@@ -108,9 +114,7 @@ const tower = part<Tower>({
         }
 
         // The lamp: a ring that fills as the clock comes round to the next draw, round a sign of how the outlet would go.
-        s.since ??= frame.time;
-        const pulse = Number(ctx.settings.pulseTicks ?? 0) * ctx.length("tick");
-        const through = s.full ? 0 : pulse > 0 ? Math.min(1, (frame.time - s.since) / pulse) : 0;
+        const round = through(s, ctx, frame.time);
         const [x, y] = [wide - 0.5, mid];
         const grade = s.outlet?.grade ?? null;
         const rises = grade !== "dump" && grade !== "spill";
@@ -122,7 +126,7 @@ const tower = part<Tower>({
         pen.stroke();
         pen.strokeStyle = frame.tone(tone);
         pen.beginPath();
-        pen.arc(x, y, 0.36, -Math.PI / 2, -Math.PI / 2 + through * Math.PI * 2);
+        pen.arc(x, y, 0.36, -Math.PI / 2, -Math.PI / 2 + round * Math.PI * 2);
         pen.stroke();
         // A row that rises is an arrow up, one that sinks an arrow down. A clear one is filled, a foul one struck.
         const tip = rises ? -1 : 1;
@@ -180,6 +184,19 @@ const tower = part<Tower>({
         pen.strokeStyle = frame.tone(grade === "clear" || grade === "smooth" || grade === "foul" ? tone : "line");
         pen.lineWidth = grade === "clear" ? 0.06 : 0.04;
         pen.stroke();
+        // The clock, along the frame's foot: it fills as the draw comes, and throbs over its last fifth.
+        const round = through(s, ctx, frame.time);
+        if (round > 0) {
+          pen.strokeStyle = frame.tone(grade ? TONE[grade] : "cream");
+          pen.globalAlpha = round > 0.8 ? 0.65 + 0.35 * Math.sin(frame.time * 0.02) : 0.8;
+          pen.lineWidth = 0.07;
+          pen.lineCap = "round";
+          pen.beginPath();
+          pen.moveTo(ox + 0.2, oy + 0.92);
+          pen.lineTo(ox + 0.2 + (width - 0.48) * round, oy + 0.92);
+          pen.stroke();
+          pen.globalAlpha = 1;
+        }
         // The links: a line for each pair that may swap.
         pen.strokeStyle = frame.tone("line");
         pen.lineWidth = 0.09;
@@ -235,7 +252,23 @@ const tower = part<Tower>({
         s.drag.waiting = false;
         if (!s.drag.done && !s.drag.dead) ctx.mark("carried", { shape: "ring", places: [s.drag.carried], tone: "amber" });
       }
-      return;
+      if (!field) return;
+      // The two slide past each other, quick and eased, each to wherever it stands when the frame comes: a swap made
+      // on top of this one takes its pieces on from where they are.
+      const pair = [event.fields.at as Cell, event.fields.other as Cell].flatMap((c) => {
+        const p = ctx.at(c);
+        return p ? [{ p, x: p.x, y: p.y }] : [];
+      });
+      playback.changes({ travel: 0 });
+      playback.tween(ctx.length("swap"), (t) => {
+        for (const { p, x, y } of pair) {
+          if (!p.at || p.leaving) continue;
+          const to = centreOn(field, p.at);
+          p.x = x + (to.x - x) * t;
+          p.y = y + (to.y - y) * t;
+        }
+      });
+      return true;
     }
     if (event.event === "smoke") {
       playback.changes();
@@ -274,11 +307,10 @@ const tower = part<Tower>({
     // to wherever its piece stands when the frame comes, so a swap made meanwhile is never undone by it.
     const ms = ctx.length("draw");
     playback.changes({ travel: 0, arrive: ms, leave: ms });
-    const centre = (c: Cell): { x: number; y: number } => ({ x: field.x + c.x + 0.5 + (field.shift?.(c.y) ?? 0), y: field.y + c.y + 0.5 });
     playback.tween(ms, (t) => {
       for (const { p, x, y } of moved) {
         if (!p.at || p.leaving) continue;
-        const to = centre(p.at);
+        const to = centreOn(field, p.at);
         p.x = x + (to.x - x) * t;
         p.y = y + (to.y - y) * t;
       }
