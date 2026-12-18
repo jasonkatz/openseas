@@ -88,7 +88,8 @@ export const TEXT = keys({ key: text, description: text, form: one(...TEXT_FORMS
 export const EVALUATION = keys({ tierStarts: keys({ steady: number, sharp: number, masterful: number, legendary: number }), paceWindowSeconds: number });
 export const MOMENT = keys({ event: text, size: text, most: amount }, { when: text });
 export const SIGNAL = keys({ id: text, description: text, type: one("number", "flag"), when: one("on-change", "sampled", "at-end") }, { min: number, max: amount });
-export const END = keys({ id: text, by: one("budget", "clock"), setting });
+/** `stock` is met when as many tasks have been finished as its setting holds: a round with a fixed amount of work in it. */
+export const END = keys({ id: text, by: one("budget", "clock", "stock"), setting });
 /** A named place beside the board that holds pieces, each in a numbered spot. */
 export const ZONE = keys({ id: text, holds: amount, player: one("watches", "takes") }, { each: one("round", "seat", "side"), seenBy: one("everyone", "seat", "side", "nobody") });
 /** What two settings keep between them, or one list within itself, or one count against the board. */

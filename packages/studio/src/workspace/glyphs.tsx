@@ -22,6 +22,7 @@ export const GLYPHS = {
   "round.ends.by": {
     "budget": <path d="M4 8h16v8H4zM8 8v8M12 8v8" />,
     "clock": <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2" />,
+    "stock": <path d="M5 4v16h14V4M8 16h8M8 12h8M8 8h8" />,
   },
   "moves.gesture": {
     "tap": <><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /><path d="M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z" /></>,

@@ -3,7 +3,7 @@
 Status: Accepted. From the owner's pick on 16 December, option C of three for each, drawn first on
 the design canvas. It supersedes the part of ADR 0159 that put the whole sheet and every project in
 the menu on a project's name, and the part of ADR 0108 that drew home as the older list drew its
-rows. The rest of both stands. The number 0171 is taken by a change still open.
+rows. The rest of both stands.
 
 ## Context
 
