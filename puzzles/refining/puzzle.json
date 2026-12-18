@@ -16,10 +16,10 @@
     },
     {
       "version": "2.0",
-      "description": "Rebuilt on the original's shape. The round is the tank: it ends when eight rows have risen, a clock only behind it, and a tank filled clear plays on until a draw that is not a clear row. A rising row is paid a piece at a time, vapour and catalysts for, tar and smoke against, with the clear run on top, and a spill no longer ends the run. The tower is six wide and nine tall, opens on an outlet of tar, and is drawn every ten seconds"
+      "description": "Rebuilt on the original's shape. The tower drains sideways again: eight columns of six, every other one half a piece low, the outlet its rightmost column, every column moving a place right on a draw and fresh feed entering on the left, a swap with one of the two pieces touching a piece in the column to its right. The round is the tank: it ends when eight columns have risen, a clock only behind it, and a tank filled clear plays on until a draw that is not a clear column. A rising column is paid a piece at a time, vapour and catalysts for, tar and smoke against, with the clear run on top, and a spill no longer ends the run. It opens on an outlet of tar and is drawn every ten seconds"
     }
   ],
-  "mechanic": "Swap a fraction past its partner on a diagonal; the outlet row is drawn on a clock, sinks or rises by weight, and a rising row fills the tank and is paid by what it holds",
+  "mechanic": "Swap a fraction past its partner on a diagonal; the outlet column is drawn on a clock, sinks or rises by weight, and a rising column fills the tank and is paid by what it holds",
   "verb": "swap",
   "round": {
     "tempo": {
@@ -30,7 +30,7 @@
       {
         "id": "tank",
         "by": "stock",
-        "setting": "tankRows"
+        "setting": "tankHolds"
       },
       {
         "id": "clock",
@@ -63,7 +63,7 @@
       "description": "columns on the board",
       "group": "board",
       "unit": "cells",
-      "default": 6
+      "default": 8
     },
     {
       "id": "height",
@@ -73,7 +73,7 @@
       "description": "rows on the board",
       "group": "board",
       "unit": "cells",
-      "default": 9
+      "default": 6
     },
     {
       "id": "roundSeconds",
@@ -96,11 +96,11 @@
       "default": 2000
     },
     {
-      "id": "tankRows",
+      "id": "tankHolds",
       "type": "whole",
-      "description": "rising rows the tank holds; the round ends when it is full",
+      "description": "rising columns the tank holds; the round ends when it is full",
       "group": "tempo",
-      "unit": "rows",
+      "unit": "columns",
       "default": 8,
       "min": 1,
       "max": 100
@@ -153,7 +153,7 @@
     {
       "id": "runCap",
       "type": "whole",
-      "description": "the run past which a clear row pays no more",
+      "description": "the run past which a clear column pays no more",
       "group": "scoring",
       "default": 8,
       "min": 1,
@@ -162,7 +162,7 @@
     {
       "id": "clearPoints",
       "type": "whole",
-      "description": "points for a clear row, times its place in the run, on top of its pieces",
+      "description": "points for a clear column, times its place in the run, on top of its pieces",
       "group": "scoring",
       "default": 40,
       "min": 0,
@@ -171,7 +171,7 @@
     {
       "id": "smoothPoints",
       "type": "whole",
-      "description": "points for a smooth row, on top of its pieces",
+      "description": "points for a smooth column, on top of its pieces",
       "group": "scoring",
       "default": 20,
       "min": 0,
@@ -180,7 +180,7 @@
     {
       "id": "vapourPoints",
       "type": "whole",
-      "description": "points for each vapour in a rising row",
+      "description": "points for each vapour in a rising column",
       "group": "scoring",
       "default": 10,
       "min": 0,
@@ -189,7 +189,7 @@
     {
       "id": "oilPoints",
       "type": "whole",
-      "description": "points for each oil in a rising row",
+      "description": "points for each oil in a rising column",
       "group": "scoring",
       "default": 2,
       "min": 0,
@@ -198,7 +198,7 @@
     {
       "id": "catalystPoints",
       "type": "whole",
-      "description": "points for each catalyst in a rising row",
+      "description": "points for each catalyst in a rising column",
       "group": "scoring",
       "default": 30,
       "min": 0,
@@ -207,7 +207,7 @@
     {
       "id": "tarPoints",
       "type": "whole",
-      "description": "points each tar in a rising row takes away",
+      "description": "points each tar in a rising column takes away",
       "group": "scoring",
       "default": -20,
       "min": -10000,
@@ -216,7 +216,7 @@
     {
       "id": "smokePoints",
       "type": "whole",
-      "description": "points each smoke in a rising row takes away",
+      "description": "points each smoke in a rising column takes away",
       "group": "scoring",
       "default": -30,
       "min": -10000,
@@ -284,7 +284,7 @@
   "layers": [
     {
       "id": "full",
-      "rule": "swap a fraction past its partner on a diagonal; the outlet row is drawn on a clock, sinks or rises by weight, and a rising row fills the tank and is paid by what it holds",
+      "rule": "swap a fraction past its partner on a diagonal; the outlet column is drawn on a clock, sinks or rises by weight, and a rising column fills the tank and is paid by what it holds",
       "brings": {
         "draws": [
           "deal",
@@ -316,7 +316,7 @@
           "height",
           "roundSeconds",
           "maxMoves",
-          "tankRows",
+          "tankHolds",
           "vapourPermille",
           "oilPermille",
           "catalystPermille",
@@ -343,7 +343,7 @@
           "waste"
         ],
         "tasks": [
-          "row"
+          "fill"
         ]
       }
     }
@@ -380,7 +380,7 @@
   "moves": [
     {
       "id": "swap",
-      "description": "swap the piece at a place with the one down and to the left (0) or down and to the right (1) of it in the row below",
+      "description": "swap the piece at a place with the one up and to the right (0) or down and to the right (1) of it in the column to its right",
       "gesture": "drag",
       "fields": {
         "at": "place",
@@ -419,7 +419,7 @@
     },
     {
       "id": "clear",
-      "description": "a row of vapour rose to the tank, and extended the clear run",
+      "description": "a column of vapour rose to the tank, and extended the clear run",
       "fields": {
         "early": "flag",
         "vapours": "number",
@@ -440,7 +440,7 @@
     },
     {
       "id": "smooth",
-      "description": "a row rose with no tar or smoke and more vapour than oil",
+      "description": "a column rose with no tar or smoke and more vapour than oil",
       "fields": {
         "early": "flag",
         "vapours": "number",
@@ -461,7 +461,7 @@
     },
     {
       "id": "plain",
-      "description": "a row rose with no tar or smoke, but no more vapour than oil",
+      "description": "a column rose with no tar or smoke, but no more vapour than oil",
       "fields": {
         "early": "flag",
         "vapours": "number",
@@ -482,7 +482,7 @@
     },
     {
       "id": "foul",
-      "description": "a row rose with tar or smoke in it",
+      "description": "a column rose with tar or smoke in it",
       "fields": {
         "early": "flag",
         "vapours": "number",
@@ -504,7 +504,7 @@
     },
     {
       "id": "dump",
-      "description": "a row with no vapour sank to the sump",
+      "description": "a column with no vapour sank to the sump",
       "fields": {
         "early": "flag",
         "vapours": "number",
@@ -525,7 +525,7 @@
     },
     {
       "id": "spill",
-      "description": "a row sank and spilled its vapour",
+      "description": "a column sank and spilled its vapour",
       "fields": {
         "early": "flag",
         "vapours": "number",
@@ -546,7 +546,7 @@
     },
     {
       "id": "refill",
-      "description": "fresh feed came in at the top",
+      "description": "fresh feed came in on the left",
       "fields": {
         "count": "number"
       },
@@ -694,8 +694,8 @@
   },
   "tasks": [
     {
-      "id": "row",
-      "description": "the tank's next row: a row that rises fills it",
+      "id": "fill",
+      "description": "the tank's next column: a column that rises fills it",
       "open": 1,
       "ends": [
         "done"
@@ -708,23 +708,23 @@
   "stats": [
     {
       "id": "draws",
-      "description": "rows drawn"
+      "description": "columns drawn"
     },
     {
       "id": "risen",
-      "description": "rows in the tank"
+      "description": "columns in the tank"
     },
     {
       "id": "clears",
-      "description": "clear rows"
+      "description": "clear columns"
     },
     {
       "id": "smooths",
-      "description": "smooth rows"
+      "description": "smooth columns"
     },
     {
       "id": "fouls",
-      "description": "foul rows"
+      "description": "foul columns"
     },
     {
       "id": "dumps",
@@ -803,27 +803,27 @@
     },
     {
       "key": "callout.clear",
-      "description": "Called out over the board when a row of vapour rises to the tank.",
+      "description": "Called out over the board when a column of vapour rises to the tank.",
       "form": "line"
     },
     {
       "key": "callout.smooth",
-      "description": "Called out over the board when a row rises with no tar or smoke and more vapour than oil.",
+      "description": "Called out over the board when a column rises with no tar or smoke and more vapour than oil.",
       "form": "line"
     },
     {
       "key": "callout.foul",
-      "description": "Called out over the board when a row rises with tar or smoke in it.",
+      "description": "Called out over the board when a column rises with tar or smoke in it.",
       "form": "line"
     },
     {
       "key": "callout.spill",
-      "description": "Called out over the board when a row sinks and spills its vapour.",
+      "description": "Called out over the board when a column sinks and spills its vapour.",
       "form": "line"
     },
     {
       "key": "callout.dump",
-      "description": "Called out over the board when a row with no vapour sinks to the sump.",
+      "description": "Called out over the board when a column with no vapour sinks to the sump.",
       "form": "line"
     },
     {
@@ -833,12 +833,12 @@
     },
     {
       "key": "callout.over",
-      "description": "Called out over the board when the tank is filled with nothing but clear rows and the round plays on.",
+      "description": "Called out over the board when the tank is filled with nothing but clear columns and the round plays on.",
       "form": "line"
     },
     {
       "key": "callout.full",
-      "description": "Called out over the board when the tank's last row rises and the round ends.",
+      "description": "Called out over the board when the tank's last column rises and the round ends.",
       "form": "line"
     }
   ],

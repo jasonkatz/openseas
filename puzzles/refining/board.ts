@@ -1,14 +1,14 @@
-// Refining's board: one part of its own, the tower. The tower is a honeycomb on its side: its rows are flat and every
-// other one stands half a cell to the right, so the field's rows are shifted and the SDK draws the fractions, the
-// marks and the touches by that. It drains downward, so it stands tall on a phone: the outlet is the bottom row, and
-// the strip under it holds the tank and the lamp. A row keeps where it stands as it moves down, so which rows stand to
-// the right turns over with every draw, and the board counts the draws it plays. A line joins every pair that may
-// swap, and the outlet's frame and the lamp say how its row would go and what it would pay: all three are the rules'
-// to say, so the board asks them. A drag carries its piece: each time it comes over a piece it may trade with, the two
-// swap and the drag goes on from there, so one drag takes a piece several steps, and the places a picked piece may go
-// are lit while it is held. A tap on one piece and then the other swaps them too. A tap on the lamp draws the outlet
-// now. By the keys Enter trades a piece with the one down and to its left, and Shift with Enter the one down and to
-// its right; the down arrow past the bottom draws the outlet.
+// Refining's board: one part of its own, the tower. The tower is a honeycomb: every other column stands half a cell
+// low, so the field's columns are dropped and the SDK draws the fractions, the marks and the touches by that. It
+// drains sideways, as the original's does: the outlet is the rightmost column, and the strip under the tower holds the
+// tank and the lamp. A column keeps its height as it moves right, so which columns stand low turns over with every
+// draw, and the board counts the draws it plays. A line joins every pair that may swap, and the outlet's frame and
+// the lamp say how its column would go and what it would pay: all three are the rules' to say, so the board asks
+// them. A drag carries its piece: each time it comes over a piece it may trade with, the two swap and the drag goes
+// on from there, so one drag takes a piece several steps, and the places a picked piece may go are lit while it is
+// held. A tap on one piece and then the other swaps them too. A tap on the lamp draws the outlet now. By the keys
+// Enter trades a piece with the one up and to its right, and Shift with Enter the one down and to its right; the
+// right arrow past the tower's edge draws the outlet.
 // Every drawing and every length is in skin.json, and every word is in words.json.
 import { board, part, type Cell, type Ctx, type Frame, type Moves, type Pen } from "@openseas/board";
 import document from "./puzzle.json" with { type: "json" };
@@ -21,11 +21,11 @@ const STRIP = 1.1;
 /** The tone a grade is shown in. Each is told apart by its sign as well: see `sign`. */
 const TONE: Record<Grade, string> = { clear: "amber", smooth: "cream", plain: "dim", foul: "danger", dump: "dim", spill: "danger" };
 interface Tower {
-  /** The rows drawn this round: which rows stand to the right turns on it. */
+  /** The columns drawn this round: which columns stand low turns on it. */
   draws: number;
-  /** The clear rows in a run. */
+  /** The clear columns in a run. */
   run: number;
-  /** The rows in the tank, each by its grade, and the clear rows drawn since the tank was filled clear. */
+  /** The columns in the tank, each by its grade, and the clear ones drawn since the tank was filled clear. */
   tank: Grade[];
   extra: number;
   /** The round's tank is closed: the clock under the outlet has stopped. */
@@ -82,33 +82,34 @@ const tower = part<Tower>({
   name: "tower",
   state: () => ({ draws: 0, run: 0, tank: [], extra: 0, full: false, held: null, drag: null, links: [], outlet: null, stale: true, since: null, beat: null, filled: null, bump: null, lifted: null, time: 0 }),
   arrange(sheet, ctx) {
-    const shift = (row: number): number => (((row + ctx.state.draws) & 1) === 1 ? 0.5 : 0);
-    const field = sheet.field({ y: 0, terrain: false, shift });
-    const [width, rows] = [field.width, field.height];
-    // Half a cell wider than the tower, for the rows that stand to the right.
-    const wide = width + 0.5;
-    sheet.size(wide, rows + STRIP);
-    sheet.zone(LAMP, { x: wide - 1, y: rows + (STRIP - 1) / 2, spots: 1 });
+    const drop = (column: number): number => (((column + ctx.state.draws) & 1) === 1 ? 0.5 : 0);
+    const field = sheet.field({ y: 0, terrain: false, drop });
+    const [wide, rows] = [field.width, field.height];
+    // Half a cell taller than the tower, for the columns that stand low.
+    const tall = rows + 0.5;
+    sheet.size(wide, tall + STRIP);
+    // The lamp stands under the outlet's column.
+    sheet.zone(LAMP, { x: wide - 1, y: tall + (STRIP - 1) / 2, spots: 1 });
     // What the outlet would pay if drawn now, beside the lamp, and the clear run, beside the tank.
-    sheet.readout("worth", { x: wide - 1.5, y: rows + STRIP / 2, size: 0.32, face: "mono" });
-    sheet.readout("run", { x: wide - 2.3, y: rows + STRIP / 2, size: 0.32, tone: "amber", face: "mono" });
+    sheet.readout("worth", { x: wide - 1.6, y: tall + STRIP / 2, size: 0.32, face: "mono" });
+    sheet.readout("run", { x: wide - 2.5, y: tall + STRIP / 2, size: 0.32, tone: "amber", face: "mono" });
 
-    // The strip under the tower: a place for each row the tank holds, signed by how its row went, and the outlet's lamp.
+    // The strip under the tower: a place for each column the tank holds, signed by how it went, and the outlet's lamp.
     sheet.canvas("strip", {
       x: 0,
-      y: rows,
+      y: tall,
       width: wide,
       height: STRIP,
       paint(pen, frame) {
         const s = ctx.state;
-        const most = Number(ctx.settings.tankRows ?? 0);
-        const step = Math.min(0.5, (wide - 3) / Math.max(1, most));
+        const most = Number(ctx.settings.tankHolds ?? 0);
+        const step = Math.min(0.5, (wide - 3.4) / Math.max(1, most));
         const mid = STRIP / 2;
         pen.lineJoin = pen.lineCap = "round";
         for (let i = 0; i < most; i++) {
           const grade = s.tank[i];
           const x = 0.36 + i * step;
-          // The last row in swells as it lands.
+          // The last column in swells as it lands.
           const fresh = grade && i === s.tank.length - 1 && s.filled !== null ? Math.max(0, 1 - (frame.time - s.filled) / ctx.length("pulse")) : 0;
           sign(pen, frame, grade ?? null, x, mid, step * 0.36 * (1 + 0.5 * fresh));
         }
@@ -128,7 +129,7 @@ const tower = part<Tower>({
         pen.beginPath();
         pen.arc(x, y, 0.36, -Math.PI / 2, -Math.PI / 2 + round * Math.PI * 2);
         pen.stroke();
-        // A row that rises is an arrow up, one that sinks an arrow down. A clear one is filled, a foul one struck.
+        // A column that rises is an arrow up, one that sinks an arrow down. A clear one is filled, a foul one struck.
         const tip = rises ? -1 : 1;
         pen.fillStyle = frame.tone(tone);
         pen.beginPath();
@@ -147,16 +148,16 @@ const tower = part<Tower>({
       },
     });
 
-    // Under the fractions: the beat, the outlet's row, a line for each pair that may swap, and the places a piece in hand may go.
+    // Under the fractions: the beat, the outlet's column, a line for each pair that may swap, and the places a piece in hand may go.
     sheet.canvas("links", {
       under: true,
       x: 0,
       y: 0,
       width: wide,
-      height: rows,
+      height: tall,
       paint(pen, frame) {
         const s = ctx.state;
-        const at = (c: Cell): [number, number] => [c.x + 0.5 + shift(c.y), c.y + 0.5];
+        const at = (c: Cell): [number, number] => [c.x + 0.5, c.y + 0.5 + drop(c.x)];
         // The beat: one amber pulse of the whole board, and nothing else moves for it.
         if (s.beat) {
           s.beat.since ??= frame.time;
@@ -165,16 +166,16 @@ const tower = part<Tower>({
           else {
             pen.globalAlpha = 0.3 * s.beat.strength * (1 - t) ** 2;
             pen.fillStyle = frame.tone("amber");
-            pen.fillRect(0, 0, wide, rows);
+            pen.fillRect(0, 0, wide, tall);
             pen.globalAlpha = 1;
           }
         }
-        // The outlet: the bottom row, in a frame that wears how the row would go, over a wash of the same.
+        // The outlet: the rightmost column, in a frame that wears how the column would go, over a wash of the same.
         const grade = s.outlet?.grade ?? null;
         const tone = grade ? TONE[grade] : "line";
-        const [ox, oy] = [shift(rows - 1) + 0.04, rows - 1 + 0.04];
+        const [ox, oy] = [wide - 1 + 0.04, drop(wide - 1) + 0.04];
         pen.beginPath();
-        pen.roundRect(ox, oy, width - 0.08, 0.92, 0.2);
+        pen.roundRect(ox, oy, 0.92, rows - 0.08, 0.2);
         if (grade === "clear" || grade === "smooth" || grade === "foul") {
           pen.globalAlpha = grade === "clear" ? 0.16 : 0.08;
           pen.fillStyle = frame.tone(tone);
@@ -184,7 +185,7 @@ const tower = part<Tower>({
         pen.strokeStyle = frame.tone(grade === "clear" || grade === "smooth" || grade === "foul" ? tone : "line");
         pen.lineWidth = grade === "clear" ? 0.06 : 0.04;
         pen.stroke();
-        // The clock, along the frame's foot: it fills as the draw comes, and throbs over its last fifth.
+        // The clock, up the frame's outer side: it fills as the draw comes, and throbs over its last fifth.
         const round = through(s, ctx, frame.time);
         if (round > 0) {
           pen.strokeStyle = frame.tone(grade ? TONE[grade] : "cream");
@@ -192,8 +193,8 @@ const tower = part<Tower>({
           pen.lineWidth = 0.07;
           pen.lineCap = "round";
           pen.beginPath();
-          pen.moveTo(ox + 0.2, oy + 0.92);
-          pen.lineTo(ox + 0.2 + (width - 0.48) * round, oy + 0.92);
+          pen.moveTo(ox + 0.92, oy + rows - 0.28);
+          pen.lineTo(ox + 0.92, oy + rows - 0.28 - (rows - 0.48) * round);
           pen.stroke();
           pen.globalAlpha = 1;
         }
@@ -279,10 +280,10 @@ const tower = part<Tower>({
     const grade = GRADES.find((g) => g === event.event);
     if (!grade || !field) return;
     const rises = grade !== "dump" && grade !== "spill";
-    // The row that left, and every piece that moves down, each from where it is drawn now.
+    // The column that left, and every piece that moves right, each from where it is drawn now.
     const gone = ctx.scene.pieces.filter((p) => p.leaving && p.alpha >= 1).map((p) => ({ p, y: p.y }));
     const moved = ctx.scene.pieces.filter((p) => !p.leaving && p.at).map((p) => ({ p, x: p.x, y: p.y }));
-    // The rows turn over before the changes are asked for, so every piece keeps where it stands as it moves down.
+    // The columns turn over before the changes are asked for, so every piece keeps its height as it moves right.
     s.draws++;
     s.since = null;
     s.held = null;
@@ -292,7 +293,7 @@ const tower = part<Tower>({
     if (s.drag) s.drag.dead = true;
     ctx.mark("carried", null);
     ctx.mark("held", null);
-    const most = Number(ctx.settings.tankRows ?? 0);
+    const most = Number(ctx.settings.tankHolds ?? 0);
     const over = event.fields.over === true;
     const was = s.tank.length;
     if (grade === "clear") s.run = event.fields.run as number;
@@ -301,9 +302,9 @@ const tower = part<Tower>({
       s.tank.push(grade);
       s.filled = null;
     } else if (rises && over && grade === "clear") s.extra++;
-    // The tank closes on its last row, or, once it was filled clear, on the first draw that is not a clear row.
+    // The tank closes on its last column, or, once it was filled clear, on the first draw that is not a clear one.
     s.full = over ? was >= most && grade !== "clear" : s.tank.length >= most;
-    // The row leaves and the tower moves down in one length of the skin's, eased: the rows are moved by hand, each
+    // The column leaves and the tower moves right in one length of the skin's, eased: the pieces are moved by hand, each
     // to wherever its piece stands when the frame comes, so a swap made meanwhile is never undone by it.
     const ms = ctx.length("draw");
     playback.changes({ travel: 0, arrive: ms, leave: ms });
@@ -314,13 +315,13 @@ const tower = part<Tower>({
         p.x = x + (to.x - x) * t;
         p.y = y + (to.y - y) * t;
       }
-      // A row that rises lifts as it fades, and one that sinks drops.
+      // A column that rises lifts as it fades, and one that sinks drops.
       for (const { p, y } of gone) {
-        p.y = y + (rises ? -0.28 : 0.5) * t;
+        p.y = y + (rises ? -0.7 : 0.7) * t;
         p.scale = rises ? 1 + 0.12 * t : 1 - 0.2 * t;
       }
     });
-    const outlet = Array.from({ length: field.width }, (_, x) => ({ x, y: field.height - 1 }));
+    const outlet = Array.from({ length: field.height }, (_, y) => ({ x: field.width - 1, y }));
     if (grade !== "plain") playback.mark({ shape: "wash", places: outlet, tone: TONE[grade], alpha: grade === "clear" ? 0.3 : 0.2 });
     // The beat is kept for a clear run of three or more.
     if (grade === "clear" && s.run >= 3) s.beat = { since: null, strength: Math.min(1, s.run / Math.max(3, Number(ctx.settings.runCap ?? 3))) };
@@ -339,7 +340,7 @@ const tower = part<Tower>({
       s.held = at;
       ctx.mark("held", at ? { shape: "ring", places: [at], tone: "amber" } : null);
     };
-    /** Swaps two pieces that touch across two rows. A pair that may not trade leans together and comes back. */
+    /** Swaps two pieces that touch across two columns. A pair that may not trade leans together and comes back. */
     const swap = (a: Cell, b: Cell): boolean => {
       const move = swapOf(field, a, b);
       if (!move) return false;
@@ -388,7 +389,7 @@ const tower = part<Tower>({
           ctx.mark("carried", null);
           return true;
         }
-        // By the keys a piece trades with the one down and to its left, and with Shift the one down and to its right.
+        // By the keys a piece trades with the one up and to its right, and with Shift the one down and to its right.
         if (g.by === "keys") moves.make({ move: "swap", at: g.at, dir: 0 });
         else if (!(s.held && !same(s.held, g.at) && swap(s.held, g.at))) hold(same(s.held, g.at) ? null : g.at);
         return true;
@@ -402,9 +403,9 @@ const tower = part<Tower>({
         moves.make({ move: "swap", at: g.at, dir: 1 });
         return true;
       case "swipe":
-        // A press is followed by its crosses, so it may go up or down a diagonal. The down arrow past the tower's bottom draws the outlet now.
+        // A press is followed by its crosses, so it may go up or down a diagonal. The right arrow past the tower's edge draws the outlet now.
         if (g.by !== "keys") return false;
-        if (g.direction === "down") moves.make({ move: "draw" });
+        if (g.direction === "right") moves.make({ move: "draw" });
         return true;
       case "cancel":
         hold(null);
@@ -467,8 +468,8 @@ const tower = part<Tower>({
 const rising = (grade: Grade): boolean => grade !== "dump" && grade !== "spill";
 
 /**
- * The sign of a row in the tank, each told from the others by its shape: a clear row a filled drop of the tank's
- * own, a smooth one a ring, a plain one a bar, a foul one a cross. A place still empty is a dot.
+ * The sign of a column in the tank, each told from the others by its shape: a clear one a filled triangle,
+ * a smooth one a ring, a plain one a bar, a foul one a cross. A place still empty is a dot.
  */
 function sign(pen: Pen, frame: Frame, grade: Grade | null, x: number, y: number, r: number): void {
   pen.lineWidth = r * 0.42;
@@ -512,20 +513,20 @@ function lean(s: Tower, ctx: Ctx<Tower>, field: Field, from: Cell, to: Cell): vo
 }
 /** Where a cell's centre stands on the sheet, its rows shifted and its columns dropped as the field has them. */
 const centreOf = (field: Field, c: Cell): { x: number; y: number } => ({ x: c.x + (field.shift?.(c.y) ?? 0), y: c.y + (field.drop?.(c.x) ?? 0) });
-/** The swap of two pieces that touch across two rows, or null when they do not. The move is the upper one's, to the left or the right. */
+/** The swap of two pieces that touch across two columns, or null when they do not. The move is the left one's, up or down. */
 function swapOf(field: Field, a: Cell, b: Cell): SwapMove | null {
-  const [upper, lower] = a.y < b.y ? [a, b] : [b, a];
-  const [u, l] = [centreOf(field, upper), centreOf(field, lower)];
-  if (lower.y - upper.y !== 1 || Math.abs(l.x - u.x) !== 0.5) return null;
-  return { move: "swap", at: upper, dir: l.x > u.x ? 1 : 0 };
+  const [left, right] = a.x < b.x ? [a, b] : [b, a];
+  const [l, r] = [centreOf(field, left), centreOf(field, right)];
+  if (right.x - left.x !== 1 || Math.abs(r.y - l.y) !== 0.5) return null;
+  return { move: "swap", at: left, dir: r.y > l.y ? 1 : 0 };
 }
-/** The piece touching `from` in the row above or below, and on the side, toward `to`: the next step on the way there. */
+/** The piece touching `from` in the column to its left or right, and above or below, toward `to`: the next step on the way there. */
 function toward(field: Field, from: Cell, to: Cell): Cell | null {
-  const y = from.y + Math.sign(to.y - from.y);
-  if (y === from.y || y < 0 || y >= field.height) return null;
+  const x = from.x + Math.sign(to.x - from.x);
+  if (x === from.x || x < 0 || x >= field.width) return null;
   const [f, t] = [centreOf(field, from), centreOf(field, to)];
-  const x = f.x + (t.x >= f.x ? 0.5 : -0.5) - (field.shift?.(y) ?? 0);
-  return Number.isInteger(x) && x >= 0 && x < field.width ? { x, y } : null;
+  const y = f.y + (t.y >= f.y ? 0.5 : -0.5) - (field.drop?.(x) ?? 0);
+  return Number.isInteger(y) && y >= 0 && y < field.height ? { x, y } : null;
 }
 
 /**
@@ -556,11 +557,11 @@ function carry(s: Tower, field: Field | null, moves: Moves, time: number, ctx: C
   if (d.done || d.dead) ctx.mark("carried", null);
 }
 
-/** Every pair the rules would swap: each cell with the one down and to its left and the one down and to its right. */
+/** Every pair the rules would swap: each cell with the one up and to its right and the one down and to its right. */
 function linked(moves: Moves, width: number, height: number): [Cell, Cell][] {
   const out: [Cell, Cell][] = [];
-  for (let y = 0; y < height - 1; y++)
-    for (let x = 0; x < width; x++)
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width - 1; x++)
       for (const dir of [0, 1]) {
         const other = moves.preview({ move: "swap", at: { x, y }, dir })?.find((e) => e.event === "swap")?.fields.other as Cell | undefined;
         if (other) out.push([{ x, y }, other]);

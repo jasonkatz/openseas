@@ -1,23 +1,23 @@
 // The stock ending (ADR 0171), held on the first project whose round ends by one: Refining's round is its tank, and
-// the rows that rise are its tasks. This holds the ending, a task left open so the round plays on, and the replay.
+// the columns that rise are its tasks. This holds the ending, a task left open so the round plays on, and the replay.
 import { describe, expect, it } from "vitest";
 import { advance, hint, listMoves, play, read, start, type AnyMove, type Round } from "@openseas/puzzle";
 import { loadProject } from "../src/node.js";
 
 const refining = (await loadProject("refining")).composed!;
-type Key = "width" | "roundSeconds" | "pulseTicks" | "tankRows" | "runCap" | "vapourPoints" | "clearPoints" | "vapourPermille" | "oilPermille" | "catalystPermille";
+type Key = "height" | "roundSeconds" | "pulseTicks" | "tankHolds" | "runCap" | "vapourPoints" | "clearPoints" | "vapourPermille" | "oilPermille" | "catalystPermille";
 const defaults = Object.fromEntries(refining.document.settings.map((s) => [s.id, s.default])) as Record<Key, number>;
 const tickMs = refining.document.round.tempo.kind === "ticking" ? refining.document.round.tempo.tickMs : 0;
 /** A round left to its clock: no move is made, and every draw is the clock's. */
 const left = (settings: Record<string, number>, seconds: number, seed = "tank"): Round<AnyMove> => advance(start(refining, { seed, settings }) as Round<AnyMove>, { at: seconds * 1000 });
 
 describe("Refining, a round that is its tank", () => {
-  it("ends when the tank holds its rows, and no sooner", () => {
+  it("ends when the tank holds its columns, and no sooner", () => {
     for (const seed of ["a", "b", "c", "d"]) {
       const round = left(defaults, defaults.roundSeconds, seed);
       const now = read(round, { at: defaults.roundSeconds * 1000 });
       expect(now.ended).toBe("tank");
-      expect(now.stats.risen).toBe(defaults.tankRows);
+      expect(now.stats.risen).toBe(defaults.tankHolds);
       // The tank closed on a tick, and the clock stopped there: nothing was drawn after it.
       expect(now.tick * tickMs).toBeLessThan(defaults.roundSeconds * 1000);
       expect(now.stats.draws).toBe(now.tick / defaults.pulseTicks);
@@ -39,12 +39,12 @@ describe("Refining, a round that is its tank", () => {
     expect(play(start(refining, { seed: "tank" }) as Round<AnyMove>, { move: "draw" }, { at }).last.refused).toBe("reason.round_over");
   });
 
-  it("plays on past a tank filled clear, each clear row paid at the cap, until a draw that is not one", () => {
-    // A feed of nothing but vapour: every row after the opening dump is clear, so the tank fills clear and stays open.
-    const settings = { ...defaults, vapourPermille: 1000, oilPermille: 0, catalystPermille: 0, tankRows: 3, runCap: 3 };
-    const row = settings.width * settings.vapourPoints;
+  it("plays on past a tank filled clear, each clear column paid at the cap, until a draw that is not one", () => {
+    // A feed of nothing but vapour: every column after the opening dump is clear, so the tank fills clear and stays open.
+    const settings = { ...defaults, vapourPermille: 1000, oilPermille: 0, catalystPermille: 0, tankHolds: 3, runCap: 3 };
+    const row = settings.height * settings.vapourPoints;
     const pulse = (settings.pulseTicks * tickMs) / 1000;
-    // The dump, then five clear rows: three fill the tank, and two more are drawn on.
+    // The dump, then five clear columns: three fill the tank, and two more are drawn on.
     const on = read(left(settings, pulse * 6));
     expect(on).toMatchObject({ ended: null, streak: 5, stats: { clears: 5, risen: 5, dumps: 1 } });
     expect(on.score).toBe(5 * row + settings.clearPoints * (1 + 2 + 3 + 3 + 3));
@@ -52,8 +52,8 @@ describe("Refining, a round that is its tank", () => {
     expect(read(left(settings, settings.roundSeconds), { at: settings.roundSeconds * 1000 }).ended).toBe("clock");
   });
 
-  it("a tank with one row that is not clear closes on its last row", () => {
-    const settings = { ...defaults, tankRows: 2 };
+  it("a tank with one column that is not clear closes on its last column", () => {
+    const settings = { ...defaults, tankHolds: 2 };
     const round = left(settings, settings.roundSeconds);
     expect(read(round, { at: settings.roundSeconds * 1000 })).toMatchObject({ ended: "tank", stats: { risen: 2 } });
   });
