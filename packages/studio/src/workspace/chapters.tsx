@@ -590,7 +590,7 @@ function RoundChapter({ c }: { c: Ctx }) {
           {endings.map(({ it: e, under }) => (
             <EditDecl key={e.id} L={L} kind="ending" id={e.id} testId={`ending-${e.id}`}>
               <Field label={t("workspace.round.counts")}>
-                <Choice group="round.ends.by" values={["budget", "clock"]} value={e.by} words label={t("workspace.round.counts")} onChange={(by) => write(withEnding(doc, e.id, by as typeof e.by), `ending ${e.id} by ${by}`)} testId={`ends-${e.id}`} />
+                <Choice group="round.ends.by" values={["budget", "clock", "stock"]} value={e.by} words label={t("workspace.round.counts")} onChange={(by) => write(withEnding(doc, e.id, by as typeof e.by), `ending ${e.id} by ${by}`)} testId={`ends-${e.id}`} />
                 {(() => {
                   const m = was?.round.ends.find((x) => x.id === e.id);
                   return m ? <Was now={e.by} merged={m.by} name={e.id} onReset={() => write(withEnding(doc, e.id, m.by), `ending ${e.id} by ${m.by}`)} testId={`ends-${e.id}`} /> : null;
