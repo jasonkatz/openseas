@@ -5,6 +5,8 @@ import type { Drawing, Frame, Layer, Mark, Pen, Scene, TerrainLook } from "./typ
 
 /** A cell's size in a drawing's own units: a piece is drawn on a 24-unit square. */
 export const UNIT = 24;
+/** What a piece the seat may not see is called (the loop's `UNSEEN`). The SDK takes no code from the engine, so it is said again here. */
+const UNSEEN = "unseen";
 
 const RAD = Math.PI / 180;
 
@@ -243,16 +245,53 @@ export function paintScene(ctx: Pen, scene: Scene, look: Look, time = 0): void {
     ctx.restore();
   }
 
+  // A control is a button: a hairline plate with its label, and its letter small beside it. A switch that is on is
+  // filled, with its label cut out of it, so on is told from off without colour.
+  for (const c of scene.controls) {
+    ctx.save();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = look.tone(c.on ? "cream" : "line");
+    ctx.fillStyle = look.tone("cream");
+    ctx.beginPath();
+    ctx.roundRect(c.x * UNIT + 1.2, c.y * UNIT + 2.4, c.width * UNIT - 2.4, UNIT - 4.8, 4);
+    if (c.on) ctx.fill();
+    ctx.stroke();
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    ctx.font = `700 ${UNIT * 0.4}px ${look.font.body}`;
+    ctx.fillStyle = look.tone(c.on ? "ground" : "cream");
+    ctx.fillText(c.label, (c.x + c.width / 2 - 0.2) * UNIT, (c.y + 0.5) * UNIT);
+    ctx.textAlign = "right";
+    ctx.font = `700 ${UNIT * 0.3}px ${look.font.mono}`;
+    ctx.fillStyle = look.tone(c.on ? "ground" : "dim");
+    ctx.fillText(c.key, (c.x + c.width - 0.25) * UNIT, (c.y + 0.5) * UNIT);
+    ctx.restore();
+  }
+
   // Pieces: whatever is leaving or in flight is painted over what stands.
   const still = scene.pieces.filter((p) => !p.leaving);
   for (const p of f?.pieces === false ? [] : [...still, ...scene.pieces.filter((q) => q.leaving)]) {
     if (p.alpha <= 0 || p.scale <= 0) continue;
-    const { drawing, tone } = look.worn(p);
     ctx.save();
     ctx.globalAlpha = Math.min(1, p.alpha);
     ctx.translate(p.x * UNIT, p.y * UNIT);
     ctx.scale(p.scale * 0.82, p.scale * 0.82);
     ctx.translate(-12, -12);
+    // A piece the seat may not see is its back: a plate with a frame on it, the same for every piece.
+    if (p.piece === UNSEEN) {
+      ctx.fillStyle = ctx.strokeStyle = look.tone("dim");
+      ctx.beginPath();
+      ctx.roundRect(3, 1, 18, 22, 3);
+      ctx.fill();
+      ctx.strokeStyle = look.tone("ground");
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(6.5, 4.5, 11, 15, 1.5);
+      ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+    const { drawing, tone } = look.worn(p);
     ctx.fillStyle = ctx.strokeStyle = look.tone(tone);
     paintDrawing(ctx, drawing, typeof p.state === "number" ? p.state : 0);
     ctx.restore();

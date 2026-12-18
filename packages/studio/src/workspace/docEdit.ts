@@ -481,7 +481,10 @@ export function freeKey(doc: Document): string | null {
 }
 
 /** The moves a control may make: the ones that carry no place, so nothing is left to point at. */
-export const placeless = (doc: Document): string[] => doc.moves.filter((m) => !Object.values(m.fields).some((f) => f === "place" || f === "places")).map((m) => m.id);
+/** The moves a control may make: the ones that carry nothing, since a button says only that it was used (ADR 0172). */
+export const placeless = (doc: Document): string[] => doc.moves.filter((m) => Object.keys(m.fields).length === 0).map((m) => m.id);
+/** The draws a bound may cap: the loop holds one on what a draw gives evenly, and a bag or a pick gives from a list (ADR 0172). */
+export const cappable = (doc: Document): string[] => doc.deal.draws.filter((d) => d.by !== "bag" && d.by !== "pick").map((d) => d.id);
 
 export function withControl(doc: Document, id: string, patch: { move?: string | null; key?: string }): Document {
   const now = doc.controls.find((c) => c.id === id);
@@ -558,7 +561,7 @@ export const relationRestored = (doc: Document, r: Relation, index: number): Doc
 /** A bound at the foot of the list, the first whole setting capping the first draw. Null where the puzzle has neither. */
 export function boundAdded(doc: Document): Document | null {
   const setting = wholeSettings(doc)[0];
-  const caps = doc.deal.draws[0]?.id;
+  const caps = cappable(doc)[0];
   return setting === undefined || caps === undefined ? null : { ...doc, deal: { ...doc.deal, bounds: [...doc.deal.bounds, { setting, caps }] } };
 }
 
@@ -567,6 +570,6 @@ export function withBound(doc: Document, index: number, to: { setting?: string; 
   const now = doc.deal.bounds[index];
   if (!now) return doc;
   if (to === null) return { ...doc, deal: { ...doc.deal, bounds: doc.deal.bounds.filter((_, i) => i !== index) } };
-  const next = { setting: to.setting !== undefined && wholeSettings(doc).includes(to.setting) ? to.setting : now.setting, caps: to.caps !== undefined && doc.deal.draws.some((d) => d.id === to.caps) ? to.caps : now.caps };
+  const next = { setting: to.setting !== undefined && wholeSettings(doc).includes(to.setting) ? to.setting : now.setting, caps: to.caps !== undefined && cappable(doc).includes(to.caps) ? to.caps : now.caps };
   return next.setting === now.setting && next.caps === now.caps ? doc : { ...doc, deal: { ...doc.deal, bounds: doc.deal.bounds.map((b, i) => (i === index ? next : b)) } };
 }

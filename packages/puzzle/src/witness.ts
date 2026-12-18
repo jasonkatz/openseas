@@ -17,13 +17,18 @@ export interface Witness {
   readonly log: readonly Entry[];
   /** The time the round is run on to once its log is done, where it has a clock or ticks. */
   readonly until?: number;
-  readonly read: Read;
+  /** A puzzle with no zones, or with no signals out, records neither, so a round recorded before the loop kept them reads as it did. */
+  readonly read: Omit<Read, "zones" | "signals"> & Partial<Pick<Read, "zones" | "signals">>;
 }
 
 /** Records a round as a witness. `until` runs it on to a time first, as to the end of its clock. */
 export function witnessOf(round: Round, until?: number): Witness {
   const at = until === undefined ? round : advance(round, { at: until });
-  return { version: round.puzzle.document.version, seed: round.seed, stage: round.stage, settings: round.settings, log: round.log, ...(until === undefined ? {} : { until }), read: read(at, until === undefined ? {} : { at: until }) };
+  return { version: round.puzzle.document.version, seed: round.seed, stage: round.stage, settings: round.settings, log: round.log, ...(until === undefined ? {} : { until }), read: recorded(read(at, until === undefined ? {} : { at: until })) };
+}
+function recorded(now: Read): Witness["read"] {
+  const { zones, signals, ...rest } = now;
+  return { ...rest, ...(Object.keys(zones).length ? { zones } : {}), ...(Object.keys(signals).length ? { signals } : {}) };
 }
 
 /**
@@ -66,7 +71,7 @@ export function witnessProblem(p: Composed, w: Witness, opts: { judged?: boolean
   }
   // The tier is a judgement of the round, read from the tier starts, and no part of how it replays (ADR 0079).
   const held = (Object.keys(now) as (keyof Read)[]).filter((k) => opts.judged !== false || k !== "tier");
-  const moved = held.filter((k) => JSON.stringify(now[k]) !== JSON.stringify(w.read[k]));
+  const moved = held.filter((k) => JSON.stringify(now[k]) !== JSON.stringify(k in w.read ? w.read[k] : k === "zones" || k === "signals" ? {} : undefined));
   if (moved.length === 0) return null;
   return `${name} no longer gives the read recorded for it: ${moved.join(", ")} changed${"score" in w.read && now.score !== w.read.score ? ` (the score was ${w.read.score} and is ${now.score})` : ""}`;
 }

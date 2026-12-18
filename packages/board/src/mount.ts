@@ -3,7 +3,7 @@
 // by the skin's motion, recognises gestures and keys once for every puzzle, holds settling, the ceiling and
 // reduced motion, and plays an event the plain way when a part's code throws. It names no clock: a host tells it
 // the time on every frame, so a board can be stopped on any frame and drawn again the same, and runs with no screen.
-import type { AnyMove, Cell, Direction, Event, Ground, Piece, Settings } from "@openseas/puzzle";
+import type { AnyMove, Cell, Direction, Event, Ground, Piece, Settings, Spot } from "@openseas/puzzle";
 import { THEME_MOTION, type BoardDef, type BoardPart, type By, type CanvasItem, type Ctx, type Ease, type Field, type Gesture, type Moves, type Mark, type Scene, type ScenePiece, type Sheet, type Skin, type Playback } from "./types.js";
 
 /** What one entry's motion may cost, in milliseconds. Past it the rest is made at once (DOMAIN.md, "Playing it out"). */
@@ -43,6 +43,8 @@ export interface Given {
   /** The skin's texts, by key. */
   readonly words?: Readonly<Record<string, string>>;
   readonly seat?: number;
+  /** The stage of the ladder the round is played at. Left out, the last: every zone and control the puzzle has. */
+  readonly stage?: string;
   readonly host: Host;
 }
 
@@ -76,7 +78,7 @@ interface Track { readonly piece?: number; readonly delay: number; readonly ms: 
 interface Batch { readonly held: boolean; born: number | null; rank: number; moved: boolean }
 interface Group { readonly held: boolean; readonly batch: Batch; readonly start: number; end: number; tracks: Track[]; marks: string[]; leaving: ScenePiece[] }
 interface Fx { readonly id?: string; readonly start: number; readonly ms: number; readonly ease: Ease; step(t: number): void; done?(): void }
-type Motion = { readonly kind: "travel"; readonly piece: ScenePiece; readonly x: number; readonly y: number } | { readonly kind: "arrive"; readonly piece: ScenePiece; readonly from: string } | { readonly kind: "leave"; readonly piece: ScenePiece; readonly from: Cell };
+type Motion = { readonly kind: "travel"; readonly piece: ScenePiece; readonly x: number; readonly y: number } | { readonly kind: "arrive"; readonly piece: ScenePiece; readonly from: string } | { readonly kind: "leave"; readonly piece: ScenePiece; readonly from: Cell | null };
 
 const same = (a: Cell | null | undefined, b: Cell | null | undefined): boolean => Boolean(a && b && a.x === b.x && a.y === b.y);
 const isCell = (v: unknown): v is Cell => typeof v === "object" && v !== null && typeof (v as Cell).x === "number" && typeof (v as Cell).y === "number";
@@ -108,7 +110,16 @@ export function mount(def: BoardDef, given: Given): Mounted {
     return typeof v === "number" ? v : 0;
   };
 
-  const scene: Scene = { sheet: { width: 0, height: 0 }, field: null, zones: [], pieces: [], ground: [], marks: {}, readouts: {}, canvases: [] };
+  const scene: Scene = { sheet: { width: 0, height: 0 }, field: null, zones: [], controls: [], pieces: [], ground: [], marks: {}, readouts: {}, canvases: [] };
+  // What the round's stage has of the zones and the controls: one a layer brings is there once the stage has reached the layer.
+  const reached = new Set(document.ladder.slice(0, given.stage === undefined ? undefined : document.ladder.findIndex((x) => x.stage === given.stage) + 1).flatMap((x) => x.adds));
+  const there = (what: string, id: string): boolean => !document.layers.some((l) => !reached.has(l.id) && l.brings[what]?.includes(id));
+  const zones = document.zones.filter((z) => there("zones", z.id));
+  const controls = document.controls.filter((c) => there("controls", c.id));
+  const holds = (zone: string): number => {
+    const h = zones.find((z) => z.id === zone)?.holds;
+    return typeof h === "string" ? whole(h) : (h ?? 0);
+  };
   let now = 0;
   let hinted: readonly Cell[] | null = null;
   let cursor: Cell = { x: 0, y: 0 };
@@ -117,6 +128,12 @@ export function mount(def: BoardDef, given: Given): Mounted {
 
   const centre = (p: Cell): { x: number; y: number } => ({ x: (scene.field?.x ?? 0) + p.x + 0.5 + (scene.field?.shift?.(p.y) ?? 0), y: (scene.field?.y ?? 0) + p.y + 0.5 + (scene.field?.drop?.(p.x) ?? 0) });
   const onField = (p: Cell): boolean => Boolean(scene.field && Number.isInteger(p.x) && Number.isInteger(p.y) && p.x >= 0 && p.y >= 0 && p.x < scene.field.width && p.y < scene.field.height);
+  /** Where a spot's centre is on the sheet. A zone the sheet does not hold has no place. */
+  const spotCentre = (p: Spot): { x: number; y: number } | null => {
+    const z = scene.zones.find((x) => x.id === p.zone);
+    return z ? { x: z.x + (z.across ? p.spot : 0) + 0.5, y: z.y + (z.across ? 0 : p.spot) + 0.5 } : null;
+  };
+  const pieceIn = (p: Spot): ScenePiece | null => scene.pieces.find((q) => !q.leaving && q.spot?.zone === p.zone && q.spot.spot === p.spot) ?? null;
   const pieceAt = (p: Cell): ScenePiece | null => scene.pieces.find((q) => !q.leaving && same(q.at, p)) ?? null;
 
   // ---- each part's own state and what its hooks are handed
@@ -137,6 +154,8 @@ export function mount(def: BoardDef, given: Given): Mounted {
       scene,
       state,
       at: pieceAt,
+      zone: (id) => Array.from({ length: holds(id) }, (_, spot) => pieceIn({ zone: id, spot })),
+      switched: (id) => scene.controls.some((c) => c.id === id && c.on),
       terrain: (p) => (onField(p) ? (scene.ground[p.y]?.[p.x]?.terrain ?? "plain") : "off"),
       length: (name) => skin.motion?.lengths?.[name] ?? 0,
       mark(id, mark) {
@@ -164,6 +183,8 @@ export function mount(def: BoardDef, given: Given): Mounted {
     return scene.field;
   };
   let sized = false;
+  /** A button is as wide as its label asks, to the half cell, and never narrower than two cells. */
+  const controlWidth = (label: string): number => Math.max(2, Math.ceil((label.length * 0.26 + 1.1) * 2) / 2);
   const sheet: Sheet = {
     size(width, height) {
       scene.sheet = { width, height };
@@ -180,7 +201,13 @@ export function mount(def: BoardDef, given: Given): Mounted {
       return f;
     },
     zone(id, at) {
-      scene.zones = [...scene.zones.filter((z) => z.id !== id), { id, x: at.x, y: at.y, spots: at.spots, across: at.across ?? true }];
+      scene.zones = [...scene.zones.filter((z) => z.id !== id), { id, x: at.x, y: at.y, spots: at.spots ?? holds(id), across: at.across ?? true }];
+    },
+    control(id, at) {
+      const c = controls.find((x) => x.id === id);
+      if (!c) return;
+      const label = words[`control.${id}`] ?? id;
+      scene.controls = [...scene.controls.filter((x) => x.id !== id), { id, x: at.x, y: at.y, width: at.width ?? controlWidth(label), label, key: c.key.toUpperCase(), switch: c.move === "none", on: false }];
     },
     readout(id, at) {
       scene.readouts[id] = { x: at.x, y: at.y, text: at.text ?? "", size: at.size ?? 0.5, tone: at.tone ?? "cream", alpha: 1, face: at.face ?? "mono", scale: 1 };
@@ -202,18 +229,80 @@ export function mount(def: BoardDef, given: Given): Mounted {
   // A board no part laid out is the document's board and nothing else.
   const field = fieldOf();
   if (!sized) scene.sheet = { width: field.x + field.width, height: field.y + field.height };
+  // A zone or a control no part placed is laid under everything else, so a puzzle that declares one is played with it
+  // whatever draws its board: the zones a row each, then the controls in rows, and the sheet grows to hold them.
+  for (const z of zones) {
+    if (scene.zones.some((x) => x.id === z.id)) continue;
+    const spots = holds(z.id);
+    scene.sheet = { width: Math.max(scene.sheet.width, spots), height: scene.sheet.height + 1.25 };
+    sheet.zone(z.id, { x: (scene.sheet.width - spots) / 2, y: scene.sheet.height - 1 });
+  }
+  const unplaced = controls.filter((c) => !scene.controls.some((x) => x.id === c.id));
+  for (let i = 0; i < unplaced.length; ) {
+    // As many to a row as fit the sheet, and each row centred.
+    const row: { id: string; width: number }[] = [];
+    let wide = 0;
+    for (; i < unplaced.length; i++) {
+      const width = controlWidth(words[`control.${unplaced[i]!.id}`] ?? unplaced[i]!.id);
+      if (row.length > 0 && wide + 0.25 + width > scene.sheet.width) break;
+      wide += (row.length > 0 ? 0.25 : 0) + width;
+      row.push({ id: unplaced[i]!.id, width });
+    }
+    scene.sheet = { width: Math.max(scene.sheet.width, wide), height: scene.sheet.height + 1.25 };
+    let x = (scene.sheet.width - wide) / 2;
+    for (const c of row) {
+      sheet.control(c.id, { x, y: scene.sheet.height - 1, width: c.width });
+      x += c.width + 0.25;
+    }
+  }
 
   // ---- laying an event's board changes on the scene
 
   function lay(event: Event): Motion[] {
     const motions: Motion[] = [];
-    const leaves = event.changes.flatMap((c) => (c.change === "leave" ? [{ p: pieceAt(c.at), from: c.at }] : []));
+    const leaves = event.changes.flatMap((c) => (c.change === "leave" ? [{ p: pieceAt(c.at), from: c.at, to: c.to }] : []));
+    // The zones' own changes are read before anything is set down, as the board's are.
+    const gone = (event.spots ?? []).flatMap((c) => (c.change === "leave" ? [pieceIn(c.at)] : []));
+    const moved = (event.spots ?? []).flatMap((c) => (c.change === "travel" ? [{ c, piece: pieceIn(c.from) }] : []));
+    const taken = event.changes.flatMap((c) => (c.change === "arrive" && typeof c.from !== "string" ? [{ c, from: c.from, piece: pieceIn(c.from) }] : []));
+    /** Stands a piece in the scene: in the place of the one it was, where it was one, and else where it belongs. */
+    const stand = (piece: Piece, at: Cell | null, spot: Spot | null, was?: ScenePiece | null): ScenePiece => {
+      const to = was ? { x: was.x, y: was.y } : at ? centre(at) : (spotCentre(spot!) ?? { x: -9, y: -9 });
+      const made: ScenePiece = { ...piece, at, spot, ...to, scale: was?.scale ?? 1, alpha: was?.alpha ?? 1, leaving: false };
+      if (was) scene.pieces[scene.pieces.indexOf(was)] = made;
+      else scene.pieces.push(made);
+      return made;
+    };
+    for (const p of gone) {
+      if (!p) continue;
+      p.spot = null;
+      p.leaving = true;
+      motions.push({ kind: "leave", piece: p, from: null });
+    }
     const travels = event.changes.flatMap((c) => (c.change === "travel" ? [{ piece: pieceAt(c.from), to: c.to }] : []));
-    for (const { p, from } of leaves) {
+    for (const { p, from, to } of leaves) {
       if (!p) continue;
       p.at = null;
-      p.leaving = true;
-      motions.push({ kind: "leave", piece: p, from });
+      // Put in a zone, a piece is the same piece: it goes to its spot and stays.
+      const goes = to ? spotCentre(to) : null;
+      if (to) p.spot = to;
+      if (to && goes) motions.push({ kind: "travel", piece: p, ...goes });
+      else if (to) (p.x = -9), (p.y = -9);
+      else {
+        p.leaving = true;
+        motions.push({ kind: "leave", piece: p, from });
+      }
+    }
+    for (const { c, piece } of moved) {
+      // What it is comes with the change, so a piece that comes out of a zone nobody sees is shown as it lands.
+      const made = stand(c.piece, null, c.to, piece);
+      const goes = spotCentre(c.to);
+      if (goes) motions.push({ kind: "travel", piece: made, ...goes });
+    }
+    for (const { c, from, piece } of taken) motions.push({ kind: "travel", piece: stand(c.piece, c.at, null, piece ?? stand(c.piece, null, from)), ...centre(c.at) });
+    for (const c of event.spots ?? []) {
+      if (c.change === "arrive") motions.push({ kind: "arrive", piece: stand(c.piece, null, c.at), from: c.from });
+      else if (c.change === "change") stand(c.piece, null, c.at, pieceIn(c.at));
     }
     for (const { piece, to } of travels) {
       if (!piece) continue;
@@ -221,10 +310,11 @@ export function mount(def: BoardDef, given: Given): Mounted {
       motions.push({ kind: "travel", piece, ...centre(to) });
     }
     for (const c of event.changes) {
+      if (c.change === "arrive" && typeof c.from !== "string") continue;
       if (c.change === "arrive") {
         const piece: ScenePiece = { ...c.piece, at: c.at, ...centre(c.at), scale: 1, alpha: 1, leaving: false };
         scene.pieces.push(piece);
-        motions.push({ kind: "arrive", piece, from: c.from });
+        motions.push({ kind: "arrive", piece, from: c.from as string });
       } else if (c.change === "change" && "piece" in c) {
         const there = pieceAt(c.at);
         // A change that names a piece makes it that piece, whole: it keeps its place and nothing else.
@@ -318,12 +408,13 @@ export function mount(def: BoardDef, given: Given): Mounted {
             // Pieces that come in along one line come in together, as a column: each starts as many cells off as there are of them.
             const coming = new Map<string, number>();
             const lineOf = (from: string, at: Cell): string => `${from}/${from === "left" || from === "right" ? at.y : at.x}`;
-            for (const m of motions) if (m.kind === "arrive") coming.set(lineOf(m.from, m.piece.at!), (coming.get(lineOf(m.from, m.piece.at!)) ?? 0) + 1);
+            for (const m of motions) if (m.kind === "arrive" && m.piece.at) coming.set(lineOf(m.from, m.piece.at!), (coming.get(lineOf(m.from, m.piece.at!)) ?? 0) + 1);
             let longest = 0;
             for (const m of motions) {
               const p = m.piece;
               // A change may wait its turn, by where it happens: a chain that goes off one burst at a time.
-              const delay = quick || !how.after ? 0 : Math.max(0, how.after(m.kind === "leave" ? m.from : p.at!));
+              const where = m.kind === "leave" ? m.from : p.at;
+              const delay = quick || !how.after || !where ? 0 : Math.max(0, how.after(where));
               if (m.kind === "travel") {
                 const [x0, y0] = [p.x, p.y];
                 // Where it goes is read now, so a board that moved its columns as it claimed the event is heard.
@@ -333,8 +424,9 @@ export function mount(def: BoardDef, given: Given): Mounted {
                 tracks.push({ piece: p.id, delay, ms, ease: tickMs > 0 && !batch.held ? "linear" : (ease ?? motion.travel.ease ?? "out"), step: (t) => ((p.x = x0 + (m.x - x0) * t), (p.y = y0 + (m.y - y0) * t)) });
                 longest = Math.max(longest, delay + ms);
               } else if (m.kind === "arrive") {
-                const to = centre(p.at!);
-                const dir = ({ above: [0, -1], below: [0, 1], left: [-1, 0], right: [1, 0] } as Record<string, readonly [number, number]>)[m.from];
+                // A piece dealt to a spot of a zone comes up where it lies.
+                const to = p.at ? centre(p.at) : { x: p.x, y: p.y };
+                const dir = p.at ? ({ above: [0, -1], below: [0, 1], left: [-1, 0], right: [1, 0] } as Record<string, readonly [number, number]>)[m.from] : undefined;
                 const off = dir ? (coming.get(lineOf(m.from, p.at!)) ?? 1) : 0;
                 const ms = lengthOf(how.arrive ?? (typeof how.travel === "function" ? how.travel : undefined), motion.arrive.ms, Math.max(1, off));
                 const step = dir
@@ -460,6 +552,17 @@ export function mount(def: BoardDef, given: Given): Mounted {
       if (across >= 0 && across < 1 && along >= 0 && along < z.spots) return { zone: z.id, spot: Math.floor(along) };
     }
     return null;
+  };
+  /** The control under a point of the sheet. */
+  const controlAt = (x: number, y: number) => scene.controls.find((c) => x >= c.x && x < c.x + c.width && y >= c.y && y < c.y + 1) ?? null;
+  let pressed: string | null = null;
+  /** Uses a control: a switch turns over and stays the board's own, and a button makes its move. */
+  const use = (id: string): void => {
+    const c = scene.controls.find((x) => x.id === id);
+    const decl = controls.find((x) => x.id === id);
+    if (!c || !decl) return;
+    if (c.switch) c.on = !c.on;
+    else host.move({ move: decl.move });
   };
   let hover: Cell | null = null;
   const cellAt = (x: number, y: number, clamp: boolean): Cell | null => {
@@ -590,16 +693,19 @@ export function mount(def: BoardDef, given: Given): Mounted {
     pointer(kind, x, y, by = "mouse") {
       if (kind === "leave") {
         if (press || lifted) say({ gesture: "cancel" });
-        press = lifted = null;
+        press = lifted = pressed = null;
         if (hover) say({ gesture: "leave" });
         hover = null;
         return;
       }
       if (!mounted.interactive) {
-        press = lifted = null;
+        press = lifted = pressed = null;
         return;
       }
       if (kind === "down") {
+        // A press on a control is the control's: let go on it, it is used.
+        pressed = controlAt(x, y)?.id ?? null;
+        if (pressed) return;
         // A press on a zone's spot lifts what is there: let go on the spot it is a pick, and on a place a carry.
         const spot = spotAt(x, y);
         lifted = spot && !mounted.busy ? { ...spot, by } : null;
@@ -637,6 +743,12 @@ export function mount(def: BoardDef, given: Given): Mounted {
           }
         }
       } else {
+        const on = pressed;
+        pressed = null;
+        if (on) {
+          if (!mounted.busy && controlAt(x, y)?.id === on) use(on);
+          return;
+        }
         const l = lifted;
         lifted = null;
         if (l && !mounted.busy) {
@@ -675,6 +787,18 @@ export function mount(def: BoardDef, given: Given): Mounted {
       }
       if (key === " " || key === "Enter") {
         if (!mounted.busy) say({ gesture: shift ? "hold" : "tap", at: cursor, by: "keys" });
+        return true;
+      }
+      // A control's own letter uses it, and a digit picks a spot of the first zone the player takes from, counted from 1.
+      const letter = key.length === 1 ? key.toUpperCase() : "";
+      const control = scene.controls.find((c) => c.key === letter);
+      if (control) {
+        if (!mounted.busy) use(control.id);
+        return true;
+      }
+      const takes = zones.find((z) => z.player === "takes");
+      if (takes && /^[1-9]$/.test(key) && Number(key) <= holds(takes.id)) {
+        if (!mounted.busy) say({ gesture: "pick", zone: takes.id, spot: Number(key) - 1, by: "keys" });
         return true;
       }
       if (key === "Escape") {

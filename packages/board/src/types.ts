@@ -1,6 +1,6 @@
 // The shapes a board file is written in (ADR 0109, ADR 0110, docs/puzzles/DOMAIN.md "Drawing the board"):
 // the scene a board describes, the four hooks of a board part, and what each hook is handed.
-import type { AnyMove, Cell, Direction, Document, Event, Ground, Piece, Settings } from "@openseas/puzzle";
+import type { AnyMove, Cell, Direction, Document, Event, Ground, Piece, Settings, Spot } from "@openseas/puzzle";
 
 // ---- a drawing, as a skin holds one. The same shape the wire schema checks (protocol's DrawingSchema).
 
@@ -107,7 +107,12 @@ export interface Zone { readonly id: string; x: number; y: number; spots: number
  * A piece in the scene. `at` is the cell it stands on, which is the round's own fact. `x` and `y` are where its
  * centre is drawn on the sheet, in cells, which is where it stands unless it is in flight.
  */
-export interface ScenePiece extends Piece { at: Cell | null; x: number; y: number; scale: number; alpha: number; /** A piece that has left the round and is still playing out. */ leaving: boolean }
+export interface ScenePiece extends Piece { at: Cell | null; /** The spot of a zone it lies in, where it is in one. A piece on a cell or in flight off the board has none. */ spot?: Spot | null; x: number; y: number; scale: number; alpha: number; /** A piece that has left the round and is still playing out. */ leaving: boolean }
+/**
+ * One of the puzzle's controls, as a button: `x` and `y` are its top left corner, in cells, and it is one cell tall.
+ * `label` is the skin's text for it and `key` its letter. A switch is `on` or off, and a button that makes a move never is.
+ */
+export interface ControlItem { readonly id: string; x: number; y: number; width: number; label: string; readonly key: string; readonly switch: boolean; on: boolean }
 /**
  * A mark at places: a ring round each, one ring round them all (`span`), a line through them, or a wash over each.
  * `tone` is one of the theme's colours.
@@ -128,7 +133,9 @@ export interface Scene {
   sheet: { width: number; height: number };
   field: Field | null;
   zones: Zone[];
-  /** Every piece the seat can see. */
+  /** The puzzle's controls the round's stage has, each a button. */
+  controls: ControlItem[];
+  /** Every piece the seat can see, on the board and in the zones. */
   pieces: ScenePiece[];
   /** The terrain of each of the field's cells, row by row. Null is a plain cell. */
   ground: (Ground | null)[][];
@@ -178,6 +185,10 @@ export interface Ctx<S = unknown> {
   at(place: Cell): ScenePiece | null;
   /** What a cell is: the id of its terrain, or `plain`. A cell off the field is `off`. */
   terrain(place: Cell): string;
+  /** What a zone holds, spot by spot. Null is an empty spot. */
+  zone(id: string): (ScenePiece | null)[];
+  /** Whether a control that is a switch is on. A switch starts every round off. */
+  switched(control: string): boolean;
   /** A length of the skin's motion by its name, in milliseconds. 0 when the skin names none. */
   length(name: string): number;
   /** Sets one of the part's own marks, or takes it away with null. A mark set while the board rests lasts that frame. */
@@ -192,7 +203,10 @@ export interface Sheet {
   size(width: number, height: number): void;
   /** Places the puzzle's board on the sheet. */
   field(at?: { x?: number; y?: number; terrain?: boolean; pieces?: boolean; drop?: (column: number) => number; shift?: (row: number) => number }): Field;
-  zone(id: string, at: { x: number; y: number; spots: number; across?: boolean }): void;
+  /** Places one of the puzzle's zones. One no part places is laid under the field, and holds what the document says it holds. */
+  zone(id: string, at: { x: number; y: number; spots?: number; across?: boolean }): void;
+  /** Places one of the puzzle's controls. One no part places is laid in a row under the field and its zones. */
+  control(id: string, at: { x: number; y: number; width?: number }): void;
   readout(id: string, at: { x: number; y: number; text?: string; size?: number; tone?: string; face?: "body" | "mono" }): void;
   /** A part of the sheet painted by hand. Left without a place, it covers the field. */
   canvas(id: string, item: { x?: number; y?: number; width?: number; height?: number; under?: boolean; paint(pen: Pen, frame: Frame): void }): void;

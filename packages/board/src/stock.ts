@@ -142,6 +142,40 @@ export const gauge = (id: string): BoardPart<{ value: number; most: number }> =>
   });
 
 /**
+ * A move that takes a piece from a zone: a carry from its spot to a place, or a pick of the spot and then a tap on
+ * the place. By the keys: a digit picks the spot, and Enter sets it down at the cursor. A move of one place is made
+ * by the pick alone. It is for a move whose first place is a spot of a zone the player takes from.
+ */
+export const carry = (move: string): BoardPart<{ picked: { zone: string; spot: number } | null }> =>
+  part({
+    name: `carry:${move}`,
+    state: (): { picked: { zone: string; spot: number } | null } => ({ picked: null }),
+    touch(g, moves, ctx) {
+      const decl = ctx.document.moves.find((m) => m.id === move);
+      const fields = decl ? Object.keys(decl.fields) : [];
+      if (!decl || fields.length < 1 || fields.length > 2 || fields.some((f) => decl.fields[f] !== "place")) return false;
+      const takes = (zone: string): boolean => ctx.document.zones.some((z) => z.id === zone && z.player === "takes");
+      const make = (from: { zone: string; spot: number }, to?: Cell): void => {
+        ctx.state.picked = null;
+        moves.make(Object.fromEntries([["move", move], [fields[0]!, from], ...(to ? [[fields[1]!, to]] : [])]) as AnyMove);
+      };
+      if (g.gesture === "carry" && fields.length === 2 && takes(g.zone)) make({ zone: g.zone, spot: g.spot }, g.to);
+      else if (g.gesture === "pick" && takes(g.zone)) {
+        if (fields.length === 1) make({ zone: g.zone, spot: g.spot });
+        // A second pick of the same spot lets it go.
+        else ctx.state.picked = ctx.state.picked?.zone === g.zone && ctx.state.picked.spot === g.spot ? null : { zone: g.zone, spot: g.spot };
+      } else if (g.gesture === "tap" && ctx.state.picked) make(ctx.state.picked, g.at);
+      else if (g.gesture === "cancel" && ctx.state.picked) ctx.state.picked = null;
+      else return false;
+      return true;
+    },
+    rest(_time, ctx) {
+      // What is picked stands a little larger in its spot.
+      for (const z of ctx.document.zones) ctx.zone(z.id).forEach((p, spot) => p && (p.scale = ctx.state.picked?.zone === z.id && ctx.state.picked.spot === spot ? 1.18 : 1));
+    },
+  });
+
+/**
  * The stock board: the document's board as a grid, and the first move a place or two can make, made by a tap or a
  * drag. A move of another shape has no stock gesture yet, and the stock board then takes no move.
  */
@@ -152,5 +186,7 @@ export function stockBoard(document: object): BoardDef {
     return fields.length >= 1 && fields.length <= 2 && fields.every((f) => m.fields[f] === "place");
   });
   const gesture = first ? [Object.keys(first.fields).length === 2 ? drag(first.id) : tap(first.id)] : [];
-  return board(document, [grid(), ...gesture]);
+  // Where the player takes from a zone, a move of places may start on a spot: the carry is tried first, and takes only what begins in a zone.
+  const taking = first && doc.zones.some((z) => z.player === "takes") ? [carry(first.id)] : [];
+  return board(document, [grid(), ...taking, ...gesture]);
 }

@@ -22,6 +22,8 @@ export interface ProjectBoardProps {
    * played out.
    */
   readonly seek?: number;
+  /** The stage of the ladder the round is played at: the board shows the zones and the controls that stage has. Left out, the last. */
+  readonly stage?: string | undefined;
   /** Whether the board takes touches and keys. */
   readonly interactive: boolean;
   /** A move the player made on the board. Never called while an entry is still playing out. */
@@ -63,6 +65,7 @@ export function ProjectBoard(p: ProjectBoardProps) {
       settings: p.settings,
       skin: p.skin,
       words: p.words,
+      ...(p.stage === undefined ? {} : { stage: p.stage }),
       host: {
         move: (move) => latest.current.onMove(move),
         preview: (move) => latest.current.preview?.(move) ?? null,
@@ -99,6 +102,11 @@ export function ProjectBoard(p: ProjectBoardProps) {
       if (el.dataset.view !== view) el.dataset.view = view;
       const ground = groundText(made.scene.ground);
       if (el.dataset.ground !== ground) el.dataset.ground = ground;
+      // The controls the board shows, with the switches that are on, and its zones with the spots of each, for the smokes.
+      const controls = made.scene.controls.map((c) => (c.on ? `${c.id}*` : c.id)).join(" ");
+      if (el.dataset.controls !== controls) el.dataset.controls = controls;
+      const zones = made.scene.zones.map((z) => `${z.id}:${z.spots}`).join(" ");
+      if (el.dataset.zones !== zones) el.dataset.zones = zones;
       const busy = made.busy ? "1" : "0";
       if (el.dataset.busy !== busy) el.dataset.busy = busy;
       frame = requestAnimationFrame(tick);
@@ -112,7 +120,7 @@ export function ProjectBoard(p: ProjectBoardProps) {
     };
     // The round's name stands for its settings: a round of other settings is another round.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.board, p.round, p.skin, p.words, p.seek]);
+  }, [p.board, p.round, p.skin, p.words, p.seek, p.stage]);
 
   // What is new since the last render is one entry's events.
   const ticking = p.board.document.round.tempo.kind === "ticking";
