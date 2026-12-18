@@ -1,8 +1,8 @@
 {
   "name": "Refining",
-  "how_to": "The tower holds vapour, oil and tar, packed as a honeycomb: its rows are flat, and every other row stands half a piece over. A piece swaps with one touching it in the row below, and only one way round: vapour left of tar, tar left of oil and oil left of vapour may trade places. A line joins every pair that may. Drag a piece across the pieces it may trade with, or tap one and then the other. Every few seconds the bottom row, by the lamp, is drawn, every row moves down a place and fresh feed comes in at the top. A row with more tar than vapour sinks. Any other rises: all vapour is a clear row, and each clear row in a run pays more than the last, while tar or smoke in a rising row costs. Vapour that sinks is spilled and comes back as smoke. Tap the lamp to draw the row now. With keys: arrows move, Space or Enter swaps the piece under the cursor with the one down and to its left, Shift with Enter with the one down and to its right, and the down arrow past the bottom of the tower draws the row.",
+  "how_to": "The tower holds vapour, oil and tar, packed as a honeycomb: every other column stands half a piece low. A piece swaps with one touching it in the column beside it, and only one way round: vapour over tar, tar over oil and oil over vapour may trade places. A line joins every pair that may. Drag a piece across the pieces it may trade with, or tap one and then the other. Every ten seconds the column on the right, in the frame, is drawn, every column moves a place to the right and fresh feed comes in on the left. A column with more tar than vapour sinks and pays nothing. Any other rises into the tank and is paid for its vapour, less for its oil, and loses points for tar and smoke. A column of vapour alone is clear, and each clear column in a run pays more than the last. Vapour that sinks is spilled and comes back as smoke. The round ends when the tank holds eight columns, and a tank of nothing but clear columns stays open. Tap the lamp to draw the column now. With keys: arrows move, Space or Enter swaps the piece under the cursor with the one up and to its right, Shift with Enter with the one down and to its right, and the right arrow past the edge of the tower draws the column.",
   "stage.full": "Full tower",
-  "stage.full_intro": "Fill the bottom row with vapour before it is drawn, and send the tar down in rows with no vapour.",
+  "stage.full_intro": "Fill the tank with columns of vapour, and send the tar and oil down in columns with no vapour.",
   "piece.vapour": "Vapour",
   "piece.oil": "Oil",
   "piece.tar": "Tar",
@@ -11,9 +11,13 @@
   "callout.clear": "Clear",
   "callout.foul": "Foul",
   "callout.spill": "Spilled",
-  "callout.dump": "Dump",
+  "callout.dump": "Dumped",
   "reason.round_over": "The round is over.",
   "reason.unknown_move": "That is not a move of this puzzle.",
   "reason.off_board": "That is off the tower.",
-  "reason.not_linked": "Those two cannot trade places that way round."
+  "reason.not_linked": "Those two cannot trade places that way round.",
+  "callout.smooth": "Smooth",
+  "callout.smoke": "Smoke",
+  "callout.over": "Tank full, keep going",
+  "callout.full": "Tank full"
 }

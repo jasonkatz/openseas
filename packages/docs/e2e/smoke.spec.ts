@@ -148,7 +148,7 @@ const SDK = [
   { root: "view", sections: 7 },
   { root: "context", sections: 2 },
   // The board SDK: a part's four hooks, and the members of its context written out in full, a zone and a switch among
-  // them (ADR 0171).
+  // them (ADR 0172).
   { root: "board", sections: 4 },
   { root: "board-context", sections: 7 },
 ];

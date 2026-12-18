@@ -421,33 +421,37 @@ test.describe("the puzzle workspace", () => {
     await expect.poll(moves).toBe(before - 2);
   });
 
-  test("plays Refining on its board file: the tower drains down to the lamp, a drag carries a piece several steps, and a swap and a draw are made by key (ADR 0122)", async ({ page }) => {
+  test("plays Refining on its board file: the tower drains sideways to the outlet, a drag carries a piece several steps, and a swap and a draw are made by key (ADR 0122, ADR 0171) @phone", async ({ page }) => {
     await page.goto("/projects/refining");
     const canvas = page.getByTestId("ws-canvas");
     const view = async (): Promise<string> => (await canvas.getAttribute("data-view")) ?? "";
     await expect.poll(async () => (await view()).length).toBeGreaterThan(0);
     await expect(canvas).toHaveAttribute("data-busy", "0");
     // The clock at half speed, so no draw moves the tower while the drag below is worked out and made, however slow the machine.
+    // On a phone the pace is folded behind More, which is closed again so nothing lies over the board.
+    const folded = !(await page.getByTestId("ws-speed-0.5").isVisible());
+    if (folded) await page.getByTestId("tl-more").click();
     await page.getByTestId("ws-speed-0.5").click();
+    if (folded) await page.getByTestId("tl-more").click();
     const box = (await canvas.boundingBox())!;
-    // The sheet is the tower's nine columns and a half across, for the rows that stand to the right, and eleven rows: the tower's ten and the strip under them.
-    const [W, H] = [9, 10];
-    const [SW, SH] = [W + 0.5, H + 1];
+    // The sheet is the tower's eight columns across, and its six rows and a half, for the columns that stand low, with the strip under them.
+    const [W, H] = [8, 6];
+    const [SW, SH] = [W, H + 0.5 + 1.1];
     const grid = (v: string): string[][] => v.split("/").map((row) => row.match(/vapour|oil|tar|smoke|catalyst/g)!);
-    // Its rows are flat, and every other one stands half a piece to the right; which ones turns over with each draw.
+    // Every other column stands half a piece low; which ones turns over with each draw.
     let draws = 0;
-    const right = (y: number): boolean => ((y + draws) & 1) === 1;
-    const cx = (x: number, y: number): number => x + (right(y) ? 0.5 : 0);
-    const at = (x: number, y: number): [number, number] => [box.x + ((cx(x, y) + 0.5) * box.width) / SW, box.y + ((y + 0.5) * box.height) / SH];
+    const low = (x: number): boolean => ((x + draws) & 1) === 1;
+    const cy = (x: number, y: number): number => y + (low(x) ? 0.5 : 0);
+    const at = (x: number, y: number): [number, number] => [box.x + ((x + 0.5) * box.width) / SW, box.y + ((cy(x, y) + 0.5) * box.height) / SH];
     const cycle: Record<string, number> = { vapour: 0, oil: 1, tar: 2, smoke: 0 };
-    // A pair may trade when its left piece is vapour beside tar, tar beside oil, or oil beside vapour.
+    // A pair may trade when its upper piece is vapour over tar, tar over oil, or oil over vapour.
     const trades = (g: string[][], a: [number, number], b: [number, number]): boolean => {
-      const [up, down] = cx(...a) < cx(...b) ? [a, b] : [b, a];
+      const [up, down] = cy(...a) < cy(...b) ? [a, b] : [b, a];
       const [u, d] = [cycle[g[up[1]]![up[0]]!], cycle[g[down[1]]![down[0]]!]];
       return u !== undefined && d !== undefined && d === (u + 2) % 3;
     };
     const touching = ([x, y]: [number, number]): [number, number][] =>
-      [y - 1, y + 1].flatMap((ny) => [-0.5, 0.5].map((dx): [number, number] => [cx(x, y) + dx - (right(ny) ? 0.5 : 0), ny])).filter(([nx, ny]) => nx >= 0 && nx < W && ny >= 0 && ny < H);
+      [x - 1, x + 1].flatMap((nx) => [-0.5, 0.5].map((dy): [number, number] => [nx, cy(x, y) + dy - (low(nx) ? 0.5 : 0)])).filter(([nx, ny]) => nx >= 0 && nx < W && ny >= 0 && ny < H);
     // A drag carries its piece: through a path of pieces it may trade with in turn, worked out from what the board
     // holds, it swaps at each and ends where the press is let go.
     const dealt = grid(await view());
@@ -471,34 +475,34 @@ test.describe("the puzzle workspace", () => {
     for (const step of path.slice(1)) await page.mouse.move(...at(...step), { steps: 5 });
     await page.mouse.up();
     await expect.poll(async () => grid(await view()), { timeout: 4000 }).toEqual(after);
-    // A tap on the lamp under the outlet draws its row now: every row moves down a place, and fresh feed comes in at the top.
+    // A tap on the lamp under the outlet draws its column now: every column moves a place to the right, and fresh feed comes in on the left.
     const carried = await view();
-    await page.mouse.click(box.x + ((SW - 0.5) * box.width) / SW, box.y + ((H + 0.5) * box.height) / SH);
+    await page.mouse.click(box.x + ((SW - 0.5) * box.width) / SW, box.y + ((H + 0.5 + 0.55) * box.height) / SH);
     await expect.poll(view, { timeout: 4000 }).not.toBe(carried);
     draws++;
     // Spilled vapour may come back as smoke where it stood, so smoke is read as the vapour it was.
     const shifted = (v: string): string[][] => grid(v.replace(/smoke/g, "vapour"));
-    expect(shifted(await view()).slice(1)).toEqual(shifted(carried).slice(0, -1));
-    // By key: Enter trades the piece under the cursor with the one down and to its left. The arrows bring the cursor to
+    expect(shifted(await view()).map((row) => row.slice(1))).toEqual(shifted(carried).map((row) => row.slice(0, -1)));
+    // By key: Enter trades the piece under the cursor with the one up and to its right. The arrows bring the cursor to
     // the top-left corner, which they cannot go past, and from there to a piece that may trade that way.
     await canvas.focus();
     for (let i = 0; i < Math.max(W, H); i++) for (const key of ["ArrowUp", "ArrowLeft"]) await page.keyboard.press(key);
     const drawn = await view();
     const now = grid(drawn);
     const legal = (x: number, y: number): boolean => {
-      const [ox, oy] = [right(y) ? x : x - 1, y + 1];
-      if (ox < 0 || oy >= H) return false;
+      const [ox, oy] = [x + 1, low(x) ? y : y - 1];
+      if (ox >= W || oy < 0) return false;
       return trades(now, [x, y], [ox, oy]);
     };
-    const target = Array.from({ length: W * (H - 1) }, (_, i): [number, number] => [i % W, Math.floor(i / W)]).find(([x, y]) => legal(x, y))!;
+    const target = Array.from({ length: (W - 1) * H }, (_, i): [number, number] => [i % (W - 1), Math.floor(i / (W - 1))]).find(([x, y]) => legal(x, y))!;
     for (let x = 0; x < target[0]; x++) await page.keyboard.press("ArrowRight");
     for (let y = 0; y < target[1]; y++) await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     await expect.poll(view, { timeout: 4000 }).not.toBe(drawn);
-    // The down arrow past the tower's bottom draws the outlet's row.
+    // The right arrow past the tower's edge draws the outlet's column.
     const swapped = await view();
-    for (let y = target[1]; y < H; y++) await page.keyboard.press("ArrowDown");
-    await expect.poll(async () => shifted(await view()).slice(1), { timeout: 4000 }).toEqual(shifted(swapped).slice(0, -1));
+    for (let x = target[0]; x < W; x++) await page.keyboard.press("ArrowRight");
+    await expect.poll(async () => shifted(await view()).map((row) => row.slice(1)), { timeout: 4000 }).toEqual(shifted(swapped).map((row) => row.slice(0, -1)));
   });
 
   test("plays Racks on its board file: a shift by two taps and by key, and the crate called down (ADR 0123)", async ({ page }) => {
@@ -2070,7 +2074,7 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(() => copy()).toEqual(merged);
     });
 
-    test("the five lists the shape admits are changed in place: a relation held and broken, a bound, a control and its key, a signal out and a zone, with the control and the zone on the board (ADR 0165, ADR 0166, ADR 0171)", async ({ page }) => {
+    test("the five lists the shape admits are changed in place: a relation held and broken, a bound, a control and its key, a signal out and a zone, with the control and the zone on the board (ADR 0165, ADR 0166, ADR 0172)", async ({ page }) => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap?chapter=deal");
       await settled(page);
@@ -2120,7 +2124,7 @@ test.describe("the puzzle workspace", () => {
       expect(copy().controls[0]!.key).toBe("N");
       await page.getByTestId("control-key-pass").fill("x");
       await expect.poll(() => copy().controls[0]!.key).toBe("X");
-      // The control is on the board (ADR 0171): a button under it, and a switch its letter turns over.
+      // The control is on the board (ADR 0172): a button under it, and a switch its letter turns over.
       const canvas = page.getByTestId("ws-canvas");
       await expect(canvas).toHaveAttribute("data-controls", "pass");
       await expect(canvas).toHaveAttribute("data-busy", "0");

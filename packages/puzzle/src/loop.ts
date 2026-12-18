@@ -49,6 +49,8 @@ interface State {
   out: Record<string, number | boolean>;
   /** Whether the signals that flow at the end have flowed. */
   flowed: boolean;
+  /** How many tasks have been finished: what a stock ending counts. */
+  done: number;
   /** What the rules remember: whatever their hooks last gave back. */
   rules: unknown;
   ended: string | null;
@@ -480,7 +482,10 @@ function ctxOf(g: Game, s: State, out: Event[], tally: Tally): Ctx {
     const shown = spots.map((c) => (c.change !== "leave" && hidden(doc, (c.change === "travel" ? c.to : c.at).zone) ? { ...c, piece: unseen(c.piece)! } : c));
     for (const t of tasks) {
       if ("opened" in t) s.tasks.push({ task: t.task, holds: t.opened });
-      else s.tasks.splice(s.tasks.findIndex((x) => x.task === t.task), 1);
+      else {
+        s.tasks.splice(s.tasks.findIndex((x) => x.task === t.task), 1);
+        s.done++;
+      }
     }
     let event: Event = { event: id, fields, changes, ...(shown.length ? { spots: shown } : {}), ...(signals.length ? { signals } : {}), ...(sets.length ? { sets } : {}), ...(tasks.length ? { tasks } : {}), ...(doc.round.tempo.kind === "ticking" ? { tick: s.tick } : {}) };
     const streak = streakOf(g);
@@ -678,7 +683,7 @@ export function start<M extends AnyMove>(puzzle: Puzzle<M>, opts: StartOptions):
       if (unknown) throw new Error(`setting ${d.id}: map ${i} names the terrain ${unknown}, which the puzzle does not have`);
     });
   }
-  const s: State = { width, height, cells: Array.from({ length: width * height }, () => null), ground: Array.from({ length: width * height }, () => null), nextId: 1, streams: {}, bags: {}, seed, streamKey: seed, points: 0, moves: 0, time: 0, tick: 0, step: 0, stepHit: false, streak: 0, misses: 0, best: 0, values: {}, tasks: [], zones: Object.fromEntries(doc.zones.filter((z) => there(g, "zones", z.id)).map((z) => [z.id, Array.from({ length: amount(settings, z.holds) }, () => null)])), out: {}, flowed: false, rules: undefined, ended: null };
+  const s: State = { width, height, cells: Array.from({ length: width * height }, () => null), ground: Array.from({ length: width * height }, () => null), nextId: 1, streams: {}, bags: {}, seed, streamKey: seed, points: 0, moves: 0, time: 0, tick: 0, step: 0, stepHit: false, streak: 0, misses: 0, best: 0, values: {}, tasks: [], done: 0, zones: Object.fromEntries(doc.zones.filter((z) => there(g, "zones", z.id)).map((z) => [z.id, Array.from({ length: amount(settings, z.holds) }, () => null)])), out: {}, flowed: false, rules: undefined, ended: null };
   const asks = doc.deal.checks.find((c) => c.needs !== "settled");
   if (asks && !puzzle.rules.listMoves) throw new Error(`${doc.id} declares the check ${asks.id}, so its rules must answer listMoves`);
   const events: Event[] = [];
@@ -736,7 +741,9 @@ function close(g: Game, s: State, events: Event[], tally: Tally, move: boolean):
   if (tally.broke) s.streak = 0;
   const check = g.doc.deal.checks.find((c) => c.during);
   if (check && stuck(g, s)) deal(g, s, events, check, true);
-  needTasks(g, s, events);
+  // The stock ending: the round's fixed amount of work is done. No task is dealt after it.
+  for (const end of g.doc.round.ends) if (end.by === "stock" && !s.ended && s.done >= amount(g.settings, end.setting)) s.ended = end.id;
+  if (!s.ended) needTasks(g, s, events);
   return banked;
 }
 
@@ -776,6 +783,8 @@ export function play<M extends AnyMove>(round: Round<M>, move: NoInfer<M>, when:
   const s = clone(round.state);
   const events: Event[] = [];
   let banked = runTicks(g, s, at, events);
+  // A tick on the way met an ending: the move came after the round was over. `advance` shows the round as it ended.
+  if (s.ended) return refuse("reason.round_over");
   // Check: the loop refuses what it can before the rules are asked.
   const decl = doc.moves.find((m) => m.id === move.move);
   if (!decl) return refuse("reason.unknown_move");
@@ -864,6 +873,7 @@ export function signal<M extends AnyMove>(round: Round<M>, sig: AnySignal, when:
   const s = clone(round.state);
   const events: Event[] = [];
   let banked = runTicks(g, s, at, events);
+  if (s.ended) return { ...round, last: { events: [], refused: "reason.round_over", banked: 0, out: [] } };
   const tally = newTally();
   apply(g, s, (ctx) => g.puzzle.rules.onSignal?.(ctx, sig), events, tally);
   banked += close(g, s, events, tally, false);

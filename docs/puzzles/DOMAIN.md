@@ -118,6 +118,9 @@ is its **reason**: what the host, the board and the score are told the round end
 | Fail | The rules report a state the round cannot go on from | An event |
 | Outcome | The round is decided between its sides | An event |
 
+A stock sized by a setting counts tasks: it is met when that many have been finished. A task the rules
+leave open keeps the round going past its count, as a perfect round may.
+
 No ending is required. A puzzle without a clock lets a player take their time between moves.
 
 One ending is the host's, the same for every puzzle: `left`, met when the last player leaves a round.
