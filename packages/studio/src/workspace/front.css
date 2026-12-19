@@ -159,28 +159,34 @@
   font-size: 11.5px;
 }
 
-/* The one picked, beside the list: its board and what there is to say of it, centred in the room left. */
+/* The one picked, beside the list. Its board, its name and its buttons stand where they are for every project;
+   what is waiting on it and its history scroll under them, so a long history moves nothing. */
 .wh-pane {
   display: flex;
   flex: 1;
-  flex-wrap: wrap;
-  align-content: center;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 32px 48px;
+  gap: 28px;
   min-width: 0;
-  padding: 24px 40px;
-  overflow: auto;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 32px 40px 0;
+}
+.wh-pane.is-base {
+  justify-content: center;
+  padding-bottom: 32px;
+  color: var(--st-faint);
+  font-size: 13px;
 }
 .wh-board {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  width: 400px;
-  max-width: 100%;
-  aspect-ratio: 1;
+  width: min(400px, 42vh);
+  height: min(400px, 42vh);
   box-sizing: border-box;
-  padding: 28px;
+  padding: 24px;
   border-radius: 16px;
   background: #0d1422;
   box-shadow: 0 0 0 1px var(--st-line);
@@ -188,11 +194,46 @@
 .wh-board .ws-thumb {
   width: auto;
   height: auto;
+  min-width: 0;
+  min-height: 0;
   border-radius: 8px;
 }
 .wh-about {
-  width: 400px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 440px;
   max-width: 100%;
+  min-height: 0;
+}
+.wh-about-top {
+  flex: none;
+  padding-bottom: 6px;
+}
+.wh-about-more {
+  flex: 1;
+  min-height: 0;
+  margin-right: -12px;
+  padding: 0 12px 24px 0;
+  overflow-y: auto;
+}
+/* Wide enough for both: the board on the left and what is said of it on the right, both from the top. */
+@media (min-width: 1360px) {
+  .wh-pane {
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: center;
+    gap: 48px;
+    padding-top: 56px;
+  }
+  .wh-board {
+    width: 400px;
+    height: 400px;
+    align-self: flex-start;
+  }
+  .wh-about {
+    flex: 0 1 440px;
+  }
 }
 .wh-about-head {
   display: flex;
@@ -227,7 +268,7 @@
   padding: 0 14px;
 }
 .wh-h {
-  margin: 28px 0 7px;
+  margin: 22px 0 7px;
   font: 500 14px var(--st-display);
 }
 .wh-lines {

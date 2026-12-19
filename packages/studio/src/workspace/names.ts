@@ -32,23 +32,6 @@ export function useProjectNames(): readonly Named[] {
   }, [copies]);
 }
 
-/** The project last picked or opened, kept in the browser: home opens on it (ADR 0172). */
-const PICKED_KEY = "openseas.workspace.picked";
-export function readPicked(): string | null {
-  try {
-    return window.localStorage.getItem(PICKED_KEY);
-  } catch {
-    return null;
-  }
-}
-export function writePicked(id: string): void {
-  try {
-    window.localStorage.setItem(PICKED_KEY, id);
-  } catch {
-    /* private mode: home opens on the first project */
-  }
-}
-
 /** Ctrl K, or Command K: the key that switches project, wherever the page is. */
 export function useSwitchKey(onPress: () => void): void {
   useEffect(() => {

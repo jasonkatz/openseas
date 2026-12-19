@@ -146,8 +146,19 @@ test.describe("the puzzle workspace", () => {
     // The studio's home is the list of projects (ADR 0108): a press picks one to look at beside the list, and Open opens it (ADR 0172).
     await page.goto("/");
     await expect(page.getByTestId("ws-card-swap")).toHaveAttribute("data-state", "valid");
+    // Nothing is picked until a project is pressed.
+    await expect(page.getByTestId("ws-base")).toBeVisible();
+    await expect(page.getByTestId("ws-picked")).toHaveCount(0);
     await page.getByTestId("ws-card-swap").getByRole("link").click();
+    await expect(page.getByTestId("ws-base")).toHaveCount(0);
     await expect(page.getByTestId("ws-picked")).toHaveAttribute("data-project", "swap");
+    // The board stands where it is whatever the project: a long history scrolls under it and moves nothing.
+    const boardAt = async (): Promise<number> => (await page.locator(".wh-board").boundingBox())!.y;
+    const at = await boardAt();
+    await page.getByTestId("ws-card-refining").getByRole("link").click();
+    await expect(page.getByTestId("ws-picked")).toHaveAttribute("data-project", "refining");
+    expect(await boardAt()).toBe(at);
+    await page.getByTestId("ws-card-swap").getByRole("link").click();
     await page.getByTestId("ws-open").click();
     await expect(page).toHaveURL(/\/projects\/swap$/);
     const before = await settled(page);

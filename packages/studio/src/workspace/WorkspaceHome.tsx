@@ -13,7 +13,7 @@ import { BUNDLED, boardFor, partsFor } from "./bundle.js";
 /** The parts and the reason, as openProject takes them. */
 const opened = (b: Built): [Composition | null, string | undefined] => ("parts" in b ? [b, undefined] : [null, b.problem]);
 import { useCanCopy, useCopies } from "./copies.js";
-import { readPicked, useSwitchKey, writePicked } from "./names.js";
+import { useSwitchKey } from "./names.js";
 import { NewProject } from "./NewProject.jsx";
 import { readScenarios, scenarioStands } from "./scenarios.js";
 
@@ -132,6 +132,7 @@ function Picked({ project: p, copy, can, onDuplicate }: { project: Project; copy
         <Thumb project={p} />
       </div>
       <div className="wh-about">
+        <div className="wh-about-top">
         <div className="wh-about-head">
           <h2 className="wh-name">{nameOf(p)}</h2>
           <span className="mono wh-dim">{p.id}</span>
@@ -154,6 +155,8 @@ function Picked({ project: p, copy, can, onDuplicate }: { project: Project; copy
             {t("workspace.duplicate")}
           </button>
         </div>
+        </div>
+        <div className="wh-about-more">
         {(waiting.length > 0 || copy?.pull) && (
           <>
             <h3 className="wh-h">{t("workspace.home.waiting")}</h3>
@@ -187,6 +190,7 @@ function Picked({ project: p, copy, can, onDuplicate }: { project: Project; copy
             </ol>
           </>
         )}
+        </div>
       </div>
     </section>
   );
@@ -195,7 +199,8 @@ function Picked({ project: p, copy, can, onDuplicate }: { project: Project; copy
 /**
  * The studio's home, and the workspace's (ADR 0102, ADR 0108, ADR 0172): every project in one list, found by reading
  * the folders and found again by typing, the person's own first; and beside the list the one picked, with its board,
- * what is waiting on it and its last versions, before it is opened. Pressing the picked project again opens it. On a
+ * what is waiting on it and its last versions, before it is opened. Nothing is picked until a project is pressed, and
+ * pressing the picked project again opens it. The board and the buttons stand still, and what is under them scrolls. On a
  * phone the list is the page, and a press opens. Nothing here names a puzzle. The puzzles that are not projects yet
  * are a link away, on the older list (home/Home).
  */
@@ -209,7 +214,8 @@ export function WorkspaceHome() {
   const projects = useProjects(mine);
   const [making, setMaking] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState(readPicked);
+  // Nothing is picked until a project is pressed: home opens on the list alone.
+  const [picked, setPicked] = useState<string | null>(null);
   const find = useRef<HTMLInputElement>(null);
   useSwitchKey(useCallback(() => find.current?.focus(), []));
   const sources = (projects ?? []).map((p) => ({ id: p.id, name: nameOf(p) }));
@@ -220,12 +226,9 @@ export function WorkspaceHome() {
     { key: "merged", rows: shown.filter((p) => !mine.has(p.id)) },
   ].filter((g) => g.rows.length > 0);
   const order = groups.flatMap((g) => g.rows);
-  // The one picked: the one pressed or last worked on while it is in the list, else the first of what the list shows.
-  const pick = order.find((p) => p.id === picked) ?? order[0] ?? null;
-  const choose = (id: string): void => {
-    setPicked(id);
-    writePicked(id);
-  };
+  // The one picked, while the list still shows it.
+  const pick = order.find((p) => p.id === picked) ?? null;
+  const choose = setPicked;
 
   return (
     <main className="wh st" data-testid="ws-home">
@@ -261,11 +264,12 @@ export function WorkspaceHome() {
               placeholder={t("workspace.home.find")}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (!pick) return;
-                if (e.key === "Enter") navigate(`/projects/${pick.id}`);
+                // Enter opens the one picked, or the first of what the typing found; the arrows pick along the list.
+                const first = q === "" ? null : order[0];
+                if (e.key === "Enter" && (pick ?? first)) navigate(`/projects/${(pick ?? first)!.id}`);
                 else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                   e.preventDefault();
-                  const next = order[order.indexOf(pick) + (e.key === "ArrowDown" ? 1 : -1)];
+                  const next = pick ? order[order.indexOf(pick) + (e.key === "ArrowDown" ? 1 : -1)] : order[0];
                   if (next) choose(next.id);
                 }
               }}
@@ -293,7 +297,7 @@ export function WorkspaceHome() {
                             aria-current={wide && pick?.id === p.id ? "true" : undefined}
                             onClick={(e) => {
                               // Beside the list there is room to look first: a press picks, and a press on the one picked opens.
-                              if (!wide || pick?.id === p.id) return writePicked(p.id);
+                              if (!wide || pick?.id === p.id) return;
                               e.preventDefault();
                               choose(p.id);
                             }}
@@ -326,6 +330,11 @@ export function WorkspaceHome() {
           </footer>
         </nav>
         {wide && pick && <Picked key={pick.id} project={pick} copy={mine.get(pick.id)} can={can} onDuplicate={() => setMaking(pick.id)} />}
+        {wide && !pick && projects && (
+          <section className="wh-pane is-base" data-testid="ws-base">
+            <p>{t("workspace.home.base")}</p>
+          </section>
+        )}
       </div>
     </main>
   );

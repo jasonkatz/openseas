@@ -27,14 +27,18 @@ the menu.
 4. **Home is a list beside the one picked.** The list holds every project by name with its version,
    the person's own first, and a field that narrows it. A press picks a project; a press on the one
    picked, or Open, opens it. Beside the list stands the one picked: its board, its mechanic, Open,
-   Play and Duplicate, what there is to look at, and its last three versions. Home opens on the
-   project last picked or worked on, kept in the browser.
+   Play and Duplicate, what there is to look at, and its last three versions.
 5. **A project says only what is waiting on it.** An invalid project, edits not saved, something
    missing, or a scenario that no longer holds are each one line, and a dot on its row; a project
    with nothing waiting says nothing. Only the picked project's scenarios are replayed.
 6. **New and Duplicate are a dialog,** one form for both, on home and from the menu.
 7. **Play can be asked for by a link.** `?play` on a project's address opens it in Play.
 8. **On a phone the list is the page,** and a press opens.
+9. **Home opens with nothing picked.** Beside the list is one line that says to pick a project,
+   until one is pressed. Nothing is remembered between visits.
+10. **The picked project's board stands still.** The board, the name, the mechanic and the buttons
+    are held at the top, the same place for every project, and what is waiting and the history
+    scroll under them. A long history moves nothing.
 
 ## Consequences
 

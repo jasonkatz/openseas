@@ -1729,6 +1729,7 @@
   "workspace.home.find": "Search projects",
   "workspace.home.yours": "Yours",
   "workspace.home.merged": "Merged",
+  "workspace.home.base": "Pick a project to see its board.",
   "workspace.home.open": "Open",
   "workspace.home.play": "Play",
   "workspace.home.version": "Version {version}",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { t } from "@openseas/boards";
 import type { Project } from "@openseas/projects";
 import type { Document } from "@openseas/puzzle";
@@ -7,7 +7,7 @@ import { Caret } from "../studio/icons.jsx";
 import { Menu, MenuButton, useMenu } from "../studio/Menu.jsx";
 import type { Merged } from "./changed.js";
 import { useCanCopy } from "./copies.js";
-import { useProjectNames, useSwitchKey, writePicked } from "./names.js";
+import { useProjectNames, useSwitchKey } from "./names.js";
 import { NewProject } from "./NewProject.jsx";
 import { docText, type Edit } from "./panels.jsx";
 import { versionOwed, withHistoryLine, withMechanic } from "./sheet.js";
@@ -122,8 +122,6 @@ export function ProjectMenu({ id, name, project, merged, edit }: { id: string; n
   const [over, setOver] = useState<"copy" | "switch" | null>(null);
   const close = useCallback(() => setOver(null), []);
   useSwitchKey(useCallback(() => setOver("switch"), []));
-  // Home opens on the project last worked on.
-  useEffect(() => writePicked(id), [id]);
   const leave = (to: "copy" | "switch"): void => {
     menu.setOpen(false);
     setOver(to);
