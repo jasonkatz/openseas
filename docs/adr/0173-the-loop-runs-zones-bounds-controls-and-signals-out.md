@@ -1,4 +1,4 @@
-# 0172. The loop runs zones, bounds, controls and signals out
+# 0173. The loop runs zones, bounds, controls and signals out
 
 Status: Accepted. Supersedes decision 4 of ADR 0165, which declared the four and ran none, and decision 7 of
 ADR 0166, the line that said so under each section. The owner asked on 15 December that they take effect in a

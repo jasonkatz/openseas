@@ -3,85 +3,12 @@
    older page's own (studio/studio.css: `.studio`, the bar, the rail, the panel, the device, the transport,
    the status line). What is here is only what those have no word for. Colors are the `--st-*` variables. */
 
-/* ---- the home: the list of projects */
-.ws-list-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.ws-list-head .section-title {
-  flex: 1 1 auto;
-  margin: 0;
-}
-/* A project's picture is its own board, whatever its shape: wider than the older list's phone column. */
-.ws-home .studio-thumb {
-  width: 44px;
-  height: 44px;
-  aspect-ratio: auto;
-  border-radius: 6px;
-}
+/* ---- the home, the project's menu, the switcher and the dialog are in front.css (ADR 0172) */
 .ws-thumb {
   display: block;
   max-width: 100%;
   max-height: 100%;
   border-radius: 3px;
-}
-.ws-home .studio-row-main {
-  padding: 8px 12px;
-}
-.ws-home .eyebrow.ws-state.is-valid {
-  color: var(--st-ok-text);
-}
-.ws-home .eyebrow.ws-state.is-invalid {
-  color: var(--st-danger);
-}
-.ws-home button.studio-row-play {
-  border: 0;
-  border-left: 1px solid var(--st-line);
-  background: transparent;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.ws-home button.studio-row-play:disabled {
-  color: var(--st-faint);
-  cursor: default;
-  text-decoration: none;
-}
-.ws-foot {
-  margin: 10px 2px 0;
-  color: var(--st-muted);
-  font-size: 12px;
-}
-/* The tiles under the list stand side by side: none of them is the first of a longer list. */
-.ws-more.practice-grid li:first-child {
-  grid-column: auto;
-}
-.ws-more .practice-tile {
-  grid-template-areas:
-    "title"
-    "blurb";
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 4px;
-  min-height: 0;
-  height: 100%;
-}
-.ws-new {
-  display: grid;
-  gap: 12px;
-  margin: 0 0 12px;
-  padding: 14px 16px;
-  max-width: 440px;
-  border-radius: var(--st-r-panel);
-  background: var(--st-surface);
-  box-shadow: var(--st-float);
-}
-.ws-field {
-  display: grid;
-  gap: 6px;
 }
 
 /* ---- a project's page: the older page's grid without the chat's column, until the chat is made generic */
@@ -3152,62 +3079,6 @@ button.ch-chip {
   background: var(--st-accent-soft);
   box-shadow: inset 0 0 0 1px var(--st-accent-bg);
   color: var(--st-accent-text);
-}
-/* The project's own sheet, at the head of its menu (ADR 0159). */
-.ws-sheet {
-  gap: 5px;
-  padding: 14px 16px;
-}
-.ws-sheet-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-.ws-sheet-h {
-  margin: 10px 0 2px;
-  color: var(--st-fg);
-  font: 500 12.5px var(--st-display);
-}
-.st .ws-sheet .ws-sheet-input {
-  width: 100%;
-  height: auto;
-  min-height: 30px;
-  padding: 6px 10px;
-  resize: none;
-  line-height: 1.35;
-}
-.ws-sheet-version {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 9px;
-}
-.ws-sheet-n {
-  font: 500 20px var(--st-display);
-  font-variant-numeric: tabular-nums;
-}
-.ws-sheet-n.is-next {
-  color: var(--st-mark-text);
-}
-.ws-sheet-history {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ws-sheet-history > li {
-  display: flex;
-  gap: 12px;
-  padding: 6px 0;
-  border-top: 1px solid var(--st-line);
-  color: var(--st-muted);
-  font-size: 12.5px;
-}
-.ws-sheet-v {
-  flex: none;
-  width: 28px;
-  color: var(--st-fg);
-  font-variant-numeric: tabular-nums;
 }
 /* A chip that is a switch among the project's own ids. */
 .ch-many[aria-pressed="false"] {

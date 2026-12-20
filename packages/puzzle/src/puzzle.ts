@@ -319,7 +319,7 @@ export function documentProblem(doc: Document): string | null {
     if (!typed(b.setting, "whole")) return `a bound's cap is ${b.setting}, which is no whole number among the settings`;
     const draw = doc.deal.draws.find((d) => d.id === b.caps);
     if (!draw) return `the bound ${b.setting} caps the draw ${b.caps}, which the puzzle does not have`;
-    // The loop holds a bound on what a draw gives evenly (ADR 0172). A bag or a pick gives from a list, and has no number to cap.
+    // The loop holds a bound on what a draw gives evenly (ADR 0173). A bag or a pick gives from a list, and has no number to cap.
     if (draw.by === "bag" || draw.by === "pick") return `the bound ${b.setting} caps the draw ${b.caps}, which gives from a ${draw.by === "bag" ? "bag" : "list"}, and has no number to cap`;
   }
   const letters = new Set<string>();
@@ -329,7 +329,7 @@ export function documentProblem(doc: Document): string | null {
       const move = doc.moves.find((m) => m.id === c.move);
       if (!move) return `${what} makes the move ${c.move}, which the puzzle does not have`;
       if (Object.values(move.fields).some((f) => f === "place" || f === "places")) return `${what} makes the move ${c.move}, which carries a place, and a control points at none`;
-      // A button says nothing but that it was used (ADR 0172), so the move it makes carries nothing.
+      // A button says nothing but that it was used (ADR 0173), so the move it makes carries nothing.
       const [field] = Object.keys(move.fields);
       if (field !== undefined) return `${what} makes the move ${c.move}, which carries ${field}, and a control gives a move nothing to carry`;
     }

@@ -1,4 +1,4 @@
-// Zones and controls on a board (ADR 0172): what a round holds in its zones is drawn from its events, a control is a
+// Zones and controls on a board (ADR 0173): what a round holds in its zones is drawn from its events, a control is a
 // button that makes its move, and a puzzle that declares either is played with it whatever draws its board.
 import { describe, expect, it } from "vitest";
 import { budget, defineRules, expand, grid as gridOf, lines, play, puzzle, read, refill, start, swap, type AnyMove, type Cell, type Document, type Puzzle, type Round, type Spot } from "@openseas/puzzle";

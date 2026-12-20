@@ -1,4 +1,4 @@
-// What the loop runs of milestone 6 (ADR 0172): zones, bounds, controls and the signals a puzzle gives.
+// What the loop runs of milestone 6 (ADR 0173): zones, bounds, controls and the signals a puzzle gives.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { UNSEEN, budget, controls, defineRules, documentProblem, expand, grid, lines, play, press, puzzle, read, refill, replay, seenAfter, seenEmpty, start, swap, view, zonesAfter, type AnyMove, type Cell, type Document, type Puzzle, type Round, type SeenZones, type Spot } from "../src/index.js";

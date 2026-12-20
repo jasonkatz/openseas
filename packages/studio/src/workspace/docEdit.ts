@@ -481,9 +481,9 @@ export function freeKey(doc: Document): string | null {
 }
 
 /** The moves a control may make: the ones that carry no place, so nothing is left to point at. */
-/** The moves a control may make: the ones that carry nothing, since a button says only that it was used (ADR 0172). */
+/** The moves a control may make: the ones that carry nothing, since a button says only that it was used (ADR 0173). */
 export const placeless = (doc: Document): string[] => doc.moves.filter((m) => Object.keys(m.fields).length === 0).map((m) => m.id);
-/** The draws a bound may cap: the loop holds one on what a draw gives evenly, and a bag or a pick gives from a list (ADR 0172). */
+/** The draws a bound may cap: the loop holds one on what a draw gives evenly, and a bag or a pick gives from a list (ADR 0173). */
 export const cappable = (doc: Document): string[] => doc.deal.draws.filter((d) => d.by !== "bag" && d.by !== "pick").map((d) => d.id);
 
 export function withControl(doc: Document, id: string, patch: { move?: string | null; key?: string }): Document {
