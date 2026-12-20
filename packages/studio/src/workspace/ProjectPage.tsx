@@ -7,8 +7,7 @@ import { shapeProblems, witnessPlayed, type Document, type Event, type Read } fr
 import { Link } from "../router.jsx";
 import { useMe } from "../service/me.js";
 import { useMediaQuery } from "../practice/PracticeShell.jsx";
-import { Caret, Tool } from "../studio/icons.jsx";
-import { Menu, MenuButton, useMenu } from "../studio/Menu.jsx";
+import { Tool } from "../studio/icons.jsx";
 import { useAltKey } from "../studio/Transport.jsx";
 import { WidePanel } from "../studio/wide.js";
 import { useWideMotion } from "../studio/wideMotion.js";
@@ -17,7 +16,6 @@ import { FilesPanel } from "./FilesPanel.jsx";
 import { CodePanel, useWarmCode } from "./code/CodePanel.jsx";
 import { changedIn, mergedOf, type Merged } from "./changed.js";
 import { DocumentChapterBody } from "./chapters.jsx";
-import { useCopies } from "./copies.js";
 import { Divider, keptWidth } from "./Divider.jsx";
 import { WorkspaceIcon } from "./icons.jsx";
 import { Checks, chipLine, toLookAt, type CheckActions } from "./Checks.jsx";
@@ -26,8 +24,7 @@ import { CODE_FILES, DOCUMENT_CHAPTERS, FACES, OPEN_ON_DOCUMENT, OPEN_WHEN_INVAL
 import { Measure, useMeasure } from "./Measure.jsx";
 import { takeOfRound, withStarts } from "./measure.js";
 import { ProjectChat } from "./ProjectChat.jsx";
-import { docText, type Edit } from "./panels.jsx";
-import { versionOwed, withHistoryLine, withMechanic } from "./sheet.js";
+import { ProjectMenu } from "./ProjectMenu.jsx";
 import { MotionPanel } from "./MotionPanel.jsx";
 import { SoundsPanel, SpritesPanel } from "./SkinPanels.jsx";
 import { WordsPanel } from "./WordsPanel.jsx";
@@ -613,122 +610,6 @@ function EditMark({ state }: { state: EditState }) {
   );
 }
 
-/** A project's name as its words file has it, without opening the project. */
-function nameIn(id: string, files: Readonly<Record<string, string>>): string {
-  try {
-    const name = (JSON.parse(files["words.json"] ?? "{}") as { name?: unknown }).name;
-    return typeof name === "string" && name !== "" ? name : id;
-  } catch {
-    return id;
-  }
-}
-
-/**
- * The project's own sheet, at the head of its menu (ADR 0159): its mechanic in one line, its version with what a
- * change owes it, the line the history keeps for the change, and the history, newest first.
- */
-function Sheet({ id, name, doc, merged, edit }: { id: string; name: string; doc: Document; merged: Document | null; edit: Edit }) {
-  const owed = versionOwed(merged, doc);
-  const write = (next: Document, summary: string): void => {
-    if (next !== doc) edit("puzzle.json", docText(next), summary);
-  };
-  const rises = owed !== null && (owed.owes || owed.raised);
-  return (
-    <section className="menu-sec ws-sheet" aria-label={t("workspace.sheet.about")} data-testid="ws-sheet">
-      <div className="ws-sheet-head">
-        <h3 className="ch-h">{name}</h3>
-        <span className="mono ch-dim">{id}</span>
-      </div>
-      <h4 className="ws-sheet-h">{t("workspace.sheet.mechanic")}</h4>
-      <Prose value={doc.mechanic} label={t("workspace.sheet.mechanic")} onChange={(text) => write(withMechanic(doc, text), "mechanic")} testId="sheet-mechanic" />
-      <p className="ch-desc">{t("workspace.sheet.mechanic_says")}</p>
-      <h4 className="ws-sheet-h">{t("workspace.sheet.version")}</h4>
-      <div className="ws-sheet-version" data-testid="sheet-version" data-owes={rises ? "1" : "0"}>
-        <span className="ws-sheet-n">{owed?.was ?? doc.version}</span>
-        {rises && (
-          <>
-            <span className="ch-dim" aria-hidden="true">
-              →
-            </span>
-            <span className="ws-sheet-n is-next">{owed.next}</span>
-            <span className="ch-was">{t(owed.raised ? "workspace.sheet.when_merged" : "workspace.sheet.owed")}</span>
-          </>
-        )}
-      </div>
-      {rises && merged && (
-        <>
-          <p className="ch-desc">{t("workspace.sheet.minor_says")}</p>
-          <Prose line value={owed.line} label={t("workspace.sheet.line", { version: owed.next })} placeholder={t("workspace.sheet.line_says", { version: owed.next })} onChange={(text) => write(withHistoryLine(merged, doc, text), `history ${owed.next}`)} testId="sheet-line" />
-          <p className="ch-desc">{t("workspace.sheet.line_keeps", { version: owed.next })}</p>
-        </>
-      )}
-      <h4 className="ws-sheet-h">{t("workspace.sheet.history")}</h4>
-      <ol className="ws-sheet-history" data-testid="sheet-history">
-        {[...doc.history].reverse().map((h) => (
-          <li key={h.version}>
-            <span className="ws-sheet-v">{h.version}</span>
-            <span>{h.description}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-/** A line or a few of wording, typed in place and written when it is left. */
-function Prose({ value, label, placeholder, line = false, onChange, testId }: { value: string; label: string; placeholder?: string; line?: boolean; onChange(text: string): void; testId: string }) {
-  const [text, setText] = useState(value);
-  const [was, setWas] = useState(value);
-  if (value !== was) {
-    setWas(value);
-    setText(value);
-  }
-  const leave = (): void => {
-    if (text.trim() !== value) onChange(text.trim());
-  };
-  return line ? (
-    <input type="text" className="ws-sheet-input" value={text} aria-label={label} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onBlur={leave} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} data-testid={testId} />
-  ) : (
-    <textarea className="ws-sheet-input" rows={3} value={text} aria-label={label} onChange={(e) => setText(e.target.value.replace(/\n/g, " "))} onBlur={leave} data-testid={testId} />
-  );
-}
-
-/** The project on the page, and every other project a tap away: the merged ones and the person's own copies. */
-function ProjectMenu({ id, name, project, merged, edit }: { id: string; name: string; project: Project; merged: Merged; edit: Edit }) {
-  const menu = useMenu();
-  const copies = useCopies();
-  const all = useMemo(() => {
-    const names = new Map<string, string>();
-    for (const [pid, b] of BUNDLED) names.set(pid, nameIn(pid, b.files));
-    if (copies.state === "ready") for (const [pid, c] of copies.copies) names.set(pid, nameIn(pid, c.files));
-    return [...names.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [copies]);
-  return (
-    <Menu
-      id="project"
-      menu={menu}
-      trigger={
-        <h1 className="top-title">
-          <MenuButton id="project" menu={menu} className="top-title-btn">
-            <span className="puzzle-title ws-name">{name}</span>
-            <Caret />
-          </MenuButton>
-        </h1>
-      }
-    >
-      {project.document && <Sheet id={id} name={name} doc={project.document} merged={merged.document} edit={edit} />}
-      <nav className="menu-list" aria-label={t("workspace.projects")}>
-        <span className="stat-label">{t("workspace.projects")}</span>
-        {all.map(([pid, label]) => (
-          <Link key={pid} to={`/projects/${pid}`} className="menu-item" aria-current={pid === id ? "page" : undefined} onClick={() => menu.setOpen(false)} data-testid={`ws-goto-${pid}`}>
-            {pid === id ? name : label}
-          </Link>
-        ))}
-      </nav>
-    </Menu>
-  );
-}
-
 /**
  * A project's page (ADR 0102, ADR 0146, ADR 0156): a bar across the top that says where the page is and what
  * becomes of the edits; a rail of chapters down the left edge, the open one a sidebar beside it, built from the
@@ -763,7 +644,8 @@ export function ProjectPage({ id }: { id: string }) {
   const [wide, setWide] = useState(readWide);
   const [query, setQuery] = useState("");
   // Play is apart from the rail (ADR 0146 decision 10): entered from the top bar, where the stage puts its two buttons.
-  const [inPlay, setInPlay] = useState(false);
+  // A link may ask for Play at once (ADR 0172): home's Play opens the project there.
+  const [inPlay, setInPlay] = useState(() => new URLSearchParams(window.location.search).has("play"));
   const [playSlot, setPlaySlot] = useState<HTMLElement | null>(null);
   const play = useMemo(() => ({ slot: playSlot, on: inPlay, set: setInPlay }), [playSlot, inPlay]);
   // The rounds finished on the page, by the round's own name, for Rating's scale.

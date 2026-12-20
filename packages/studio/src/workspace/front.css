@@ -1,0 +1,565 @@
+/* The front of the workspace (ADR 0172): the studio's home, a list beside the project picked; the card a project's
+   name opens; the switcher; and what is shown over a page. Colors are the `--st-*` variables. */
+
+/* ---- the home */
+.wh {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100vh;
+  height: 100dvh;
+  padding: 9px 15px 8px;
+  gap: 9px;
+  background: var(--st-canvas);
+}
+.wh-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  box-sizing: border-box;
+  padding: 0 10px 0 16px;
+  border-radius: var(--st-r-panel);
+  background: var(--st-surface);
+}
+.wh-top .top-wordmark {
+  margin: 0;
+}
+.wh-gap {
+  flex: 1;
+}
+.wh-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.wh-list {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 320px;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 8px;
+  border-radius: var(--st-r-panel);
+  background: var(--st-surface);
+}
+.wh-find,
+.ws-switch-find {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--st-r-btn);
+  background: var(--st-raised);
+  color: var(--st-faint);
+}
+.st .wh-find input,
+.st .ws-switch-find input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+.wh-find:focus-within {
+  box-shadow: inset 0 0 0 1px var(--st-accent);
+}
+.wh-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.wh-rows ul {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wh-cap {
+  margin: 12px 9px 5px;
+  color: var(--st-faint);
+  font: 400 12px var(--st-ui);
+}
+.wh-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 7px;
+  color: var(--st-fg);
+  font-size: 13px;
+  text-decoration: none;
+}
+.wh-row:hover {
+  background: var(--st-raised);
+}
+.wh-row[aria-current="true"] {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--st-accent-bg);
+}
+.wh-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wh-row-v,
+.wh-v {
+  color: var(--st-faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.wh-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--st-mark);
+}
+.wh-dot.is-bad,
+.is-bad > .wh-dot {
+  background: var(--st-danger);
+}
+.wh-none,
+.ws-switch-none {
+  margin: 0;
+  padding: 12px 9px;
+  color: var(--st-muted);
+}
+.wh-foot {
+  display: grid;
+  flex: none;
+  gap: 6px;
+  padding: 9px 9px 3px;
+  border-top: 1px solid var(--st-line);
+}
+.wh-links {
+  display: flex;
+  gap: 16px;
+}
+.wh-links a {
+  color: var(--st-muted);
+}
+.wh-links a:hover {
+  color: var(--st-fg);
+}
+.st .wh-dim {
+  color: var(--st-faint);
+}
+.st p.wh-dim {
+  font-size: 11.5px;
+}
+
+/* The one picked, beside the list. Its board, its name and its buttons stand where they are for every project;
+   what is waiting on it and its history scroll under them, so a long history moves nothing. */
+.wh-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 32px 40px 0;
+}
+.wh-pane.is-base {
+  justify-content: center;
+  padding-bottom: 32px;
+  color: var(--st-faint);
+  font-size: 13px;
+}
+.wh-board {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: min(400px, 42vh);
+  height: min(400px, 42vh);
+  box-sizing: border-box;
+  padding: 24px;
+  border-radius: 16px;
+  background: #0d1422;
+  box-shadow: 0 0 0 1px var(--st-line);
+}
+.wh-board .ws-thumb {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 8px;
+}
+.wh-about {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 440px;
+  max-width: 100%;
+  min-height: 0;
+}
+.wh-about-top {
+  flex: none;
+  padding-bottom: 6px;
+}
+.wh-about-more {
+  flex: 1;
+  min-height: 0;
+  margin-right: -12px;
+  padding: 0 12px 24px 0;
+  overflow-y: auto;
+}
+/* Wide enough for both: the board on the left and what is said of it on the right, both from the top. */
+@media (min-width: 1360px) {
+  .wh-pane {
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: center;
+    gap: 48px;
+    padding-top: 56px;
+  }
+  .wh-board {
+    width: 400px;
+    height: 400px;
+    align-self: flex-start;
+  }
+  .wh-about {
+    flex: 0 1 440px;
+  }
+}
+.wh-about-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.wh-name {
+  margin: 0;
+  font: 500 26px var(--st-display);
+}
+.wh-version {
+  margin-left: auto;
+  color: var(--st-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.st .wh-mechanic {
+  margin-top: 10px;
+  color: var(--st-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.wh-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.st .wh-acts .btn {
+  height: 32px;
+  padding: 0 14px;
+}
+.wh-h {
+  margin: 22px 0 7px;
+  font: 500 14px var(--st-display);
+}
+.wh-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.wh-lines > li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 0;
+  border-top: 1px solid var(--st-line);
+  color: var(--st-muted);
+}
+.wh-lines > li.is-waiting {
+  color: var(--st-mark-text);
+}
+.wh-lines > li.is-bad {
+  color: var(--st-danger);
+}
+.wh-lines .wh-v {
+  flex: none;
+  width: 28px;
+  align-self: baseline;
+  color: var(--st-fg);
+  font-size: 13px;
+}
+.wh-lines a {
+  color: var(--st-accent-text);
+}
+
+/* A phone: the list is the page. */
+@media (max-width: 899px) {
+  .wh-list {
+    width: auto;
+    flex: 1;
+  }
+  .wh-row {
+    height: 44px;
+  }
+}
+
+/* ---- the card a project's name opens: its sheet, read first */
+.ws-sheet {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 8px;
+}
+.ws-sheet-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.ws-sheet-now {
+  margin-left: auto;
+  color: var(--st-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ws-sheet-says {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--st-muted);
+  font-size: 13px;
+}
+.ws-sheet-says > p {
+  flex: 1;
+}
+.ws-sheet-pen {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin: -3px -5px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--st-faint);
+  cursor: pointer;
+}
+.ws-sheet-pen:hover {
+  background: var(--st-hover);
+  color: var(--st-fg);
+}
+.st .ws-sheet .ws-sheet-input {
+  width: 100%;
+  height: auto;
+  min-height: 30px;
+  padding: 6px 10px;
+  resize: none;
+  line-height: 1.35;
+}
+.ws-sheet-owed {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--st-line);
+}
+.ws-sheet-version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 9px;
+}
+.ws-sheet-to {
+  display: flex;
+  align-self: center;
+}
+.ws-sheet-n {
+  font: 500 17px var(--st-display);
+  font-variant-numeric: tabular-nums;
+}
+.ws-sheet-n.is-next {
+  color: var(--st-mark-text);
+}
+.ws-sheet-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--st-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.ws-sheet-fold:hover {
+  color: var(--st-fg);
+}
+.ws-sheet-fold[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
+}
+.ws-sheet-history {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ws-sheet-history > li {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--st-line);
+  color: var(--st-muted);
+  font-size: 12.5px;
+}
+.ws-sheet-v {
+  flex: none;
+  width: 28px;
+  color: var(--st-fg);
+  font-variant-numeric: tabular-nums;
+}
+.ws-sheet-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 0 -8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--st-line);
+}
+.ws-sheet-foot > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--st-muted);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ws-sheet-foot > :hover:not([disabled]) {
+  background: var(--st-hover);
+  color: var(--st-fg);
+}
+.ws-sheet-foot > [disabled] {
+  color: var(--st-faint);
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ---- over the page: a dialog in the middle, the switcher near the top */
+.ws-over {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 16px;
+  background: rgba(7, 11, 18, 0.66);
+}
+.ws-over.is-top {
+  align-items: flex-start;
+  padding-top: min(130px, 16vh);
+}
+.ws-over-box {
+  width: 420px;
+  max-width: 100%;
+  max-height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: var(--st-surface);
+  box-shadow: var(--st-pop);
+}
+.ws-over.is-top .ws-over-box {
+  width: 520px;
+  padding: 6px;
+}
+.ws-over-h {
+  margin: 0;
+  font: 500 16px var(--st-display);
+}
+.ws-new {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px 16px;
+}
+.ws-field {
+  display: grid;
+  gap: 6px;
+}
+.ws-over-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ws-switch-find {
+  height: 44px;
+  background: none;
+}
+.st .ws-switch-find input {
+  font-size: 15px;
+}
+.ws-switch-list {
+  display: grid;
+  gap: 1px;
+  padding: 6px 0;
+  margin: 0 6px;
+  border-top: 1px solid var(--st-line);
+  border-bottom: 1px solid var(--st-line);
+}
+.ws-switch-list,
+.ws-switch-all {
+  margin: 0;
+}
+.ws-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--st-fg);
+  text-decoration: none;
+}
+.ws-switch-row[aria-current="true"] {
+  background: var(--st-raised);
+}
+.ws-switch-n {
+  font: 500 14px var(--st-display);
+}
+.ws-waiting {
+  color: var(--st-mark-text);
+  font-size: 12px;
+}
+.ws-switch-key {
+  margin-left: auto;
+  color: var(--st-faint);
+  font-size: 12px;
+}
+.ws-switch-all {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  color: var(--st-muted);
+  text-decoration: none;
+}
+.ws-switch-all:hover {
+  color: var(--st-fg);
+}

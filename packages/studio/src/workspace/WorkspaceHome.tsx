@@ -1,18 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UNIT, mount, paintScene, settle } from "@openseas/board";
 import { content, lookOf, t } from "@openseas/boards";
 import { STARTER, nameOf, openProject, type Built, type Composition, type Project } from "@openseas/projects";
-import { ProjectIdSchema, type WorkingCopy } from "@openseas/protocol";
+import type { WorkingCopy } from "@openseas/protocol";
 import { start } from "@openseas/puzzle";
+import { useMediaQuery } from "../practice/PracticeShell.jsx";
 import { Link, useRoute } from "../router.jsx";
 import { useMe } from "../service/me.js";
 import { signInUrl } from "../service/client.js";
-import { BUNDLED, STARTER_FILES, boardFor, partsFor } from "./bundle.js";
+import { BUNDLED, boardFor, partsFor } from "./bundle.js";
 
 /** The parts and the reason, as openProject takes them. */
 const opened = (b: Built): [Composition | null, string | undefined] => ("parts" in b ? [b, undefined] : [null, b.problem]);
-import { keepCopy, useCanCopy, useCopies } from "./copies.js";
-import { openCopy } from "./service.js";
+import { useCanCopy, useCopies } from "./copies.js";
+import { useSwitchKey } from "./names.js";
+import { NewProject } from "./NewProject.jsx";
+import { readScenarios, scenarioStands } from "./scenarios.js";
 
 /** A picture of a project's board: its first deal, on a fixed seed, played out on its own board and painted as a player sees it. */
 function Thumb({ project }: { project: Project }) {
@@ -90,165 +93,249 @@ function useProjects(copies: ReadonlyMap<string, WorkingCopy>): Project[] | null
   return projects;
 }
 
-/** New and Duplicate are one action with a different source: a copy under a new id, on a working copy of its own. */
-function NewProject({ sources, from, onClose }: { sources: readonly { id: string; name: string }[]; from: string; onClose(): void }) {
-  const { navigate } = useRoute();
-  const [id, setId] = useState("");
-  const [source, setSource] = useState(from);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const valid = ProjectIdSchema.safeParse(id).success;
-  const taken = sources.some((s) => s.id === id) || id === STARTER;
-  const create = async (): Promise<void> => {
-    setBusy(true);
-    const made = await openCopy({ project: id, from: source });
-    setBusy(false);
-    if (typeof made === "string") return setError(t(`workspace.new_failed.${made}`));
-    keepCopy(made);
-    navigate(`/projects/${made.project}`);
-  };
+const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+/** What a project says of itself where it has no mechanic to read: the line its whole puzzle opens on, or how it is played. */
+function blurbOf(p: Project): string {
+  const full = p.document?.ladder.at(-1)?.stage;
+  return p.document?.mechanic ?? (full ? p.words[`stage.${full}_intro`] : undefined) ?? p.words.how_to ?? "";
+}
+
+/** How many of a project's scenarios no longer hold, each replayed on the project as it stands. */
+function scenariosOff(p: Project): number {
+  const composed = p.composed;
+  if (!composed) return 0;
+  return readScenarios(p.files["scenarios.json"]).filter((s) => {
+    const st = scenarioStands(composed, s);
+    return !st || st.broke !== null || st.diverged !== null;
+  }).length;
+}
+
+/** What is waiting on a project, worst first: nothing is said of a project with nothing waiting (ADR 0172). */
+function waitingOn(p: Project, copy: WorkingCopy | undefined): { key: string; line: string; bad?: boolean }[] {
+  const out: { key: string; line: string; bad?: boolean }[] = [];
+  if (p.state === "invalid") out.push({ key: "invalid", line: t("workspace.home.invalid"), bad: true });
+  if (copy && copy.unsaved > 0) out.push({ key: "unsaved", line: t("workspace.home.unsaved", { n: String(copy.unsaved) }) });
+  if (p.state !== "invalid" && p.lacks.length > 0) out.push({ key: "lacks", line: t("workspace.home.lacks", { n: String(p.lacks.length) }) });
+  const off = scenariosOff(p);
+  if (off > 0) out.push({ key: "scenarios", line: t("workspace.home.scenarios", { n: String(off) }) });
+  return out;
+}
+
+/** The project picked in the list, before it is opened: its board, what it is, what is waiting on it and its last versions. */
+function Picked({ project: p, copy, can, onDuplicate }: { project: Project; copy: WorkingCopy | undefined; can: boolean | "loading"; onDuplicate(): void }) {
+  const waiting = useMemo(() => waitingOn(p, copy), [p, copy]);
+  const history = [...(p.document?.history ?? [])].reverse().slice(0, 3);
   return (
-    <form
-      className="ws-new st"
-      data-testid="ws-new-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (valid && !taken && !busy) void create();
-      }}
-    >
-      <label className="ws-field">
-        <span className="panel-cap">{t("workspace.new_id")}</span>
-        <input type="text" className="mono" value={id} autoFocus spellCheck={false} autoCapitalize="none" onChange={(e) => setId(e.target.value.trim())} placeholder="my-puzzle" data-testid="ws-new-id" />
-        <span className={id && (!valid || taken) ? "tune-refusal" : "panel-note"}>{id && !valid ? t("workspace.new_id_bad") : taken ? t("workspace.new_id_taken") : t("workspace.new_id_note")}</span>
-      </label>
-      <label className="ws-field">
-        <span className="panel-cap">{t("workspace.new_from")}</span>
-        <select value={source} onChange={(e) => setSource(e.target.value)} data-testid="ws-new-from">
-          <option value={STARTER}>{t("workspace.starter")}</option>
-          {sources.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {error && (
-        <p className="tune-refusal" data-testid="ws-new-error">
-          {error}
-        </p>
-      )}
-      <div className="tune-actions">
-        <button type="submit" className="btn btn-mini btn-brass" disabled={!valid || taken || busy} data-testid="ws-new-create">
-          {t("workspace.new_create")}
-        </button>
-        <button type="button" className="btn btn-mini btn-quiet" onClick={onClose}>
-          {t("workspace.cancel")}
-        </button>
+    <section className="wh-pane" aria-label={nameOf(p)} data-testid="ws-picked" data-project={p.id}>
+      <div className="wh-board">
+        <Thumb project={p} />
       </div>
-    </form>
+      <div className="wh-about">
+        <div className="wh-about-top">
+        <div className="wh-about-head">
+          <h2 className="wh-name">{nameOf(p)}</h2>
+          <span className="mono wh-dim">{p.id}</span>
+          {p.document && <span className="wh-version">{t("workspace.home.version", { version: p.document.version })}</span>}
+        </div>
+        <p className="wh-mechanic">{blurbOf(p)}</p>
+        <div className="wh-acts">
+          <Link to={`/projects/${p.id}`} className="btn btn-brass" data-testid="ws-open">
+            {t("workspace.home.open")}
+          </Link>
+          {p.state !== "invalid" && (
+            <Link to={`/projects/${p.id}?play`} className="btn" data-testid="ws-play">
+              <svg viewBox="0 0 24 24" width={12} height={12} aria-hidden="true">
+                <path d="M8 5l11 7-11 7z" fill="currentColor" />
+              </svg>
+              {t("workspace.home.play")}
+            </Link>
+          )}
+          <button type="button" className="btn" disabled={can !== true} title={can === false ? t("workspace.new_off") : undefined} onClick={onDuplicate} data-testid={`ws-duplicate-${p.id}`}>
+            {t("workspace.duplicate")}
+          </button>
+        </div>
+        </div>
+        <div className="wh-about-more">
+        {(waiting.length > 0 || copy?.pull) && (
+          <>
+            <h3 className="wh-h">{t("workspace.home.waiting")}</h3>
+            <ul className="wh-lines" data-testid="ws-waiting">
+              {waiting.map((w) => (
+                <li key={w.key} className={w.bad ? "is-bad" : "is-waiting"}>
+                  <span className="wh-dot" aria-hidden="true" />
+                  {w.line}
+                </li>
+              ))}
+              {copy?.pull && (
+                <li>
+                  <a href={copy.pull.url} target="_blank" rel="noreferrer">
+                    {t("workspace.pull", { number: copy.pull.number })}
+                  </a>
+                </li>
+              )}
+            </ul>
+          </>
+        )}
+        {history.length > 0 && (
+          <>
+            <h3 className="wh-h">{t("workspace.sheet.history")}</h3>
+            <ol className="wh-lines">
+              {history.map((h) => (
+                <li key={h.version}>
+                  <span className="wh-v">{h.version}</span>
+                  <span>{h.description}</span>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+        </div>
+      </div>
+    </section>
   );
 }
 
-/** What a row says under a project's name: the line its whole puzzle opens on, or how it is played. */
-function blurbOf(p: Project): string {
-  const full = p.document?.ladder.at(-1)?.stage;
-  return (full ? p.words[`stage.${full}_intro`] : undefined) ?? p.words.how_to ?? "";
-}
-
 /**
- * The studio's home, and the workspace's (ADR 0102, ADR 0108): every project, found by reading the
- * folders, one row each with a picture of its board, its name, its state and whether you have a working
- * copy. Nothing here names a puzzle. The puzzles that are not projects yet are a link away, on the older
- * list (home/Home).
+ * The studio's home, and the workspace's (ADR 0102, ADR 0108, ADR 0172): every project in one list, found by reading
+ * the folders and found again by typing, the person's own first; and beside the list the one picked, with its board,
+ * what is waiting on it and its last versions, before it is opened. Nothing is picked until a project is pressed, and
+ * pressing the picked project again opens it. The board and the buttons stand still, and what is under them scrolls. On a
+ * phone the list is the page, and a press opens. Nothing here names a puzzle. The puzzles that are not projects yet
+ * are a link away, on the older list (home/Home).
  */
 export function WorkspaceHome() {
+  const { navigate } = useRoute();
   const copies = useCopies();
   const can = useCanCopy();
   const me = useMe();
+  const wide = useMediaQuery("(min-width: 900px)");
   const mine = copies.state === "ready" ? copies.copies : new Map<string, WorkingCopy>();
   const projects = useProjects(mine);
   const [making, setMaking] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  // Nothing is picked until a project is pressed: home opens on the list alone.
+  const [picked, setPicked] = useState<string | null>(null);
+  const find = useRef<HTMLInputElement>(null);
+  useSwitchKey(useCallback(() => find.current?.focus(), []));
   const sources = (projects ?? []).map((p) => ({ id: p.id, name: nameOf(p) }));
-  const starterName = JSON.parse(STARTER_FILES["words.json"] ?? "{}").name as string | undefined;
+  const q = query.trim().toLowerCase();
+  const shown = (projects ?? []).filter((p) => q === "" || nameOf(p).toLowerCase().includes(q) || p.id.includes(q));
+  const groups = [
+    { key: "yours", rows: shown.filter((p) => mine.has(p.id)) },
+    { key: "merged", rows: shown.filter((p) => !mine.has(p.id)) },
+  ].filter((g) => g.rows.length > 0);
+  const order = groups.flatMap((g) => g.rows);
+  // The one picked, while the list still shows it.
+  const pick = order.find((p) => p.id === picked) ?? null;
+  const choose = setPicked;
 
   return (
-    <main className="page home studio-home ws-home" data-testid="ws-home">
-      <header className="masthead">
-        <h1 className="wordmark">{t("studio.title")}</h1>
-        <p className="muted">{t("workspace.blurb")}</p>
-      </header>
-
-      <section>
-        <div className="ws-list-head st">
-          <h2 className="section-title">{t("workspace.projects")}</h2>
-          {can === false && me && me !== "loading" && !me.login && (me.signIn || me.dev) && (
-            <a className="btn btn-mini" href={signInUrl(me.signIn ? "github" : "dev")} data-testid="ws-sign-in">
-              {t("workspace.sign_in")}
-            </a>
-          )}
-          <button type="button" className="btn btn-mini btn-brass" disabled={can !== true} title={can === false ? t("workspace.new_off") : undefined} onClick={() => setMaking(STARTER)} data-testid="ws-new">
-            {t("workspace.new")}
-          </button>
-        </div>
-        {making !== null && <NewProject key={making} sources={sources} from={making} onClose={() => setMaking(null)} />}
-
-        {!projects ? (
-          <p className="muted">{t("app.loading")}</p>
-        ) : (
-          <ul className="studio-list" data-testid="ws-projects">
-            {projects.map((p) => (
-              <li key={p.id} className="studio-row" data-testid={`ws-card-${p.id}`} data-state={p.state} data-copy={mine.has(p.id) ? "1" : "0"}>
-                <Link to={`/projects/${p.id}`} className="studio-row-main">
-                  <span className="studio-thumb is-drawn" aria-hidden="true">
-                    <Thumb project={p} />
-                  </span>
-                  <span className="studio-row-text">
-                    <span className="studio-row-head">
-                      <span className="tile-title">{nameOf(p)}</span>
-                      <span className={`eyebrow ws-state is-${p.state}`}>{t(`workspace.state.${p.state}`)}</span>
-                      {mine.has(p.id) && (
-                        <span className="studio-mark" data-testid={`ws-copy-${p.id}`}>
-                          {BUNDLED.has(p.id) ? t("workspace.your_copy") : t("workspace.yours_only")}
-                        </span>
-                      )}
-                    </span>
-                    <span className="tile-blurb">{blurbOf(p)}</span>
-                  </span>
-                </Link>
-                <button type="button" className="studio-row-play" disabled={can !== true} title={can === false ? t("workspace.new_off") : undefined} onClick={() => setMaking(p.id)} data-testid={`ws-duplicate-${p.id}`}>
-                  {t("workspace.duplicate")}
-                </button>
-              </li>
-            ))}
-          </ul>
+    <main className="wh st" data-testid="ws-home">
+      <header className="wh-top">
+        <h1 className="top-wordmark">{t("studio.title")}</h1>
+        <span className="wh-gap" />
+        {can === false && me && me !== "loading" && !me.login && (me.signIn || me.dev) && (
+          <a className="btn btn-quiet" href={signInUrl(me.signIn ? "github" : "dev")} data-testid="ws-sign-in">
+            {t("workspace.sign_in")}
+          </a>
         )}
-        <p className="ws-foot">{t("workspace.starter_note", { name: starterName ?? STARTER })}</p>
-      </section>
+        <button type="button" className="btn btn-brass" disabled={can !== true} title={can === false ? t("workspace.new_off") : undefined} onClick={() => setMaking(STARTER)} data-testid="ws-new">
+          <svg viewBox="0 0 24 24" width={14} height={14} aria-hidden="true">
+            <path d="M12 5v14M5 12h14" {...stroke} />
+          </svg>
+          {t("workspace.new")}
+        </button>
+      </header>
+      {making !== null && <NewProject key={making} sources={sources} from={making} onClose={() => setMaking(null)} />}
 
-      <section className="practice">
-        <h2 className="section-title">{t("workspace.more")}</h2>
-        <ul className="practice-grid ws-more">
-          <li>
-            <Link to="/legacy" className="practice-tile live" data-testid="tile-legacy">
-              <span className="tile-title">{t("studio.legacy.title")}</span>
-              <span className="tile-blurb">{t("studio.legacy.tile_blurb")}</span>
-            </Link>
-          </li>
-          <li>
-            <Link to="/voyage" className="practice-tile live" data-testid="tile-voyage">
-              <span className="tile-title">{t("studio.home.voyage")}</span>
-              <span className="tile-blurb">{t("studio.home.voyage_blurb")}</span>
-            </Link>
-          </li>
-        </ul>
-      </section>
-
-      <footer className="colophon">
-        <p className="mono small" data-testid="status-build">
-          {t("studio.home.build_commit", { commit: __STUDIO_COMMIT__.slice(0, 7) })} · {t("studio.home.content_version", { version: content.world.version })}
-        </p>
-        <p>{t("studio.home.footer")}</p>
-      </footer>
+      <div className="wh-body">
+        <nav className="wh-list" aria-label={t("workspace.projects")}>
+          <label className="wh-find">
+            <svg viewBox="0 0 24 24" width={15} height={15} aria-hidden="true">
+              <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" {...stroke} />
+            </svg>
+            <input
+              ref={find}
+              type="text"
+              value={query}
+              spellCheck={false}
+              aria-label={t("workspace.home.find")}
+              placeholder={t("workspace.home.find")}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter opens the one picked, or the first of what the typing found; the arrows pick along the list.
+                const first = q === "" ? null : order[0];
+                if (e.key === "Enter" && (pick ?? first)) navigate(`/projects/${(pick ?? first)!.id}`);
+                else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  const next = pick ? order[order.indexOf(pick) + (e.key === "ArrowDown" ? 1 : -1)] : order[0];
+                  if (next) choose(next.id);
+                }
+              }}
+              data-testid="ws-find"
+            />
+          </label>
+          {!projects ? (
+            <p className="wh-none">{t("app.loading")}</p>
+          ) : (
+            <div className="wh-rows" data-testid="ws-projects">
+              {groups.map((g) => (
+                <section key={g.key} aria-labelledby={`wh-${g.key}`}>
+                  <h2 className="wh-cap" id={`wh-${g.key}`}>
+                    {t(`workspace.home.${g.key}`)}
+                  </h2>
+                  <ul>
+                    {g.rows.map((p) => {
+                      const copy = mine.get(p.id);
+                      const mark = p.state === "invalid" ? "is-bad" : copy && copy.unsaved > 0 ? "is-waiting" : null;
+                      return (
+                        <li key={p.id} data-testid={`ws-card-${p.id}`} data-state={p.state} data-copy={copy ? "1" : "0"}>
+                          <Link
+                            to={`/projects/${p.id}`}
+                            className="wh-row"
+                            aria-current={wide && pick?.id === p.id ? "true" : undefined}
+                            onClick={(e) => {
+                              // Beside the list there is room to look first: a press picks, and a press on the one picked opens.
+                              if (!wide || pick?.id === p.id) return;
+                              e.preventDefault();
+                              choose(p.id);
+                            }}
+                          >
+                            <span className="wh-row-name">{nameOf(p)}</span>
+                            {mark && <span className={`wh-dot ${mark}`} role="img" aria-label={t(p.state === "invalid" ? "workspace.home.invalid" : "workspace.home.unsaved", { n: String(copy?.unsaved ?? 0) })} />}
+                            {p.document && <span className="wh-row-v">{p.document.version}</span>}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+              {order.length === 0 && <p className="wh-none">{t("workspace.switch_none")}</p>}
+            </div>
+          )}
+          <footer className="wh-foot">
+            <div className="wh-links">
+              <Link to="/legacy" data-testid="tile-legacy">
+                {t("studio.legacy.title")}
+              </Link>
+              <Link to="/voyage" data-testid="tile-voyage">
+                {t("studio.home.voyage")}
+              </Link>
+            </div>
+            <p className="mono wh-dim" data-testid="status-build">
+              {t("studio.home.build_commit", { commit: __STUDIO_COMMIT__.slice(0, 7) })} · {t("studio.home.content_version", { version: content.world.version })}
+            </p>
+          </footer>
+        </nav>
+        {wide && pick && <Picked key={pick.id} project={pick} copy={mine.get(pick.id)} can={can} onDuplicate={() => setMaking(pick.id)} />}
+        {wide && !pick && projects && (
+          <section className="wh-pane is-base" data-testid="ws-base">
+            <p>{t("workspace.home.base")}</p>
+          </section>
+        )}
+      </div>
     </main>
   );
 }

@@ -143,10 +143,23 @@ async function centre(page: Page, board: string, [x, y]: [number, number]): Prom
 
 test.describe("the puzzle workspace", () => {
   test("lists Swap, found by reading the folders, and plays it on the stock board by pointer", async ({ page }) => {
-    // The studio's home is the list of projects (ADR 0108).
+    // The studio's home is the list of projects (ADR 0108): a press picks one to look at beside the list, and Open opens it (ADR 0172).
     await page.goto("/");
     await expect(page.getByTestId("ws-card-swap")).toHaveAttribute("data-state", "valid");
+    // Nothing is picked until a project is pressed.
+    await expect(page.getByTestId("ws-base")).toBeVisible();
+    await expect(page.getByTestId("ws-picked")).toHaveCount(0);
     await page.getByTestId("ws-card-swap").getByRole("link").click();
+    await expect(page.getByTestId("ws-base")).toHaveCount(0);
+    await expect(page.getByTestId("ws-picked")).toHaveAttribute("data-project", "swap");
+    // The board stands where it is whatever the project: a long history scrolls under it and moves nothing.
+    const boardAt = async (): Promise<number> => (await page.locator(".wh-board").boundingBox())!.y;
+    const at = await boardAt();
+    await page.getByTestId("ws-card-refining").getByRole("link").click();
+    await expect(page.getByTestId("ws-picked")).toHaveAttribute("data-project", "refining");
+    expect(await boardAt()).toBe(at);
+    await page.getByTestId("ws-card-swap").getByRole("link").click();
+    await page.getByTestId("ws-open").click();
     await expect(page).toHaveURL(/\/projects\/swap$/);
     const before = await settled(page);
     const { a, b } = scoringSwap(before.view);
@@ -163,6 +176,8 @@ test.describe("the puzzle workspace", () => {
   test("lists Cooling, the project the game deals, and draws its round on its own board", async ({ page }) => {
     await page.goto("/projects");
     await expect(page.getByTestId("ws-card-cooling")).toHaveAttribute("data-state", "valid");
+    // A press on the one picked opens it.
+    await page.getByTestId("ws-card-cooling").getByRole("link").click();
     await page.getByTestId("ws-card-cooling").getByRole("link").click();
     await expect(page).toHaveURL(/\/projects\/cooling$/);
     const dealt = await settled(page);
@@ -910,12 +925,13 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("ws-moves")).toHaveText("12");
       await expect(page.getByTestId("ws-pull")).toBeVisible();
       await page.goto("/projects");
-      await expect(page.getByTestId("ws-copy-swap")).toBeVisible();
+      await expect(page.getByTestId("ws-card-swap")).toHaveAttribute("data-copy", "1");
     });
 
     test("starts a new project as a copy under a free id, and opens it", async ({ page }) => {
       await workspaceService(page, { login: "octo" });
       await page.goto("/projects");
+      await page.getByTestId("ws-card-swap").getByRole("link").click();
       await page.getByTestId("ws-duplicate-swap").click();
       await page.getByTestId("ws-new-id").fill("swap");
       await expect(page.getByTestId("ws-new-create")).toBeDisabled();
@@ -1169,9 +1185,17 @@ test.describe("the puzzle workspace", () => {
       const first = await settled(page);
       await expect(page.getByTestId("ws-project")).toHaveClass(/studio/);
       await expect(page.getByTestId("ws-seed")).toHaveValue("7");
-      // The menu on the project's name lists every project, and the bar's arrow leads home.
+      // The menu on the project's name lists no project (ADR 0172): another is found by name, from the menu or by Ctrl K, and the bar's arrow leads home.
       await page.getByTestId("menu-project").click();
-      await expect(page.getByTestId("ws-goto-swap")).toHaveAttribute("aria-current", "page");
+      await expect(page.getByTestId("ws-sheet").getByRole("link")).toHaveCount(1);
+      await page.getByTestId("sheet-switch").click();
+      await page.getByTestId("ws-switch-name").fill("cool");
+      await expect(page.getByTestId("ws-goto-cooling")).toHaveAttribute("aria-current", "true");
+      await expect(page.getByTestId("ws-switch").getByRole("link")).toHaveCount(2);
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("ws-switch")).toHaveCount(0);
+      await page.keyboard.press("Control+k");
+      await expect(page.getByTestId("ws-switch-name")).toBeFocused();
       await page.keyboard.press("Escape");
       // The transport deals a new round, and the same round again.
       await page.getByTestId("ws-new-round").click();
@@ -2297,7 +2321,7 @@ test.describe("the puzzle workspace", () => {
       await expect(page.locator(".ws-code-at")).toContainText("48", { timeout: 20_000 });
     });
 
-    test("the project's sheet heads its menu: the mechanic typed in place, the version a change owes, and the history line that raises it (ADR 0159)", async ({ page }) => {
+    test("the project's sheet is its menu, read first: the mechanic typed in place, the version a change owes, and the history line that raises it (ADR 0159, ADR 0172)", async ({ page }) => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap?chapter=round");
       await settled(page);
@@ -2306,8 +2330,13 @@ test.describe("the puzzle workspace", () => {
       await page.getByTestId("menu-project").click();
       await expect(page.getByTestId("sheet-version")).toHaveAttribute("data-owes", "0");
       await expect(page.getByTestId("sheet-version")).toHaveText(merged.version);
+      // The history is folded until asked for (ADR 0172).
+      await expect(page.getByTestId("sheet-history")).toHaveCount(0);
+      await page.getByTestId("sheet-history-fold").click();
       await expect(page.getByTestId("sheet-history").locator("li")).toHaveCount(merged.history.length);
-      // The mechanic is wording: typed in place, it owes the version nothing.
+      // The mechanic is wording, read as a line and typed over by its pencil: it owes the version nothing.
+      await expect(page.getByTestId("sheet-mechanic-says")).toHaveText(merged.mechanic);
+      await page.getByTestId("sheet-mechanic-edit").click();
       await page.getByTestId("sheet-mechanic").fill("Trade two touching pieces");
       await page.getByTestId("sheet-mechanic").blur();
       await expect.poll(() => copy().mechanic).toBe("Trade two touching pieces");
