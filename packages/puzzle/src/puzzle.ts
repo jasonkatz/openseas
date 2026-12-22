@@ -301,6 +301,7 @@ export function documentProblem(doc: Document): string | null {
     if (!starts.every((n, i) => Number.isInteger(n) && n > (starts[i - 1] ?? 0))) return "the tier starts are whole numbers that rise: steady, then sharp, then masterful, then legendary";
     if (!(Number.isInteger(paceWindowSeconds) && paceWindowSeconds >= 1)) return "pace is read over a whole number of seconds";
   }
+  if (doc.pieces.some((x) => x.id === "unseen")) return "a piece is named unseen, which is what a piece a seat may not see is shown as";
   // The five lists the shape kept empty until ADR 0165: what each names is the puzzle's own.
   for (const z of doc.zones) {
     if (typeof z.holds === "string" ? !typed(z.holds, "whole") : !(Number.isInteger(z.holds) && z.holds >= 1)) return `zone ${z.id} holds ${z.holds}, which is no whole number of pieces, and no whole number among the settings`;
@@ -316,7 +317,10 @@ export function documentProblem(doc: Document): string | null {
   }
   for (const b of doc.deal.bounds) {
     if (!typed(b.setting, "whole")) return `a bound's cap is ${b.setting}, which is no whole number among the settings`;
-    if (!doc.deal.draws.some((d) => d.id === b.caps)) return `the bound ${b.setting} caps the draw ${b.caps}, which the puzzle does not have`;
+    const draw = doc.deal.draws.find((d) => d.id === b.caps);
+    if (!draw) return `the bound ${b.setting} caps the draw ${b.caps}, which the puzzle does not have`;
+    // The loop holds a bound on what a draw gives evenly (ADR 0173). A bag or a pick gives from a list, and has no number to cap.
+    if (draw.by === "bag" || draw.by === "pick") return `the bound ${b.setting} caps the draw ${b.caps}, which gives from a ${draw.by === "bag" ? "bag" : "list"}, and has no number to cap`;
   }
   const letters = new Set<string>();
   for (const c of doc.controls) {
@@ -325,6 +329,9 @@ export function documentProblem(doc: Document): string | null {
       const move = doc.moves.find((m) => m.id === c.move);
       if (!move) return `${what} makes the move ${c.move}, which the puzzle does not have`;
       if (Object.values(move.fields).some((f) => f === "place" || f === "places")) return `${what} makes the move ${c.move}, which carries a place, and a control points at none`;
+      // A button says nothing but that it was used (ADR 0173), so the move it makes carries nothing.
+      const [field] = Object.keys(move.fields);
+      if (field !== undefined) return `${what} makes the move ${c.move}, which carries ${field}, and a control gives a move nothing to carry`;
     }
     const key = c.key.toUpperCase();
     if (!/^[A-Z]$/.test(key)) return `${what} has the key ${c.key}, which is no one letter`;

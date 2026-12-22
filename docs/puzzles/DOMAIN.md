@@ -191,6 +191,11 @@ A move with no place, such as a skip or calling the next crate, is made with a *
 puzzle declares for it. A control can also switch what a tap does without being a move itself, as
 Scanner's switch between pinging and locking does.
 
+A button says nothing but that it was used, so the move a control makes carries nothing. The loop makes
+it as any move is made, and the log holds the move and never the control. A switch is the board's own:
+it starts every round off, the board reads it to decide what a tap does, and the loop never hears of it.
+A control a layer brings is there once the stage has reached the layer.
+
 Every puzzle is played by keys with one scheme, so no puzzle has keys of its own:
 
 | Key | Does |
@@ -327,6 +332,11 @@ A **signal out** is a value the puzzle gives to whatever is outside it. The two 
 **outcome** of a round played between sides, sent at the end with its reason and its placing
 ([Between sides](#between-sides)), and the puzzle's **pace**, sampled when a role asks for it. A signal
 out declares what it carries as a signal in does, and may be for one seat.
+
+A hook sets a signal out on an event, as it sets a gauge, and the loop refuses a number outside its
+least and its most. The loop hands it on when it flows: one on change with the entry that changed its
+value, one at the end once, with the entry that ended the round, and one that is sampled whenever
+whatever reads it asks. A signal no hook has set does not flow.
 
 > A duty station reads its puzzle's pace at every ship's turn. A boarding fight reads its puzzle's
 > outcome once.
@@ -552,6 +562,13 @@ A zone says whose it is: the round's, each seat's or each side's. It also says w
 everyone, its seat, its side or nobody ([Sight](#sight)). Unsaid, there is one for the round and
 everyone sees it.
 
+The loop keeps what every zone holds, spot by spot, and the rules change it only on an event: a piece
+is dealt to a spot, taken from a spot onto the board, put in a spot from the board, moved from one spot
+to another, or leaves. A piece that goes between the board and a zone keeps its id. The loop refuses an
+event that names a spot the zone does not have, sets a piece down in a spot that is taken, or takes one
+from a spot that is empty. A move's place may be a spot only in a zone the player takes from. A zone a
+layer brings is there once the stage has reached the layer.
+
 > The next pair in Engines is a watched zone of one. Plating's tray is a zone of three that each move
 > takes a plate from. A hand of Pact is a zone of thirteen for each seat, seen by its seat. Showdown's
 > deck is a zone nobody sees.
@@ -680,6 +697,11 @@ again: Paths deals its plain pieces again and leaves a prize and a timed piece s
 
 A **bound** is a setting that caps what one draw can give, so no round is made by one windfall. A
 puzzle names the draw each bound caps.
+
+The loop holds a bound, and the rules never do: no number a capped draw gives evenly is more than the
+setting, and where several cap one draw the least of them does. A draw from a bag or a list gives no
+number to cap, so no bound names one. A cap that turns on more than one draw, as a share of a slab
+does, is the rules' own to keep.
 
 > Cutting's `maxBlockPercent` keeps any block to 45 percent of its slab.
 

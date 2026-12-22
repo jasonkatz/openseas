@@ -6,6 +6,13 @@ import type * as shape from "./shape.js";
 import type { Infer } from "./shape.js";
 
 export type Cell = { readonly x: number; readonly y: number };
+/** A numbered spot in a zone, counted from 0. */
+export type Spot = { readonly zone: string; readonly spot: number };
+/** A cell on the board, or a spot in a zone. */
+export type Place = Cell | Spot;
+export const isSpot = (place: unknown): place is Spot => typeof place === "object" && place !== null && typeof (place as Spot).zone === "string";
+/** What a piece a seat may not see reaches it as: its id, and this in place of what it is. No puzzle has a piece of this id. */
+export const UNSEEN = "unseen";
 /** A piece's state is one of its named forms, or a number it shows, such as the moves a fuse has left. */
 export interface Piece { readonly id: number; readonly piece: string; readonly kind?: number; readonly state?: number | string }
 export type NewPiece = { readonly piece: string; readonly kind?: number; readonly state?: number | string };
@@ -15,12 +22,19 @@ export type Setting = number | boolean | readonly number[] | readonly MapRows[];
 export type Settings = Readonly<Record<string, Setting>>;
 
 export type ChangeKind = (typeof shape.CHANGE_KINDS)[number];
+/** What happens on the board. A piece that arrives from a spot was taken from its zone, and one that leaves to a spot was put in it: either way it keeps its id. */
 export type Change =
-  | { readonly change: "arrive"; readonly at: Cell; readonly piece: Piece; readonly from: string }
-  | { readonly change: "leave"; readonly at: Cell }
+  | { readonly change: "arrive"; readonly at: Cell; readonly piece: Piece; readonly from: string | Spot }
+  | { readonly change: "leave"; readonly at: Cell; readonly to?: Spot }
   | { readonly change: "travel"; readonly from: Cell; readonly to: Cell }
   | { readonly change: "change"; readonly at: Cell; readonly piece: Piece }
   | { readonly change: "change"; readonly at: Cell; readonly terrain: string; readonly state?: string };
+/** What happens in a zone and never touches the board: a piece is dealt to a spot, leaves the round from one, goes from one spot to another, or changes where it lies. */
+export type SpotChange =
+  | { readonly change: "arrive"; readonly at: Spot; readonly piece: Piece; readonly from: string }
+  | { readonly change: "leave"; readonly at: Spot }
+  | { readonly change: "travel"; readonly from: Spot; readonly to: Spot; readonly piece: Piece }
+  | { readonly change: "change"; readonly at: Spot; readonly piece: Piece };
 /** What a cell is, as opposed to the piece on it. A cell with no terrain of its own is plain. */
 export interface Ground { readonly terrain: string; readonly state?: string }
 export const DIRECTIONS = ["right", "down", "left", "up"] as const;
@@ -35,6 +49,10 @@ export interface Event {
   /** Which step of the cascade it is part of, counted from 1. Only on an event that counts as a step. */
   readonly step?: number;
   readonly changes: readonly Change[];
+  /** What it did in the zones alone. A piece in a zone the seat may not see is `unseen` here. */
+  readonly spots?: readonly SpotChange[];
+  /** The signals out it set, each to its new value. */
+  readonly signals?: readonly { readonly id: string; readonly value: number | boolean }[];
   /** Gauges and stats it set, each to its new value. */
   readonly sets?: readonly { readonly id: string; readonly value: number }[];
   /** In a ticking puzzle: the tick it happened on, counted from 1. An event of a move carries the tick the move followed. */
@@ -90,6 +108,9 @@ export type Moment = Infer<typeof shape.MOMENT>;
 /** A value from outside the puzzle that steers it. It is never a move, and the log keeps it. `number` and `flag` carry a `value`. */
 export type SignalDecl = Infer<typeof shape.SIGNAL>;
 export type EndDecl = Infer<typeof shape.END>;
+export type ZoneDecl = Infer<typeof shape.ZONE>;
+export type ControlDecl = Infer<typeof shape.CONTROL>;
+export type BoundDecl = Infer<typeof shape.BOUND>;
 
 /**
  * The puzzle document. A ring board's cells are written with `x` the sector, counted clockwise from the top, and
@@ -126,17 +147,25 @@ export interface Draw {
   next(): number;
 }
 export interface Changes {
-  arrive(at: Cell, piece: NewPiece, from?: string): this;
-  leave(at: Cell): this;
-  travel(from: Cell, to: Cell): this;
+  /**
+   * A piece comes to a place. Onto a cell from a spot, it is the piece that lay in the spot, taken from its zone:
+   * it keeps its id and lands as the piece named. To a spot, it is dealt into the zone.
+   */
+  arrive(at: Place, piece: NewPiece, from?: string | Spot): this;
+  /** A piece goes from a place. From a cell to a spot, it is put in the zone and keeps its id. From a spot, it leaves the round. */
+  leave(at: Place, to?: Spot): this;
+  /** From a cell to a cell, or from a spot to a spot. Between the board and a zone a piece arrives or leaves. */
+  travel(from: Place, to: Place): this;
   /**
    * The piece on a cell changes, in place, and keeps its id. Naming a piece makes it that piece. Naming only a kind
    * or a state changes that alone. A piece that travels on the same event is changed where it lands.
    * Naming a terrain changes the cell itself: to that terrain, in the state named or else its first.
    */
-  change(at: Cell, to: Partial<NewPiece> | Ground): this;
+  change(at: Place, to: Partial<NewPiece> | Ground): this;
   /** Sets a gauge or a stat the puzzle declares. */
   set(id: string, value: number): this;
+  /** Sets a signal out the puzzle declares. The loop refuses a number outside its least and most, and hands it on when the signal says it flows. */
+  signal(id: string, value: number | boolean): this;
   /** Opens a task the puzzle declares, with what it holds. */
   open(task: string, holds?: Record<string, unknown>): this;
   /** Finishes the open task of that id: the one opened first, where several are open. */
@@ -158,6 +187,8 @@ export interface View<S = unknown> {
   value(id: string): number;
   /** The open task of that id, the one opened first, or null. */
   task(id: string): OpenTask | null;
+  /** What a zone holds, spot by spot. Null is an empty spot. A question sees a piece in a zone nobody sees as `unseen`. */
+  zone(id: string): readonly (Piece | null)[];
 }
 /** What a hook that starts with "on" is given. It changes the round only by reporting events. */
 export interface Ctx<S = unknown> extends View<S> {
@@ -165,6 +196,7 @@ export interface Ctx<S = unknown> extends View<S> {
   readonly step: number;
   /** What this move would bank if it closed now: everything reported so far, with the streak, rounded down once. */
   readonly pending: number;
+  /** A draw the puzzle declares. Where a bound caps it, no number it gives by `even` is more than the bound's setting. */
   draw(id: string): Draw;
   emit(event: string, fields: Record<string, unknown>, changes?: (e: Changes) => void): void;
 }

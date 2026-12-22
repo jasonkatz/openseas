@@ -335,6 +335,7 @@ function Stage({ project, seed, stage, setSeed, setStage, bench, onOver, edit, p
               <ProjectBoard
                 board={project.board!}
                 settings={round.round!.settings}
+                stage={round.round!.stage}
                 skin={project.skin}
                 words={project.words}
                 round={`${project.id}/${round.key}`}

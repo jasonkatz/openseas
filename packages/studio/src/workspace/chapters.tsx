@@ -3,7 +3,7 @@ import { t } from "@openseas/boards";
 import { GROWTHS, withPayout, withStreak, type Project } from "@openseas/projects";
 import { relationProblem, type Document, type SettingDecl } from "@openseas/puzzle";
 import { placed } from "./placed.js";
-import { boundAdded, freeKey, keyProblem, listSettings, placeless, relationAdded, relationAs, relationRestored, seenByOf, withBound, withControl, withRelation, withSignal, withZone, countable, eventsIn, fieldReadBy, paying, withCheck, withCounts, withCovered, withDraw, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom, wasNamed } from "./docEdit.js";
+import { boundAdded, cappable, freeKey, keyProblem, listSettings, placeless, relationAdded, relationAs, relationRestored, seenByOf, withBound, withControl, withRelation, withSignal, withZone, countable, eventsIn, fieldReadBy, paying, withCheck, withCounts, withCovered, withDraw, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom, wasNamed } from "./docEdit.js";
 import { Adder, EditDecl, Plus, Fields, Line, Links, ListFoot, Many, Name, Pick, Reads, Remove, States, Toggles, useListEdits } from "./edits.jsx";
 import { FULL, MEASURES, staged, stageHolds, stageProblem, stageRemoved, stageRenamed, stageRestored, stageTexts, taughtAt, untaught, withAdvance, withLayerAt, withRule, withStage, type GoneStage } from "./ladder.js";
 import { Tool } from "../studio/icons.jsx";
@@ -250,11 +250,6 @@ function Named({ text, events, label, onToggle, testId }: { text: string; events
 
 const MOVE_FIELDS = ["place", "places", "direction", "number", "flag"] as const;
 const EVENT_FIELDS = [...MOVE_FIELDS, "points"] as const;
-/** Why the document may say a thing no loop reads yet (ADR 0165): said once, under the section's line. */
-function NotRun() {
-  return <p className="ch-desc ch-not-run">{t("workspace.declared.not_run")}</p>;
-}
-
 type Relation = Document["relations"][number];
 const RELATIONS = ["at-most", "below", "ascending", "fits"] as const;
 
@@ -422,7 +417,6 @@ function Bounds({ c, write }: { c: Ctx; write(next: Document, summary: string): 
     ) : null;
   return (
     <Sec id="bounds" title={t("workspace.sec.bounds")} count={doc.deal.bounds.length} says={t("workspace.sec.bounds_says")}>
-      <NotRun />
       {doc.deal.bounds.map((b, i) => {
         const value = doc.settings.find((x) => x.id === b.setting)?.default;
         return (
@@ -430,7 +424,7 @@ function Bounds({ c, write }: { c: Ctx; write(next: Document, summary: string): 
             <div className="ch-decl-head is-edit rl-head">
               <Pick value={b.setting} what={t("workspace.edit.setting")} label={t("workspace.bounds.setting")} options={whole} onChange={(setting) => setting && write(withBound(doc, i, { setting }), `bound: ${setting} caps ${b.caps}`)} testId={`bound-setting-${i}`} />
               <span className="ch-gloss">{t("workspace.bounds.caps")}</span>
-              <Pick value={b.caps} what={t("workspace.kind.draw")} label={t("workspace.bounds.draw")} options={doc.deal.draws.map((d) => d.id)} onChange={(caps) => caps && write(withBound(doc, i, { caps }), `bound: ${b.setting} caps ${caps}`)} testId={`bound-caps-${i}`} />
+              <Pick value={b.caps} what={t("workspace.kind.draw")} label={t("workspace.bounds.draw")} options={cappable(doc)} onChange={(caps) => caps && write(withBound(doc, i, { caps }), `bound: ${b.setting} caps ${caps}`)} testId={`bound-caps-${i}`} />
               <Remove what={t("workspace.bounds.one", { setting: b.setting })} onPress={() => write(withBound(doc, i, null), `bound ${b.setting}: removed`)} testId={`remove-bound-${i}`} />
             </div>
             <p className="ch-reads">{t("workspace.bounds.says", { setting: b.setting, draw: b.caps, value: typeof value === "number" ? String(value) : "" })}</p>
@@ -650,7 +644,6 @@ function RoundChapter({ c }: { c: Ctx }) {
       )}
       {doc.controls.length > 0 ? (
         <Sec key="controls" id="controls" title={t("workspace.sec.controls")} count={doc.controls.length} says={t("workspace.sec.controls_says")}>
-          <NotRun />
           {shown(c, doc.controls, (k) => [k.id, k.move, k.key, t("workspace.sec.controls")]).map(({ it: k }) => (
             <EditDecl key={k.id} L={L} kind="control" id={k.id} testId={`control-${k.id}`} gloss={t(k.move === "none" ? "workspace.controls.switch" : "workspace.controls.makes", { move: k.move })}>
               <Field label={t("workspace.controls.does")}>
@@ -714,7 +707,6 @@ function RoundChapter({ c }: { c: Ctx }) {
         <Sec key="signals" id="signals" title={t("workspace.sec.signals")} count={doc.signals.in.length + doc.signals.out.length} says={t("workspace.sec.signals_says")}>
           <Signals c={c} way="in" L={L} write={write} />
           <Signals c={c} way="out" L={L} write={write} />
-          {doc.signals.out.length > 0 && <NotRun />}
         </Sec>
       )}
       {teaching && (
@@ -874,7 +866,6 @@ function BoardChapter({ c }: { c: Ctx }) {
       )}
       {doc.zones.length > 0 ? (
         <Sec key="zones" id="zones" title={t("workspace.sec.zones")} count={doc.zones.length} says={t("workspace.sec.zones_says")}>
-          <NotRun />
           {shown(c, doc.zones, (z) => [z.id, z.player, t("workspace.sec.zones")]).map(({ it: z }) => {
             const each = z.each ?? "round";
             const holds = typeof z.holds === "number" ? z.holds : null;

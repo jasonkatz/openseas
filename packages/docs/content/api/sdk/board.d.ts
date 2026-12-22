@@ -13,6 +13,8 @@ export function grid(): BoardPart;
 export function drag(move?: string): BoardPart;
 /** The stock part for a move of one place: a tap on it. */
 export function tap(move?: string): BoardPart;
+/** The stock part for a move that takes a piece from a zone: a carry from its spot to a place, or a pick of the spot and a tap on the place. */
+export function carry(move: string): BoardPart;
 /** The stock part that shows one of the document's gauges as a row of pips above the board. */
 export function gauge(id: string): BoardPart;
 /** The stock board, which draws a project that brings no board file. */
@@ -49,6 +51,10 @@ export interface Ctx<S = unknown> {
   at(place: Cell): ScenePiece | null;
   /** What a cell is: the id of its terrain, or `plain`. A cell off the field is `off`. */
   terrain(place: Cell): string;
+  /** What a zone holds, spot by spot. Null is an empty spot. */
+  zone(id: string): (ScenePiece | null)[];
+  /** Whether a control that is a switch is on. A switch starts every round off. */
+  switched(control: string): boolean;
   /** A length of the skin's motion by its name, in milliseconds. 0 when the skin names none. */
   length(name: string): number;
   /** Sets one of the part's own marks, or takes it away with null. A mark set while the board rests lasts that frame. */
@@ -63,7 +69,10 @@ export interface Sheet {
   size(width: number, height: number): void;
   /** Places the puzzle's board on the sheet. */
   field(at?: { x?: number; y?: number; terrain?: boolean; pieces?: boolean; drop?: (column: number) => number; shift?: (row: number) => number }): Field;
-  zone(id: string, at: { x: number; y: number; spots: number; across?: boolean }): void;
+  /** Places one of the puzzle's zones. One no part places is laid under the field, and holds what the document says it holds. */
+  zone(id: string, at: { x: number; y: number; spots?: number; across?: boolean }): void;
+  /** Places one of the puzzle's controls. One no part places is laid in a row under the field and its zones. */
+  control(id: string, at: { x: number; y: number; width?: number }): void;
   readout(id: string, at: { x: number; y: number; text?: string; size?: number; tone?: string; face?: "body" | "mono" }): void;
   /** A part of the sheet painted by hand. Left without a place, it covers the field. */
   canvas(id: string, item: { x?: number; y?: number; width?: number; height?: number; under?: boolean; paint(pen: Pen, frame: Frame): void }): void;
@@ -132,7 +141,9 @@ export interface Scene {
   sheet: { width: number; height: number };
   field: Field | null;
   zones: Zone[];
-  /** Every piece the seat can see. */
+  /** The puzzle's controls the round's stage has, each a button. */
+  controls: ControlItem[];
+  /** Every piece the seat can see, on the board and in the zones. */
   pieces: ScenePiece[];
   /** The terrain of each of the field's cells, row by row. Null is a plain cell. */
   ground: (Ground | null)[][];
@@ -148,10 +159,16 @@ export interface Field { readonly shape: "grid"; x: number; y: number; readonly 
 export interface Zone { readonly id: string; x: number; y: number; spots: number; across: boolean }
 
 /**
+ * One of the puzzle's controls, as a button: `x` and `y` are its top left corner, in cells, and it is one cell tall.
+ * `label` is the skin's text for it and `key` its letter. A switch is `on` or off, and a button that makes a move never is.
+ */
+export interface ControlItem { readonly id: string; x: number; y: number; width: number; label: string; readonly key: string; readonly switch: boolean; on: boolean }
+
+/**
  * A piece in the scene. `at` is the cell it stands on, which is the round's own fact. `x` and `y` are where its
  * centre is drawn on the sheet, in cells, which is where it stands unless it is in flight.
  */
-export interface ScenePiece extends Piece { at: Cell | null; x: number; y: number; scale: number; alpha: number; /** A piece that has left the round and is still playing out. */ leaving: boolean }
+export interface ScenePiece extends Piece { at: Cell | null; /** The spot of a zone it lies in, where it is in one. A piece on a cell or in flight off the board has none. */ spot?: Spot | null; x: number; y: number; scale: number; alpha: number; /** A piece that has left the round and is still playing out. */ leaving: boolean }
 
 /**
  * A mark at places: a ring round each, one ring round them all (`span`), a line through them, or a wash over each.
@@ -265,6 +282,9 @@ export type Ease = "linear" | "in" | "out" | "in-out";
 
 export type Cell = { readonly x: number; readonly y: number };
 
+/** A numbered spot in a zone, counted from 0. */
+export type Spot = { readonly zone: string; readonly spot: number };
+
 /** A piece's state is one of its named forms, or a number it shows, such as the moves a fuse has left. */
 export interface Piece { readonly id: number; readonly piece: string; readonly kind?: number; readonly state?: number | string }
 
@@ -275,12 +295,20 @@ export type Setting = number | boolean | readonly number[] | readonly MapRows[];
 
 export type Settings = Readonly<Record<string, Setting>>;
 
+/** What happens on the board. A piece that arrives from a spot was taken from its zone, and one that leaves to a spot was put in it: either way it keeps its id. */
 export type Change =
-  | { readonly change: "arrive"; readonly at: Cell; readonly piece: Piece; readonly from: string }
-  | { readonly change: "leave"; readonly at: Cell }
+  | { readonly change: "arrive"; readonly at: Cell; readonly piece: Piece; readonly from: string | Spot }
+  | { readonly change: "leave"; readonly at: Cell; readonly to?: Spot }
   | { readonly change: "travel"; readonly from: Cell; readonly to: Cell }
   | { readonly change: "change"; readonly at: Cell; readonly piece: Piece }
   | { readonly change: "change"; readonly at: Cell; readonly terrain: string; readonly state?: string };
+
+/** What happens in a zone and never touches the board: a piece is dealt to a spot, leaves the round from one, goes from one spot to another, or changes where it lies. */
+export type SpotChange =
+  | { readonly change: "arrive"; readonly at: Spot; readonly piece: Piece; readonly from: string }
+  | { readonly change: "leave"; readonly at: Spot }
+  | { readonly change: "travel"; readonly from: Spot; readonly to: Spot; readonly piece: Piece }
+  | { readonly change: "change"; readonly at: Spot; readonly piece: Piece };
 
 /** What a cell is, as opposed to the piece on it. A cell with no terrain of its own is plain. */
 export interface Ground { readonly terrain: string; readonly state?: string }
@@ -294,6 +322,10 @@ export interface Event {
   /** Which step of the cascade it is part of, counted from 1. Only on an event that counts as a step. */
   readonly step?: number;
   readonly changes: readonly Change[];
+  /** What it did in the zones alone. A piece in a zone the seat may not see is `unseen` here. */
+  readonly spots?: readonly SpotChange[];
+  /** The signals out it set, each to its new value. */
+  readonly signals?: readonly { readonly id: string; readonly value: number | boolean }[];
   /** Gauges and stats it set, each to its new value. */
   readonly sets?: readonly { readonly id: string; readonly value: number }[];
   /** In a ticking puzzle: the tick it happened on, counted from 1. An event of a move carries the tick the move followed. */

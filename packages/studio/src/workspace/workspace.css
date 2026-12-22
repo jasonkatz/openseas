@@ -3949,9 +3949,6 @@ button.mo-pick {
 }
 
 /* The five lists the shape admits since ADR 0165: relations, bounds, controls, zones and signals out (ADR 0166). */
-.ch-not-run {
-  color: var(--st-faint);
-}
 .rl-head {
   flex-wrap: wrap;
   gap: 6px 8px;

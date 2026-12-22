@@ -9,8 +9,8 @@
 // banked at Close. A multiplier indexed by the streak holds for the whole entry, so it is applied there.
 import { nextInt, seedFromString, type PrngState } from "./prng.js";
 import { holds } from "./when.js";
-import { DIRECTIONS, TIERS, type Tier } from "./types.js";
-import type { AnyMove, AnySignal, Board, Cell, Change, Changes, CheckDecl, Ctx, Document, Event, Ground, MapRows, NewPiece, OpenTask, Piece, Puzzle, Rules, Setting, Settings, View } from "./types.js";
+import { DIRECTIONS, TIERS, UNSEEN, isSpot, type Tier } from "./types.js";
+import type { AnyMove, AnySignal, Board, Cell, Change, Changes, CheckDecl, ControlDecl, Ctx, Document, Event, Ground, MapRows, NewPiece, OpenTask, Piece, Puzzle, Rules, Setting, Settings, Spot, SpotChange, View } from "./types.js";
 
 interface State {
   width: number;
@@ -43,6 +43,12 @@ interface State {
   values: Record<string, number>;
   /** The open tasks, oldest first. */
   tasks: OpenTask[];
+  /** What each zone the stage has holds, spot by spot. Null is an empty spot. */
+  zones: Record<string, (Piece | null)[]>;
+  /** What each signal out was last set to. */
+  out: Record<string, number | boolean>;
+  /** Whether the signals that flow at the end have flowed. */
+  flowed: boolean;
   /** How many tasks have been finished: what a stock ending counts. */
   done: number;
   /** What the rules remember: whatever their hooks last gave back. */
@@ -98,10 +104,11 @@ export interface Round<M extends AnyMove = AnyMove> {
    * is a text key, never a sentence: the loop's own are `reason.round_over`, `reason.unknown_move` and
    * `reason.off_board`, and a part declares its own among its texts. A skin gives each its words.
    */
-  readonly last: { readonly events: readonly Event[]; readonly refused: string | null; readonly banked: number };
+  /** `out` is the signals out that flowed on the call: one that flows on change and was set to a new value, and at the round's end one that flows then. */
+  readonly last: { readonly events: readonly Event[]; readonly refused: string | null; readonly banked: number; readonly out: readonly AnySignal[] };
 }
 
-const clone = (s: State): State => ({ ...s, cells: [...s.cells], ground: [...s.ground], streams: { ...s.streams }, bags: { ...s.bags }, values: { ...s.values }, tasks: [...s.tasks] });
+const clone = (s: State): State => ({ ...s, cells: [...s.cells], ground: [...s.ground], streams: { ...s.streams }, bags: { ...s.bags }, values: { ...s.values }, tasks: [...s.tasks], zones: Object.fromEntries(Object.entries(s.zones).map(([id, spots]) => [id, [...spots]])), out: { ...s.out } });
 /** A copy that draws from throwaway streams, so trying a move never shows or shifts the luck to come. */
 const scratch = (s: State): State => ({ ...clone(s), streams: {}, streamKey: `${s.seed}/try` });
 
@@ -243,7 +250,13 @@ function termsOf(g: Game, id: string, fields: Readonly<Record<string, unknown>>,
 }
 
 /** What a question is asked with. */
-function viewOf(g: Game, s: State): View {
+/** A piece as a seat that may not see it is shown it: its id alone. */
+const unseen = (piece: Piece | null): Piece | null => (piece ? { id: piece.id, piece: UNSEEN } : null);
+/** A zone nobody sees. With one seat at the table, a zone seen by its seat or its side is seen. */
+const hidden = (doc: Document, zone: string): boolean => doc.zones.find((z) => z.id === zone)?.seenBy === "nobody";
+
+/** What a question is asked with. A hook that starts with "on" is handed the whole table, and a question only what its seat may see. */
+function viewOf(g: Game, s: State, whole = false): View {
   return {
     settings: g.settings,
     board: boardOf(s, g.doc.board),
@@ -259,6 +272,11 @@ function viewOf(g: Game, s: State): View {
     on: (layer) => g.on.has(layer),
     value: (id) => (id === "streak" ? s.streak : id === "best_streak" ? s.best : (s.values[id] ?? 0)),
     task: (id) => s.tasks.find((t) => t.task === id) ?? null,
+    zone(id) {
+      if (!g.doc.zones.some((z) => z.id === id)) throw new Error(`zone ${id} is not declared`);
+      here(g, "zones", "zone", id);
+      return whole || !hidden(g.doc, id) ? [...s.zones[id]!] : s.zones[id]!.map(unseen);
+    },
   };
 }
 
@@ -266,7 +284,7 @@ function viewOf(g: Game, s: State): View {
 function ctxOf(g: Game, s: State, out: Event[], tally: Tally): Ctx {
   const { doc, settings } = g;
   const rules = g.puzzle.rules;
-  const view = viewOf(g, s);
+  const view = viewOf(g, s, true);
   const ctx: Ctx = Object.create(view, {
     step: { get: () => s.step, enumerable: true },
     pending: { get: () => bank(g, tally, s), enumerable: true },
@@ -274,13 +292,16 @@ function ctxOf(g: Game, s: State, out: Event[], tally: Tally): Ctx {
   ctx.draw = (id) => {
     if (!doc.deal.draws.some((d) => d.id === id)) throw new Error(`draw ${id} is not declared`);
     here(g, "draws", "draw", id);
+    // A bound holds on what the draw gives evenly: never more than its setting. Where several cap it, the least does.
+    const caps = doc.deal.bounds.filter((b) => b.caps === id && there(g, "settings", b.setting)).map((b) => settings[b.setting] as number);
+    const cap = caps.length ? Math.min(...caps) : null;
     const next = (n: number): number => {
       const r = nextInt((s.streams[id] ??= seedFromString(`${s.streamKey}/${id}`)), n);
       s.streams[id] = r.state;
       return r.value;
     };
     return {
-      even: next,
+      even: (n) => next(cap === null ? n : Math.max(1, Math.min(n, cap + 1))),
       chance: (permille) => next(1000) < permille,
       pick: (list) => list[next(list.length)]!,
       next() {
@@ -310,19 +331,71 @@ function ctxOf(g: Game, s: State, out: Event[], tally: Tally): Ctx {
     const changes: Change[] = [];
     /** Changes to pieces, worked out once everything that travels has landed. */
     const late: { change: { change: "change"; at: Cell; piece?: Piece }; to: Partial<NewPiece> }[] = [];
+    const spots: SpotChange[] = [];
+    const lateSpots: { change: { change: "change"; at: Spot; piece?: Piece }; to: Partial<NewPiece> }[] = [];
+    const signals: { id: string; value: number | boolean }[] = [];
+    /** The spots a piece is taken from on this event, so no two changes take the same one. */
+    const taken = new Set<string>();
+    const zoneOf = (p: Spot, doing: string): (Piece | null)[] => {
+      if (!doc.zones.some((z) => z.id === p.zone)) throw new Error(`event ${id} ${doing} the zone ${p.zone}, which the puzzle does not have`);
+      here(g, "zones", "zone", p.zone);
+      const zone = s.zones[p.zone]!;
+      if (!Number.isInteger(p.spot) || p.spot < 0 || p.spot >= zone.length) throw new Error(`event ${id} ${doing} spot ${p.spot} of the zone ${p.zone}, which holds ${zone.length}`);
+      return zone;
+    };
+    const take = (p: Spot, doing: string): Piece => {
+      const piece = zoneOf(p, doing)[p.spot];
+      if (!piece || taken.has(`${p.zone}/${p.spot}`)) throw new Error(`event ${id} ${doing} spot ${p.spot} of the zone ${p.zone}, and no piece is there`);
+      taken.add(`${p.zone}/${p.spot}`);
+      return piece;
+    };
     const sets: { id: string; value: number }[] = [];
     const tasks: NonNullable<Event["tasks"]>[number][] = [];
     const b: Changes = {
-      arrive: (to, piece, from = "above") => (changes.push({ change: "arrive", at: to, piece: { id: s.nextId++, ...piece }, from }), b),
-      leave: (from) => (changes.push({ change: "leave", at: from }), b),
-      travel: (from, to) => (changes.push({ change: "travel", from, to }), b),
+      arrive(to, piece, from = "above") {
+        if (isSpot(to)) {
+          zoneOf(to, "deals a piece to");
+          if (typeof from !== "string") throw new Error(`event ${id} brings a piece to a spot from a spot: from one spot to another a piece travels`);
+          spots.push({ change: "arrive", at: to, piece: { id: s.nextId++, ...piece }, from });
+        } else if (typeof from === "string") changes.push({ change: "arrive", at: to, piece: { id: s.nextId++, ...piece }, from });
+        // Taken from a zone, a piece is the one that lay there: it keeps its id.
+        else changes.push({ change: "arrive", at: to, piece: { id: take(from, "takes a piece from").id, ...piece }, from });
+        return b;
+      },
+      leave(from, to) {
+        if (isSpot(from)) {
+          if (to) throw new Error(`event ${id} sends a piece from a spot to a spot: from one spot to another a piece travels`);
+          take(from, "has a piece leave");
+          spots.push({ change: "leave", at: from });
+        } else if (to) {
+          zoneOf(to, "puts a piece in");
+          changes.push({ change: "leave", at: from, to });
+        } else changes.push({ change: "leave", at: from });
+        return b;
+      },
+      travel(from, to) {
+        if (isSpot(from) !== isSpot(to)) throw new Error(`event ${id} has a piece travel between the board and a zone: it arrives from a spot, or leaves to one`);
+        if (isSpot(from) && isSpot(to)) {
+          zoneOf(to, "moves a piece to");
+          spots.push({ change: "travel", from, to, piece: take(from, "moves a piece from") });
+        } else changes.push({ change: "travel", from: from as Cell, to: to as Cell });
+        return b;
+      },
       change(where, to) {
         if ("terrain" in to) {
+          if (isSpot(where)) throw new Error(`event ${id} changes the terrain of a spot, and only a cell has any`);
           const decl = doc.terrain.find((t) => t.id === to.terrain);
           if (!decl && to.terrain !== "plain") throw new Error(`event ${id} changes a cell to the terrain ${to.terrain}, which the puzzle does not have`);
           if (to.state !== undefined && !decl?.states?.includes(to.state)) throw new Error(`event ${id} changes a cell to ${to.terrain} in the state ${to.state}, which it does not have`);
           const state = to.state ?? decl?.states?.[0];
           changes.push({ change: "change", at: where, terrain: to.terrain, ...(state === undefined ? {} : { state }) });
+          return b;
+        }
+        if (isSpot(where)) {
+          zoneOf(where, "changes a piece in");
+          const change = { change: "change" as const, at: where };
+          spots.push(change as SpotChange);
+          lateSpots.push({ change, to });
           return b;
         }
         const change = { change: "change" as const, at: where };
@@ -337,6 +410,15 @@ function ctxOf(g: Game, s: State, out: Event[], tally: Tally): Ctx {
         here(g, gauge ? "gauges" : "stats", gauge ? "gauge" : "stat", what);
         if (!Number.isFinite(value)) throw new Error(`event ${id} sets ${what} to ${value}`);
         sets.push({ id: what, value });
+        return b;
+      },
+      signal(what, value) {
+        const decl = doc.signals.out.find((x) => x.id === what);
+        if (!decl) throw new Error(`event ${id} sets the signal ${what}, which is no signal out of the puzzle`);
+        here(g, "signals", "signal", what);
+        if (decl.type === "flag" ? typeof value !== "boolean" : !Number.isInteger(value) || (decl.min !== undefined && (value as number) < decl.min) || (decl.max !== undefined && (value as number) > amount(settings, decl.max)))
+          throw new Error(`event ${id} sets the signal ${what} to ${JSON.stringify(value)}, which is not a ${decl.type === "flag" ? "flag" : `whole number from ${decl.min ?? "any"} to ${decl.max === undefined ? "any" : amount(settings, decl.max)}`}`);
+        signals.push({ id: what, value });
         return b;
       },
       open(task, holds = {}) {
@@ -354,11 +436,24 @@ function ctxOf(g: Game, s: State, out: Event[], tally: Tally): Ctx {
       },
     };
     build?.(b);
-    for (const c of changes) if (!decl.changes?.includes(c.change)) throw new Error(`event ${id} does not declare the change ${c.change}`);
+    for (const c of [...changes, ...spots]) if (!decl.changes?.includes(c.change)) throw new Error(`event ${id} does not declare the change ${c.change}`);
     // One event's changes happen together: everything that leaves or travels is lifted first.
     const lifted = changes.flatMap((c) => (c.change === "travel" ? [{ to: c.to, piece: s.cells[at(c.from)]! }] : []));
+    // The zones with them: whatever is taken from a spot is lifted before anything is set down in one.
+    const put = changes.flatMap((c) => (c.change === "leave" && c.to ? [{ to: c.to, at: c.at, piece: s.cells[at(c.at)] }] : []));
     for (const c of changes) if (c.change === "leave" || c.change === "travel") s.cells[at(c.change === "leave" ? c.at : c.from)] = null;
+    for (const c of spots) if (c.change === "leave" || c.change === "travel") s.zones[(c.change === "leave" ? c.at : c.from).zone]![(c.change === "leave" ? c.at : c.from).spot] = null;
+    for (const c of changes) if (c.change === "arrive" && typeof c.from !== "string") s.zones[c.from.zone]![c.from.spot] = null;
+    const land = (to: Spot, piece: Piece): void => {
+      if (s.zones[to.zone]![to.spot]) throw new Error(`event ${id} puts a piece in spot ${to.spot} of the zone ${to.zone}, which is taken`);
+      s.zones[to.zone]![to.spot] = piece;
+    };
     for (const l of lifted) s.cells[at(l.to)] = l.piece;
+    for (const c of spots) if (c.change === "travel") land(c.to, c.piece);
+    for (const p of put) {
+      if (!p.piece) throw new Error(`event ${id} puts the piece at ${p.at.x},${p.at.y} in the zone ${p.to.zone}, and no piece is there`);
+      land(p.to, p.piece);
+    }
     for (const { change, to } of late) {
       const old = s.cells[at(change.at)];
       if (!old) throw new Error(`event ${id} changes the piece at ${change.at.x},${change.at.y}, and no piece is there`);
@@ -372,7 +467,19 @@ function ctxOf(g: Game, s: State, out: Event[], tally: Tally): Ctx {
       if (c.change === "arrive") s.cells[at(c.at)] = c.piece;
       else if (c.change === "change" && "terrain" in c) s.ground[at(c.at)] = c.terrain === "plain" ? null : { terrain: c.terrain, ...(c.state === undefined ? {} : { state: c.state }) };
     }
+    for (const { change, to } of lateSpots) {
+      const old = s.zones[change.at.zone]![change.at.spot];
+      if (!old) throw new Error(`event ${id} changes the piece in spot ${change.at.spot} of the zone ${change.at.zone}, and no piece is there`);
+      const next: Record<string, unknown> = to.piece === undefined ? { ...old, ...to } : { id: old.id, ...to };
+      for (const k of Object.keys(next)) if (next[k] === undefined) delete next[k];
+      change.piece = next as unknown as Piece;
+      s.zones[change.at.zone]![change.at.spot] = next as unknown as Piece;
+    }
+    for (const c of spots) if (c.change === "arrive") land(c.at, c.piece);
     for (const x of sets) s.values[x.id] = x.value;
+    for (const x of signals) s.out[x.id] = x.value;
+    // What a seat is shown of a zone it may not see: that a piece is there, and its id.
+    const shown = spots.map((c) => (c.change !== "leave" && hidden(doc, (c.change === "travel" ? c.to : c.at).zone) ? { ...c, piece: unseen(c.piece)! } : c));
     for (const t of tasks) {
       if ("opened" in t) s.tasks.push({ task: t.task, holds: t.opened });
       else {
@@ -380,7 +487,7 @@ function ctxOf(g: Game, s: State, out: Event[], tally: Tally): Ctx {
         s.done++;
       }
     }
-    let event: Event = { event: id, fields, changes, ...(sets.length ? { sets } : {}), ...(tasks.length ? { tasks } : {}), ...(doc.round.tempo.kind === "ticking" ? { tick: s.tick } : {}) };
+    let event: Event = { event: id, fields, changes, ...(shown.length ? { spots: shown } : {}), ...(signals.length ? { signals } : {}), ...(sets.length ? { sets } : {}), ...(tasks.length ? { tasks } : {}), ...(doc.round.tempo.kind === "ticking" ? { tick: s.tick } : {}) };
     const streak = streakOf(g);
     const byEvent = streak?.counts === "events";
     if (streak && byEvent && applies(streak.builds.event, streak.builds.when, id, fields, settings)) s.best = Math.max(s.best, ++s.streak);
@@ -459,7 +566,7 @@ const stuck = (g: Game, s: State): boolean => !g.puzzle.rules.listMoves!(viewOf(
  * Reports a board as one event: whatever is no longer there leaves, and whatever is new arrives. A piece
  * that stands where it stood is left alone.
  */
-function lay(g: Game, s: State, out: Event[], id: string, pieces: (cell: Cell) => Piece | NewPiece | null, from: string, ground?: readonly (Ground | null)[]): void {
+function lay(g: Game, s: State, out: Event[], id: string, pieces: (cell: Cell) => Piece | NewPiece | null, from: string, ground?: readonly (Ground | null)[], zones?: State["zones"]): void {
   const before = boardOf(s);
   // Terrain the deal laid on its copy, reported on the same event, so a board drawn from events alone holds it too.
   const groundKey = (g: Ground | null | undefined): string => (g ? `${g.terrain}:${g.state ?? ""}` : "");
@@ -475,6 +582,15 @@ function lay(g: Game, s: State, out: Event[], id: string, pieces: (cell: Cell) =
     for (const p of places) {
       const piece = pieces(p);
       if (piece) e.arrive(p, { piece: piece.piece, ...(piece.kind === undefined ? {} : { kind: piece.kind }), ...(piece.state === undefined ? {} : { state: piece.state }) }, from);
+    }
+    // What the deal put in the zones, on the same event: a spot that holds what it held is left alone.
+    for (const [zone, held] of Object.entries(zones ?? {})) {
+      held.forEach((piece, spot) => {
+        const was = s.zones[zone]![spot];
+        if ((was?.id ?? null) === (piece?.id ?? null)) return;
+        if (was) e.leave({ zone, spot });
+        if (piece) e.arrive({ zone, spot }, { piece: piece.piece, ...(piece.kind === undefined ? {} : { kind: piece.kind }), ...(piece.state === undefined ? {} : { state: piece.state }) }, from);
+      });
     }
     relaid.forEach((p, i) => {
       // The change lands on the round's own ground, so start each cell from what it was.
@@ -512,10 +628,10 @@ function deal(g: Game, s: State, out: Event[], check: CheckDecl | undefined, aga
     if (check && !fallback) cascade(g, trial, unseen, ctx);
     s.streams = trial.streams; // a failed try still used its luck, so the next try differs
     if (check && check.needs !== "settled" && !fallback && stuck(g, trial)) continue;
-    if (!again) Object.assign(s, { rules: began, bags: trial.bags, values: trial.values });
+    if (!again) Object.assign(s, { rules: began, bags: trial.bags, values: trial.values, out: trial.out });
     const id = again ? check!.during! : first;
-    if (id) lay(g, s, out, id, boardOf(trial).at, again ? "in place" : "above", again ? undefined : trial.ground);
-    else if (!again) s.ground = trial.ground;
+    if (id) lay(g, s, out, id, boardOf(trial).at, again ? "in place" : "above", again ? undefined : trial.ground, trial.zones);
+    else if (!again) Object.assign(s, { ground: trial.ground, zones: trial.zones });
     return;
   }
   throw new Error(`check ${check!.id}: no deal passed in ${tries} tries, and the rules have no onFallback`);
@@ -567,7 +683,7 @@ export function start<M extends AnyMove>(puzzle: Puzzle<M>, opts: StartOptions):
       if (unknown) throw new Error(`setting ${d.id}: map ${i} names the terrain ${unknown}, which the puzzle does not have`);
     });
   }
-  const s: State = { width, height, cells: Array.from({ length: width * height }, () => null), ground: Array.from({ length: width * height }, () => null), nextId: 1, streams: {}, bags: {}, seed, streamKey: seed, points: 0, moves: 0, time: 0, tick: 0, step: 0, stepHit: false, streak: 0, misses: 0, best: 0, values: {}, tasks: [], done: 0, rules: undefined, ended: null };
+  const s: State = { width, height, cells: Array.from({ length: width * height }, () => null), ground: Array.from({ length: width * height }, () => null), nextId: 1, streams: {}, bags: {}, seed, streamKey: seed, points: 0, moves: 0, time: 0, tick: 0, step: 0, stepHit: false, streak: 0, misses: 0, best: 0, values: {}, tasks: [], done: 0, zones: Object.fromEntries(doc.zones.filter((z) => there(g, "zones", z.id)).map((z) => [z.id, Array.from({ length: amount(settings, z.holds) }, () => null)])), out: {}, flowed: false, rules: undefined, ended: null };
   const asks = doc.deal.checks.find((c) => c.needs !== "settled");
   if (asks && !puzzle.rules.listMoves) throw new Error(`${doc.id} declares the check ${asks.id}, so its rules must answer listMoves`);
   const events: Event[] = [];
@@ -579,7 +695,8 @@ export function start<M extends AnyMove>(puzzle: Puzzle<M>, opts: StartOptions):
     ask(trial, () => g.puzzle.rules.onStart(ctxOf(g, trial, unseen, newTally())));
     if (!unseen[0]) throw new Error(`${doc.id}: its rules report no event when they deal, so a board given has nothing to be reported as`);
     s.rules = trial.rules;
-    lay(g, s, events, unseen[0].event, (c) => given[c.y]![c.x]!, "above");
+    lay(g, s, events, unseen[0].event, (c) => given[c.y]![c.x]!, "above", undefined, trial.zones);
+    s.out = trial.out;
     Object.assign(s.streams, opts.streams);
     if (opts.tasks) s.tasks = [...opts.tasks];
     else needTasks(g, s, events);
@@ -589,7 +706,23 @@ export function start<M extends AnyMove>(puzzle: Puzzle<M>, opts: StartOptions):
     needTasks(g, s, events);
   }
   s.step = 0;
-  return { puzzle, seed, settings, stage, state: s, log: [], last: { events, refused: null, banked: 0 } };
+  return { puzzle, seed, settings, stage, state: s, log: [], last: { events, refused: null, banked: 0, out: flow(g, {}, s, 0) } };
+}
+
+/**
+ * The signals out that flow on a call: each that flows on change and stands at another value than before, and, once,
+ * at the round's end, each that flows then. One the rules never set does not flow.
+ */
+function flow(g: Game, before: State["out"], s: State, at: number): AnySignal[] {
+  const ended = Boolean(s.ended ?? timeUp(g.doc, g.settings, at));
+  const out: AnySignal[] = [];
+  for (const d of g.doc.signals.out) {
+    const value = s.out[d.id];
+    if (value === undefined || !there(g, "signals", d.id)) continue;
+    if (d.when === "on-change" ? value !== before[d.id] : d.when === "at-end" && ended && !s.flowed) out.push({ signal: d.id, value });
+  }
+  if (ended) s.flowed = true;
+  return out;
 }
 
 /** Which ending the clock has reached at a time, if any. */
@@ -644,7 +777,7 @@ export function play<M extends AnyMove>(round: Round<M>, move: NoInfer<M>, when:
   const { doc } = g;
   const at = when.at ?? round.state.time;
   if (!Number.isInteger(at) || at < round.state.time) throw new Error(`a move at ${at} cannot follow one at ${round.state.time}`);
-  const refuse = (refused: string): Round<M> => ({ ...round, last: { events: [], refused, banked: 0 } });
+  const refuse = (refused: string): Round<M> => ({ ...round, last: { events: [], refused, banked: 0, out: [] } });
   if (round.state.ended || timeUp(doc, round.settings, at)) return refuse("reason.round_over");
   // A move that is refused leaves the round as it was, its ticks included.
   const s = clone(round.state);
@@ -658,8 +791,10 @@ export function play<M extends AnyMove>(round: Round<M>, move: NoInfer<M>, when:
   const board = boardOf(s);
   for (const [name, type] of Object.entries(decl.fields)) {
     const given = move[name];
-    if (type === "place" && !board.has(given as Cell)) return refuse("reason.off_board");
-    if (type === "places" && !(Array.isArray(given) && given.every((p) => board.has(p as Cell)))) return refuse("reason.off_board");
+    // A place is a cell of the board, or a spot of a zone the player takes from.
+    const placed = (p: unknown): boolean => (isSpot(p) ? Boolean(doc.zones.some((z) => z.id === p.zone && z.player === "takes") && s.zones[p.zone] && Number.isInteger(p.spot) && p.spot >= 0 && p.spot < s.zones[p.zone]!.length) : board.has(p as Cell));
+    if (type === "place" && !placed(given)) return refuse("reason.off_board");
+    if (type === "places" && !(Array.isArray(given) && given.every(placed))) return refuse("reason.off_board");
     if (type === "flag" && typeof given !== "boolean") return refuse("reason.unknown_move");
     if (type === "number" && !Number.isInteger(given)) return refuse("reason.unknown_move");
     if (type === "direction" && !(DIRECTIONS as readonly unknown[]).includes(given)) return refuse("reason.unknown_move");
@@ -673,7 +808,24 @@ export function play<M extends AnyMove>(round: Round<M>, move: NoInfer<M>, when:
   s.moves++;
   s.time = at;
   for (const end of doc.round.ends) if (end.by === "budget" && s.moves >= amount(round.settings, end.setting)) s.ended = end.id;
-  return { ...round, state: s, log: [...round.log, { at, move } as Entry<M>], last: { events, refused: null, banked } };
+  return { ...round, state: s, log: [...round.log, { at, move } as Entry<M>], last: { events, refused: null, banked, out: flow(g, round.state.out, s, at) } };
+}
+
+/** The controls the round's stage has: each a button for a move with no place, or a switch that makes none. */
+export const controls = (round: Round): ControlDecl[] => {
+  const g = gameFor(round);
+  return g.doc.controls.filter((c) => there(g, "controls", c.id));
+};
+/**
+ * Uses a control: makes the move it stands for, as `play` would. A control the stage has not reached is refused as
+ * an unknown move. A switch makes no move, so the board keeps it and the loop never hears of it.
+ */
+export function press<M extends AnyMove>(round: Round<M>, control: string, when: { at?: number } = {}): Round<M> {
+  const decl = round.puzzle.document.controls.find((c) => c.id === control);
+  if (!decl) throw new Error(`${round.puzzle.document.id} has no control ${control}`);
+  if (decl.move === "none") throw new Error(`control ${control} is a switch: it makes no move`);
+  if (!controls(round as Round).includes(decl)) return { ...round, last: { events: [], refused: "reason.unknown_move", banked: 0, out: [] } };
+  return play(round, { move: decl.move } as unknown as NoInfer<M>, when);
 }
 
 /**
@@ -700,7 +852,7 @@ export function advance<M extends AnyMove>(round: Round<M>, when: { at: number }
   const events: Event[] = [];
   const banked = runTicks(g, s, when.at, events);
   s.time = when.at;
-  return { ...round, state: s, last: { events, refused: null, banked } };
+  return { ...round, state: s, last: { events, refused: null, banked, out: flow(g, round.state.out, s, when.at) } };
 }
 
 /**
@@ -717,16 +869,16 @@ export function signal<M extends AnyMove>(round: Round<M>, sig: AnySignal, when:
   if (!decl) throw new Error(`${doc.id} takes no signal ${sig.signal}`);
   const v = sig.value;
   if (decl.type === "flag" ? typeof v !== "boolean" : !Number.isInteger(v) || (decl.min !== undefined && (v as number) < decl.min) || (decl.max !== undefined && (v as number) > amount(round.settings, decl.max))) throw new Error(`signal ${sig.signal}: ${JSON.stringify(v)} is not a ${decl.type === "flag" ? "flag" : `whole number from ${decl.min ?? "any"} to ${decl.max ?? "any"}`}`);
-  if (round.state.ended || timeUp(doc, round.settings, at)) return { ...round, last: { events: [], refused: "reason.round_over", banked: 0 } };
+  if (round.state.ended || timeUp(doc, round.settings, at)) return { ...round, last: { events: [], refused: "reason.round_over", banked: 0, out: [] } };
   const s = clone(round.state);
   const events: Event[] = [];
   let banked = runTicks(g, s, at, events);
-  if (s.ended) return { ...round, last: { events: [], refused: "reason.round_over", banked: 0 } };
+  if (s.ended) return { ...round, last: { events: [], refused: "reason.round_over", banked: 0, out: [] } };
   const tally = newTally();
   apply(g, s, (ctx) => g.puzzle.rules.onSignal?.(ctx, sig), events, tally);
   banked += close(g, s, events, tally, false);
   s.time = at;
-  return { ...round, state: s, log: [...round.log, { at, signal: sig }], last: { events, refused: null, banked } };
+  return { ...round, state: s, log: [...round.log, { at, signal: sig }], last: { events, refused: null, banked, out: flow(g, round.state.out, s, at) } };
 }
 
 export interface Read {
@@ -746,6 +898,10 @@ export interface Read {
   stats: Record<string, number>;
   /** The open tasks, oldest first. */
   tasks: readonly OpenTask[];
+  /** What each zone the stage has holds, spot by spot, as the seat sees it. Null is an empty spot. */
+  zones: Record<string, (Piece | null)[]>;
+  /** What each signal out the stage has stands at. Null is one the rules have not set. A host that samples one reads it here. */
+  signals: Record<string, number | boolean | null>;
   /** What the rules remember. Rules made of parts keep each part's under its name. */
   state: unknown;
   board: (Piece | null)[][];
@@ -779,6 +935,8 @@ export function read(round: Round, when: { at?: number } = {}): Read {
     gauges: values("gauges"),
     stats: values("stats"),
     tasks: s.tasks,
+    zones: Object.fromEntries(Object.keys(s.zones).map((id) => [id, [...view.zone(id)]])),
+    signals: Object.fromEntries(doc.signals.out.filter((x) => there(g, "signals", x.id)).map((x) => [x.id, s.out[x.id] ?? null])),
     state: s.rules,
     board,
     ground: Array.from({ length: s.height }, (_, y) => s.ground.slice(y * s.width, (y + 1) * s.width)),
