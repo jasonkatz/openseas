@@ -3498,6 +3498,51 @@ button.mo-pick {
   resize: vertical;
   field-sizing: content;
 }
+/* What was added since the merge, marked under the field (ADR 0174): the marks are the same text set the same way, with only the marks painted. */
+.wd-edit {
+  position: relative;
+  display: flex;
+  border-radius: 10px;
+  background: var(--st-well);
+}
+.st .ws-words .wd-edit > .wd-box {
+  position: relative;
+  background: transparent;
+  scrollbar-gutter: stable;
+}
+.wd-marks {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  color: transparent;
+  font: 13.5px/1.55 var(--st-ui);
+  white-space: pre;
+  pointer-events: none;
+}
+.wd-edit.is-prose > .wd-marks {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.wd-marks > mark {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--st-mark-text) 16%, transparent);
+  box-shadow: 0 1px 0 var(--st-mark-text);
+  color: transparent;
+}
+.wd-was > del {
+  color: var(--st-faint, var(--st-muted));
+  text-decoration: line-through;
+  text-decoration-color: var(--st-mark-text);
+}
+.wd-marked {
+  margin: 0;
+  color: var(--st-muted);
+  font-size: 12px;
+}
 .st .ws-words .wd-box:focus-visible {
   border-color: var(--st-accent-text);
   outline: 0;
@@ -3894,6 +3939,184 @@ button.mo-pick {
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 8px;
+}
+/* A voice's numbers on sliders, its note on a stepper and its rules as sentences (ADR 0174). */
+.cue-stage.is-designed .cue-voice-head {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.cue-stage.is-designed .cue-voice-remove {
+  margin-left: auto;
+}
+.cue-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 2px 0 0;
+  color: var(--st-muted);
+  font-size: 12px;
+}
+.cue-note-name {
+  margin-right: 6px;
+}
+.cue-note-at {
+  min-width: 86px;
+  color: var(--st-fg);
+  font-size: 11.5px;
+  text-align: center;
+}
+.cue-slides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 18px;
+  margin-top: 4px;
+}
+.studio:not(.is-wide) .cue-slides {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cue-slide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cue-slide-name {
+  flex: none;
+  width: 44px;
+  color: var(--st-muted);
+  font-size: 11.5px;
+}
+.cue-slide-unit {
+  flex: none;
+  width: 16px;
+  color: var(--st-faint);
+  font-size: 10.5px;
+}
+.st .cue-stage.is-designed .cue-slide input[type="range"] {
+  flex: 1;
+  min-width: 30px;
+  width: auto;
+  height: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+.cue-slide input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--st-accent-text) var(--at), var(--st-well) var(--at));
+}
+.cue-slide input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--st-accent-text) var(--at), var(--st-well) var(--at));
+}
+.cue-slide input[type="range"]::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--st-fg);
+  appearance: none;
+}
+.cue-slide input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--st-fg);
+}
+.cue-slide input[type="range"]:focus-visible {
+  outline: 2px solid var(--st-accent-text);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.st .cue-stage.is-designed input.cue-slide-num {
+  flex: none;
+  width: 46px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--st-well);
+  color: var(--st-fg);
+  font-size: 11.5px;
+  text-align: right;
+}
+.cue-says {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--st-line);
+}
+.cue-say {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--st-muted);
+  font-size: 12px;
+  line-height: 2;
+}
+.cue-say-words {
+  flex: 1;
+  min-width: 0;
+}
+.st .cue-stage.is-designed input.cue-say-num,
+.st .cue-stage.is-designed select.cue-say-pick {
+  display: inline-block;
+  width: auto;
+  height: 20px;
+  box-sizing: border-box;
+  margin: 0 1px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--st-well);
+  color: var(--st-fg);
+  font-size: 11.5px;
+  line-height: 20px;
+  vertical-align: baseline;
+}
+.st .cue-stage.is-designed input.cue-say-num {
+  min-width: 26px;
+  text-align: center;
+}
+.st .cue-stage.is-designed select.cue-say-pick {
+  appearance: none;
+  cursor: pointer;
+}
+.st .cue-stage.is-designed .cue-say-num[aria-invalid="true"],
+.st .cue-stage.is-designed .cue-slide-num[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1px var(--st-danger);
+}
+.st .cue-stage.is-designed .cue-say-num:focus-visible,
+.st .cue-stage.is-designed .cue-say-pick:focus-visible,
+.st .cue-stage.is-designed .cue-slide-num:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 1px var(--st-accent-text);
+}
+/* Inside the open voice's card a field is cut into it, as every field of the card is. */
+.st .cue-stage.is-designed .cue-voice-open input.cue-say-num,
+.st .cue-stage.is-designed .cue-voice-open select.cue-say-pick,
+.st .cue-stage.is-designed .cue-voice-open input.cue-slide-num {
+  background: var(--st-surface);
+}
+.cue-voice-open .cue-slide input[type="range"]::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--st-accent-text) var(--at), var(--st-surface) var(--at));
+}
+.cue-voice-open .cue-slide input[type="range"]::-moz-range-track {
+  background: linear-gradient(to right, var(--st-accent-text) var(--at), var(--st-surface) var(--at));
+}
+.cue-say-adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
 }
 .cue-stage.is-designed .panel-sec .panel-sec {
   margin-top: 10px;

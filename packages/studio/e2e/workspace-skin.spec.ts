@@ -224,6 +224,34 @@ test.describe("a project's skin in the workspace", () => {
     await expect(page.getByTestId("voice-sound")).toHaveAttribute("data-value", /sine|triangle|air/);
     await expect(page.getByTestId("cue-whole").getByTestId("cue-level")).toBeVisible();
     await expect(page.getByTestId("cue-problems")).toHaveCount(0);
+    // A voice's times are dragged or typed in milliseconds, its note is stepped along the scale, and each rule is a
+    // sentence with its values set in it (ADR 0174). A drag is one step back, written when it is let go.
+    await page.getByTestId("voice-tab-0").click();
+    await page.getByTestId("voice-sound-sine").click();
+    const note = Number(await page.getByTestId("voice-note").getAttribute("data-value"));
+    await page.getByTestId(note < 15 ? "voice-note-up" : "voice-note-down").click();
+    await expect(page.getByTestId("voice-note")).toHaveAttribute("data-value", String(note < 15 ? note + 1 : note - 1));
+    await page.getByTestId("voice-release").fill("60");
+    await expect(page.getByTestId("voice-release-slider")).toHaveValue("60");
+    const starts = Number(await page.getByTestId("voice-at").inputValue());
+    await page.getByTestId("voice-at-slider").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("voice-at")).toHaveValue(String(starts + 5));
+    await expect(page.getByTestId("say-plays")).toHaveText(/^Plays on/);
+    await page.getByTestId("voice-when-param").selectOption("size");
+    await expect(page.getByTestId("say-plays")).toHaveText(/^Plays when/);
+    await expect(page.getByTestId("voice-when-from")).toHaveValue("1");
+    await page.getByTestId("voice-repeat-add").click();
+    await expect(page.getByTestId("say-repeats")).toContainText("times");
+    await expect(page.getByTestId("voice-repeat-gap")).toHaveValue("50");
+    await page.getByTestId("say-repeats-remove").click();
+    await expect(page.getByTestId("say-repeats")).toHaveCount(0);
+    await expect(page.getByTestId("cue-whole").getByTestId("cue-cutoff-slider")).toBeVisible();
+    // Undo takes each of them back, to the cue as it was copied.
+    const undo = page.getByTestId("cue-undo");
+    for (let n = 0; n < 12 && (await undo.isEnabled()); n++) await undo.click();
+    await expect(page.getByTestId("voice-at")).toHaveValue(String(starts));
+    await expect(page.getByTestId("say-plays")).toHaveText(/^Plays on/);
     const heard = await tones();
     await page.getByTestId("cue-audition").click();
     await expect.poll(tones, "Play plays the open cue").toBeGreaterThan(heard);

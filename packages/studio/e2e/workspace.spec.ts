@@ -876,7 +876,14 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("wd-changed")).toBeVisible();
       await expect(page.getByTestId("text-name")).toHaveAttribute("data-changed", "1");
       await expect(page.getByTestId("wd-merged")).toContainText("Cooling");
+      // What was added since the merge is marked under the field, word by word, and what was taken out is struck through as merged (ADR 0174).
+      await expect(page.getByTestId("wd-marks").locator("mark")).toHaveText(" down");
+      await name.fill("Heating down");
+      await expect(page.getByTestId("wd-marks").locator("mark")).toHaveText("Heating down");
+      await expect(page.getByTestId("wd-was").locator("del")).toHaveText("Cooling");
+      await name.fill("Cooling down");
       await page.getByTestId("reset-text-name").click();
+      await expect(page.getByTestId("wd-marks")).toHaveCount(0);
       await expect(name).toHaveValue("Cooling");
       await expect(page.getByTestId("wd-merged")).toHaveCount(0);
       // The arrow steps to the next text in the list, and a press on a row picks it.

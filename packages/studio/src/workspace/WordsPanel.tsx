@@ -1,17 +1,18 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { t } from "@openseas/boards";
 import { asLine, isLine, jsonFile, type Project } from "@openseas/projects";
 import type { Merged } from "./changed.js";
 import { Glyph } from "./glyphs.js";
 import { None, found, type Edit } from "./panels.jsx";
 import { Tool } from "../studio/icons.jsx";
-import { TEXT_KINDS, strays, textKind } from "./words.js";
+import { TEXT_KINDS, changedRuns, strays, textKind } from "./words.js";
 
 /**
  * Words, a part of Skin, laid out as the studio's design canvas draws it (ADR 0140, ADR 0162): every text key the
  * document declares in a list by its kind, each with its text, and one of them picked. The picked text is typed as a
  * player reads it, a line on one line and prose with room to wrap, with what it is for, what it shows, and what it was
- * when merged beside it.
+ * when merged beside it. What was added since the merge is marked where it is typed, and what was taken out is struck
+ * through in the text as merged (ADR 0174).
  */
 
 const Arrow = ({ back = false }: { back?: boolean }) => (
@@ -48,6 +49,14 @@ export function WordsPanel({ project, edit, merged, query, focus = null }: { pro
   const changedOf = (k: string): boolean => merged.words !== null && merged.words?.[k] !== undefined && merged.words[k] !== (project.words[k] ?? "");
   const changed = changedOf(key);
   const stray = strays(text ?? "", one.placeholders);
+  // What changed inside the text, word by word: the marks lie under the field, set as it is, and follow it as it scrolls.
+  const runs = changed && was !== undefined ? changedRuns(was, text ?? "") : [];
+  const added = runs.filter((r) => r.is === "added" && r.text.trim() !== "").length;
+  const gone = runs.filter((r) => r.is === "gone" && r.text.trim() !== "").length;
+  const marks = useRef<HTMLDivElement>(null);
+  const follow = (el: HTMLElement): void => {
+    if (marks.current) [marks.current.scrollTop, marks.current.scrollLeft] = [el.scrollTop, el.scrollLeft];
+  };
   const field = { id: `ws-text-${key}`, value: text ?? "", placeholder: t("workspace.text_missing"), "aria-describedby": `ws-text-${key}-says`, "aria-invalid": stray.length > 0, "data-testid": `input-text-${key}` };
   return (
     <div className="ws-words st" data-testid="words">
@@ -66,8 +75,21 @@ export function WordsPanel({ project, edit, merged, query, focus = null }: { pro
           </button>
         </div>
         <p className="ch-says">{t("workspace.words.type")}</p>
-        {/* A line is typed on one line: a break pasted into it is a space. */}
-        {line ? <input key={key} type="text" className="wd-box" {...field} onChange={(e) => write(key, asLine(e.target.value))} /> : <textarea key={key} rows={4} className="wd-box is-prose" {...field} onChange={(e) => write(key, e.target.value)} />}
+        <div className={`wd-edit${line ? "" : " is-prose"}`}>
+          {added > 0 && (
+            <div ref={marks} className="wd-marks" aria-hidden="true" data-testid="wd-marks">
+              {runs.map((r, i) => (r.is === "gone" ? null : r.is === "added" ? <mark key={i}>{r.text}</mark> : <span key={i}>{r.text}</span>))}
+              {/* A last break has a line of its own in the field, so it has one here. */}
+              {"\u200b"}
+            </div>
+          )}
+          {/* A line is typed on one line: a break pasted into it is a space. */}
+          {line ? (
+            <input key={key} type="text" className="wd-box" {...field} onChange={(e) => write(key, asLine(e.target.value))} onScroll={(e) => follow(e.currentTarget)} onSelect={(e) => follow(e.currentTarget)} />
+          ) : (
+            <textarea key={key} rows={4} className="wd-box is-prose" {...field} onChange={(e) => write(key, e.target.value)} onScroll={(e) => follow(e.currentTarget)} />
+          )}
+        </div>
         <p className="wd-foot">
           <span className="wd-form">
             <Glyph group="texts.form" value={line ? "line" : "prose"} size={13} />
@@ -115,7 +137,14 @@ export function WordsPanel({ project, edit, merged, query, focus = null }: { pro
                 {t("workspace.edit.put_back")}
               </button>
             </div>
-            <p className="wd-was">{was}</p>
+            <p className="wd-was" data-testid="wd-was">
+              {runs.map((r, i) => (r.is === "added" ? null : r.is === "gone" ? <del key={i}>{r.text}</del> : <span key={i}>{r.text}</span>))}
+            </p>
+            {(added > 0 || gone > 0) && (
+              <p className="wd-marked" data-testid="wd-marked">
+                {[added > 0 ? t("workspace.words.added") : "", gone > 0 ? t("workspace.words.gone") : ""].filter(Boolean).join(" ")}
+              </p>
+            )}
           </section>
         )}
       </div>

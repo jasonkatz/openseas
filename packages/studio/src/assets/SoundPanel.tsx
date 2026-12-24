@@ -8,6 +8,9 @@ import { Tool } from "../studio/icons.js";
 import { useBodyHeight, useBox } from "../studio/useBox.js";
 import { useWidePanel } from "../studio/wide.js";
 import { OWN_CUE_FALLBACKS, cuesOf, noteName } from "./cues.js";
+import { CueSaid, VoiceSaid, WaveMark } from "./CueSaid.jsx";
+
+export { WaveMark };
 
 /**
  * The Sounds mode (DESIGN.md 3.14, ADR 0065): every cue the puzzle's board plays, each with a
@@ -117,20 +120,7 @@ export interface CueEditorProps {
   readonly pin?: HTMLElement | null;
 }
 
-/** A voice's sound as a mark, where the design canvas draws one. */
-const WAVE_MARK = {
-  sine: "M3 12c2.5-7 5.5-7 9 0s6.5 7 9 0",
-  triangle: "M3 15l4.5-7 4.5 7 4.5-7 4.5 7",
-  air: "M4 8h11M4 12h16M4 16h8",
-} as const;
-export function WaveMark({ wave, size = 14 }: { wave: keyof typeof WAVE_MARK; size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={WAVE_MARK[wave]} />
-    </svg>
-  );
-}
-const waveOf = (v: VoiceData): keyof typeof WAVE_MARK => (v.kind === "tone" ? v.wave : "air");
+const waveOf = (v: VoiceData): "sine" | "triangle" | "air" => (v.kind === "tone" ? v.wave : "air");
 
 /**
  * One cue's editor (ADR 0065): its voices on a roll of the one key's notes, the rows to hear it with, and
@@ -180,6 +170,13 @@ export function CueEditor({ name, data, shipped, params, probes, limit, note, on
     onChange(last);
   };
   const play = (row = probe): void => hear(shown, probes[row] ?? []);
+  // A slider dragged (ADR 0174): what it holds is shown on the roll, and written and heard when it is let go, as a block dragged is.
+  const settle = (): void => {
+    if (!held || drag.current) return;
+    commit(held);
+    hear(held, args);
+    setHeld(null);
+  };
 
   const at = (e: { clientX: number; clientY: number }): [number, number] => {
     const box = svg.current!.getBoundingClientRect();
@@ -393,14 +390,22 @@ export function CueEditor({ name, data, shipped, params, probes, limit, note, on
           </div>
           {voice && (
             <div className="ch-open cue-voice-open">
-              <VoiceInspector key={`${name}.${sel}`} designed index={Math.min(sel, shown.voices.length - 1)} voice={voice} params={params} onChange={(v) => setVoice(sel, v)} onRemove={data.voices.length > 1 ? () => { commit({ ...data, voices: data.voices.filter((_, k) => k !== sel) }); setSel(Math.max(0, sel - 1)); } : undefined} />
+              <VoiceSaid
+                key={`${name}.${sel}`}
+                voice={voice}
+                params={params}
+                limit={limit}
+                onHold={(v) => setHeld({ ...data, voices: data.voices.map((w, k) => (k === sel ? v : w)) })}
+                onSettle={settle}
+                onChange={(v) => setVoice(sel, v)}
+                onRemove={data.voices.length > 1 ? () => { commit({ ...data, voices: data.voices.filter((_, k) => k !== sel) }); setSel(Math.max(0, sel - 1)); } : undefined}
+              />
             </div>
           )}
         </section>
         <section className="panel-sec" data-testid="cue-whole">
           <h3 className="ch-h">{t("workspace.sounds.whole")}</h3>
-          {cueFields}
-          {params.length > 0 && rules}
+          <CueSaid data={shown} params={params} onHold={setHeld} onSettle={settle} onChange={commit} />
         </section>
       </div>
     );
@@ -509,7 +514,7 @@ function WhenFields({ when, params, onSet, label }: { when: When | undefined; pa
   );
 }
 
-function VoiceInspector({ index, voice, params, onChange, designed = false, onRemove }: { index: number; voice: VoiceData; params: readonly CueParam[]; onChange(v: VoiceData): void; designed?: boolean; onRemove?: (() => void) | undefined }) {
+function VoiceInspector({ index, voice, params, onChange }: { index: number; voice: VoiceData; params: readonly CueParam[]; onChange(v: VoiceData): void }) {
   const sound = (k: string): void => {
     const base = { at: voice.at, attack: voice.attack, release: voice.release, level: voice.level, when: voice.when, repeat: voice.repeat };
     if (k === "air") onChange({ ...base, kind: "air", from: 1600, to: 500, band: false });
@@ -517,37 +522,17 @@ function VoiceInspector({ index, voice, params, onChange, designed = false, onRe
   };
   const now = voice.kind === "tone" ? voice.wave : "air";
   return (
-    <section className={designed ? "cue-voice-sec" : "panel-sec"} data-testid="voice-inspector">
-      {designed ? (
-        <div className="cue-voice-head">
-          <div className="ch-choice" role="radiogroup" aria-label={t("studio.sounds.sound")} data-testid="voice-sound" data-value={now}>
-            {(["sine", "triangle", "air"] as const).map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={k === now} className="ch-opt" onClick={() => k !== now && sound(k)} data-testid={`voice-sound-${k}`}>
-                <WaveMark wave={k} />
-                {t(`studio.sounds.${k}`)}
-              </button>
-            ))}
-          </div>
-          {onRemove && (
-            <button type="button" className="btn btn-mini btn-sq btn-quiet" aria-label={t("studio.sounds.remove_voice")} title={t("studio.sounds.remove_voice")} onClick={onRemove} data-testid="voice-remove">
-              ×
-            </button>
-          )}
-        </div>
-      ) : (
-        <h3 className="panel-cap">{t("studio.sounds.voice", { n: index + 1 })}</h3>
-      )}
+    <section className="panel-sec" data-testid="voice-inspector">
+      <h3 className="panel-cap">{t("studio.sounds.voice", { n: index + 1 })}</h3>
       <div className="insp-grid">
-        {!designed && (
-          <label className="insp-field">
-            <span>{t("studio.sounds.sound")}</span>
-            <select value={now} onChange={(e) => sound(e.target.value)} data-testid="voice-sound">
-              <option value="sine">{t("studio.sounds.sine")}</option>
-              <option value="triangle">{t("studio.sounds.triangle")}</option>
-              <option value="air">{t("studio.sounds.air")}</option>
-            </select>
-          </label>
-        )}
+        <label className="insp-field">
+          <span>{t("studio.sounds.sound")}</span>
+          <select value={now} onChange={(e) => sound(e.target.value)} data-testid="voice-sound">
+            <option value="sine">{t("studio.sounds.sine")}</option>
+            <option value="triangle">{t("studio.sounds.triangle")}</option>
+            <option value="air">{t("studio.sounds.air")}</option>
+          </select>
+        </label>
         {voice.kind === "tone" && (
           <label className="insp-field">
             <span>{t("studio.sounds.note_name")}</span>
