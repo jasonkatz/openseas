@@ -154,7 +154,7 @@ function rekeyed<T>(of: Record<string, T> | undefined, rename: (key: string) => 
  * new id is no id, or is taken.
  */
 export function renamed(files: Files, kind: Kind, id: string, to: string): Files {
-  // A task the loop grades or ends and the event that reports it share an id (ADR 0176), so they are renamed together.
+  // A task the loop grades or ends and the event that reports it share an id (ADR 0177), so they are renamed together.
   const doc = parsed<Document>(files["puzzle.json"]);
   const other = kind === "task" ? "event" : kind === "event" ? "task" : null;
   const tied = other !== null && doc !== null && doc.events.some((e) => e.id === id) && doc.tasks.some((k) => k.id === id && (k.graded !== "none" || k.ends.some((e) => e !== "done")));

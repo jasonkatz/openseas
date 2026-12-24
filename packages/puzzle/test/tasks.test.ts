@@ -1,4 +1,4 @@
-// How a task ends and is graded, by the loop (ADR 0176): done and graded by par or by best, given up by its
+// How a task ends and is graded, by the loop (ADR 0177): done and graded by par or by best, given up by its
 // control, or out of time. Each ending is reported on the task's own event, and replays the same.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

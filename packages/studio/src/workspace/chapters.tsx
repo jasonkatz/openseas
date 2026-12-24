@@ -344,7 +344,7 @@ function ScalesBy({ doc, m, write }: { doc: Document; m: Document["multipliers"]
 const END_KEY: Readonly<Record<TaskEnd, string>> = { "done": "done", "given-up": "given_up", "out-of-time": "out_of_time" };
 
 /**
- * How a task ends and what it is graded against (ADR 0176). The three endings are switches, any number on and one at
+ * How a task ends and what it is graded against (ADR 0177). The three endings are switches, any number on and one at
  * least: given up reads a control and out of time a whole setting, each a chip that picks. Graded is one of three,
  * and a graded task reads the list setting that holds what each grade takes. A press the document cannot hold
  * changes nothing and says what is missing.

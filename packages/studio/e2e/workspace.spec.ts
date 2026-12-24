@@ -2098,7 +2098,7 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(() => copy()).toEqual(merged);
     });
 
-    test("Scoring sets how a task ends and what it is graded against, each refused in words where the document cannot hold it (ADR 0176)", async ({ page }) => {
+    test("Scoring sets how a task ends and what it is graded against, each refused in words where the document cannot hold it (ADR 0177)", async ({ page }) => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap?chapter=scoring");
       await settled(page);

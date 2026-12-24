@@ -1,9 +1,8 @@
-# 0176. The loop ends and grades a task, and Scoring edits how
+# 0177. The loop ends and grades a task, and Scoring edits how
 
 Status: Accepted. Drawn first on the design canvas, as "how a task ends and is graded". It finishes
 ADR 0174 for Scoring: a task's endings and grading were the last of the chapter that was read and not
-changed, because the document's shape held one ending and no grading. The number 0175 is left for the
-second of the two decisions that were both written as 0174.
+changed, because the document's shape held one ending and no grading.
 
 ## Context
 

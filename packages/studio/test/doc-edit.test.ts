@@ -340,7 +340,7 @@ describe("an edit to a declaration of Deal or Scoring", () => {
     for (const d of [percent, field]) expect(shapeProblems(d)).toEqual([]);
   });
 
-  it("sets how a task ends and what it is graded against, and refuses what the document could not hold (ADR 0176)", () => {
+  it("sets how a task ends and what it is graded against, and refuses what the document could not hold (ADR 0177)", () => {
     const refining = read("refining");
     // Refining has no control, so nothing gives its fill up. Done is its one ending, and stays.
     expect(taskProblem(refining, "fill", { end: "given-up", on: true })).toBe("no_control");
