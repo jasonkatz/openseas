@@ -396,8 +396,8 @@ const events = page({
           "marks",
           arr(
             or(
-              { label: "a ring", description: "A ring drawn at a place, or at each of several.", type: obj([req("ring", ref("event field"), "A `place` or `places` field of the event.")]) },
-              { label: "a line", description: "A line drawn through places, in order.", type: obj([req("line", ref("event field"), "A `places` field of the event.")]) },
+              { label: "a ring", description: "A ring drawn at a place, or at each of several.", type: obj([req("ring", ref("event field"), "A `place` or `places` field of the event."), opt("color", colourName, "The colour it is drawn in, one of the theme's.", { absent: "It is drawn in `amber`." })]) },
+              { label: "a line", description: "A line drawn through places, in order.", type: obj([req("line", ref("event field"), "A `places` field of the event."), opt("color", colourName, "The colour it is drawn in, one of the theme's.", { absent: "It is drawn in `amber`." })]) },
             ),
             { min: 1, noun: "marks" },
           ),

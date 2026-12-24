@@ -13,7 +13,7 @@ export const BOARD_DTS_PATH = join(HERE, "..", "content", "api", "sdk", "board.d
 /** The puzzle's own shapes a board file reads, as the puzzle engine declares them. */
 const FROM_PUZZLE = ["Cell", "Spot", "Piece", "MapRows", "Setting", "Settings", "Change", "SpotChange", "Ground", "Event", "AnyMove"];
 /** Everything a board file is written in, in reading order. */
-const FROM_BOARD = ["BoardPart", "BoardDef", "Ctx", "Sheet", "Playback", "Moves", "Gesture", "By", "Scene", "Field", "Zone", "ControlItem", "ScenePiece", "Mark", "Readout", "CanvasItem", "Frame", "Pen", "Skin", "Drawing", "Layer", "LayerBase", "TerrainLook", "Motion", "ChangeMotion", "Ease"];
+const FROM_BOARD = ["BoardPart", "BoardDef", "Ctx", "Sheet", "Playback", "Moves", "Gesture", "By", "Scene", "Field", "Zone", "ControlItem", "ScenePiece", "Mark", "Readout", "CanvasItem", "Frame", "Pen", "Skin", "Drawing", "Layer", "LayerBase", "TerrainLook", "EventDress", "SkinMark", "Motion", "Beat", "ChangeMotion", "Ease"];
 
 /** The functions a board file calls. Each is held to the SDK's own by the site's test. */
 const FUNCTIONS = `/** A board: the document it draws, and its parts in the order they are asked in. A board file's one export. */

@@ -382,6 +382,150 @@ describe("what the SDK keeps on every board", () => {
   });
 });
 
+describe("what a skin plays across an event", () => {
+  const at = (x: number): Cell => ({ x, y: 0 });
+  const dealt = (motion: Skin["motion"], events?: Skin["events"], document = doc): Mounted => {
+    const player = mount(board(document, [grid()]), { settings: { cap: 4 }, skin: { ...skin, motion, ...(events ? { events } : {}) }, host: { move: () => undefined } });
+    player.push([0, 1, 2].map((x) => ({ event: "fresh", fields: {}, changes: [{ change: "arrive" as const, at: at(x), piece: { id: x, piece: "kind", kind: 1 }, from: "place" }] })));
+    settle(player);
+    return player;
+  };
+
+  it("makes a change of state at once by the theme, and swells the piece in when the skin gives it a length", () => {
+    const turn = { event: "turn", fields: {}, changes: [{ change: "change" as const, at: at(1), piece: { id: 1, piece: "kind", kind: 2 } }] };
+    const plain = dealt(undefined);
+    plain.push([turn]);
+    plain.frame(plain.now);
+    expect(plain.busy).toBe(false);
+    expect(plain.scene.pieces[1]).toMatchObject({ kind: 2, scale: 1 });
+    const player = dealt({ changes: { change: { ms: 100, ease: "linear" } } });
+    const t0 = player.now;
+    player.push([turn]);
+    player.frame(t0);
+    expect(player.scene.pieces[1]).toMatchObject({ kind: 2, scale: 0.8 });
+    player.frame(t0 + 50);
+    expect(player.scene.pieces[1]!.scale).toBeCloseTo(0.9);
+    player.reduced = true;
+    settle(player);
+    expect(player.scene.pieces[1]!.scale).toBe(1);
+  });
+
+  it("plays the places of one event a stagger apart, in the order the event names them, and a part's own order stands", () => {
+    const burst = { event: "burst", fields: {}, changes: [2, 0, 1].map((x) => ({ change: "leave" as const, at: at(x) })) };
+    const player = dealt({ stagger: 100, changes: { leave: { ms: 100, ease: "linear" } } });
+    const t0 = player.now;
+    player.push([burst]);
+    player.frame(t0);
+    player.frame(t0 + 150);
+    // The event named the third place first: it is gone, the first is half way, and the second waits.
+    expect(player.scene.pieces.map((p) => p.scale)).toEqual([0.5, 1, 0]);
+    settle(player);
+    expect(player.now - t0).toBeGreaterThanOrEqual(300);
+    const own = part({ name: "own", play: (e, playback) => (e.event === "burst" ? (playback.changes({ leave: 100, after: (place) => place.x * 10 }), true) : undefined) });
+    const ordered = mount(board(doc, [grid(), own]), { settings: {}, skin: { ...skin, motion: { stagger: 100 } }, host: { move: () => undefined } });
+    ordered.push([{ event: "fresh", fields: {}, changes: [0, 1, 2].map((x) => ({ change: "arrive" as const, at: at(x), piece: { id: x, piece: "kind", kind: 1 }, from: "place" })) }]);
+    settle(ordered);
+    const t1 = ordered.now;
+    ordered.push([burst]);
+    ordered.frame(t1);
+    ordered.frame(t1 + 120);
+    // Its own order took 120 ms, where the stagger would have taken 300.
+    expect(ordered.scene.pieces).toEqual([]);
+  });
+
+  it("draws an event's marks from its own places while it plays, and a little longer when it plays in no time", () => {
+    const player = dealt(undefined, { found: { marks: [{ ring: "spot" }, { line: "path", color: "teal" }, { ring: "nowhere" }] } });
+    const t0 = player.now;
+    player.push([{ event: "found", fields: { spot: at(1), path: [at(0), at(1), at(2)] }, changes: [] }]);
+    player.frame(t0);
+    expect(Object.values(player.scene.marks)).toEqual([
+      { shape: "ring", places: [at(1)], tone: "amber" },
+      { shape: "line", places: [at(0), at(1), at(2)], tone: "teal" },
+    ]);
+    // It moves nothing, so it never holds the board, and its marks are still seen.
+    expect(player.busy).toBe(false);
+    player.frame(t0 + 200);
+    expect(Object.keys(player.scene.marks)).toHaveLength(2);
+    player.frame(t0 + 400);
+    expect(player.scene.marks).toEqual({});
+  });
+
+  it("draws a real round's marks on the stock board: a ring at every piece a swap cleared", () => {
+    const dressed: Skin = { ...skin, events: { clear: { marks: [{ ring: "pieces" }], points: "pieces" } } };
+    let round = start(swap, { seed: "board" }) as Round<AnyMove>;
+    const player = mount(stockBoard(doc), { settings: round.settings, skin: dressed, host: { move: () => undefined } });
+    player.push(round.last.events);
+    settle(player);
+    round = play(round, hint(round)!);
+    const cleared = round.last.events.find((e) => e.event === "clear")!;
+    player.push(round.last.events);
+    // Played a frame at a time, the first clear's pieces are ringed while they leave.
+    let ringed: readonly Cell[] | null = null;
+    for (let t = player.now; ringed === null && t < player.now + 2000; t += 16) {
+      player.frame(t);
+      ringed = Object.entries(player.scene.marks).find(([key]) => key.startsWith("skin/"))?.[1].places ?? null;
+    }
+    expect(ringed).toEqual(cleared.fields.pieces);
+    settle(player);
+    player.frame(player.now + 400);
+    expect(Object.keys(player.scene.marks).filter((key) => key.startsWith("skin/"))).toEqual([]);
+  });
+
+  it("raises an event's points from the place the skin names", () => {
+    const scored = { event: "found", points: 30, fields: { spot: at(2), other: at(0) }, changes: [] };
+    const anywhere = dealt(undefined);
+    anywhere.push([scored]);
+    anywhere.frame(anywhere.now);
+    expect(Object.values(anywhere.scene.readouts).find((r) => r.text === "+30")!.x).toBeCloseTo(1.5);
+    const player = dealt(undefined, { found: { points: "spot" } });
+    player.push([scored]);
+    player.frame(player.now);
+    expect(Object.values(player.scene.readouts).find((r) => r.text === "+30")!.x).toBeCloseTo(2.5);
+  });
+
+  it("pulses the whole board once on the puzzle's moment, stronger for a bigger one, and is a still flash under reduced motion", () => {
+    const withMoment = { ...doc, moment: { event: "found", when: "run >= 2", size: "run", most: "cap" } } as typeof doc;
+    const found = (run: number) => ({ event: "found", fields: { run }, changes: [] });
+    const player = dealt({ beat: { ms: 200, color: "teal", strength: { from: 0.2, to: 0.6 } } }, undefined, withMoment);
+    let t0 = player.now;
+    player.push([found(1)]);
+    player.frame(t0);
+    expect(player.scene.marks.beat).toBeUndefined();
+    player.push([found(2)]);
+    player.frame(t0);
+    const f = player.scene.field!;
+    expect(player.scene.marks.beat).toMatchObject({ shape: "wash", tone: "teal" });
+    expect(player.scene.marks.beat!.places).toHaveLength(f.width * f.height);
+    expect(player.scene.marks.beat!.alpha).toBeCloseTo(0.4);
+    // It never holds the board, and it is gone when it has played.
+    expect(player.busy).toBe(false);
+    player.frame(t0 + 100);
+    expect(player.scene.marks.beat!.alpha).toBeCloseTo(0.1);
+    player.frame(t0 + 200);
+    expect(player.scene.marks.beat).toBeUndefined();
+    t0 = player.now;
+    player.push([found(9)]);
+    player.frame(t0);
+    expect(player.scene.marks.beat!.alpha).toBeCloseTo(0.6);
+    settle(player);
+    // Left out of the skin, it is the theme's: 420 ms in amber.
+    const themed = dealt(undefined, undefined, withMoment);
+    themed.push([found(4)]);
+    themed.frame(themed.now);
+    expect(themed.scene.marks.beat).toMatchObject({ tone: "amber", alpha: 0.3 });
+    const still = dealt(undefined, undefined, withMoment);
+    still.reduced = true;
+    const t1 = still.now;
+    still.push([found(4)]);
+    still.frame(t1);
+    expect(still.scene.marks.beat!.alpha).toBeCloseTo(0.3);
+    still.frame(t1 + 100);
+    expect(still.scene.marks.beat!.alpha).toBeCloseTo(0.3);
+    still.frame(t1 + 160);
+    expect(still.scene.marks.beat).toBeUndefined();
+  });
+});
+
 describe("an arrow key", () => {
   it("is a swipe that way when no part takes it as a point, and the cursor stays where it was", () => {
     const seen: Gesture[] = [];

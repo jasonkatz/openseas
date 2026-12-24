@@ -73,6 +73,11 @@ describe("opening a project", () => {
     expect(open({ cues: { swap: cue }, events: { swap: { cues: ["swap"] }, start: { cues: ["swap"] }, end: { cues: [] } } }).lacks.filter((l) => l.includes("cue") || l.includes("voices"))).toEqual([]);
     expect(open({ events: { swap: { cues: ["swap"] } } }).lacks).toContain("its skin plays swap for swap, and holds no cue of that name");
     expect(open({ cues: { swap: cue }, events: { sneeze: { cues: ["swap"] } } }).lacks).toContain("its skin voices sneeze, which is no event of the puzzle's");
+    // A mark, and where points rise from, name a place field of the event.
+    expect(open({ events: { swap: { cues: [], marks: [{ ring: "a" }] }, clear: { cues: [], marks: [{ line: "pieces", color: "teal" }], points: "pieces" } } }).lacks.filter((l) => l.includes("its skin"))).toEqual([]);
+    expect(open({ events: { swap: { cues: [], points: "b" } } }).lacks).toContain("its skin raises the points of swap from b, and that event carries no points");
+    expect(open({ events: { swap: { cues: [], marks: [{ line: "a" }, { ring: "nowhere" }] } } }).lacks).toEqual(expect.arrayContaining(["its skin draws a line for swap at a, which is no places of that event", "its skin draws a ring for swap at nowhere, which is no place or places of that event"]));
+    expect(open({ events: { swap: { cues: [], points: "nowhere" } } }).lacks).toContain("its skin raises the points of swap from nowhere, which is no place or places of that event");
     // A cue that is not a cue is not a skin.
     expect(open({ cues: { swap: { level: 1 } } }).state).toBe("invalid");
   });

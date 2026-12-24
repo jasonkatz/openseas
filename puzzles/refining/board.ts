@@ -40,8 +40,6 @@ interface Tower {
   stale: boolean;
   /** When the count to the next draw began, in the frame's time. Null until a frame has seen it. */
   since: number | null;
-  /** The beat: one amber pulse of the board, stronger the longer the run. Its start is null until a frame has seen it. */
-  beat: { since: number | null; strength: number } | null;
   /** When the tank's last row went in, for the swell of its place. */
   filled: number | null;
   /** A piece that could not go where it was taken: it leans that way and comes back. */
@@ -80,7 +78,7 @@ const inHand = (s: Tower): Cell | null => (s.drag && !s.drag.done && !s.drag.dea
 
 const tower = part<Tower>({
   name: "tower",
-  state: () => ({ draws: 0, run: 0, tank: [], extra: 0, full: false, held: null, drag: null, links: [], outlet: null, stale: true, since: null, beat: null, filled: null, bump: null, lifted: null, time: 0 }),
+  state: () => ({ draws: 0, run: 0, tank: [], extra: 0, full: false, held: null, drag: null, links: [], outlet: null, stale: true, since: null, filled: null, bump: null, lifted: null, time: 0 }),
   arrange(sheet, ctx) {
     const drop = (column: number): number => (((column + ctx.state.draws) & 1) === 1 ? 0.5 : 0);
     const field = sheet.field({ y: 0, terrain: false, drop });
@@ -148,7 +146,7 @@ const tower = part<Tower>({
       },
     });
 
-    // Under the fractions: the beat, the outlet's column, a line for each pair that may swap, and the places a piece in hand may go.
+    // Under the fractions: the outlet's column, a line for each pair that may swap, and the places a piece in hand may go.
     sheet.canvas("links", {
       under: true,
       x: 0,
@@ -158,18 +156,6 @@ const tower = part<Tower>({
       paint(pen, frame) {
         const s = ctx.state;
         const at = (c: Cell): [number, number] => [c.x + 0.5, c.y + 0.5 + drop(c.x)];
-        // The beat: one amber pulse of the whole board, and nothing else moves for it.
-        if (s.beat) {
-          s.beat.since ??= frame.time;
-          const t = (frame.time - s.beat.since) / ctx.length("pulse");
-          if (t >= 1) s.beat = null;
-          else {
-            pen.globalAlpha = 0.3 * s.beat.strength * (1 - t) ** 2;
-            pen.fillStyle = frame.tone("amber");
-            pen.fillRect(0, 0, wide, tall);
-            pen.globalAlpha = 1;
-          }
-        }
         // The outlet: the rightmost column, in a frame that wears how the column would go, over a wash of the same.
         const grade = s.outlet?.grade ?? null;
         const tone = grade ? TONE[grade] : "line";
@@ -239,7 +225,7 @@ const tower = part<Tower>({
       s.draws = s.run = s.extra = 0;
       s.tank = [];
       s.full = false;
-      s.held = s.drag = s.beat = s.bump = null;
+      s.held = s.drag = s.bump = null;
       s.since = s.filled = s.lifted = null;
       ctx.mark("held", null);
       ctx.mark("carried", null);
@@ -323,8 +309,7 @@ const tower = part<Tower>({
     });
     const outlet = Array.from({ length: field.height }, (_, y) => ({ x: field.width - 1, y }));
     if (grade !== "plain") playback.mark({ shape: "wash", places: outlet, tone: TONE[grade], alpha: grade === "clear" ? 0.3 : 0.2 });
-    // The beat is kept for a clear run of three or more.
-    if (grade === "clear" && s.run >= 3) s.beat = { since: null, strength: Math.min(1, s.run / Math.max(3, Number(ctx.settings.runCap ?? 3))) };
+    // The beat, kept for a clear run of three or more, is the skin's: the SDK pulses the board on the puzzle's moment.
     if (over && was < most) playback.callout("callout.over", 20);
     else if (s.full) playback.callout("callout.full", 20);
     else if (grade === "clear") playback.callout("callout.clear", 1 + s.run);

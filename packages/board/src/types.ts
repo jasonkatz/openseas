@@ -74,9 +74,19 @@ export interface Pen {
 export type Ease = "linear" | "in" | "out" | "in-out";
 /** How one board change plays: how long, and how it eases. */
 export interface ChangeMotion { readonly ms: number; readonly ease?: Ease | undefined; readonly as?: "shrink" | "fade" | undefined }
+/** The beat's pulse: how long, the theme's colour it pulses in, and how strong from the smallest moment to the biggest. */
+export interface Beat { readonly ms: number; readonly color: string; readonly strength?: { readonly from: number; readonly to: number } | undefined }
+/** A mark a skin draws while an event plays: a ring at a place field of the event, or a line through its places, in one of the theme's colours. */
+export type SkinMark = { readonly ring: string; readonly color?: string | undefined } | { readonly line: string; readonly color?: string | undefined };
+/** What a skin shows for one event: the marks drawn from its own places, and the place field its points rise from. */
+export interface EventDress { readonly marks?: readonly SkinMark[] | undefined; readonly points?: string | undefined }
 export interface Motion {
   /** How each of the four board changes plays. One left out plays as the theme's does. */
   readonly changes?: { readonly arrive?: ChangeMotion | undefined; readonly leave?: ChangeMotion | undefined; readonly travel?: ChangeMotion | undefined; readonly change?: ChangeMotion | undefined } | undefined;
+  /** The gap between the places of one event, in milliseconds, in the order the event names them. Left out, they play together. */
+  readonly stagger?: number | undefined;
+  /** The beat's pulse over the whole board, on the puzzle's moment. Left out, it pulses as the theme's does. Under reduced motion it is a still flash. */
+  readonly beat?: Beat | undefined;
   /** Lengths a board file plays its own motion by, each by a name, in milliseconds. A board file types no length. */
   readonly lengths?: Readonly<Record<string, number>> | undefined;
 }
@@ -87,6 +97,8 @@ export interface Skin {
   readonly theme: string;
   readonly pieces: Readonly<Record<string, Drawing>>;
   readonly terrain?: Readonly<Record<string, TerrainLook>> | undefined;
+  /** What it shows for each event, by the event's id. */
+  readonly events?: Readonly<Record<string, EventDress>> | undefined;
   readonly motion?: Motion | undefined;
 }
 /** The space theme's motion (DOMAIN.md, "The skin's motion"): a skin's motion starts as a copy of it. */
@@ -96,6 +108,14 @@ export const THEME_MOTION = {
   travel: { ms: 120, ease: "out" },
   change: { ms: 0 },
 } as const satisfies Required<NonNullable<Motion["changes"]>>;
+/** The space theme's beat: a pulse of 420ms in amber, stronger for a bigger moment. */
+export const THEME_BEAT = { ms: 420, color: "amber", strength: { from: 0.14, to: 0.3 } } as const satisfies Beat;
+/** How long the beat stands under reduced motion, in milliseconds: a still flash, and never a pulse. */
+export const STILL_MS = 160;
+/** How long a mark a skin draws for an event stays, at least, in milliseconds: an event that moves nothing still shows its rule. */
+export const MARK_MS = 360;
+/** How small a piece starts as it changes where it stands, when the skin gives the change a length. */
+export const CHANGE_FROM = 0.8;
 
 // ---- the scene: what is on a board, as data. The SDK paints it.
 

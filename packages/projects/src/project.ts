@@ -124,6 +124,17 @@ export function skinLacks(doc: Document, skin: ProjectSkin): string[] {
   for (const [event, plays] of Object.entries(skin.events ?? {})) {
     if (!known.has(event)) lacks.push(`its skin voices ${event}, which is no event of the puzzle's`);
     for (const cue of plays.cues) if (!skin.cues?.[cue]) lacks.push(`its skin plays ${cue} for ${event}, and holds no cue of that name`);
+    // A mark, and the place points rise from, are drawn from the event's own places: each names a field that holds them.
+    const fields = doc.events.find((e) => e.id === event)?.fields ?? {};
+    for (const mark of plays.marks ?? []) {
+      const [shape, field] = "ring" in mark ? (["ring", mark.ring] as const) : (["line", mark.line] as const);
+      const type = fields[field];
+      if (shape === "ring" ? type !== "place" && type !== "places" : type !== "places") lacks.push(`its skin draws a ${shape} for ${event} at ${field}, which is no ${shape === "ring" ? "place or places" : "places"} of that event`);
+    }
+    if (plays.points !== undefined) {
+      if (fields[plays.points] !== "place" && fields[plays.points] !== "places") lacks.push(`its skin raises the points of ${event} from ${plays.points}, which is no place or places of that event`);
+      else if (!Object.values(fields).includes("points")) lacks.push(`its skin raises the points of ${event} from ${plays.points}, and that event carries no points`);
+    }
   }
   // A piece whose state is a count shows it by a mark, one for each counted, or wears a drawing of its own for each
   // number it can show, as Deflectors' mirror does for each way it is set.

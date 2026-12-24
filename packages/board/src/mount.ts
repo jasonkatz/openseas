@@ -4,7 +4,7 @@
 // reduced motion, and plays an event the plain way when a part's code throws. It names no clock: a host tells it
 // the time on every frame, so a board can be stopped on any frame and drawn again the same, and runs with no screen.
 import type { AnyMove, Cell, Direction, Event, Ground, Piece, Settings, Spot } from "@openseas/puzzle";
-import { THEME_MOTION, type BoardDef, type BoardPart, type By, type CanvasItem, type Ctx, type Ease, type Field, type Gesture, type Moves, type Mark, type Scene, type ScenePiece, type Sheet, type Skin, type Playback } from "./types.js";
+import { CHANGE_FROM, MARK_MS, STILL_MS, THEME_BEAT, THEME_MOTION, type BoardDef, type BoardPart, type ChangeMotion, type By, type CanvasItem, type Ctx, type Ease, type Field, type Gesture, type Moves, type Mark, type Scene, type ScenePiece, type Sheet, type Skin, type Playback } from "./types.js";
 
 /** What one entry's motion may cost, in milliseconds. Past it the rest is made at once (DOMAIN.md, "Playing it out"). */
 export const CEILING = 1000;
@@ -16,6 +16,8 @@ export const LONG = 420;
 export const SWIPE = 0.45;
 /** How near the middle of a place a press must come to cross onto it, in cells either way: a line drawn corner to corner never clips the places beside it. */
 export const MIDDLE = 0.36;
+
+import { amount, holds as met } from "./when.js";
 
 const EASES: Record<Ease, (t: number) => number> = {
   linear: (t) => t,
@@ -76,9 +78,9 @@ export interface Mounted {
 
 interface Track { readonly piece?: number; readonly delay: number; readonly ms: number; readonly ease: Ease; step(t: number): void }
 interface Batch { readonly held: boolean; born: number | null; rank: number; moved: boolean }
-interface Group { readonly held: boolean; readonly batch: Batch; readonly start: number; end: number; tracks: Track[]; marks: string[]; leaving: ScenePiece[] }
+interface Group { readonly held: boolean; readonly batch: Batch; readonly start: number; end: number; tracks: Track[]; marks: string[]; leaving: ScenePiece[]; done?: boolean }
 interface Fx { readonly id?: string; readonly start: number; readonly ms: number; readonly ease: Ease; step(t: number): void; done?(): void }
-type Motion = { readonly kind: "travel"; readonly piece: ScenePiece; readonly x: number; readonly y: number } | { readonly kind: "arrive"; readonly piece: ScenePiece; readonly from: string } | { readonly kind: "leave"; readonly piece: ScenePiece; readonly from: Cell | null };
+type Motion = { readonly kind: "change"; readonly piece: ScenePiece } | { readonly kind: "travel"; readonly piece: ScenePiece; readonly x: number; readonly y: number } | { readonly kind: "arrive"; readonly piece: ScenePiece; readonly from: string } | { readonly kind: "leave"; readonly piece: ScenePiece; readonly from: Cell | null };
 
 const same = (a: Cell | null | undefined, b: Cell | null | undefined): boolean => Boolean(a && b && a.x === b.x && a.y === b.y);
 const isCell = (v: unknown): v is Cell => typeof v === "object" && v !== null && typeof (v as Cell).x === "number" && typeof (v as Cell).y === "number";
@@ -302,7 +304,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
     for (const { c, from, piece } of taken) motions.push({ kind: "travel", piece: stand(c.piece, c.at, null, piece ?? stand(c.piece, null, from)), ...centre(c.at) });
     for (const c of event.spots ?? []) {
       if (c.change === "arrive") motions.push({ kind: "arrive", piece: stand(c.piece, null, c.at), from: c.from });
-      else if (c.change === "change") stand(c.piece, null, c.at, pieceIn(c.at));
+      else if (c.change === "change") motions.push({ kind: "change", piece: stand(c.piece, null, c.at, pieceIn(c.at)) });
     }
     for (const { piece, to } of travels) {
       if (!piece) continue;
@@ -318,8 +320,10 @@ export function mount(def: BoardDef, given: Given): Mounted {
       } else if (c.change === "change" && "piece" in c) {
         const there = pieceAt(c.at);
         // A change that names a piece makes it that piece, whole: it keeps its place and nothing else.
-        if (there) scene.pieces[scene.pieces.indexOf(there)] = { ...c.piece, at: there.at, x: there.x, y: there.y, scale: there.scale, alpha: there.alpha, leaving: false };
-        else scene.pieces.push({ ...c.piece, at: c.at, ...centre(c.at), scale: 1, alpha: 1, leaving: false });
+        const made: ScenePiece = there ? { ...c.piece, at: there.at, x: there.x, y: there.y, scale: there.scale, alpha: there.alpha, leaving: false } : { ...c.piece, at: c.at, ...centre(c.at), scale: 1, alpha: 1, leaving: false };
+        if (there) scene.pieces[scene.pieces.indexOf(there)] = made;
+        else scene.pieces.push(made);
+        motions.push({ kind: "change", piece: made });
       } else if (c.change === "change" && "terrain" in c) {
         const row = scene.ground[c.at.y];
         const ground: Ground | null = c.terrain === "plain" ? null : { terrain: c.terrain, ...(c.state === undefined ? {} : { state: c.state }) };
@@ -369,6 +373,28 @@ export function mount(def: BoardDef, given: Given): Mounted {
     });
   };
 
+  /** The marks a skin drew for an event, each kept until its group is done and it has been seen. */
+  let shown: { key: string; until: number; group: Group }[] = [];
+  const beat = (at: number, size: number): void => {
+    const b = skin.motion?.beat ?? THEME_BEAT;
+    const f = scene.field;
+    if (b.ms <= 0 || !f) return;
+    const { from, to } = b.strength ?? THEME_BEAT.strength;
+    const strength = from + (to - from) * size;
+    // Reduced motion keeps the beat as a still flash: the wash stands a moment and is gone, and nothing fades.
+    const still = mounted.reduced;
+    const places = Array.from({ length: f.width * f.height }, (_, i) => ({ x: i % f.width, y: Math.floor(i / f.width) }));
+    fx = fx.filter((x) => x.id !== "beat");
+    fx.push({
+      id: "beat",
+      start: at,
+      ms: still ? Math.min(b.ms, STILL_MS) : b.ms,
+      ease: "linear",
+      step: (t) => (scene.marks.beat = { shape: "wash", places, tone: b.color, alpha: still ? strength : strength * (1 - t) ** 2 }),
+      done: () => void delete scene.marks.beat,
+    });
+  };
+
   function start(item: { batch: Batch; events: Event[] }, at: number, atOnce = false): Group {
     const { batch, events } = item;
     batch.born ??= at;
@@ -402,20 +428,35 @@ export function mount(def: BoardDef, given: Given): Mounted {
             if (played) return 0;
             played = true;
             const given = skin.motion?.changes ?? {};
-            const motion = { arrive: given.arrive ?? THEME_MOTION.arrive, leave: given.leave ?? THEME_MOTION.leave, travel: given.travel ?? THEME_MOTION.travel };
+            const motion = { arrive: given.arrive ?? THEME_MOTION.arrive, leave: given.leave ?? THEME_MOTION.leave, travel: given.travel ?? THEME_MOTION.travel, change: (given.change ?? THEME_MOTION.change) as ChangeMotion };
             const ease = how.ease;
             const lengthOf = (asked: number | ((cells: number) => number) | undefined, fallback: number, cells: number): number => (quick ? 0 : typeof asked === "function" ? asked(cells) : (asked ?? (tickMs > 0 && !batch.held ? tickMs : fallback)));
             // Pieces that come in along one line come in together, as a column: each starts as many cells off as there are of them.
             const coming = new Map<string, number>();
             const lineOf = (from: string, at: Cell): string => `${from}/${from === "left" || from === "right" ? at.y : at.x}`;
             for (const m of motions) if (m.kind === "arrive" && m.piece.at) coming.set(lineOf(m.from, m.piece.at!), (coming.get(lineOf(m.from, m.piece.at!)) ?? 0) + 1);
+            // Left to the skin, the places of one event play a stagger apart, in the order the event names them. A part that
+            // orders an event its own way keeps its order, and a tick's changes glide together.
+            const gap = quick || how.after || (tickMs > 0 && !batch.held) ? 0 : (skin.motion?.stagger ?? 0);
+            const turns = new Map<string, number>();
+            const turn = (where: Cell): number => {
+              const key = `${where.x},${where.y}`;
+              if (!turns.has(key)) turns.set(key, turns.size);
+              return turns.get(key)!;
+            };
             let longest = 0;
             for (const m of motions) {
               const p = m.piece;
               // A change may wait its turn, by where it happens: a chain that goes off one burst at a time.
               const where = m.kind === "leave" ? m.from : p.at;
-              const delay = quick || !how.after || !where ? 0 : Math.max(0, how.after(where));
-              if (m.kind === "travel") {
+              const delay = quick || !where ? 0 : how.after ? Math.max(0, how.after(where)) : gap * turn(where);
+              if (m.kind === "change") {
+                // A piece that becomes another where it stands swells into it, when the skin gives the change a length.
+                const ms = quick ? 0 : motion.change.ms;
+                if (ms <= 0) continue;
+                tracks.push({ piece: p.id, delay, ms, ease: ease ?? motion.change.ease ?? "out", step: (t) => (p.scale = CHANGE_FROM + (1 - CHANGE_FROM) * t) });
+                longest = Math.max(longest, delay + ms);
+              } else if (m.kind === "travel") {
                 const [x0, y0] = [p.x, p.y];
                 // Where it goes is read now, so a board that moved its columns as it claimed the event is heard.
                 if (p.at) Object.assign(m, centre(p.at));
@@ -512,9 +553,34 @@ export function mount(def: BoardDef, given: Given): Mounted {
         ask.commit();
       }
 
-      // Points rise from where they were earned.
+      // What the skin shows for the event: its marks, drawn from the event's own places while it plays, and a
+      // little longer where it plays in no time. An event made at once shows none.
+      const dress = skin.events?.[event.event];
+      const placesOf = (field: string | undefined): Cell[] => {
+        const v = field === undefined ? undefined : event.fields[field];
+        return isCell(v) ? [v] : Array.isArray(v) ? v.filter(isCell) : [];
+      };
+      if (!swift && !atOnce) {
+        for (const m of dress?.marks ?? []) {
+          const places = placesOf("ring" in m ? m.ring : m.line);
+          if (places.length === 0) continue;
+          const key = `skin/${marked++}`;
+          scene.marks[key] = { shape: "ring" in m ? "ring" : "line", places, tone: m.color ?? "amber" };
+          shown.push({ key, until: at + MARK_MS, group });
+        }
+        // The beat: one pulse of the whole board on the puzzle's moment, stronger for a bigger one.
+        const moment = document.moment;
+        if (moment && event.event === moment.event && (moment.when === undefined || met(moment.when, event.fields, settings))) {
+          const size = moment.size === undefined ? 0 : (amount(moment.size, event.fields, settings) ?? 0);
+          const most = typeof moment.most === "string" ? (amount(moment.most, {}, settings) ?? 1) : (moment.most ?? 1);
+          beat(at, Math.max(0, Math.min(1, size / Math.max(1, most))));
+        }
+      }
+
+      // Points rise from where they were earned: from the place the skin names, and else from everything the event touched.
       if ((event.points ?? 0) > 0) {
-        const cells = [...event.changes.map((c) => (c.change === "travel" ? c.to : c.at)), ...Object.values(event.fields).flatMap((v) => (isCell(v) ? [v] : Array.isArray(v) ? v.filter(isCell) : []))];
+        const named = placesOf(dress?.points);
+        const cells = named.length > 0 ? named : [...event.changes.map((c) => (c.change === "travel" ? c.to : c.at)), ...Object.values(event.fields).flatMap((v) => (isCell(v) ? [v] : Array.isArray(v) ? v.filter(isCell) : []))];
         const from = cells.length > 0 ? cells.map(centre).reduce((a, b) => ({ x: a.x + b.x / cells.length, y: a.y + b.y / cells.length }), { x: 0, y: 0 }) : { x: scene.sheet.width / 2, y: scene.sheet.height / 2 };
         pop(from.x, from.y, `+${event.points}`, { size: 0.46 + Math.min(0.24, event.points! / 400), face: "mono", life: 950, rise: 0.9 });
       }
@@ -539,6 +605,7 @@ export function mount(def: BoardDef, given: Given): Mounted {
     for (const t of g.tracks) t.step(1);
     scene.pieces = scene.pieces.filter((p) => !g.leaving.includes(p));
     for (const key of g.marks) delete scene.marks[key];
+    g.done = true;
   };
 
   // ---- gestures
@@ -661,6 +728,11 @@ export function mount(def: BoardDef, given: Given): Mounted {
         return finish(g), false;
       });
       if (current) run(current, now);
+      shown = shown.filter((s) => {
+        if (!s.group.done || now < s.until) return true;
+        delete scene.marks[s.key];
+        return false;
+      });
       fx = fx.filter((f) => {
         const t = f.ms <= 0 ? 1 : Math.min(1, (now - f.start) / f.ms);
         f.step(EASES[f.ease](t));
