@@ -3523,15 +3523,21 @@ button.mo-pick {
   white-space: pre;
   pointer-events: none;
 }
-.wd-edit.is-prose > .wd-marks {
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
+/* A line's field sets its words in its middle, whatever its height. */
+.wd-edit:not(.is-prose) > .wd-marks {
+  display: flex;
+  align-items: center;
+  padding-block: 0;
 }
-.wd-marks > mark {
+.wd-marks mark {
   border-radius: 3px;
   background: color-mix(in srgb, var(--st-mark-text) 16%, transparent);
   box-shadow: 0 1px 0 var(--st-mark-text);
   color: transparent;
+}
+.wd-edit.is-prose > .wd-marks {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
 }
 .wd-was > del {
   color: var(--st-faint, var(--st-muted));

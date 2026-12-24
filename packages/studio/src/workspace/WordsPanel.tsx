@@ -78,9 +78,11 @@ export function WordsPanel({ project, edit, merged, query, focus = null }: { pro
         <div className={`wd-edit${line ? "" : " is-prose"}`}>
           {added > 0 && (
             <div ref={marks} className="wd-marks" aria-hidden="true" data-testid="wd-marks">
-              {runs.map((r, i) => (r.is === "gone" ? null : r.is === "added" ? <mark key={i}>{r.text}</mark> : <span key={i}>{r.text}</span>))}
-              {/* A last break has a line of its own in the field, so it has one here. */}
-              {"\u200b"}
+              <span>
+                {runs.map((r, i) => (r.is === "gone" ? null : r.is === "added" ? <mark key={i}>{r.text}</mark> : <span key={i}>{r.text}</span>))}
+                {/* A last break has a line of its own in the field, so it has one here. */}
+                {"\u200b"}
+              </span>
             </div>
           )}
           {/* A line is typed on one line: a break pasted into it is a space. */}
