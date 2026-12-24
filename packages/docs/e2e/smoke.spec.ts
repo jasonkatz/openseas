@@ -144,7 +144,7 @@ test("an address with an anchor opens at its heading", async ({ page }) => {
 
 // The rules SDK is listed here as the reference is: its three objects, and how many members each writes out in full.
 const SDK = [
-  { root: "hooks", sections: 22 },
+  { root: "hooks", sections: 23 },
   { root: "view", sections: 7 },
   { root: "context", sections: 2 },
   // The board SDK: a part's four hooks, and the members of its context written out in full, a zone and a switch among
