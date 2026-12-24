@@ -450,6 +450,27 @@ describe("what a skin plays across an event", () => {
     expect(player.scene.marks).toEqual({});
   });
 
+  it("draws a real round's marks on the stock board: a ring at every piece a swap cleared", () => {
+    const dressed: Skin = { ...skin, events: { clear: { marks: [{ ring: "pieces" }], points: "pieces" } } };
+    let round = start(swap, { seed: "board" }) as Round<AnyMove>;
+    const player = mount(stockBoard(doc), { settings: round.settings, skin: dressed, host: { move: () => undefined } });
+    player.push(round.last.events);
+    settle(player);
+    round = play(round, hint(round)!);
+    const cleared = round.last.events.find((e) => e.event === "clear")!;
+    player.push(round.last.events);
+    // Played a frame at a time, the first clear's pieces are ringed while they leave.
+    let ringed: readonly Cell[] | null = null;
+    for (let t = player.now; ringed === null && t < player.now + 2000; t += 16) {
+      player.frame(t);
+      ringed = Object.entries(player.scene.marks).find(([key]) => key.startsWith("skin/"))?.[1].places ?? null;
+    }
+    expect(ringed).toEqual(cleared.fields.pieces);
+    settle(player);
+    player.frame(player.now + 400);
+    expect(Object.keys(player.scene.marks).filter((key) => key.startsWith("skin/"))).toEqual([]);
+  });
+
   it("raises an event's points from the place the skin names", () => {
     const scored = { event: "found", points: 30, fields: { spot: at(2), other: at(0) }, changes: [] };
     const anywhere = dealt(undefined);
