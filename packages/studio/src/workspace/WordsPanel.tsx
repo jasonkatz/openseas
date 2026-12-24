@@ -12,7 +12,7 @@ import { TEXT_KINDS, changedRuns, strays, textKind } from "./words.js";
  * document declares in a list by its kind, each with its text, and one of them picked. The picked text is typed as a
  * player reads it, a line on one line and prose with room to wrap, with what it is for, what it shows, and what it was
  * when merged beside it. What was added since the merge is marked where it is typed, and what was taken out is struck
- * through in the text as merged (ADR 0174).
+ * through in the text as merged (ADR 0175).
  */
 
 const Arrow = ({ back = false }: { back?: boolean }) => (

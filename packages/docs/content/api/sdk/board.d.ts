@@ -233,6 +233,8 @@ export interface Skin {
   readonly theme: string;
   readonly pieces: Readonly<Record<string, Drawing>>;
   readonly terrain?: Readonly<Record<string, TerrainLook>> | undefined;
+  /** What it shows for each event, by the event's id. */
+  readonly events?: Readonly<Record<string, EventDress>> | undefined;
   readonly motion?: Motion | undefined;
 }
 
@@ -266,12 +268,25 @@ export interface LayerBase { readonly name?: string | undefined; readonly cut?: 
 /** A terrain's look: its wash, and the edge or the drawing that tells it from other ground without colour. */
 export interface TerrainLook { readonly tint: string; readonly edge?: string | undefined; readonly drawing?: Drawing | undefined }
 
+/** What a skin shows for one event: the marks drawn from its own places, and the place field its points rise from. */
+export interface EventDress { readonly marks?: readonly SkinMark[] | undefined; readonly points?: string | undefined }
+
+/** A mark a skin draws while an event plays: a ring at a place field of the event, or a line through its places, in one of the theme's colours. */
+export type SkinMark = { readonly ring: string; readonly color?: string | undefined } | { readonly line: string; readonly color?: string | undefined };
+
 export interface Motion {
   /** How each of the four board changes plays. One left out plays as the theme's does. */
   readonly changes?: { readonly arrive?: ChangeMotion | undefined; readonly leave?: ChangeMotion | undefined; readonly travel?: ChangeMotion | undefined; readonly change?: ChangeMotion | undefined } | undefined;
+  /** The gap between the places of one event, in milliseconds, in the order the event names them. Left out, they play together. */
+  readonly stagger?: number | undefined;
+  /** The beat's pulse over the whole board, on the puzzle's moment. Left out, it pulses as the theme's does. Under reduced motion it is a still flash. */
+  readonly beat?: Beat | undefined;
   /** Lengths a board file plays its own motion by, each by a name, in milliseconds. A board file types no length. */
   readonly lengths?: Readonly<Record<string, number>> | undefined;
 }
+
+/** The beat's pulse: how long, the theme's colour it pulses in, and how strong from the smallest moment to the biggest. */
+export interface Beat { readonly ms: number; readonly color: string; readonly strength?: { readonly from: number; readonly to: number } | undefined }
 
 /** How one board change plays: how long, and how it eases. */
 export interface ChangeMotion { readonly ms: number; readonly ease?: Ease | undefined; readonly as?: "shrink" | "fade" | undefined }

@@ -225,7 +225,7 @@ test.describe("a project's skin in the workspace", () => {
     await expect(page.getByTestId("cue-whole").getByTestId("cue-level")).toBeVisible();
     await expect(page.getByTestId("cue-problems")).toHaveCount(0);
     // A voice's times are dragged or typed in milliseconds, its note is stepped along the scale, and each rule is a
-    // sentence with its values set in it (ADR 0174). A drag is one step back, written when it is let go.
+    // sentence with its values set in it (ADR 0175). A drag is one step back, written when it is let go.
     await page.getByTestId("voice-tab-0").click();
     await page.getByTestId("voice-sound-sine").click();
     const note = Number(await page.getByTestId("voice-note").getAttribute("data-value"));

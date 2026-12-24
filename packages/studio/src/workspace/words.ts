@@ -22,7 +22,7 @@ export interface Run {
 const RUNS_MOST = 600;
 
 /**
- * A text cut into runs against what it was, word by word (ADR 0174). The runs that are not `gone`, read in order, are
+ * A text cut into runs against what it was, word by word (ADR 0175). The runs that are not `gone`, read in order, are
  * the text as it is now, and the runs that are not `added` are the text as it was.
  */
 export function changedRuns(was: string, now: string): Run[] {

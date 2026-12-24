@@ -4,7 +4,7 @@ import type { CueData, VoiceData, When } from "@openseas/protocol";
 import { noteName } from "./cues.js";
 
 /**
- * A cue's voice and its rules as the studio's design canvas draws them (ADR 0174): a time is dragged on a slider or
+ * A cue's voice and its rules as the studio's design canvas draws them (ADR 0175): a time is dragged on a slider or
  * typed, in milliseconds; a note is stepped along the scale; and a rule is a sentence whose values are set in it.
  * The cue's file still holds seconds: only what is shown is milliseconds.
  */
@@ -84,12 +84,12 @@ function Slide({ label, value, min, max, step, most = max, unit = "", whole = fa
 }
 
 /** A message with controls set in it: each `{name}` of the message is the control of that name. */
-function said(key: string, parts: Readonly<Record<string, ReactNode>>): ReactNode[] {
+export function said(key: string, parts: Readonly<Record<string, ReactNode>>): ReactNode[] {
   const marked = t(key, Object.fromEntries(Object.keys(parts).map((name) => [name, `\u0000${name}\u0000`])));
   return marked.split("\u0000").map((piece, i) => <Fragment key={i}>{i % 2 === 1 ? parts[piece] : piece}</Fragment>);
 }
 const Num = (p: { value: number | undefined; min: number; max: number; whole?: boolean; label: string; onSet(v: number | undefined): void; testId?: string; blank?: string }) => <Typed className="cue-say-num" {...p} />;
-function Pick({ value, options, label, onSet, testId }: { value: string; options: readonly (readonly [string, string])[]; label: string; onSet(v: string): void; testId?: string }) {
+export function Pick({ value, options, label, onSet, testId }: { value: string; options: readonly (readonly [string, string])[]; label: string; onSet(v: string): void; testId?: string }) {
   return (
     <select className="cue-say-pick mono" value={value} aria-label={label} onChange={(e) => onSet(e.target.value)} data-testid={testId}>
       {options.map(([v, text]) => (
@@ -101,7 +101,7 @@ function Pick({ value, options, label, onSet, testId }: { value: string; options
   );
 }
 /** One rule as a sentence, with a button that takes it out where it can be. */
-function Said({ children, onRemove, what, testId }: { children: ReactNode; onRemove?: (() => void) | undefined; what?: string; testId: string }) {
+export function Said({ children, onRemove, what, testId }: { children: ReactNode; onRemove?: (() => void) | undefined; what?: string; testId: string }) {
   return (
     <div className="cue-say" data-testid={testId}>
       <span className="cue-say-words">{children}</span>
@@ -113,7 +113,7 @@ function Said({ children, onRemove, what, testId }: { children: ReactNode; onRem
     </div>
   );
 }
-const Add = ({ label, onPress, testId }: { label: string; onPress(): void; testId: string }) => (
+export const Add = ({ label, onPress, testId }: { label: string; onPress(): void; testId: string }) => (
   <button type="button" className="ch-add" onClick={onPress} data-testid={testId}>
     + {label}
   </button>

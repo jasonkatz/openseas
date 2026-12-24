@@ -41,11 +41,24 @@ export type TerrainLook = z.infer<typeof TerrainLookSchema>;
 /** A cue's name in a skin: a word, as a cue's is in the game's own files. */
 export const SkinCueNameSchema = z.string().regex(/^[a-z][a-zA-Z0-9]*$/).max(32);
 
+const SkinFieldSchema = z.string().regex(/^[a-z][a-zA-Z0-9_]*$/).max(48);
+const SkinColourSchema = z.string().regex(/^[a-z][a-z0-9-]*$/).max(32);
 /**
- * What a skin plays for one event (DOMAIN.md, "The skin"), as far as a board plays it today (ADR 0136): the cues
- * it sounds, by their names in the skin, which may be none.
+ * A mark a skin draws while an event plays (DOMAIN.md, "The skin's motion"): a ring at a place field of the event,
+ * or at each of its places, or a line through a places field, in order. Its colour is one of the theme's, amber
+ * where it names none.
  */
-export const SkinEventSchema = z.object({ cues: z.array(SkinCueNameSchema).max(4) });
+export const SkinMarkSchema = z.union([
+  z.object({ ring: SkinFieldSchema, color: SkinColourSchema.optional() }).strict(),
+  z.object({ line: SkinFieldSchema, color: SkinColourSchema.optional() }).strict(),
+]);
+export type SkinMark = z.infer<typeof SkinMarkSchema>;
+/**
+ * What a skin plays for one event (DOMAIN.md, "The skin"), as far as a board plays it today (ADR 0136, ADR 0176):
+ * the cues it sounds, by their names in the skin, which may be none; the marks it draws from the event's own
+ * places; and the place field its points rise from.
+ */
+export const SkinEventSchema = z.object({ cues: z.array(SkinCueNameSchema).max(4), marks: z.array(SkinMarkSchema).min(1).max(4).optional(), points: SkinFieldSchema.optional() });
 export type SkinEvent = z.infer<typeof SkinEventSchema>;
 
 /** The moments a host plays around a round, which a skin voices beside the puzzle's own events. */
@@ -55,13 +68,21 @@ const EaseSchema = z.enum(["linear", "in", "out", "in-out"]);
 const MsSchema = z.number().int().min(0).max(5000);
 /** How one board change plays: how long, how it eases, and, for a piece that leaves, whether it shrinks or fades. */
 export const ChangeMotionSchema = z.object({ ms: MsSchema, ease: EaseSchema.optional(), as: z.enum(["shrink", "fade"]).optional() });
+/** The beat's pulse: how long it lasts, the theme's colour it pulses in, and how strong it is from the smallest moment to the biggest. */
+export const SkinBeatSchema = z.object({
+  ms: MsSchema,
+  color: SkinColourSchema,
+  strength: z.object({ from: z.number().min(0).max(1), to: z.number().min(0).max(1) }).refine((s) => s.to >= s.from, "a beat is no weaker for a bigger moment").optional(),
+});
 /**
- * A skin's motion (DOMAIN.md, "The skin's motion"), as far as a board plays it today (ADR 0110): how each board
- * change plays, where it differs from the theme's, and the lengths a board file plays its own motion by, each by
- * a name. A board file types no length.
+ * A skin's motion (DOMAIN.md, "The skin's motion"), as far as a board plays it today (ADR 0110, ADR 0176): how each
+ * board change plays, where it differs from the theme's; the stagger between the places of one event; the beat's
+ * pulse; and the lengths a board file plays its own motion by, each by a name. A board file types no length.
  */
 export const SkinMotionSchema = z.object({
   changes: z.object({ arrive: ChangeMotionSchema, leave: ChangeMotionSchema, travel: ChangeMotionSchema, change: ChangeMotionSchema }).partial().optional(),
+  stagger: MsSchema.optional(),
+  beat: SkinBeatSchema.optional(),
   lengths: z.record(z.string().regex(/^[a-z][a-zA-Z0-9]*$/).max(32), MsSchema).optional(),
 });
 export type SkinMotion = z.infer<typeof SkinMotionSchema>;

@@ -876,7 +876,7 @@ test.describe("the puzzle workspace", () => {
       await expect(page.getByTestId("wd-changed")).toBeVisible();
       await expect(page.getByTestId("text-name")).toHaveAttribute("data-changed", "1");
       await expect(page.getByTestId("wd-merged")).toContainText("Cooling");
-      // What was added since the merge is marked under the field, word by word, and what was taken out is struck through as merged (ADR 0174).
+      // What was added since the merge is marked under the field, word by word, and what was taken out is struck through as merged (ADR 0175).
       await expect(page.getByTestId("wd-marks").locator("mark")).toHaveText(" down");
       await name.fill("Heating down");
       await expect(page.getByTestId("wd-marks").locator("mark")).toHaveText("Heating down");
@@ -2269,12 +2269,12 @@ test.describe("the puzzle workspace", () => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap?chapter=skin&part=motion");
       await settled(page);
-      type Skin = { motion?: { changes?: Record<string, { ms: number; ease?: string; as?: string }>; lengths?: Record<string, number> } };
+      type Skin = { motion?: { changes?: Record<string, { ms: number; ease?: string; as?: string }>; lengths?: Record<string, number>; stagger?: number; beat?: { ms: number; color: string } }; events?: Record<string, { marks?: unknown[]; points?: string }> };
       const copy = (): Skin => JSON.parse(s.copies.get("swap")?.files["skin.json"] ?? swapFiles()["skin.json"]!);
       await expect(page.getByTestId("ws-part-motion")).toHaveAttribute("aria-selected", "true");
       // Every change plays as the theme does until the skin says otherwise, and a change of state is made at once.
-      for (const kind of ["travel", "arrive", "leave"]) await expect(page.getByTestId(`mo-change-${kind}`)).toHaveAttribute("data-own", "0");
-      await expect(page.getByTestId("mo-change-change")).toContainText("instant, no motion");
+      for (const kind of ["travel", "arrive", "leave", "change"]) await expect(page.getByTestId(`mo-change-${kind}`)).toHaveAttribute("data-own", "0");
+      await expect(page.getByTestId("mo-change-change")).toContainText("at once");
       await expect(page.getByTestId("mo-to-theme")).toHaveCount(0);
       // A leave is timed, eased and told how it leaves. Each is written to the skin, and marks Motion on the switch and Skin on the rail.
       await page.getByTestId("mo-pick-leave").click();
@@ -2304,6 +2304,49 @@ test.describe("the puzzle workspace", () => {
       await page.getByTestId("mo-pick-leave").click();
       await page.getByTestId("mo-to-theme").click();
       await expect.poll(() => copy().motion).toBeUndefined();
+      // A change of state is given a length, and swells in on the strip (ADR 0176).
+      await page.getByTestId("mo-pick-change").click();
+      await page.getByTestId("mo-slider").fill("150");
+      await expect.poll(() => copy().motion?.changes?.change).toEqual({ ms: 150 });
+      await expect(page.getByTestId("mo-notes")).toContainText("swells in from four fifths of its size");
+      await expect(page.getByTestId("mo-preview")).toHaveAttribute("data-kind", "change");
+      await page.getByTestId("mo-to-theme").click();
+      // Across an event: the places of one are staggered, and the beat is timed and coloured. Swap declares no moment, and the beat says so.
+      await page.getByTestId("mo-pick-stagger").click();
+      await expect(page.getByTestId("mo-across-stagger")).toContainText("together");
+      await page.getByTestId("mo-slider").fill("60");
+      await expect.poll(() => copy().motion?.stagger).toBe(60);
+      await expect(page.getByTestId("mo-preview").locator(".mo-piece")).toHaveCount(3);
+      await page.getByTestId("mo-to-theme").click();
+      await page.getByTestId("mo-pick-beat").click();
+      await expect(page.getByTestId("mo-beat-says")).toContainText("declares no moment");
+      await page.getByTestId("mo-beat-color").selectOption("teal");
+      await page.getByTestId("mo-ms").fill("300");
+      await expect.poll(() => copy().motion).toEqual({ beat: { ms: 300, color: "teal" } });
+      await expect(page.getByTestId("mo-dot-beat")).toBeVisible();
+      await page.getByTestId("mo-to-theme").click();
+      await expect.poll(() => copy().motion).toBeUndefined();
+      // An event is picked: a mark is drawn from one of its places, a line only through a field that holds several, and its points rise from a place.
+      await page.getByTestId("mo-event-clear").click();
+      await expect(page.getByTestId("mo-detail")).toHaveAttribute("data-change", "event:clear");
+      await page.getByTestId("mo-mark-add").click();
+      await page.getByTestId("mo-mark-shape-0").selectOption("line");
+      await page.getByTestId("mo-mark-color-0").selectOption("sky");
+      await page.getByTestId("mo-rise-pieces").click();
+      await expect.poll(() => copy().events?.clear).toMatchObject({ marks: [{ line: "pieces", color: "sky" }], points: "pieces" });
+      await expect(page.getByTestId("mo-event-mark-clear-0")).toContainText("pieces");
+      await expect(page.getByTestId("mo-preview-line")).toBeVisible();
+      await page.getByTestId("mo-mark-0-remove").click();
+      await page.getByTestId("mo-rise-changed").click();
+      await expect.poll(() => copy().events?.clear?.marks).toBeUndefined();
+      await expect.poll(() => copy().events?.clear?.points).toBeUndefined();
+      // An event with one place takes a ring and no line, and one that earns nothing has no points to raise.
+      await page.getByTestId("mo-event-swap").click();
+      await page.getByTestId("mo-mark-add").click();
+      await expect(page.getByTestId("mo-mark-shape-0").locator("option")).toHaveCount(1);
+      await expect(page.getByTestId("mo-rise")).toContainText("earns no points");
+      await page.getByTestId("mo-mark-0-remove").click();
+      await page.getByTestId("mo-pick-travel").click();
       // A length is named, timed and removed. A name that is none is refused.
       await page.getByTestId("add-length").click();
       await page.getByTestId("new-length").fill("Two Words");

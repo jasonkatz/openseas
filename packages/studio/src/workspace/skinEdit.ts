@@ -1,4 +1,4 @@
-import type { ChangeMotion } from "@openseas/board";
+import type { Beat, ChangeMotion, SkinMark } from "@openseas/board";
 import { DrawingSchema, HOST_MOMENTS, type CueData, type Drawing, type ProjectSkin } from "@openseas/protocol";
 import { jsonFile } from "@openseas/projects";
 import type { Document } from "@openseas/puzzle";
@@ -56,8 +56,8 @@ export const EVENT_CUES_MOST = 4;
 
 // ---- motion (ADR 0161)
 
-/** The board changes a skin's motion plays, in the order a move makes them. A change of state is made at once. */
-export const MOTION_CHANGES = ["travel", "arrive", "leave"] as const;
+/** The board changes a skin's motion plays, in the order a move makes them. A change of state is made at once by the theme. */
+export const MOTION_CHANGES = ["travel", "arrive", "leave", "change"] as const;
 export type MotionChange = (typeof MOTION_CHANGES)[number];
 export const EASES = ["linear", "in", "out", "in-out"] as const;
 /** The longest any one length may be, as the skin's shape holds it. */
@@ -69,7 +69,7 @@ export function changeMotion(skin: Pick<ProjectSkin, "motion"> | null | undefine
 }
 
 const emptied = (skin: Raw, motion: Raw): Raw => {
-  const kept = Object.fromEntries(Object.entries(motion).filter(([, v]) => Object.keys(record(v)).length > 0));
+  const kept = Object.fromEntries(Object.entries(motion).filter(([, v]) => (typeof v === "object" && v !== null ? Object.keys(v).length > 0 : v !== undefined)));
   const { motion: _was, ...rest } = skin;
   return Object.keys(kept).length > 0 ? { ...rest, motion: kept } : rest;
 };
@@ -103,4 +103,59 @@ export function withLength(text: string | undefined, name: string, to: number | 
 export function lengthsAsked(board: string | undefined): string[] {
   const names = [...(board ?? "").matchAll(/\blength\(\s*(["'`])([a-z][a-zA-Z0-9]*)\1\s*\)/g)].map((m) => m[2]!);
   return [...new Set(names)];
+}
+
+// ---- across an event (ADR 0176)
+
+/** The longest stagger the ruler reads, and the longest beat: past either a length is typed. */
+export const STAGGER_BAR = 200;
+export const BEAT_BAR = 800;
+
+/** A skin file with the stagger between the places of one event, in milliseconds, or with it left to the theme (null). */
+export function withStagger(text: string | undefined, to: number | null): string {
+  const skin = read(text);
+  const { stagger: _was, ...motion } = record(skin.motion);
+  return jsonFile(emptied(skin, to === null ? motion : { ...motion, stagger: ms(to) }));
+}
+
+/** A skin file with the beat's pulse, or with it left to the theme (null). How strong it is stays as the file has it. */
+export function withBeat(text: string | undefined, to: Pick<Beat, "ms" | "color"> | null): string {
+  const skin = read(text);
+  const { beat: was, ...motion } = record(skin.motion);
+  const strength = record(was).strength;
+  return jsonFile(emptied(skin, to === null ? motion : { ...motion, beat: { ms: ms(to.ms), color: to.color, ...(strength === undefined ? {} : { strength }) } }));
+}
+
+/** The shape a mark draws, and the field of the event it is drawn from. */
+export const markOf = (mark: SkinMark): { shape: "ring" | "line"; field: string; color: string | undefined } =>
+  "ring" in mark ? { shape: "ring", field: mark.ring, color: mark.color } : { shape: "line", field: mark.line, color: mark.color };
+export const markMade = (shape: "ring" | "line", field: string, color?: string): SkinMark => (shape === "ring" ? { ring: field, ...(color ? { color } : {}) } : { line: field, ...(color ? { color } : {}) });
+/** How many marks one event may draw. */
+export const EVENT_MARKS_MOST = 4;
+
+/** What an event's fields give a skin to draw from: each field that holds a place, or places. */
+export function placeFields(event: { readonly fields?: Readonly<Record<string, string>> } | undefined): { name: string; many: boolean }[] {
+  return Object.entries(event?.fields ?? {}).flatMap(([name, type]) => (type === "place" || type === "places" ? [{ name, many: type === "places" }] : []));
+}
+
+const withEvent = (text: string | undefined, event: string, change: (plays: Raw) => Raw): string => {
+  const skin = read(text);
+  const events = record(skin.events);
+  const was = record(events[event]);
+  const now = change({ ...was, cues: Array.isArray(was.cues) ? was.cues : [] });
+  // An event left with nothing to sound and nothing to show has no entry: a silent one says no more.
+  const { [event]: _gone, ...others } = events;
+  const next = Object.keys(now).length === 1 && (now.cues as unknown[]).length === 0 ? others : { ...events, [event]: now };
+  const { events: _all, ...rest } = skin;
+  return jsonFile(Object.keys(next).length > 0 ? { ...skin, events: next } : rest);
+};
+
+/** A skin file with the marks one event draws. With none, the event draws none. What else the skin says of the event stays. */
+export function withEventMarks(text: string | undefined, event: string, marks: readonly SkinMark[]): string {
+  return withEvent(text, event, ({ marks: _was, ...plays }) => (marks.length > 0 ? { ...plays, marks: marks.slice(0, EVENT_MARKS_MOST) } : plays));
+}
+
+/** A skin file with the place field one event's points rise from, or with them rising from everything it changed (null). */
+export function withEventPoints(text: string | undefined, event: string, field: string | null): string {
+  return withEvent(text, event, ({ points: _was, ...plays }) => (field === null ? plays : { ...plays, points: field }));
 }

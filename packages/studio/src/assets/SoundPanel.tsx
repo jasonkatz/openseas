@@ -170,7 +170,7 @@ export function CueEditor({ name, data, shipped, params, probes, limit, note, on
     onChange(last);
   };
   const play = (row = probe): void => hear(shown, probes[row] ?? []);
-  // A slider dragged (ADR 0174): what it holds is shown on the roll, and written and heard when it is let go, as a block dragged is.
+  // A slider dragged (ADR 0175): what it holds is shown on the roll, and written and heard when it is let go, as a block dragged is.
   const settle = (): void => {
     if (!held || drag.current) return;
     commit(held);

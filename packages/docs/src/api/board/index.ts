@@ -202,6 +202,7 @@ const PLAYBACK: readonly Member[] = [
     about: [
       "An event's changes are what it did to the board: pieces that arrived, left, travelled or changed. Played, each piece moves in the scene over the length the skin's [motion](/reference/skin#motion) gives that change.",
       "A part that claims an event and never asks for this has the changes made at once, with no motion.",
+      "Left as the skin has them, the places of one event play the skin's stagger apart, in the order the event names them. Give `after` and the order is the part's own. A change of state is made at once unless the skin gives it a length: then the piece swells into what it has become.",
     ],
     params: [
       {
@@ -928,12 +929,15 @@ export const BOARD_TYPE_GROUPS: readonly BoardTypeGroup[] = [
     title: "The skin, as a board reads it",
     note: "A board is handed the project's skin. Each of these is defined in full on [the skin object](/reference/skin).",
     types: [
-      def("Skin", "A project's skin, as a board is given it: its theme, its drawings, its terrain looks and its motion."),
+      def("Skin", "A project's skin, as a board is given it: its theme, its drawings, its terrain looks, what it shows for each event and its motion."),
       def("Drawing", "A piece's drawing: layers on the 24-unit square, painted in one colour, with a mark to repeat where the piece shows a count."),
       def("Layer", "One shape of a drawing: a rect, a disc, a poly, a bar, an arc or a path."),
       def("LayerBase", "What every layer may say: its name, whether it is cut out of the layers under it, and how it is turned or repeated."),
       def("TerrainLook", "A terrain's look: its wash, and the edge or the drawing that tells it from other ground without colour."),
-      def("Motion", "The skin's motion: how each of the four board changes plays, and the lengths a board file plays its own motion by, each by a name."),
+      def("EventDress", "What the skin shows for one event: the marks drawn from the event's own places while it plays, and the place field its points rise from. The SDK plays both, whether or not a part claims the event."),
+      def("SkinMark", "A mark the skin draws for an event: a ring at a place field of the event, or a line through its places, in one of the theme's colours. Amber where it names none."),
+      def("Motion", "The skin's motion: how each of the four board changes plays, the stagger between the places of one event, the beat's pulse, and the lengths a board file plays its own motion by, each by a name."),
+      def("Beat", "The beat's pulse: how long it lasts, the theme's colour it pulses in, and how strong it is from the smallest moment to the biggest. The SDK plays it over the whole board on the puzzle's moment, and as one still flash under reduced motion."),
       def("ChangeMotion", "How one board change plays: how long, how it eases, and for a leave, whether the piece shrinks or fades."),
       def("Ease", "How a step eases.", { values: EASE_VALUES.map((v) => ({ value: `"${v.value}"`, description: v.description })) }),
     ],

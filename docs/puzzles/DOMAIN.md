@@ -1278,7 +1278,8 @@ A skin's **motion** says how everything plays:
 - each board change's length and easing, and how a piece leaves, shrinking or fading;
 - the **stagger** between the places of one event, such as a path played in the order it was drawn;
 - for each event, its **marks**, rings at places or lines through places, drawn from the event's own
-  place fields to show a rule at work, and the place its points rise from;
+  place fields to show a rule at work, each in one of the theme's colours, and the place its points
+  rise from;
 - a rank for callouts: an entry shows at most one, the highest it earned;
 - the beat's pulse;
 - its **lengths**, each by a name: how long the motion a board file plays its own way takes
@@ -1617,7 +1618,7 @@ A board's sizes, a zone's capacity and a gauge's most are each a number, or the 
     "beat": { "ms": "", "color": "one of the theme's colours", "strength": { "from": "", "to": "" } },
     "reduced": { "changes": "cut | as-is", "beat": "still | as-is" }
   },
-  "events": { "<event id, or start | countdown | end>": { "cues": ["cue names"], "marks": [{ "ring | line": "a place or places field" }],
+  "events": { "<event id, or start | countdown | end>": { "cues": ["cue names"], "marks": [{ "ring | line": "a place or places field", "color": "one of the theme's colours, if not amber" }],
               "points": "the place field they rise from", "callout": "its rank, 1 the highest" } },
   "texts": { "<key>": "the text, keeping the key's placeholders" }
 }

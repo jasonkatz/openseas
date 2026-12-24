@@ -1,4 +1,4 @@
-# 0174. Words marks what changed in a text, and a cue is set by sliders and sentences
+# 0175. Words marks what changed in a text, and a cue is set by sliders and sentences
 
 Status: Accepted. Follows the studio's design canvas: its artboards "Skin, on Words" and "Skin, on
 Sounds". Decisions 2, 3 and 5 were made while building and are the owner's to review. Finishes two
