@@ -81,7 +81,15 @@ export const TERRAIN = keys({ id: text }, { states: list(text) });
 export const PIECE = keys({ id: text }, { family: text, of: text, states: either(keys({ count: amount }), list(text)) });
 export const GAUGE = keys({ id: text, description: text }, { most: amount, danger: amount });
 export const STAT = keys({ id: text, description: text });
-export const TASK = keys({ id: text, description: text, open: whole, ends: list(one("done")), graded: one("none"), grades: list(text) });
+/** How a task may end, and what it is graded against. */
+export const TASK_ENDS = ["done", "given-up", "out-of-time"] as const;
+export const TASK_GRADED = ["none", "par", "best"] as const;
+/**
+ * `control` is the control that gives the task up, and `setting` the seconds it stays open before it is out of time.
+ * `steps` is the list that says what each grade takes: by par, the moves over par each grade from the second allows;
+ * by best, the percent of best each grade asks for. The last grade takes what is left, and has no entry.
+ */
+export const TASK = keys({ id: text, description: text, open: whole, ends: list(one(...TASK_ENDS)), graded: one(...TASK_GRADED), grades: list(text) }, { control: text, setting, steps: setting });
 export const LAYER = keys({ id: text, rule: text, brings: table(list(text)) });
 export const STAGE = keys({ stage: text, adds: list(text) }, { advance: keys({ measure: one("best-round", "average", "wins", "rounds"), threshold: number }) });
 export const TEXT = keys({ key: text, description: text, form: one(...TEXT_FORMS) }, { placeholders: list(text) });

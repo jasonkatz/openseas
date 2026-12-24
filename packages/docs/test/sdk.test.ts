@@ -315,6 +315,6 @@ describe("the rules SDK", () => {
     expect(compile(files)).toEqual([]);
     // Every hook has an example, but for the three that need a ticking puzzle or tasks to show one.
     const bare = HOOKS.filter((h) => !h.examples?.length).map((h) => h.name);
-    expect(bare).toEqual(["onTick", "onTaskNeeded"]);
+    expect(bare).toEqual(["onTick", "onTaskNeeded", "onTaskEnd"]);
   });
 });

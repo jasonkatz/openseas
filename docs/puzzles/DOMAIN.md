@@ -466,6 +466,7 @@ posted bounty. A puzzle declares each task with:
 | ends | Done, given up (with the control that gives it up), or out of time (with the setting that times it) |
 | graded | By par, by best, or by nothing |
 | grades | Its grades, in order from best, such as clean, full and slow |
+| steps | Graded only: the list setting that holds what each grade takes |
 | next | Dealt as soon as one is needed, or the control the player asks for the next one with, as a new hand is asked for |
 
 **Par** is the fewest moves that can finish a task. **Best** is the most any play could score from it.
@@ -473,7 +474,22 @@ The rules work out both when the task is dealt. Par is shown to the player, as a
 shown, since it would show what expertise takes; the player learns how well they did from the task's
 grade when it ends.
 
-A task's grade can build the streak, and a payout can pay on a task ending with a given grade.
+The loop grades a task when the rules say it is done. It counts the moves made while the task was
+open, and the points its events reported in that time, and reads the grade from the task's **steps**,
+one list setting. By par, the first grade is par or under, each step is how many moves over par the
+next grade allows, and the last grade takes whatever is slower. By best, each step is the share of
+best, in hundredths, a grade takes, and the last grade takes whatever is less. So three grades by par
+take one number, and three by best take two.
+
+A task that may be given up names a control. Its move is the loop's own: the rules are not asked, and
+the oldest open task of that kind ends. A task that may run out of time names a whole setting: one
+open for that many seconds ends, whenever the time is next looked at. Both take the last grade.
+
+A task the loop grades, or ends itself, is reported on an event of the task's own id. The event
+carries what it declares of `grade` (a number from 1, the best), `moves`, and the flags `done`,
+`given_up` and `out_of_time`. So a task's grade can build the streak, and a payout can pay on a task
+ending with a given grade, as on any event. A task that only ends done and is not graded has no such
+event: it ends on the rules' own.
 
 A task is opened on an event, with what it **holds**: whatever the rules must remember of it, such as
 the kind a bounty names. It is finished on an event too. A hook reads the open task by its id.
@@ -996,9 +1012,9 @@ see. The rules hold only what is the puzzle's own. They are written whole, or pu
 | Start | The round is made from its seed and settings. The deal is held to its checks, and the first phase opens | `onStart`, `onFallback`, `onOpen` |
 | Wait | The loop works out who is awaited. A seat no player holds does not wait: it is played | `whoseTurn`, `onTurn`, `pickMove` |
 | Check | A move from a seat that is not awaited or not held, or one the open phase does not take, is refused. Only then are the rules asked, and a move they do not allow changes nothing. Its reason goes back to the board | `canMove` |
-| Move | The move is made. Where seats act together, every seat's move is made at once | `onMove` |
-| Cascade | What the move sets off, a step at a time, until a step reports nothing. The loop counts the steps | `onCascade` |
-| Move end | Asked when the cascade has run dry. What it reports may set the cascade off again, on the same count, and only then is it asked once more | `onMoveEnd` |
+| Move | The move is made. Where seats act together, every seat's move is made at once. A move that gives a task up is the loop's own, and the rules hear of the ending | `onMove`, `onTaskEnd` |
+| Cascade | What the move sets off, a step at a time, until a step reports nothing. The loop counts the steps. A task that ended is told to the rules before the next step | `onCascade`, `onTaskEnd` |
+| Move end | Asked when the cascade has run dry. What it reports may set the cascade off again, on the same count, and only then is it asked once more | `onMoveEnd`, `onTaskEnd` |
 | Close | Points are paid and banked, the streak is kept, tasks are graded and dealt, a check that holds during play is held, phases close and open, and the endings are checked | `pointsFor`, `onTaskNeeded`, `onFallback`, `onClose`, `onOpen` |
 | End | An ending is met. The sides are placed, and the score is read for each seat | `onEnd`, `placing`, `score` |
 
@@ -1027,6 +1043,7 @@ way only: it reports events, and reads the board as each event leaves it. Every 
 | `onTick` | Once for every tick, in order | Nothing happens between moves |
 | `onSignal` | A signal in arrives | It changes nothing |
 | `onTaskNeeded` | Fewer tasks are open than the puzzle declares: deal one, or say there is no room yet | The puzzle has no tasks |
+| `onTaskEnd` | A task has ended, with how and its grade: put right what the rules keep of it. Asked after the hook that was being asked, and before the cascade runs again | The rules keep nothing of a task |
 | `onOpen` | A phase opens: deal the hand | Nothing |
 | `onClose` | A phase closes: count the hand | Nothing |
 | `onTurn` | A seat's turn comes. It may report an event and pass the turn | The seat is awaited |
@@ -1090,8 +1107,9 @@ from a throwaway stream, so trying never shows the luck to come and never shifts
   to move has come, lowest seat first, then a player's move stamped at that tick. How often such a
   seat moves is its delay, which the loop keeps.
 - **Tasks.** The loop keeps which tasks are open, grades each one, pays on the grade and meets the
-  stock ending. The rules deal a task in `onTaskNeeded` and say on an event when one is done, wherever
-  that happens, a cascade included. At the start, and at Close after any check, the loop asks
+  stock ending, which counts only the tasks that were done. The rules deal a task in `onTaskNeeded`,
+  with its par or its best where it is graded, and say on an event when one is done, wherever
+  that happens, a cascade included. They hear of every ending in `onTaskEnd`. At the start, and at Close after any check, the loop asks
   `onTaskNeeded` while fewer are open than the task declares, and stops when the rules open none.
 - **Gauges and stats.** The loop keeps what each one stands at. The rules set one on an event and read
   it back by its id. The streak's count and the round's best streak are the loop's own.
@@ -1591,7 +1609,7 @@ Each puzzle is two documents: the **puzzle** and its default **skin**. Every ski
                     "by": "{ percent: setting }, or { table: list setting, index: streak | step | field, field: the event's number field, with field }" }],
   "streak": "absent, or { builds: { event, when } or { grade }, counts: moves | events, grace: a number or a setting, breaksOn: [mistake event ids] }",
   "tasks": [{ "id": "", "description": "", "open": "how many at once", "ends": ["done | given-up | out-of-time"], "control": "given-up only", "setting": "out-of-time only",
-              "graded": "par | best | none", "grades": ["from best"], "next": "dealt, or the control that asks for it" }],
+              "graded": "par | best | none", "grades": ["from best"], "steps": "graded only: a list setting", "next": "dealt, or the control that asks for it" }],
   "gauges": [{ "id": "", "description": "", "most": "a number or a setting", "danger": "the value past which it means danger", "each": "round | seat | side" }],
   "stats": [{ "id": "", "description": "" }],
   "texts": [{ "key": "", "description": "", "form": "line | prose", "placeholders": [] }],

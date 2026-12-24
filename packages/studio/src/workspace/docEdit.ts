@@ -1,4 +1,4 @@
-import type { Document } from "@openseas/puzzle";
+import { whenProblem, type Document } from "@openseas/puzzle";
 
 /**
  * The document with one of its own fixed choices changed (ADR 0146 decision 3, ADR 0157): a closed choice of the
@@ -441,10 +441,226 @@ export function withStreakOf(doc: Document, patch: { counts?: "moves" | "events"
   return JSON.stringify(next) === JSON.stringify(s) ? doc : { ...doc, streak: next };
 }
 
-/** How many of a task are open at once, and the grades it ends with, best first. */
+type Multiplier = Document["multipliers"][number];
+/** What a multiplier scales by: a percent, or a table with an entry for each of the streak, the step or a field. */
+export const BYS = ["percent", "streak", "step", "field"] as const;
+export type By = (typeof BYS)[number];
+export const byOf = (m: Multiplier): By => ("percent" in m.by ? "percent" : m.by.index);
+
+/** The number fields every event a multiplier's payouts pay on carries: what it may be indexed by. */
+export function indexable(doc: Document, m: Multiplier): string[] {
+  const on = new Set(doc.payouts.filter((p) => m.scales.includes(p.id)).flatMap((p) => p.on));
+  const events = doc.events.filter((e) => on.has(e.id));
+  const first = events[0];
+  return first ? Object.keys(first.fields).filter((f) => events.every((e) => e.fields[f] === "number")) : [];
+}
+
+/** Why a multiplier cannot scale by a kind in this document, as the key of what it lacks, or null. */
+export function byProblem(doc: Document, id: string, by: By): "no_whole" | "no_list" | "no_streak" | "no_step" | "no_field" | null {
+  const m = doc.multipliers.find((x) => x.id === id);
+  if (!m) return null;
+  if (by === "percent") return wholeSettings(doc).length === 0 ? "no_whole" : null;
+  if (listSettings(doc).length === 0) return "no_list";
+  if (by === "streak") return doc.streak ? null : "no_streak";
+  if (by === "step") return doc.events.some((e) => e.step) ? null : "no_step";
+  return indexable(doc, m).length === 0 ? "no_field" : null;
+}
+
+/**
+ * What a multiplier scales by, changed. It keeps the setting it read where the type still fits, and otherwise reads
+ * the first that does; by a field, it keeps its field or takes the first every event it is paid on carries.
+ */
+export function withScaledBy(doc: Document, id: string, by: By): Document {
+  const m = doc.multipliers.find((x) => x.id === id);
+  if (!m || byOf(m) === by || byProblem(doc, id, by) !== null) return doc;
+  const was = "percent" in m.by ? m.by.percent : m.by.table;
+  if (by === "percent") return { ...doc, multipliers: patched(doc.multipliers, id, (x) => ({ ...x, by: { percent: wholeSettings(doc).includes(was) ? was : wholeSettings(doc)[0]! } })) };
+  const table = listSettings(doc).includes(was) ? was : listSettings(doc)[0]!;
+  const fields = indexable(doc, m);
+  const field = "field" in m.by && fields.includes(m.by.field) ? m.by.field : fields[0]!;
+  return { ...doc, multipliers: patched(doc.multipliers, id, (x) => ({ ...x, by: by === "field" ? { table, index: "field", field } : { table, index: by } })) };
+}
+
+/** The setting a multiplier reads, of the type its kind takes, or the field it is indexed by. */
+export function withScaleRead(doc: Document, id: string, patch: { setting?: string; field?: string }): Document {
+  const m = doc.multipliers.find((x) => x.id === id);
+  if (!m) return doc;
+  let by = m.by;
+  if (patch.setting !== undefined) {
+    if ("percent" in by ? !wholeSettings(doc).includes(patch.setting) : !listSettings(doc).includes(patch.setting)) return doc;
+    by = "percent" in by ? { percent: patch.setting } : { ...by, table: patch.setting };
+  }
+  if (patch.field !== undefined) {
+    if (!("field" in by) || !indexable(doc, m).includes(patch.field)) return doc;
+    by = { ...by, field: patch.field };
+  }
+  return JSON.stringify(by) === JSON.stringify(m.by) ? doc : { ...doc, multipliers: patched(doc.multipliers, id, (x) => ({ ...x, by })) };
+}
+
+/** The multipliers that scale by the streak: what keeps a streak from being removed. */
+export const streakReadBy = (doc: Document): string[] => doc.multipliers.filter((m) => byOf(m) === "streak").map((m) => m.id);
+
+/**
+ * A streak for a document with none, the least that plays: it builds on the first event that pays, or the first
+ * event, nothing breaks it, and it has no grace. Null where the document has no event, or has a streak.
+ */
+export function streakAdded(doc: Document): Document | null {
+  const event = paying(doc)[0] ?? doc.events[0]?.id;
+  return doc.streak || event === undefined ? null : { ...doc, streak: { builds: { event }, grace: 0, breaksOn: [] } };
+}
+
+/** The document with no streak. The same document while a multiplier scales by it. */
+export function streakRemoved(doc: Document): Document {
+  if (!doc.streak || streakReadBy(doc).length > 0) return doc;
+  const { streak: _s, ...rest } = doc;
+  return rest as Document;
+}
+
+/** The streak's grace: a whole number from none, or the whole setting that holds it. A streak that counts events takes none. */
+export function withGrace(doc: Document, grace: number | string): Document {
+  const s = doc.streak;
+  if (!s || s.grace === grace || s.counts === "events") return doc;
+  if (typeof grace === "string" ? !wholeSettings(doc).includes(grace) : !(Number.isInteger(grace) && grace >= 0)) return doc;
+  return { ...doc, streak: { ...s, grace } };
+}
+
+/** The fields of an event that can size a moment: a number, or places that are counted. */
+export const sizes = (doc: Document, event: string): string[] => Object.entries(doc.events.find((e) => e.id === event)?.fields ?? {}).flatMap(([f, type]) => (type === "number" || type === "places" ? [f] : []));
+/** The events that can be a moment: each carries something to size it by. */
+export const sizable = (doc: Document): string[] => doc.events.filter((e) => sizes(doc, e.id).length > 0).map((e) => e.id);
+
+/** A moment for a document with none: the first event that can be one, sized by its first such field, the biggest at one. Null where no event can be. */
+export function momentAdded(doc: Document): Document | null {
+  const event = sizable(doc)[0];
+  return doc.moment || event === undefined ? null : { ...doc, moment: { event, size: sizes(doc, event)[0]!, most: 1 } };
+}
+
+/** The document with no moment: it is played with no beat. */
+export function momentRemoved(doc: Document): Document {
+  if (!doc.moment) return doc;
+  const { moment: _m, ...rest } = doc;
+  return rest as Document;
+}
+
+/**
+ * The moment's event, the field that sizes it, its biggest and its condition. A new event keeps the size and the
+ * condition where it carries what they name, and otherwise takes its first field and drops the condition. The
+ * condition is one comparison over the event's fields and the settings; null takes it off.
+ */
+export function withMoment(doc: Document, patch: { event?: string; size?: string; most?: number | string; when?: string | null }): Document {
+  const m = doc.moment;
+  if (!m) return doc;
+  const settings = doc.settings.map((s) => s.id);
+  const fieldsOf = (event: string): string[] => Object.keys(doc.events.find((e) => e.id === event)?.fields ?? {});
+  let { event, size, most } = m;
+  let when: string | undefined = m.when;
+  if (patch.event !== undefined && patch.event !== event) {
+    if (!sizable(doc).includes(patch.event)) return doc;
+    event = patch.event;
+    if (!sizes(doc, event).includes(size)) size = sizes(doc, event)[0]!;
+    if (when !== undefined && whenProblem(when, fieldsOf(event), settings) !== null) when = undefined;
+  }
+  if (patch.size !== undefined) {
+    if (!sizes(doc, event).includes(patch.size)) return doc;
+    size = patch.size;
+  }
+  if (patch.most !== undefined) {
+    if (typeof patch.most === "string" ? !wholeSettings(doc).includes(patch.most) : !(Number.isInteger(patch.most) && patch.most >= 1)) return doc;
+    most = patch.most;
+  }
+  if (patch.when !== undefined) {
+    if (patch.when !== null && whenProblem(patch.when, fieldsOf(event), settings) !== null) return doc;
+    when = patch.when ?? undefined;
+  }
+  const next = { event, size, most, ...(when === undefined ? {} : { when }) };
+  return JSON.stringify(next) === JSON.stringify(m) ? doc : { ...doc, moment: next };
+}
+
+type Task = Document["tasks"][number];
+export type TaskEnd = Task["ends"][number];
+export type TaskGraded = Task["graded"];
+export const TASK_ENDS: readonly TaskEnd[] = ["done", "given-up", "out-of-time"];
+export const TASK_GRADED: readonly TaskGraded[] = ["none", "par", "best"];
+
+/** The controls that may give a task up: a button, whose move gives no other task up. */
+export function givers(doc: Document, id: string): string[] {
+  const moveOf = (control: string | undefined): string | undefined => doc.controls.find((c) => c.id === control)?.move;
+  const taken = new Set(doc.tasks.filter((k) => k.id !== id && k.control !== undefined).map((k) => moveOf(k.control)));
+  return doc.controls.filter((c) => c.move !== "none" && !taken.has(c.move)).map((c) => c.id);
+}
+
+/** The task's own event, which the loop reports its ending on: declared where it is missing, with the grade where the task is graded. */
+function reported(doc: Document, k: Task): Document {
+  if (k.graded === "none" && k.ends.every((e) => e === "done")) return doc;
+  const now = doc.events.find((e) => e.id === k.id);
+  if (!now) return { ...doc, events: [...doc.events, { id: k.id, description: "", fields: k.graded === "none" ? {} : { grade: "number" } }] };
+  return k.graded === "none" || now.fields.grade === "number" ? doc : { ...doc, events: patched(doc.events, k.id, (e) => ({ ...e, fields: { ...e.fields, grade: "number" as const } })) };
+}
+
+const NO_TASK = { key: "reason.no_task", description: "Said when a task is given up and none is open.", form: "line" } as const;
+
+/**
+ * Why a task may not end a way, or stop ending it, or be graded so. Null where it may. A task ends some way; one
+ * given up needs a button free to give it up, one timed a whole setting, and one graded two grades, a list setting
+ * and an event of its own id that carries no grade of another type.
+ */
+export function taskProblem(doc: Document, id: string, patch: { end?: TaskEnd; on?: boolean; graded?: TaskGraded }): "last_end" | "no_control" | "no_whole" | "no_grades" | "no_list" | "grade_taken" | null {
+  const k = doc.tasks.find((x) => x.id === id);
+  if (!k) return null;
+  if (patch.end !== undefined && patch.on === false) return k.ends.length === 1 && k.ends[0] === patch.end ? "last_end" : null;
+  if (patch.end === "given-up" && givers(doc, id).length === 0) return "no_control";
+  if (patch.end === "out-of-time" && wholeSettings(doc).length === 0) return "no_whole";
+  if (patch.graded !== undefined && patch.graded !== "none") {
+    if (k.grades.length < 2) return "no_grades";
+    if (listSettings(doc).length === 0) return "no_list";
+    const grade = doc.events.find((e) => e.id === id)?.fields.grade;
+    if (grade !== undefined && grade !== "number") return "grade_taken";
+  }
+  return null;
+}
+
+/** A task ends a way more, or a way fewer. Given up, it takes the first button free to give it up, and timed, the first whole setting. */
+export function withTaskEnd(doc: Document, id: string, end: TaskEnd, on: boolean): Document {
+  const k = doc.tasks.find((x) => x.id === id);
+  if (!k || k.ends.includes(end) === on || taskProblem(doc, id, { end, on }) !== null) return doc;
+  const { control, setting, ...rest } = k;
+  const next: Task = {
+    ...rest,
+    ends: TASK_ENDS.filter((e) => (e === end ? on : k.ends.includes(e))),
+    ...(end === "given-up" ? (on ? { control: givers(doc, id)[0]! } : {}) : control === undefined ? {} : { control }),
+    ...(end === "out-of-time" ? (on ? { setting: wholeSettings(doc)[0]! } : {}) : setting === undefined ? {} : { setting }),
+  };
+  const texts = end === "given-up" && on && !doc.texts.some((x) => x.key === NO_TASK.key) ? [...doc.texts, NO_TASK] : doc.texts;
+  return reported({ ...doc, texts, tasks: patched(doc.tasks, id, () => next) }, next);
+}
+
+/** What a task is graded against: nothing, its par or its best. Graded, it reads the first list setting, or the one it read. */
+export function withTaskGraded(doc: Document, id: string, graded: TaskGraded): Document {
+  const k = doc.tasks.find((x) => x.id === id);
+  if (!k || k.graded === graded || taskProblem(doc, id, { graded }) !== null) return doc;
+  const { steps, ...rest } = k;
+  const next: Task = { ...rest, graded, ...(graded === "none" ? {} : { steps: steps ?? listSettings(doc)[0]! }) };
+  return reported({ ...doc, tasks: patched(doc.tasks, id, () => next) }, next);
+}
+
+/** What a task reads: the button that gives it up, the whole setting that times it, the list setting that grades it. Each only where the task has one. */
+export function withTaskRead(doc: Document, id: string, patch: { control?: string; setting?: string; steps?: string }): Document {
+  const k = doc.tasks.find((x) => x.id === id);
+  if (!k) return doc;
+  const next: Task = {
+    ...k,
+    ...(patch.control !== undefined && k.control !== undefined && givers(doc, id).includes(patch.control) ? { control: patch.control } : {}),
+    ...(patch.setting !== undefined && k.setting !== undefined && wholeSettings(doc).includes(patch.setting) ? { setting: patch.setting } : {}),
+    ...(patch.steps !== undefined && k.steps !== undefined && listSettings(doc).includes(patch.steps) ? { steps: patch.steps } : {}),
+  };
+  return JSON.stringify(next) === JSON.stringify(k) ? doc : { ...doc, tasks: patched(doc.tasks, id, () => next) };
+}
+
+/** How many of a task are open at once, and the grades it ends with, best first. A graded task keeps two grades at least. */
 export function withTask(doc: Document, id: string, patch: { open?: number; grades?: readonly string[] }): Document {
   const k = doc.tasks.find((x) => x.id === id);
   if (!k) return doc;
+  if (patch.grades && k.graded !== "none" && patch.grades.length < 2) return doc;
   const next = { ...k, ...(patch.open === undefined ? {} : { open: patch.open }), ...(patch.grades ? { grades: [...patch.grades] } : {}) };
   return JSON.stringify(next) === JSON.stringify(k) ? doc : { ...doc, tasks: patched(doc.tasks, id, () => next) };
 }

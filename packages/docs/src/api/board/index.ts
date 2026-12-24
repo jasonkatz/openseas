@@ -953,7 +953,7 @@ export const BOARD_TYPE_GROUPS: readonly BoardTypeGroup[] = [
           F("signals", "readonly { readonly id: string; readonly value: number | boolean }[]", "The signals out it set, each to its new value.", { optional: true, absent: "It set none." }),
           F("sets", "readonly { readonly id: string; readonly value: number }[]", "The gauges and stats it set, each to its new value.", { optional: true, absent: "It set none." }),
           F("tick", "number", "In a ticking puzzle, the tick it happened on, counted from 1.", { optional: true, absent: "The puzzle's tempo is still." }),
-          F("tasks", "readonly ({ readonly task: string; readonly opened: Readonly<Record<string, unknown>> } | { readonly task: string; readonly done: true })[]", "The tasks it opened, each with what the task holds, and the tasks it finished.", { optional: true, absent: "It opened and finished none." }),
+          F("tasks", "readonly ({ readonly task: string; readonly opened: Readonly<Record<string, unknown>>; readonly par?: number } | { readonly task: string; readonly done: true } | { readonly task: string; readonly ended: \"done\" | \"given-up\" | \"out-of-time\"; readonly grade?: string; readonly holds: Readonly<Record<string, unknown>> })[]", "The tasks it opened, each with what the task holds and its par where it has one, the tasks the rules finished, and on a task's own event the task that ended, with how and its grade.", { optional: true, absent: "It opened and finished none." }),
         ],
       }),
       def("Change", "One thing an event did to the board.", {

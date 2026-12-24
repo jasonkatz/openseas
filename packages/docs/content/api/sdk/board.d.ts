@@ -331,7 +331,7 @@ export interface Event {
   /** In a ticking puzzle: the tick it happened on, counted from 1. An event of a move carries the tick the move followed. */
   readonly tick?: number;
   /** Tasks it opened, each with what the task holds, and tasks it finished. */
-  readonly tasks?: readonly ({ readonly task: string; readonly opened: Readonly<Record<string, unknown>> } | { readonly task: string; readonly done: true })[];
+  readonly tasks?: readonly ({ readonly task: string; readonly opened: Readonly<Record<string, unknown>>; readonly par?: number } | { readonly task: string; readonly done: true } | { readonly task: string; readonly ended: "done" | "given-up" | "out-of-time"; readonly grade?: string; readonly holds: Readonly<Record<string, unknown>> })[];
 }
 
 export type AnyMove = { readonly move: string } & Readonly<Record<string, unknown>>;

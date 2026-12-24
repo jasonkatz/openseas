@@ -104,6 +104,16 @@ export const GLYPHS = {
     "moves": <><path d="M4 12h16" /><circle cx="6" cy="12" r="2" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" /><circle cx="18" cy="12" r="2" fill="currentColor" stroke="none" /></>,
     "events": <path d="M4 12h16M6 9v6M18 9v6" />,
   },
+  "tasks.ends": {
+    "done": <path d="M4 12l5 5L20 6" />,
+    "given-up": <><path d="M6 21V4" /><path d="M6 5h12l-3 4 3 4H6" /></>,
+    "out-of-time": <><circle cx="12" cy="13" r="7" /><path d="M12 9v4l3 2M10 3h4" /></>,
+  },
+  "tasks.graded": {
+    "none": <><circle cx="12" cy="12" r="8" /><path d="M6.5 17.5l11-11" /></>,
+    "par": <><path d="M4 20h16" /><path d="M8 20V6" /><path d="M8 6l8 3-8 3" /></>,
+    "best": <path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z" />,
+  },
   "texts.form": {
     "line": <path d="M4 12h16" />,
     "prose": <path d="M4 6h16M4 10h16M4 14h16M4 18h10" />,
@@ -166,6 +176,8 @@ export const GLYPH_AT: Readonly<Record<string, GlyphGroup>> = {
   "payouts[].growth": "payouts.growth",
   "multipliers[].by.index": "multipliers.by",
   "streak.counts": "streak.counts",
+  "tasks[].ends[]": "tasks.ends",
+  "tasks[].graded": "tasks.graded",
   "texts[].form": "texts.form",
   "ladder[].advance.measure": "ladder.measure",
   "signals.in[].type": "signals.type",
@@ -183,8 +195,6 @@ export const WORDS_AT: Readonly<Record<string, string>> = {
   "settings[].type": "a setting is custom: it is drawn from its type and unit as a form",
   "settings[].group": "a setting is custom: its group only says where it is found",
   "deal.checks[].needs": "one value, said in the check's own line",
-  "tasks[].ends[]": "one value, said in the task's own line",
-  "tasks[].graded": "one value, said in the task's own line",
   "relations[].b": "one value, the board, said in the relation's own line",
 };
 

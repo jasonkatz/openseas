@@ -712,15 +712,16 @@ const emit: Member = {
         {
           name: "open",
           kind: "method",
-          signature: "open(task: TaskId<P>, holds?: { readonly [name: string]: unknown }): this",
+          signature: "open(task: TaskId<P>, holds?: { readonly [name: string]: unknown }, target?: TaskTarget): this",
           description: "Opens a task, with what it holds.",
           about: ["It is what [`onTaskNeeded`](/reference/hooks#ontaskneeded) reports. The event that opens a task is the one a board shows it on."],
           params: [
             { name: "task", type: "TaskId<P>", description: "The id of one of the puzzle's tasks." },
             { name: "holds", type: "{ readonly [name: string]: unknown }", optional: true, description: "Whatever the rules must remember of this task, such as the kind a bounty names.", absent: "The task holds nothing." },
+            { name: "target", type: "TaskTarget", optional: true, description: "What the task is graded against: its par, or its best. See [`TaskTarget`](/reference/sdk#tasktarget).", absent: "The task is not graded." },
           ],
           returns: { type: "this", description: "The builder, to chain." },
-          refused: ["The puzzle declares no such task.", "As many are open as the task's [`open`](/reference/puzzle#tasks) allows."],
+          refused: ["The puzzle declares no such task.", "As many are open as the task's [`open`](/reference/puzzle#tasks) allows.", "The task is graded by par and no par is given, or by best and no best."],
         },
         {
           name: "done",

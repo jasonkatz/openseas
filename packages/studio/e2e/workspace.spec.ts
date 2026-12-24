@@ -2098,6 +2098,102 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(() => copy()).toEqual(merged);
     });
 
+    test("Scoring sets how a task ends and what it is graded against, each refused in words where the document cannot hold it (ADR 0177)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=scoring");
+      await settled(page);
+      type Doc = { tasks: { id: string; ends: string[]; graded: string; setting?: string; control?: string; steps?: string }[]; events: { id: string }[] };
+      const copy = (): Doc => JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? swapFiles()["puzzle.json"]!);
+      await page.getByTestId("add-task").click();
+      await page.getByTestId("new-task").fill("order");
+      await page.getByTestId("new-task").press("Enter");
+      await expect(page.getByTestId("task-ends-order")).toHaveAttribute("data-value", "done");
+      // Swap has no control, so nothing gives the order up: said in words, and nothing changes.
+      await page.getByTestId("task-ends-order-given-up").click();
+      await expect(page.getByTestId("task-ends-order-refused")).toContainText("control");
+      // Out of time reads a whole setting, a chip that picks, and the ending is reported on an event of the task's id.
+      await page.getByTestId("task-ends-order-out-of-time").click();
+      await expect.poll(() => copy().tasks[0]).toMatchObject({ ends: ["done", "out-of-time"], setting: "width" });
+      await expect.poll(() => copy().events.some((e) => e.id === "order")).toBe(true);
+      await page.getByTestId("task-setting-order").click();
+      await page.getByTestId("task-setting-order-moves").click();
+      await expect.poll(() => copy().tasks[0]?.setting).toBe("moves");
+      // A task ends some way: its last ending stays.
+      await page.getByTestId("task-ends-order-done").click();
+      await expect.poll(() => copy().tasks[0]?.ends).toEqual(["out-of-time"]);
+      await page.getByTestId("task-ends-order-out-of-time").click();
+      await expect(page.getByTestId("task-ends-order-refused")).toContainText("at least one way");
+      // Graded takes two grades at least, and Swap's order has none.
+      await page.getByTestId("task-graded-order-par").click();
+      await expect(page.getByTestId("task-graded-order-refused")).toContainText("two grades");
+      await expect.poll(() => copy().tasks[0]?.graded).toBe("none");
+    });
+
+    test("Scoring adds and removes the streak and the moment, and changes what a multiplier scales by, each refused in words where the document cannot hold it (ADR 0174)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=scoring");
+      await settled(page);
+      type Doc = { multipliers: { id: string; by: unknown }[]; streak?: { builds: { event: string }; grace: number | string; breaksOn: string[]; counts?: string }; moment?: { event: string; size: string; most: number | string; when?: string } };
+      const merged: Doc = JSON.parse(swapFiles()["puzzle.json"]!);
+      const copy = (): Doc => JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? swapFiles()["puzzle.json"]!);
+      // Swap has no streak: one button adds the least that plays, and its grace is a number or a setting.
+      await page.getByTestId("add-streak").click();
+      await expect.poll(() => copy().streak).toEqual({ builds: { event: "clear" }, grace: 0, breaksOn: [] });
+      await page.getByTestId("streak-grace").fill("2");
+      await expect.poll(() => copy().streak?.grace).toBe(2);
+      await page.getByTestId("streak-grace-holds-setting").click();
+      await page.getByTestId("streak-grace-setting").click();
+      await page.getByTestId("streak-grace-setting-moves").click();
+      await expect.poll(() => copy().streak?.grace).toBe("moves");
+      // A multiplier scales by a percent. Swap holds no list, so a table is refused in words and nothing changes.
+      await page.getByTestId("add-multiplier").click();
+      await page.getByTestId("new-multiplier").fill("combo");
+      await page.getByTestId("new-multiplier").press("Enter");
+      await expect(page.getByTestId("scales-by-combo")).toHaveAttribute("data-value", "percent");
+      await page.getByTestId("scales-by-combo-streak").click();
+      await expect(page.getByTestId("scales-by-combo-refused")).toContainText("list");
+      await page.getByTestId("reads-combo").click();
+      await page.getByTestId("reads-combo-lineMin").click();
+      await expect.poll(() => copy().multipliers[0]?.by).toEqual({ percent: "lineMin" });
+      await page.getByTestId("remove-multiplier-combo").click();
+      // The moment: added on the first event that can size one, then its size, its condition and its biggest.
+      await page.getByTestId("add-moment").click();
+      await expect.poll(() => copy().moment).toEqual({ event: "clear", size: "pieces", most: 1 });
+      await page.getByTestId("moment-size").click();
+      await page.getByTestId("moment-size-together").click();
+      await page.getByTestId("moment-most").fill("4");
+      await page.getByTestId("moment-when-add").click();
+      await expect.poll(() => copy().moment).toEqual({ event: "clear", size: "together", most: 4, when: "together > 0" });
+      await page.getByTestId("moment-when-value").fill("nothing");
+      await expect(page.getByTestId("moment-when-wrong")).toBeVisible();
+      await page.getByTestId("moment-when-value").fill("lineMin");
+      await page.getByTestId("moment-when-op").click();
+      await page.getByTestId("moment-when-op->=").click();
+      await expect.poll(() => copy().moment?.when).toBe("together >= lineMin");
+      await page.getByTestId("moment-when-remove").click();
+      await expect.poll(() => "when" in copy().moment!).toBe(false);
+      // Both are removed by the cross at their head, and the document is as merged.
+      await page.getByTestId("remove-moment").click();
+      await page.getByTestId("remove-streak").click();
+      await expect.poll(() => copy()).toEqual(merged);
+      // Reactor's streak is scaled by: it stays, and says which multiplier holds it. What it scales by is a switch.
+      await page.goto("/projects/reactor?chapter=scoring");
+      await settled(page);
+      const reactor = (): Doc => JSON.parse(s.copies.get("reactor")?.files["puzzle.json"] ?? "{}");
+      await page.getByTestId("remove-streak").click();
+      await expect(page.getByTestId("held-links-streak")).toContainText("pipeline");
+      await page.getByTestId("scales-by-pipeline-step").click();
+      await expect(page.getByTestId("scales-by-pipeline-refused")).toContainText("step");
+      await page.getByTestId("scales-by-pipeline-field").click();
+      await expect.poll(() => reactor().multipliers?.[0]?.by).toEqual({ table: "pipelinePercent", index: "field", field: "side" });
+      await page.getByTestId("by-field-pipeline").click();
+      await page.getByTestId("by-field-pipeline-out").click();
+      await expect.poll(() => reactor().multipliers?.[0]?.by).toEqual({ table: "pipelinePercent", index: "field", field: "out" });
+      // With nothing scaling by it, the streak goes.
+      await page.getByTestId("remove-streak").click();
+      await expect.poll(() => "streak" in reactor()).toBe(false);
+    });
+
     test("the five lists the shape admits are changed in place: a relation held and broken, a bound, a control and its key, a signal out and a zone, with the control and the zone on the board (ADR 0165, ADR 0166, ADR 0173)", async ({ page }) => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap?chapter=deal");

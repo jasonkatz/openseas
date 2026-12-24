@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { t } from "@openseas/boards";
-import { GROWTHS, withPayout, withStreak, type Project } from "@openseas/projects";
-import { relationProblem, type Document, type SettingDecl } from "@openseas/puzzle";
+import { GROWTHS, withPayout, type Project } from "@openseas/projects";
+import { relationProblem, whenProblem, type Document, type SettingDecl } from "@openseas/puzzle";
 import { placed } from "./placed.js";
-import { boundAdded, cappable, freeKey, keyProblem, listSettings, placeless, relationAdded, relationAs, relationRestored, seenByOf, withBound, withControl, withRelation, withSignal, withZone, countable, eventsIn, fieldReadBy, paying, withCheck, withCounts, withCovered, withDraw, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom, wasNamed } from "./docEdit.js";
+import { BYS, byOf, byProblem, indexable, momentAdded, momentRemoved, sizable, sizes, streakAdded, streakReadBy, streakRemoved, withGrace, withMoment, withScaleRead, withScaledBy, type By, boundAdded, cappable, freeKey, keyProblem, listSettings, placeless, relationAdded, relationAs, relationRestored, seenByOf, withBound, withControl, withRelation, withSignal, withZone, countable, eventsIn, fieldReadBy, paying, withCheck, withCounts, withCovered, withDraw, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, withTaskEnd, withTaskGraded, withTaskRead, taskProblem, givers, TASK_ENDS, TASK_GRADED, type TaskEnd, type TaskGraded, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom, wasNamed } from "./docEdit.js";
 import { Adder, EditDecl, Plus, Fields, Line, Links, ListFoot, Many, Name, Pick, Reads, Remove, States, Toggles, useListEdits } from "./edits.jsx";
 import { FULL, MEASURES, staged, stageHolds, stageProblem, stageRemoved, stageRenamed, stageRestored, stageTexts, taughtAt, untaught, withAdvance, withLayerAt, withRule, withStage, type GoneStage } from "./ladder.js";
 import { Tool } from "../studio/icons.jsx";
@@ -33,12 +33,13 @@ interface Ctx {
 }
 
 /** A section of a chapter: a heading, how many it holds, a line on what it is, and its declarations. */
-function Sec({ id, title, count, says, children }: { id: string; title: string; count?: number | string; says?: string; children?: ReactNode }) {
+function Sec({ id, title, count, says, tool, children }: { id: string; title: string; count?: number | string; says?: string; tool?: ReactNode; children?: ReactNode }) {
   return (
     <section className="ch-sec" data-testid={`sec-${id}`}>
       <h3 className="ch-h">
         {title}
         {count !== undefined && <span className="ch-n">{count}</span>}
+        {tool}
       </h3>
       {says && <p className="ch-says">{says}</p>}
       {children}
@@ -244,6 +245,227 @@ function Named({ text, events, label, onToggle, testId }: { text: string; events
       <Many what={t("workspace.kind.event")} label={label} options={events} on={named.events} refuse={(_e, on) => (!on && named.events.length === 1 ? t("workspace.scoring.named_one") : null)} onToggle={onToggle} testId={testId} />
       {named.every && <span className="ch-dim">{t("workspace.scoring.named_every")}</span>}
       {named.when !== null && <span className="ch-dim mono">{t("workspace.scoring.named_when", { when: named.when })}</span>}
+    </>
+  );
+}
+
+
+/** The one button of a section a puzzle has one of or none: it adds it, and pressed where it cannot, says what is missing. It is never greyed out. */
+function AddOne({ what, missing, onAdd, testId }: { what: string; missing: string | null; onAdd(): void; testId: string }) {
+  const [refused, setRefused] = useState(false);
+  return (
+    <div className="ch-foot">
+      <button type="button" className="ch-add" onClick={() => (missing === null ? onAdd() : setRefused(true))} data-testid={`add-${testId}`}>
+        <Plus />
+        {what}
+      </button>
+      {refused && missing !== null && (
+        <p className="ch-refused" role="alert" data-testid={`add-${testId}-refused`}>
+          {missing}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A number the document holds itself or the whole setting that holds it: a switch between the two, then the number or the setting's chip. The setting's own row stands under the declaration. */
+function NumberOrSetting({ doc, value, label, least, onChange, testId }: { doc: Document; value: number | string; label: string; least: number; onChange(v: number | string): void; testId: string }) {
+  const settings = wholeSettings(doc);
+  const [refused, setRefused] = useState(false);
+  const kind = typeof value === "string" ? "setting" : "number";
+  return (
+    <>
+      <span className="ch-choice" role="radiogroup" aria-label={label} data-testid={`${testId}-holds`} data-value={kind}>
+        {(["number", "setting"] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            aria-checked={k === kind}
+            className="ch-opt"
+            onClick={() => {
+              if (k === kind) return;
+              setRefused(k === "setting" && settings.length === 0);
+              if (k === "number") onChange(least);
+              else if (settings[0] !== undefined) onChange(settings[0]);
+            }}
+            data-testid={`${testId}-holds-${k}`}
+          >
+            <span>{t(`workspace.scoring.holds.${k}`)}</span>
+          </button>
+        ))}
+      </span>
+      {typeof value === "string" ? <Reads doc={doc} value={value} options={settings} onChange={onChange} testId={`${testId}-setting`} /> : <AmountField value={value} label={label} onChange={(v) => v !== null && v >= least && onChange(v)} testId={testId} />}
+      {refused && (
+        <span className="ch-refused" role="alert" data-testid={`${testId}-refused`}>
+          {t("workspace.edit.no_whole_any")}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** What a multiplier scales by: the four kinds as a switch, the setting it reads, and by a field, the field. A kind the document cannot hold says why when pressed. */
+function ScalesBy({ doc, m, write }: { doc: Document; m: Document["multipliers"][number]; write(next: Document, summary: string): void }) {
+  const [refused, setRefused] = useState<string | null>(null);
+  const by = byOf(m);
+  const setting = "percent" in m.by ? m.by.percent : m.by.table;
+  return (
+    <>
+      <Field label={t("workspace.scoring.by")}>
+        <Choice
+          group="multipliers.by"
+          values={BYS}
+          value={by}
+          glyphOf={(v) => (v === "percent" ? v : `table.${v}`)}
+          label={t("workspace.scoring.by")}
+          onChange={(v) => {
+            const why = byProblem(doc, m.id, v as By);
+            setRefused(why === null ? null : t(`workspace.scoring.by.${why}`));
+            if (why === null) write(withScaledBy(doc, m.id, v as By), `multiplier ${m.id}: by ${v}`);
+          }}
+          testId={`scales-by-${m.id}`}
+        />
+        <span className="ch-dim">{t(`workspace.scoring.by.${by === "percent" ? by : `table.${by}`}`)}</span>
+        {"field" in m.by && <Pick value={m.by.field} what={t("workspace.kind.field")} label={t("workspace.scoring.by_field")} options={indexable(doc, m)} onChange={(f) => f !== null && write(withScaleRead(doc, m.id, { field: f }), `multiplier ${m.id}: by the field ${f}`)} testId={`by-field-${m.id}`} />}
+        {refused && (
+          <span className="ch-refused" role="alert" data-testid={`scales-by-${m.id}-refused`}>
+            {refused}
+          </span>
+        )}
+      </Field>
+      <Field label={t(by === "percent" ? "workspace.scoring.percent" : "workspace.scoring.table")}>
+        <Reads doc={doc} value={setting} options={by === "percent" ? wholeSettings(doc) : listSettings(doc)} onChange={(id) => write(withScaleRead(doc, m.id, { setting: id }), `multiplier ${m.id}: reads ${id}`)} testId={`reads-${m.id}`} />
+      </Field>
+    </>
+  );
+}
+
+const END_KEY: Readonly<Record<TaskEnd, string>> = { "done": "done", "given-up": "given_up", "out-of-time": "out_of_time" };
+
+/**
+ * How a task ends and what it is graded against (ADR 0177). The three endings are switches, any number on and one at
+ * least: given up reads a control and out of time a whole setting, each a chip that picks. Graded is one of three,
+ * and a graded task reads the list setting that holds what each grade takes. A press the document cannot hold
+ * changes nothing and says what is missing.
+ */
+function TaskEnding({ doc, k, write }: { doc: Document; k: Document["tasks"][number]; write(next: Document, summary: string): void }) {
+  const [refused, setRefused] = useState<{ at: "ends" | "graded"; why: string } | null>(null);
+  const says = (at: "ends" | "graded") =>
+    refused?.at === at && (
+      <span className="ch-refused" role="alert" data-testid={`task-${at}-${k.id}-refused`}>
+        {refused.why}
+      </span>
+    );
+  return (
+    <>
+      <Field label={t("workspace.scoring.ends")}>
+        <span className="ch-fields" role="group" aria-label={t("workspace.scoring.ends")} data-testid={`task-ends-${k.id}`} data-value={k.ends.join(" ")}>
+          {TASK_ENDS.map((end) => {
+            const on = k.ends.includes(end);
+            return (
+              <button
+                key={end}
+                type="button"
+                className={`ch-chip ch-link ch-many${on ? " is-link" : ""}`}
+                aria-pressed={on}
+                onClick={() => {
+                  const why = taskProblem(doc, k.id, { end, on: !on });
+                  setRefused(why === null ? null : { at: "ends", why: t(`workspace.scoring.task.${why}`, { id: k.id }) });
+                  if (why === null) write(withTaskEnd(doc, k.id, end, !on), `task ${k.id}: ${on ? "no longer ends" : "ends"} ${end}`);
+                }}
+                data-testid={`task-ends-${k.id}-${end}`}
+              >
+                <Glyph group="tasks.ends" value={end} size={14} />
+                {t(`workspace.scoring.end.${END_KEY[end]}`)}
+              </button>
+            );
+          })}
+        </span>
+        {k.control !== undefined && <Pick value={k.control} what={t("workspace.kind.control")} label={t("workspace.scoring.given_up_with")} options={givers(doc, k.id)} onChange={(id) => id !== null && write(withTaskRead(doc, k.id, { control: id }), `task ${k.id}: given up with ${id}`)} testId={`task-control-${k.id}`} />}
+        {k.setting !== undefined && <Reads doc={doc} value={k.setting} options={wholeSettings(doc)} onChange={(id) => write(withTaskRead(doc, k.id, { setting: id }), `task ${k.id}: timed by ${id}`)} testId={`task-setting-${k.id}`} />}
+        {says("ends")}
+      </Field>
+      <Field label={t("workspace.scoring.graded")}>
+        <Choice
+          group="tasks.graded"
+          values={TASK_GRADED}
+          value={k.graded}
+          label={t("workspace.scoring.graded")}
+          onChange={(v) => {
+            const why = taskProblem(doc, k.id, { graded: v as TaskGraded });
+            setRefused(why === null ? null : { at: "graded", why: t(`workspace.scoring.task.${why}`, { id: k.id }) });
+            if (why === null) write(withTaskGraded(doc, k.id, v as TaskGraded), `task ${k.id}: graded by ${v}`);
+          }}
+          testId={`task-graded-${k.id}`}
+        />
+        <span className="ch-dim">{t(`workspace.scoring.graded.${k.graded}`)}</span>
+        {k.steps !== undefined && <Reads doc={doc} value={k.steps} options={listSettings(doc)} onChange={(id) => write(withTaskRead(doc, k.id, { steps: id }), `task ${k.id}: grades read ${id}`)} testId={`task-steps-${k.id}`} />}
+        {says("graded")}
+      </Field>
+    </>
+  );
+}
+
+const COMPARES = [">", ">=", "==", "!=", "<=", "<"] as const;
+const COMPARE_WORD: Readonly<Record<string, string>> = { ">": "above", ">=": "at_least", "==": "is", "!=": "is_not", "<=": "at_most", "<": "below" };
+const CONDITION = /^\s*(\S+)\s*(>=|<=|==|!=|>|<)\s*(\S+)\s*$/;
+
+/**
+ * The moment's condition: one comparison of a field of its event against a whole number, a setting or another
+ * field. A button until there is one; then the field, how it compares and the value, with the cross that drops it.
+ * A value that names nothing is kept as typed and said in red, and the document is not changed.
+ */
+function Condition({ doc, event, when, first, onChange }: { doc: Document; event: string; when: string | undefined; first: string; onChange(when: string | null): void }) {
+  const fields = Object.keys(doc.events.find((e) => e.id === event)?.fields ?? {});
+  const settings = doc.settings.map((s) => s.id);
+  const m = when === undefined ? null : CONDITION.exec(when);
+  const [text, setText] = useState(m?.[3] ?? "");
+  const [was, setWas] = useState(m?.[3] ?? "");
+  if (m && m[3] !== was) {
+    setWas(m[3]!);
+    setText(m[3]!);
+  }
+  if (when === undefined)
+    return (
+      <button type="button" className="ch-add" onClick={() => onChange(`${first} > 0`)} data-testid="moment-when-add">
+        <Plus />
+        {t("workspace.scoring.condition")}
+      </button>
+    );
+  // A condition written some other way is shown as written, and may be dropped.
+  if (!m)
+    return (
+      <>
+        <span className="ch-dim mono">{when}</span>
+        <Remove what={t("workspace.scoring.the_condition")} onPress={() => onChange(null)} testId="moment-when-remove" />
+      </>
+    );
+  const [, left, op, right] = m as unknown as [string, string, string, string];
+  const wrong = text.trim() === "" || whenProblem(`${left} ${op} ${text.trim()}`, fields, settings) !== null;
+  return (
+    <>
+      <Pick value={left} what={t("workspace.kind.field")} label={t("workspace.scoring.when")} options={fields.includes(left.replace(/\.length$/, "")) ? fields.map((f) => (f === left.replace(/\.length$/, "") ? left : f)) : [left, ...fields]} onChange={(f) => f !== null && onChange(`${f} ${op} ${right}`)} testId="moment-when-field" />
+      <Pick value={op} what="" label={t("workspace.scoring.compares")} options={COMPARES} hint={(o) => t(`workspace.scoring.compare.${COMPARE_WORD[o]}`)} onChange={(o) => o !== null && onChange(`${left} ${o} ${right}`)} testId="moment-when-op" />
+      <input
+        type="text"
+        className="tune-number mono ws-amount"
+        value={text}
+        aria-label={t("workspace.scoring.when_value")}
+        aria-invalid={wrong}
+        onChange={(e) => {
+          setText(e.target.value);
+          const next = `${left} ${op} ${e.target.value.trim()}`;
+          if (e.target.value.trim() !== "" && whenProblem(next, fields, settings) === null) onChange(next);
+        }}
+        data-testid="moment-when-value"
+      />
+      <Remove what={t("workspace.scoring.the_condition")} onPress={() => onChange(null)} testId="moment-when-remove" />
+      {wrong && (
+        <span className="ch-refused" role="alert" data-testid="moment-when-wrong">
+          {t("workspace.scoring.when_wrong")}
+        </span>
+      )}
     </>
   );
 }
@@ -1040,10 +1262,14 @@ function ScoringChapter({ c }: { c: Ctx }) {
   };
   const events = doc.events.map((e) => e.id);
   const pays = paying(doc);
+  // The streak stays while a multiplier scales by it: its cross, pressed, says which.
+  const [pressed, setPressed] = useState(false);
+  const scaledByStreak = streakReadBy(doc);
+  const held = pressed && scaledByStreak.length > 0;
   const payouts = shown(c, doc.payouts, (p) => [p.id, p.description, t("workspace.payouts")], (p) => at.payouts[p.id] ?? []);
   const multipliers = shown(c, doc.multipliers, (m) => [m.id, m.description, t("workspace.multipliers")], (m) => at.multipliers[m.id] ?? []);
   const streak = doc.streak ? some(c, at.streak, t("workspace.streak"), t("workspace.streak_grace")) : null;
-  const tasks = shown(c, doc.tasks, (k) => [k.id, k.description, t("workspace.sec.tasks")]);
+  const tasks = shown(c, doc.tasks, (k) => [k.id, k.description, t("workspace.sec.tasks")], (k) => at.tasks[k.id] ?? []);
   const moment = doc.moment ? some(c, at.moment, t("workspace.sec.moment"), doc.moment.event) : null;
   const gauges = shown(c, doc.gauges, (g) => [g.id, g.description, t("workspace.sec.gauges")], (g) => at.gauges[g.id] ?? []);
   const stats = shown(c, doc.stats, (s) => [s.id, s.description, t("workspace.sec.stats")]);
@@ -1092,7 +1318,6 @@ function ScoringChapter({ c }: { c: Ctx }) {
       {multipliers.length > 0 ? (
         <Sec key="multipliers" id="multipliers" title={t("workspace.multipliers")} count={doc.multipliers.length} says={t("workspace.multipliers_says")}>
           {multipliers.map(({ it: m, under }) => {
-            const by = "percent" in m.by ? "percent" : `table.${m.by.index}`;
             return (
               <EditDecl key={m.id} L={L} kind="multiplier" id={m.id} testId={`multiplier-${m.id}`} says={m.description} onSays={(text) => write(withDescription(doc, "multiplier", m.id, text), `multiplier ${m.id}: described`)}>
                 <Field label={t("workspace.scoring.scales")}>
@@ -1109,9 +1334,7 @@ function ScoringChapter({ c }: { c: Ctx }) {
                 <Field label={t("workspace.scoring.read_on")}>
                   <Named text={m.on} events={events} label={t("workspace.scoring.read_on")} onToggle={(e, on) => write(withMultiplierOn(doc, m.id, e, on), `multiplier ${m.id}: ${on ? "on" : "not on"} ${e}`)} testId={`on-${m.id}`} />
                 </Field>
-                <Field label={t("workspace.scoring.by")}>
-                  <Chip glyph={{ group: "multipliers.by", value: by }}>{t(`workspace.scoring.by.${by}`)}</Chip>
-                </Field>
+                <ScalesBy doc={doc} m={m} write={write} />
                 <Under c={c} settings={under} />
               </EditDecl>
             );
@@ -1127,7 +1350,23 @@ function ScoringChapter({ c }: { c: Ctx }) {
       )}
       {doc.streak ? (
         streak !== null && (
-          <Sec key="streak" id="streak" title={t("workspace.streak")} says={doc.streak.breaksOn.length > 0 ? t("workspace.streak_says", { builds: doc.streak.builds.event, breaks: doc.streak.breaksOn.join(", ") }) : t("workspace.streak_says_unbroken", { builds: doc.streak.builds.event })}>
+          <Sec key="streak" id="streak" title={t("workspace.streak")} tool={
+              <Remove
+                what={t("workspace.scoring.the_streak")}
+                refused={held}
+                onPress={() => {
+                  setPressed(scaledByStreak.length > 0);
+                  if (scaledByStreak.length === 0) write(streakRemoved(doc), "streak removed");
+                }}
+                testId="remove-streak"
+              />
+            } says={doc.streak.breaksOn.length > 0 ? t("workspace.streak_says", { builds: doc.streak.builds.event, breaks: doc.streak.breaksOn.join(", ") }) : t("workspace.streak_says_unbroken", { builds: doc.streak.builds.event })}>
+            {held && (
+              <div className="ch-held" role="alert" data-testid="held-streak">
+                <p className="ch-refused">{t("workspace.scoring.streak_stays")}</p>
+                <Links refs={scaledByStreak.map((name) => ({ file: "puzzle.json", what: t("workspace.kind.multiplier"), name, place: { chapter: "scoring" } }))} onGoto={c.onGoto} tone="bad" testId="held-links-streak" />
+              </div>
+            )}
             <div className="ch-decl" data-testid="streak">
               <Field label={t("workspace.scoring.builds")}>
                 <Named text={doc.streak.builds.event} events={events} label={t("workspace.scoring.builds")} onToggle={(e, on) => write(withStreakOf(doc, { builds: { event: e, on } }), `streak ${on ? "builds" : "does not build"} on ${e}`)} testId="streak-builds" />
@@ -1138,10 +1377,11 @@ function ScoringChapter({ c }: { c: Ctx }) {
               <Field label={t("workspace.scoring.counts")}>
                 <Choice group="streak.counts" values={["moves", "events"]} value={doc.streak.counts ?? "moves"} words label={t("workspace.scoring.counts")} onChange={(counts) => write(withStreakOf(doc, { counts: counts as "moves" | "events" }), `streak counts ${counts}`)} testId="streak-counts" />
               </Field>
-              {typeof doc.streak.grace === "number" && (
+              {/* A streak that counts events has no misses, and so no grace. */}
+              {doc.streak.counts !== "events" && (
                 <>
                   <Field label={t("workspace.streak_grace")}>
-                    <AmountField value={doc.streak.grace} label={t("workspace.streak_grace")} onChange={(grace) => grace !== null && write(withStreak(doc, { grace }), `streak grace ${grace}`)} testId="streak-grace" />
+                    <NumberOrSetting doc={doc} value={doc.streak.grace} label={t("workspace.streak_grace")} least={0} onChange={(grace) => write(withGrace(doc, grace), `streak grace ${grace}`)} testId="streak-grace" />
                   </Field>
                   <p className="ch-desc">{t("workspace.streak_grace_says")}</p>
                 </>
@@ -1151,18 +1391,25 @@ function ScoringChapter({ c }: { c: Ctx }) {
           </Sec>
         )
       ) : (
-        c.q === "" && <Empty key="streak" id="streak" title={t("workspace.streak")} says={t("workspace.sec.streak_says")} />
+        c.q === "" && (
+          <Empty key="streak" id="streak" title={t("workspace.streak")} says={t("workspace.sec.streak_says")}>
+            <AddOne what={t("workspace.streak")} missing={doc.events.length === 0 ? t("workspace.scoring.streak_no_event") : null} onAdd={() => write(streakAdded(doc) ?? doc, "streak added")} testId="streak" />
+          </Empty>
+        )
       )}
       {tasks.length > 0 ? (
         <Sec key="tasks" id="tasks" title={t("workspace.sec.tasks")} count={doc.tasks.length} says={t("workspace.sec.tasks_says")}>
-          {tasks.map(({ it: k }) => (
+          {tasks.map(({ it: k, under }) => (
             <EditDecl key={k.id} L={L} kind="task" id={k.id} testId={`task-${k.id}`} says={k.description} onSays={(text) => write(withDescription(doc, "task", k.id, text), `task ${k.id}: described`)}>
               <Field label={t("workspace.scoring.open")}>
                 <Whole value={k.open} label={t("workspace.scoring.open")} unit={t("workspace.scoring.at_once")} onChange={(open) => write(withTask(doc, k.id, { open }), `task ${k.id}: ${open} open`)} testId={`open-${k.id}`} />
               </Field>
+              <TaskEnding doc={doc} k={k} write={write} />
               <Field label={t("workspace.scoring.grades")}>
                 <States states={k.grades} first={t("workspace.scoring.best_first")} onChange={(grades, summary) => write(withTask(doc, k.id, { grades }), `task ${k.id}: ${summary}`)} testId={`grades-${k.id}`} />
+                {k.graded !== "none" && <span className="ch-dim">{t(`workspace.scoring.steps.${k.graded}`, { n: String(Math.max(0, k.grades.length - (k.graded === "par" ? 2 : 1))) })}</span>}
               </Field>
+              <Under c={c} settings={under} />
             </EditDecl>
           ))}
           {c.q === "" && <ListFoot L={L} kind="task" />}
@@ -1176,27 +1423,31 @@ function ScoringChapter({ c }: { c: Ctx }) {
       )}
       {doc.moment ? (
         moment !== null && (
-          <Sec key="moment" id="moment" title={t("workspace.sec.moment")} says={t("workspace.sec.moment_says")}>
+          <Sec key="moment" id="moment" title={t("workspace.sec.moment")} tool={<Remove what={t("workspace.scoring.the_moment")} onPress={() => write(momentRemoved(doc), "moment removed")} testId="remove-moment" />} says={t("workspace.sec.moment_says")}>
             <div className="ch-decl" data-testid="moment">
               <Field label={t("workspace.scoring.moment_event")}>
-                <Chip>
-                  <span className="mono">{doc.moment.event}</span>
-                </Chip>
+                <Pick value={doc.moment.event} what={t("workspace.kind.event")} label={t("workspace.scoring.moment_event")} options={sizable(doc)} hint={(e) => sizes(doc, e).join(", ")} onChange={(e) => e !== null && write(withMoment(doc, { event: e }), `moment on ${e}`)} testId="moment-event" />
+              </Field>
+              <Field label={t("workspace.scoring.when")}>
+                <Condition doc={doc} event={doc.moment.event} when={doc.moment.when} first={doc.moment.size} onChange={(when) => write(withMoment(doc, { when }), when === null ? "moment: no condition" : `moment when ${when}`)} />
               </Field>
               <Field label={t("workspace.scoring.moment_size")}>
-                <Chip>
-                  <span className="mono">{doc.moment.size}</span>
-                </Chip>
+                <Pick value={doc.moment.size} what={t("workspace.kind.field")} label={t("workspace.scoring.moment_size")} options={sizes(doc, doc.moment.event)} onChange={(f) => f !== null && write(withMoment(doc, { size: f }), `moment sized by ${f}`)} testId="moment-size" />
+                <span className="ch-dim">{t("workspace.scoring.moment_size_says")}</span>
               </Field>
               <Field label={t("workspace.scoring.most")}>
-                <Amount value={doc.moment.most} />
+                <NumberOrSetting doc={doc} value={doc.moment.most} label={t("workspace.scoring.most")} least={1} onChange={(most) => write(withMoment(doc, { most }), `moment most ${most}`)} testId="moment-most" />
               </Field>
               <Under c={c} settings={moment} />
             </div>
           </Sec>
         )
       ) : (
-        c.q === "" && <Empty key="moment" id="moment" title={t("workspace.sec.moment")} says={t("workspace.sec.moment_says")} />
+        c.q === "" && (
+          <Empty key="moment" id="moment" title={t("workspace.sec.moment")} says={t("workspace.sec.moment_says")}>
+            <AddOne what={t("workspace.scoring.moment")} missing={sizable(doc).length === 0 ? t("workspace.scoring.moment_no_size") : null} onAdd={() => write(momentAdded(doc) ?? doc, "moment added")} testId="moment" />
+          </Empty>
+        )
       )}
       {gauges.length > 0 ? (
         <Sec key="gauges" id="gauges" title={t("workspace.sec.gauges")} count={doc.gauges.length} says={t("workspace.sec.gauges_says")}>

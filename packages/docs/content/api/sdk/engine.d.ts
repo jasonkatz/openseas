@@ -14,6 +14,7 @@ export interface Rules<P extends Puzzle, S> {
   onTick?: On<P, S, [tick: Tick]>;
   onSignal?: On<P, S, [signal: Signal<P>]>;
   onTaskNeeded?: On<P, S>;
+  onTaskEnd?: On<P, S, [ended: TaskEnded]>;
   onOpen?: { [Ph in PhaseId<P>]?: On<P, S> };
   onClose?: { [Ph in PhaseId<P>]?: On<P, S> };
   onTurn?: On<P, S, [seat: Seat]>;
@@ -80,7 +81,7 @@ export interface Changes<P extends Puzzle> {
   pay(payout: PayoutId<P>, to: Seat | Side): this;
   set(id: CountId<P>, value: number): this;
   signal(id: string, value: number | boolean): this;
-  open(task: TaskId<P>, holds?: { readonly [name: string]: unknown }): this;
+  open(task: TaskId<P>, holds?: { readonly [name: string]: unknown }, target?: TaskTarget): this;
   done(task: TaskId<P>): this;
   gather(into: ZoneRef, ...from: ZoneRef[]): this;
   shuffle(zone: ZoneRef): this;
@@ -174,7 +175,9 @@ export type Event<P extends Puzzle, E extends EventId<P> = EventId<P>> = { [K in
 export type EventFields<P extends Puzzle, E extends EventId<P>> = { readonly [K in keyof P["events"][E] as P["events"][E][K] extends Points ? never : K]: P["events"][E][K] };
 export type Signal<P extends Puzzle, G extends SignalId<P> = SignalId<P>> = { [K in G]: { readonly signal: K; readonly seat: Seat | null; readonly value: P["signals"][K] } }[G];
 
-export interface OpenTask { readonly task: string; readonly holds: { readonly [name: string]: unknown } }
+export interface OpenTask { readonly task: string; readonly holds: { readonly [name: string]: unknown }; readonly par?: number; readonly best?: number }
+export interface TaskTarget { readonly par?: number; readonly best?: number }
+export interface TaskEnded { readonly task: string; readonly ended: "done" | "given-up" | "out-of-time"; readonly grade?: string; readonly holds: { readonly [name: string]: unknown } }
 export interface Tick { readonly n: number; readonly ms: number }
 export interface Tried<P extends Puzzle, S> { readonly events: readonly Event<P>[]; readonly points: number; readonly view: View<P, S> }
 export interface Outcome { readonly reason: string; readonly placing: readonly (readonly Side[])[] }
