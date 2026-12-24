@@ -2098,6 +2098,37 @@ test.describe("the puzzle workspace", () => {
       await expect.poll(() => copy()).toEqual(merged);
     });
 
+    test("Scoring sets how a task ends and what it is graded against, each refused in words where the document cannot hold it (ADR 0176)", async ({ page }) => {
+      const s = await workspaceService(page, { login: "octo" });
+      await page.goto("/projects/swap?chapter=scoring");
+      await settled(page);
+      type Doc = { tasks: { id: string; ends: string[]; graded: string; setting?: string; control?: string; steps?: string }[]; events: { id: string }[] };
+      const copy = (): Doc => JSON.parse(s.copies.get("swap")?.files["puzzle.json"] ?? swapFiles()["puzzle.json"]!);
+      await page.getByTestId("add-task").click();
+      await page.getByTestId("new-task").fill("order");
+      await page.getByTestId("new-task").press("Enter");
+      await expect(page.getByTestId("task-ends-order")).toHaveAttribute("data-value", "done");
+      // Swap has no control, so nothing gives the order up: said in words, and nothing changes.
+      await page.getByTestId("task-ends-order-given-up").click();
+      await expect(page.getByTestId("task-ends-order-refused")).toContainText("control");
+      // Out of time reads a whole setting, a chip that picks, and the ending is reported on an event of the task's id.
+      await page.getByTestId("task-ends-order-out-of-time").click();
+      await expect.poll(() => copy().tasks[0]).toMatchObject({ ends: ["done", "out-of-time"], setting: "width" });
+      await expect.poll(() => copy().events.some((e) => e.id === "order")).toBe(true);
+      await page.getByTestId("task-setting-order").click();
+      await page.getByTestId("task-setting-order-moves").click();
+      await expect.poll(() => copy().tasks[0]?.setting).toBe("moves");
+      // A task ends some way: its last ending stays.
+      await page.getByTestId("task-ends-order-done").click();
+      await expect.poll(() => copy().tasks[0]?.ends).toEqual(["out-of-time"]);
+      await page.getByTestId("task-ends-order-out-of-time").click();
+      await expect(page.getByTestId("task-ends-order-refused")).toContainText("at least one way");
+      // Graded takes two grades at least, and Swap's order has none.
+      await page.getByTestId("task-graded-order-par").click();
+      await expect(page.getByTestId("task-graded-order-refused")).toContainText("two grades");
+      await expect.poll(() => copy().tasks[0]?.graded).toBe("none");
+    });
+
     test("Scoring adds and removes the streak and the moment, and changes what a multiplier scales by, each refused in words where the document cannot hold it (ADR 0174)", async ({ page }) => {
       const s = await workspaceService(page, { login: "octo" });
       await page.goto("/projects/swap?chapter=scoring");

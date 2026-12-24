@@ -2461,5 +2461,22 @@
   "workspace.zones.seen_seat": "its seat",
   "workspace.zones.seen_side": "its side",
   "workspace.zones.seen_nobody": "nobody",
-  "workspace.kind.stage": "stage"
+  "workspace.kind.stage": "stage",
+  "workspace.scoring.ends": "Ends",
+  "workspace.scoring.end.done": "done",
+  "workspace.scoring.end.given_up": "given up",
+  "workspace.scoring.end.out_of_time": "out of time",
+  "workspace.scoring.given_up_with": "The control that gives it up",
+  "workspace.scoring.graded": "Graded",
+  "workspace.scoring.graded.none": "not graded: it pays as its event pays",
+  "workspace.scoring.graded.par": "by par: the fewest moves that can finish it, said by the rules",
+  "workspace.scoring.graded.best": "by best: the most any play could score from it, said by the rules",
+  "workspace.scoring.steps.par": "The first is at par, and the last takes what is left, given up and out of time with it. The list holds {n} between: the moves over par each allows.",
+  "workspace.scoring.steps.best": "The last takes what is left, given up and out of time with it. The list holds {n}: the share of best, in hundredths, each of the others takes.",
+  "workspace.scoring.task.last_end": "{id} ends at least one way.",
+  "workspace.scoring.task.no_control": "No control is free to give a task up. Add one that makes a move under Controls in Round.",
+  "workspace.scoring.task.no_whole": "No whole setting times it. Add one under More numbers.",
+  "workspace.scoring.task.no_grades": "A graded task has two grades at least. Add them under Grades.",
+  "workspace.scoring.task.no_list": "No setting holds a list for what each grade takes. Add one under More numbers.",
+  "workspace.scoring.task.grade_taken": "The event {id} carries a grade that is no number, so the task's grade has no place on it."
 }

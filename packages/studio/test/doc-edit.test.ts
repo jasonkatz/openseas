@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { documentProblem, shapeProblems, type Document } from "@openseas/puzzle";
-import { byOf, byProblem, indexable, momentAdded, momentRemoved, sizable, sizes, streakAdded, streakReadBy, streakRemoved, withGrace, withMoment, withScaleRead, withScaledBy, FIRST_TICK_MS, added, broughtBy, countable, declared, eventsIn, fieldReadBy, namesEvent, paying, withCheck, withCounts, withCovered, withDraw, withEventRenamed, withEventSwitched, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, nameProblem, restored, wholeFrom, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb } from "../src/workspace/docEdit.js";
+import { givers, taskProblem, withControl, withTaskEnd, withTaskGraded, withTaskRead, byOf, byProblem, indexable, momentAdded, momentRemoved, sizable, sizes, streakAdded, streakReadBy, streakRemoved, withGrace, withMoment, withScaleRead, withScaledBy, FIRST_TICK_MS, added, broughtBy, countable, declared, eventsIn, fieldReadBy, namesEvent, paying, withCheck, withCounts, withCovered, withDraw, withEventRenamed, withEventSwitched, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, nameProblem, restored, wholeFrom, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb } from "../src/workspace/docEdit.js";
 
 /** What a chapter changes of a document in its place (ADR 0157): each edit keeps the document's shape, and changes only what it names. */
 
@@ -338,6 +338,53 @@ describe("an edit to a declaration of Deal or Scoring", () => {
     expect(byProblem(one, "bonus", "streak")).toBe("no_list");
     expect(withScaledBy(one, "bonus", "streak")).toBe(one);
     for (const d of [percent, field]) expect(shapeProblems(d)).toEqual([]);
+  });
+
+  it("sets how a task ends and what it is graded against, and refuses what the document could not hold (ADR 0176)", () => {
+    const refining = read("refining");
+    // Refining has no control, so nothing gives its fill up. Done is its one ending, and stays.
+    expect(taskProblem(refining, "fill", { end: "given-up", on: true })).toBe("no_control");
+    expect(withTaskEnd(refining, "fill", "given-up", true)).toBe(refining);
+    expect(taskProblem(refining, "fill", { end: "done", on: false })).toBe("last_end");
+    expect(withTaskEnd(refining, "fill", "done", false)).toBe(refining);
+    // A switch gives nothing up: a button that makes a move does.
+    const button = withControl(added(refining, "control", "scrap")!, "scrap", { move: "draw" });
+    expect(givers(added(refining, "control", "scrap")!, "fill")).toEqual([]);
+    expect(givers(button, "fill")).toEqual(["scrap"]);
+    const given = withTaskEnd(button, "fill", "given-up", true);
+    expect(given.tasks[0]).toMatchObject({ ends: ["done", "given-up"], control: "scrap" });
+    // The loop reports the ending on an event of the task's id, and refuses a give-up with words of its own.
+    expect(given.events.find((e) => e.id === "fill")).toEqual({ id: "fill", description: "", fields: {} });
+    expect(given.texts.at(-1)).toMatchObject({ key: "reason.no_task", form: "line" });
+    expect(documentProblem(given)).toBeNull();
+    const timed = withTaskEnd(given, "fill", "out-of-time", true);
+    expect(timed.tasks[0]).toMatchObject({ ends: ["done", "given-up", "out-of-time"], setting: wholeSettings(refining)[0] });
+    expect(documentProblem(timed)).toBeNull();
+    const other = wholeSettings(refining)[1]!;
+    expect(withTaskRead(timed, "fill", { setting: other }).tasks[0]!.setting).toBe(other);
+    expect(withTaskRead(timed, "fill", { setting: "nothing" })).toBe(timed);
+    expect(withTaskRead(refining, "fill", { setting: other })).toBe(refining);
+    const back = withTaskEnd(withTaskEnd(timed, "fill", "given-up", false), "fill", "out-of-time", false);
+    expect(back.tasks[0]).toEqual(refining.tasks[0]);
+    // Graded takes two grades and a list. The event then carries the grade, and the last two grades stay.
+    expect(taskProblem(timed, "fill", { graded: "par" })).toBe("no_grades");
+    expect(withTaskGraded(timed, "fill", "par")).toBe(timed);
+    expect(taskProblem(withTask(timed, "fill", { grades: ["clean", "full", "slow"] }), "fill", { graded: "par" })).toBe("no_list");
+    const salvage = read("salvage");
+    const grades = withTask(salvage, "bounty", { grades: ["clean", "full", "slow"] });
+    const lists = grades.settings.filter((s) => s.type === "list").map((s) => s.id);
+    const par = withTaskGraded(grades, "bounty", "par");
+    expect(par.tasks[0]).toMatchObject({ graded: "par", steps: lists[0] });
+    // Salvage has an event of the bounty's id already: it is given the grade to carry.
+    expect(par.events.find((e) => e.id === "bounty")!.fields).toMatchObject({ grade: "number" });
+    expect(par.events).toHaveLength(salvage.events.length);
+    expect(documentProblem(par)).toBeNull();
+    expect(shapeProblems(par)).toEqual([]);
+    expect(withTaskGraded(par, "bounty", "best").tasks[0]).toMatchObject({ graded: "best", steps: lists[0] });
+    expect(withTask(par, "bounty", { grades: ["clean"] })).toBe(par);
+    const none = withTaskGraded(par, "bounty", "none");
+    expect(none.tasks[0]).not.toHaveProperty("steps");
+    expect(documentProblem(none)).toBeNull();
   });
 
   it("adds and removes the streak, keeps one a multiplier scales by, and sets its grace to a number or a setting", () => {

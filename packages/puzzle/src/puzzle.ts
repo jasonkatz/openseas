@@ -4,7 +4,7 @@
 import { eventsNamed } from "./loop.js";
 import { shapeProblems } from "./shape.js";
 import { whenProblem } from "./when.js";
-import type { AnyMove, AnySignal, CheckDecl, Ctx, Document, DrawDecl, EndDecl, Evaluation, Event, EventDecl, GaugeDecl, LayerDecl, Moment, MoveDecl, MultiplierDecl, PayoutDecl, PieceDecl, Puzzle, Rules, Setting, SettingDecl, SignalDecl, StageDecl, StatDecl, StreakDecl, TaskDecl, TerrainDecl, TextDecl, Tick, View } from "./types.js";
+import type { AnyMove, AnySignal, CheckDecl, Ctx, Document, DrawDecl, EndDecl, Evaluation, Event, EventDecl, GaugeDecl, LayerDecl, Moment, MoveDecl, MultiplierDecl, PayoutDecl, PieceDecl, Puzzle, Rules, Setting, SettingDecl, SignalDecl, StageDecl, StatDecl, StreakDecl, TaskDecl, TaskEnded, TerrainDecl, TextDecl, Tick, View } from "./types.js";
 
 /** A part's hooks. Each is handed the part's own state, and an "on" hook gives back the next one, or nothing to keep it. */
 export interface PartHooks<S = any> {
@@ -19,6 +19,7 @@ export interface PartHooks<S = any> {
   /** One answer for each signal in the part has a say on. */
   onSignal?: Record<string, (ctx: Ctx<S>, signal: any) => S | void>;
   onTaskNeeded?(ctx: Ctx<S>): S | void;
+  onTaskEnd?(ctx: Ctx<S>, ended: TaskEnded): S | void;
   listMoves?(view: View<S>): AnyMove[];
   hint?(view: View<S>): AnyMove | null;
   pointsFor?(event: Event, paid: number): number;
@@ -126,6 +127,7 @@ export const MERGE = {
   onTick: "every part, in the order listed",
   onSignal: "every part with a say on the signal, in order",
   onTaskNeeded: "every part, in order",
+  onTaskEnd: "every part, in order",
   listMoves: "every part's moves, in order",
   hint: "the first part with an answer",
   pointsFor: "each part in order, handed what the last one paid",
@@ -170,6 +172,7 @@ export function mergeHooks<M extends AnyMove>(all: readonly Part<any>[], last?: 
   if (any("onSignal")) rules.onSignal = (ctx, signal: AnySignal) => tell(ctx, (p, c) => p.hooks.onSignal?.[signal.signal]?.(c, signal));
   if (any("onTick")) rules.onTick = (ctx, tick) => tell(ctx, (p, c) => p.hooks.onTick?.(c, tick));
   if (any("onTaskNeeded")) rules.onTaskNeeded = (ctx) => tell(ctx, (p, c) => p.hooks.onTaskNeeded?.(c));
+  if (any("onTaskEnd")) rules.onTaskEnd = (ctx, ended) => tell(ctx, (p, c) => p.hooks.onTaskEnd?.(c, ended));
   if (any("listMoves")) rules.listMoves = (view) => onAt(view).flatMap((p) => p.hooks.listMoves?.(own(view, p.name, statesOf(view))) ?? []) as M[];
   if (any("hint")) rules.hint = (view) => onAt(view).reduce<AnyMove | null>((found, p) => found ?? p.hooks.hint?.(own(view, p.name, statesOf(view))) ?? null, null) as M | null;
   if (pays.length) rules.pointsFor = (event, paid) => pays.reduce((n, f) => f(event, n), paid);
@@ -184,6 +187,7 @@ const REASON_SAYS: Readonly<Record<string, string>> = {
   "reason.round_over": "Said when a move is made after the round has ended.",
   "reason.unknown_move": "Said when the board is sent a move the puzzle does not have.",
   "reason.off_board": "Said when a move names a place that is not on the board.",
+  "reason.no_task": "Said when a task is given up and none is open.",
   "reason.side_by_side": "Said when a move is refused because the two pieces picked are not side by side.",
   "reason.no_piece": "Said when a move is refused because the place picked holds no piece.",
   "reason.same_kind": "Said when a move is refused because the two pieces picked are the same kind, so a swap would change nothing.",
@@ -294,6 +298,31 @@ export function documentProblem(doc: Document): string | null {
     if (wrong) return wrong;
     if (!["number", "places"].includes(event(moment.event)!.fields[moment.size] ?? "")) return `the moment's size is ${moment.size}, which is no number or places of the event ${moment.event}`;
     if (typeof moment.most === "string" ? !typed(moment.most, "whole") : !(Number.isInteger(moment.most) && moment.most >= 1)) return `the moment's most is ${moment.most}, which is no whole number, and no whole number among the settings`;
+  }
+  const givers = new Set<string>();
+  for (const k of doc.tasks) {
+    const what = `task ${k.id}`;
+    if (k.ends.length === 0 || new Set(k.ends).size !== k.ends.length) return `${what} ends ${k.ends.length === 0 ? "in no way" : "one way twice"}`;
+    if (k.ends.includes("given-up") !== (k.control !== undefined)) return k.control === undefined ? `${what} may be given up, and names no control that gives it up` : `${what} names the control ${k.control}, and is never given up`;
+    if (k.control !== undefined) {
+      const control = doc.controls.find((c) => c.id === k.control);
+      if (!control) return `${what} is given up with the control ${k.control}, which the puzzle does not have`;
+      if (control.move === "none") return `${what} is given up with the control ${k.control}, which is a switch and makes no move`;
+      if (givers.has(control.move)) return `${what} is given up with the control ${k.control}, whose move gives another task up`;
+      givers.add(control.move);
+      if (!doc.texts.some((x) => x.key === "reason.no_task")) return `${what} may be given up, and the puzzle has no text reason.no_task to say when none is open`;
+    }
+    if (k.ends.includes("out-of-time") !== (k.setting !== undefined)) return k.setting === undefined ? `${what} may run out of time, and names no setting that times it` : `${what} names the setting ${k.setting}, and never runs out of time`;
+    if (k.setting !== undefined && !typed(k.setting, "whole")) return `${what} is timed by ${k.setting}, which is no whole number among the settings`;
+    if ((k.graded !== "none") !== (k.steps !== undefined)) return k.steps === undefined ? `${what} is graded by ${k.graded}, and names no list that says what each grade takes` : `${what} names the list ${k.steps}, and is not graded`;
+    if (k.steps !== undefined && !typed(k.steps, "list")) return `${what} reads ${k.steps} for its grades, which is no list among the settings`;
+    if (k.graded !== "none" && k.grades.length < 2) return `${what} is graded by ${k.graded}, and has fewer than two grades`;
+    // A task the loop grades, or ends itself, is reported on an event of the task's own id.
+    if (k.graded !== "none" || k.ends.some((e) => e !== "done")) {
+      const e = event(k.id);
+      if (!e) return `${what} is ${k.graded !== "none" ? "graded" : "ended by the loop"}, and the puzzle has no event ${k.id} to report it on`;
+      if (k.graded !== "none" && e.fields.grade !== "number") return `${what} is graded, and the event ${k.id} carries no number named grade`;
+    }
   }
   if (doc.evaluation) {
     const { tierStarts: t, paceWindowSeconds } = doc.evaluation;

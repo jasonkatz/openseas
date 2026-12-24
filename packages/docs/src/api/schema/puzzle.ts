@@ -1203,6 +1203,7 @@ const tasks = page({
         when("`ends` holds `out-of-time`", "setting", ref("setting"), "The setting that times it.", { never: "A task that cannot run out of time." }),
         req("graded", en(["par", "Against par: the fewest moves that can finish it."], ["best", "Against best: the most any play could score from it."], ["none", "Not at all. It is done or it is not."]), "What it is graded against."),
         req("grades", arr(name, { noun: "names" }), "Its grades, in order from best, such as `clean`, `full` and `slow`.", { must: "Be empty where `graded` is `none`, and hold at least two names otherwise." }),
+        when("`graded` is `par` or `best`", "steps", ref("setting"), "The list setting that holds what each grade takes. By par: how many moves over par each grade after the first allows, the last grade taking the rest. By best: the share of best, in hundredths, each grade but the last takes.", { never: "A task that is not graded." }),
         opt("next", or({ label: "dealt", type: lit("dealt"), description: "The next one is dealt as soon as one is needed." }, { label: "asked for", type: ref("control"), description: "The player asks for the next one with this control, as a new hand is asked for." }), "How the next one comes.", {
           absent: "`dealt`.",
         }),
@@ -1213,10 +1214,13 @@ const tasks = page({
   rules: [
     "`control` is present exactly when `ends` holds `given-up`, and `setting` exactly when it holds `out-of-time`.",
     "`grades` is empty exactly when `graded` is `none`.",
+    "`steps` is present exactly when the task is graded, and names a list setting.",
+    "A task that is graded, or that can be given up or run out of time, has an event of its own id. The loop reports the ending on it, with the fields it declares of `grade`, `moves`, `done`, `given_up` and `out_of_time`. A graded task's event carries `grade`, a number.",
+    "A control gives up one task only. The move it makes is the loop's own, and the rules are never asked about it.",
     "A puzzle with tasks answers the `onTaskNeeded` hook.",
     "Every task in a round is dealt from the same settings, from the first second to the last. A task never gets harder because the last one went well.",
   ],
-  examples: [fromPaths("tasks"), { title: "A graded task that can be given up or time out", value: { tasks: [{ id: "slab", description: "cut the slab into the blocks shown", open: 1, ends: ["done", "given-up", "out-of-time"], control: "scrap", setting: "slabSeconds", graded: "par", grades: ["clean", "full", "slow"], next: "dealt" }] } }],
+  examples: [fromPaths("tasks"), { title: "A graded task that can be given up or time out", value: { tasks: [{ id: "slab", description: "cut the slab into the blocks shown", open: 1, ends: ["done", "given-up", "out-of-time"], control: "scrap", setting: "slabSeconds", graded: "par", grades: ["clean", "full", "slow"], steps: "slabSlack", next: "dealt" }] } }],
 });
 
 // ---------------------------------------------------------------- words

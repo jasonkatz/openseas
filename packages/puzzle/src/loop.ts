@@ -10,7 +10,7 @@
 import { nextInt, seedFromString, type PrngState } from "./prng.js";
 import { holds } from "./when.js";
 import { DIRECTIONS, TIERS, UNSEEN, isSpot, type Tier } from "./types.js";
-import type { AnyMove, AnySignal, Board, Cell, Change, Changes, CheckDecl, ControlDecl, Ctx, Document, Event, Ground, MapRows, NewPiece, OpenTask, Piece, Puzzle, Rules, Setting, Settings, Spot, SpotChange, View } from "./types.js";
+import type { AnyMove, AnySignal, Board, Cell, Change, Changes, CheckDecl, ControlDecl, Ctx, Document, Event, Ground, MapRows, NewPiece, OpenTask, Piece, Puzzle, Rules, Setting, Settings, Spot, SpotChange, TaskEnd, TaskEnded, View } from "./types.js";
 
 interface State {
   width: number;
@@ -54,6 +54,14 @@ interface State {
   /** What the rules remember: whatever their hooks last gave back. */
   rules: unknown;
   ended: string | null;
+  /** When the entry being run happens, in milliseconds from the round's start: a tick's own time, or a move's. */
+  now: number;
+  /** Whether a move is being made, so it counts among the moves a task has been open for. */
+  inMove: boolean;
+  /** Every point the round's events have reported, so a task knows what was scored while it was open. */
+  paid: number;
+  /** The tasks that have ended and the rules have not been told of yet. Empty between entries. */
+  ending: TaskEnded[];
 }
 
 /** A puzzle with one round's settings and stage: what every part of the loop is handed. */
@@ -108,7 +116,7 @@ export interface Round<M extends AnyMove = AnyMove> {
   readonly last: { readonly events: readonly Event[]; readonly refused: string | null; readonly banked: number; readonly out: readonly AnySignal[] };
 }
 
-const clone = (s: State): State => ({ ...s, cells: [...s.cells], ground: [...s.ground], streams: { ...s.streams }, bags: { ...s.bags }, values: { ...s.values }, tasks: [...s.tasks], zones: Object.fromEntries(Object.entries(s.zones).map(([id, spots]) => [id, [...spots]])), out: { ...s.out } });
+const clone = (s: State): State => ({ ...s, cells: [...s.cells], ground: [...s.ground], streams: { ...s.streams }, bags: { ...s.bags }, values: { ...s.values }, tasks: [...s.tasks], ending: [...s.ending], zones: Object.fromEntries(Object.entries(s.zones).map(([id, spots]) => [id, [...spots]])), out: { ...s.out } });
 /** A copy that draws from throwaway streams, so trying a move never shows or shifts the luck to come. */
 const scratch = (s: State): State => ({ ...clone(s), streams: {}, streamKey: `${s.seed}/try` });
 
@@ -350,7 +358,9 @@ function ctxOf(g: Game, s: State, out: Event[], tally: Tally): Ctx {
       return piece;
     };
     const sets: { id: string; value: number }[] = [];
-    const tasks: NonNullable<Event["tasks"]>[number][] = [];
+    const tasks: ({ task: string; opened: Record<string, unknown>; par?: number } | { task: string; done: true })[] = [];
+    /** The best of each task opened on this event that is graded by it, in order. A board is never shown one. */
+    const bests: number[] = [];
     const b: Changes = {
       arrive(to, piece, from = "above") {
         if (isSpot(to)) {
@@ -421,16 +431,20 @@ function ctxOf(g: Game, s: State, out: Event[], tally: Tally): Ctx {
         signals.push({ id: what, value });
         return b;
       },
-      open(task, holds = {}) {
+      open(task, holds = {}, target = {}) {
         const t = doc.tasks.find((x) => x.id === task);
         if (!t) throw new Error(`event ${id} opens the task ${task}, which the puzzle does not have`);
         here(g, "tasks", "task", task);
         if (s.tasks.filter((x) => x.task === task).length + tasks.filter((x) => x.task === task && "opened" in x).length >= t.open) throw new Error(`event ${id} opens the task ${task}, and ${t.open} is open already`);
-        tasks.push({ task, opened: holds });
+        const want = t.graded === "par" ? target.par : t.graded === "best" ? target.best : 0;
+        if (!Number.isInteger(want) || want! < (t.graded === "best" ? 1 : 0)) throw new Error(`event ${id} opens the task ${task}, which is graded by ${t.graded}, and says no ${t.graded} for it`);
+        tasks.push({ task, opened: holds, ...(t.graded === "par" ? { par: target.par! } : {}) });
+        if (t.graded === "best") bests.push(target.best!);
         return b;
       },
       done(task) {
-        if (!s.tasks.some((x) => x.task === task)) throw new Error(`event ${id} finishes the task ${task}, and none is open`);
+        if (!doc.tasks.find((x) => x.id === task)?.ends.includes("done")) throw new Error(`event ${id} finishes the task ${task}, which is never done`);
+        if (s.tasks.filter((x) => x.task === task).length <= tasks.filter((x) => x.task === task && "done" in x).length) throw new Error(`event ${id} finishes the task ${task}, and none is open`);
         tasks.push({ task, done: true });
         return b;
       },
@@ -480,12 +494,13 @@ function ctxOf(g: Game, s: State, out: Event[], tally: Tally): Ctx {
     for (const x of signals) s.out[x.id] = x.value;
     // What a seat is shown of a zone it may not see: that a piece is there, and its id.
     const shown = spots.map((c) => (c.change !== "leave" && hidden(doc, (c.change === "travel" ? c.to : c.at).zone) ? { ...c, piece: unseen(c.piece)! } : c));
+    const since = { moves: movesMade(s), paid: s.paid, ms: s.now };
+    const finished: OpenTask[] = [];
     for (const t of tasks) {
-      if ("opened" in t) s.tasks.push({ task: t.task, holds: t.opened });
-      else {
-        s.tasks.splice(s.tasks.findIndex((x) => x.task === t.task), 1);
-        s.done++;
-      }
+      const decl = doc.tasks.find((x) => x.id === t.task)!;
+      // Only a task the loop grades or times keeps when it was opened, so every other reads as it always has.
+      if ("opened" in t) s.tasks.push({ task: t.task, holds: t.opened, ...(decl.graded !== "none" || decl.setting !== undefined ? { since } : {}), ...(t.par !== undefined ? { par: t.par } : {}), ...(decl.graded === "best" ? { best: bests.shift()! } : {}) });
+      else finished.push(...s.tasks.splice(s.tasks.findIndex((x) => x.task === t.task), 1));
     }
     let event: Event = { event: id, fields, changes, ...(shown.length ? { spots: shown } : {}), ...(signals.length ? { signals } : {}), ...(sets.length ? { sets } : {}), ...(tasks.length ? { tasks } : {}), ...(doc.round.tempo.kind === "ticking" ? { tick: s.tick } : {}) };
     const streak = streakOf(g);
@@ -505,6 +520,7 @@ function ctxOf(g: Game, s: State, out: Event[], tally: Tally): Ctx {
         paid = worth;
       }
       tally.terms.push(...terms);
+      s.paid += paid;
       event = { ...event, points: paid };
     }
     if (streak && byEvent) {
@@ -514,8 +530,53 @@ function ctxOf(g: Game, s: State, out: Event[], tally: Tally): Ctx {
       if (streak.breaksOn.includes(id)) tally.broke = true;
     }
     out.push(event);
+    for (const open of finished) endTask(g, s, ctx, out, open, "done");
   };
   return ctx;
+}
+
+/** How many moves the round has seen, the one being made among them. */
+const movesMade = (s: State): number => s.moves + (s.inMove ? 1 : 0);
+
+/**
+ * The grade a task ends on, counted from 1, the best. One that was not done takes the last. By par, the first grade
+ * is par or under, and each step of the list is how many moves over the next grade allows. By best, each step is the
+ * share of the best, in hundredths, a grade takes. Null where the task is not graded.
+ */
+function gradeOf(g: Game, s: State, open: OpenTask, how: TaskEnd): number | null {
+  const t = g.doc.tasks.find((x) => x.id === open.task)!;
+  if (t.graded === "none") return null;
+  const last = t.grades.length;
+  if (how !== "done") return last;
+  const steps = g.settings[t.steps!] as readonly number[];
+  if (t.graded === "par") {
+    const over = movesMade(s) - (open.since?.moves ?? 0) - (open.par ?? 0);
+    if (over <= 0) return 1;
+    const i = steps.findIndex((most) => over <= most);
+    return i < 0 ? last : i + 2;
+  }
+  const share = floorDiv((s.paid - (open.since?.paid ?? 0)) * 100, Math.max(1, open.best ?? 1));
+  const i = steps.findIndex((least) => share >= least);
+  return i < 0 ? last : i + 1;
+}
+
+/**
+ * Ends a task that has left the open ones: it is graded, a done one counts toward the stock, and a task with an event
+ * of its own id is reported on it, where payouts and the streak read its grade. The rules are told after the hook
+ * that is being asked.
+ */
+function endTask(g: Game, s: State, ctx: Ctx, out: Event[], open: OpenTask, how: TaskEnd): void {
+  const t = g.doc.tasks.find((x) => x.id === open.task)!;
+  if (how === "done") s.done++;
+  const grade = gradeOf(g, s, open, how);
+  const ended: TaskEnded = { task: open.task, ended: how, holds: open.holds, ...(grade !== null ? { grade: t.grades[grade - 1]! } : {}) };
+  const decl = g.doc.events.find((e) => e.id === t.id);
+  if (decl && (t.graded !== "none" || t.ends.some((e) => e !== "done"))) {
+    const all: Record<string, number | boolean> = { grade: grade ?? 0, moves: movesMade(s) - (open.since?.moves ?? 0), done: how === "done", given_up: how === "given-up", out_of_time: how === "out-of-time" };
+    ctx.emit(t.id, Object.fromEntries(Object.entries(all).filter(([name]) => name in decl.fields)));
+    out[out.length - 1] = { ...out[out.length - 1]!, tasks: [...(out[out.length - 1]!.tasks ?? []), ended] };
+  }
+  if (g.puzzle.rules.onTaskEnd) s.ending.push(ended);
 }
 
 /** Asks one "on" hook. What it reports in one asking is one step at most, and what it gives back is the rules' next state. */
@@ -542,12 +603,23 @@ function cascade(g: Game, s: State, out: Event[], ctx: Ctx): boolean {
 function apply(g: Game, s: State, first: (ctx: Ctx) => unknown, out: Event[], tally: Tally): void {
   const ctx = ctxOf(g, s, out, tally);
   s.step = 0;
+  /** The cascade, and after it the rules are told of each task that ended, and the cascade is run again. */
+  const settle = (): boolean => {
+    let any = cascade(g, s, out, ctx);
+    while (s.ending.length) {
+      const ended = s.ending.shift()!;
+      ask(s, () => g.puzzle.rules.onTaskEnd?.(ctx, ended));
+      any = cascade(g, s, out, ctx) || any;
+    }
+    return any;
+  };
   ask(s, () => first(ctx));
-  cascade(g, s, out, ctx);
+  settle();
   for (;;) {
     const before = out.length;
     ask(s, () => g.puzzle.rules.onMoveEnd?.(ctx));
-    if (out.length === before || !cascade(g, s, out, ctx)) return;
+    if (out.length === before && !s.ending.length) return;
+    if (!settle()) return;
   }
 }
 
@@ -683,7 +755,13 @@ export function start<M extends AnyMove>(puzzle: Puzzle<M>, opts: StartOptions):
       if (unknown) throw new Error(`setting ${d.id}: map ${i} names the terrain ${unknown}, which the puzzle does not have`);
     });
   }
-  const s: State = { width, height, cells: Array.from({ length: width * height }, () => null), ground: Array.from({ length: width * height }, () => null), nextId: 1, streams: {}, bags: {}, seed, streamKey: seed, points: 0, moves: 0, time: 0, tick: 0, step: 0, stepHit: false, streak: 0, misses: 0, best: 0, values: {}, tasks: [], done: 0, zones: Object.fromEntries(doc.zones.filter((z) => there(g, "zones", z.id)).map((z) => [z.id, Array.from({ length: amount(settings, z.holds) }, () => null)])), out: {}, flowed: false, rules: undefined, ended: null };
+  for (const k of doc.tasks) {
+    if (k.steps === undefined) continue;
+    const steps = settings[k.steps] as readonly number[];
+    const needs = k.grades.length - (k.graded === "par" ? 2 : 1);
+    if (steps.length !== needs) throw new Error(`setting ${k.steps}: task ${k.id} has ${k.grades.length} grades by ${k.graded}, which takes ${needs} numbers, and it holds ${steps.length}`);
+  }
+  const s: State = { width, height, cells: Array.from({ length: width * height }, () => null), ground: Array.from({ length: width * height }, () => null), nextId: 1, streams: {}, bags: {}, seed, streamKey: seed, points: 0, moves: 0, time: 0, tick: 0, step: 0, stepHit: false, streak: 0, misses: 0, best: 0, values: {}, tasks: [], done: 0, zones: Object.fromEntries(doc.zones.filter((z) => there(g, "zones", z.id)).map((z) => [z.id, Array.from({ length: amount(settings, z.holds) }, () => null)])), out: {}, flowed: false, rules: undefined, ended: null, now: 0, inMove: false, paid: 0, ending: [] };
   const asks = doc.deal.checks.find((c) => c.needs !== "settled");
   if (asks && !puzzle.rules.listMoves) throw new Error(`${doc.id} declares the check ${asks.id}, so its rules must answer listMoves`);
   const events: Event[] = [];
@@ -754,14 +832,34 @@ function close(g: Game, s: State, events: Event[], tally: Tally, move: boolean):
  */
 function runTicks(g: Game, s: State, at: number, events: Event[]): number {
   const tempo = g.doc.round.tempo;
-  if (tempo.kind !== "ticking") return 0;
   const clock = g.doc.round.ends.find((e) => e.by === "clock");
   const until = clock ? Math.min(at, amount(g.settings, clock.setting) * 1000) : at;
+  /** The open task that runs out of time first, and when. The oldest of two that run out together. */
+  const late = (): { open: OpenTask; ms: number } | null => {
+    let first: { open: OpenTask; ms: number } | null = null;
+    for (const open of s.tasks) {
+      const t = g.doc.tasks.find((x) => x.id === open.task)!;
+      if (t.setting === undefined) continue;
+      const ms = (open.since?.ms ?? 0) + amount(g.settings, t.setting) * 1000;
+      if (!first || ms < first.ms) first = { open, ms };
+    }
+    return first;
+  };
   let banked = 0;
-  while (!s.ended && (s.tick + 1) * tempo.tickMs <= until) {
-    const tick = { n: ++s.tick, ms: s.tick * tempo.tickMs };
+  while (!s.ended) {
+    const tickMs = tempo.kind === "ticking" ? (s.tick + 1) * tempo.tickMs : Infinity;
+    const due = late();
     const tally = newTally();
-    apply(g, s, (ctx) => g.puzzle.rules.onTick?.(ctx, tick), events, tally);
+    // A tick and a task that run out together: the tick is first.
+    if (tickMs <= until && (!due || tickMs <= due.ms)) {
+      const tick = { n: ++s.tick, ms: tickMs };
+      s.now = tickMs;
+      apply(g, s, (ctx) => g.puzzle.rules.onTick?.(ctx, tick), events, tally);
+    } else if (due && due.ms <= until) {
+      s.now = Math.max(s.now, due.ms);
+      s.tasks.splice(s.tasks.indexOf(due.open), 1);
+      apply(g, s, (ctx) => endTask(g, s, ctx, events, due.open, "out-of-time"), events, tally);
+    } else break;
     banked += close(g, s, events, tally, false);
   }
   return banked;
@@ -799,12 +897,20 @@ export function play<M extends AnyMove>(round: Round<M>, move: NoInfer<M>, when:
     if (type === "number" && !Number.isInteger(given)) return refuse("reason.unknown_move");
     if (type === "direction" && !(DIRECTIONS as readonly unknown[]).includes(given)) return refuse("reason.unknown_move");
   }
-  const reason = g.puzzle.rules.canMove(viewOf(g, s), move);
+  // A move that gives a task up is the loop's own: the rules are not asked, and the oldest open one ends.
+  const given = doc.tasks.find((t) => t.control !== undefined && there(g, "tasks", t.id) && doc.controls.find((c) => c.id === t.control)?.move === move.move);
+  const up = given && s.tasks.find((x) => x.task === given.id);
+  if (given && !up) return refuse("reason.no_task");
+  const reason = given ? null : g.puzzle.rules.canMove(viewOf(g, s), move);
   if (reason) return refuse(reason);
   // Move, Cascade, Move end, Close, then the endings.
   const tally = newTally();
-  apply(g, s, (ctx) => g.puzzle.rules.onMove(ctx, 0, move), events, tally);
+  s.now = at;
+  s.inMove = true;
+  if (up) s.tasks.splice(s.tasks.indexOf(up), 1);
+  apply(g, s, (ctx) => (up ? endTask(g, s, ctx, events, up, "given-up") : g.puzzle.rules.onMove(ctx, 0, move)), events, tally);
   banked += close(g, s, events, tally, true);
+  s.inMove = false;
   s.moves++;
   s.time = at;
   for (const end of doc.round.ends) if (end.by === "budget" && s.moves >= amount(round.settings, end.setting)) s.ended = end.id;
@@ -875,6 +981,7 @@ export function signal<M extends AnyMove>(round: Round<M>, sig: AnySignal, when:
   let banked = runTicks(g, s, at, events);
   if (s.ended) return { ...round, last: { events: [], refused: "reason.round_over", banked: 0, out: [] } };
   const tally = newTally();
+  s.now = at;
   apply(g, s, (ctx) => g.puzzle.rules.onSignal?.(ctx, sig), events, tally);
   banked += close(g, s, events, tally, false);
   s.time = at;

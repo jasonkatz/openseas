@@ -99,6 +99,9 @@ function inDocument(doc: Document, kind: Kind, id: string): Ref[] {
     if (doc.moment && namesEvent(doc.moment.event, id)) ref("moment", "", "scoring");
     for (const k of doc.deal.checks) if (k.fallback === id || k.during === id) ref("check", k.id, "deal");
   }
+  // A task the loop grades or ends is reported on the event of its own id, and given up by its control.
+  if (kind === "event") for (const k of doc.tasks) if (k.id === id && (k.graded !== "none" || k.ends.some((e) => e !== "done"))) ref("task", k.id, "scoring");
+  if (kind === "control") for (const k of doc.tasks) if (k.control === id) ref("task", k.id, "scoring");
   if (kind === "move" && doc.verb === id) ref("verb", "", "round");
   if (kind === "move") for (const k of doc.controls) if (k.move === id) ref("control", k.id, "round");
   if (kind === "draw") for (const b of doc.deal.bounds) if (b.caps === id) ref("bound", b.setting, "deal");
@@ -151,6 +154,16 @@ function rekeyed<T>(of: Record<string, T> | undefined, rename: (key: string) => 
  * new id is no id, or is taken.
  */
 export function renamed(files: Files, kind: Kind, id: string, to: string): Files {
+  // A task the loop grades or ends and the event that reports it share an id (ADR 0176), so they are renamed together.
+  const doc = parsed<Document>(files["puzzle.json"]);
+  const other = kind === "task" ? "event" : kind === "event" ? "task" : null;
+  const tied = other !== null && doc !== null && doc.events.some((e) => e.id === id) && doc.tasks.some((k) => k.id === id && (k.graded !== "none" || k.ends.some((e) => e !== "done")));
+  if (!tied) return renamedOne(files, kind, id, to);
+  if (idProblem(doc!, kind, to) !== null || idProblem(doc!, other!, to) !== null) return files;
+  return renamedOne(renamedOne(files, kind, id, to), other!, id, to);
+}
+
+function renamedOne(files: Files, kind: Kind, id: string, to: string): Files {
   const doc = parsed<Document>(files["puzzle.json"]);
   if (!doc || id === to || idProblem(doc, kind, to) !== null || !LIST[kind](doc).some((x) => x.id === id)) return files;
   const re = <T extends { id: string }>(list: readonly T[]): T[] => list.map((x) => (x.id === id ? { ...x, id: to } : x));
@@ -177,7 +190,7 @@ export function renamed(files: Files, kind: Kind, id: string, to: string): Files
   if (kind === "gauge") next = { ...next, gauges: re(next.gauges) };
   if (kind === "stat") next = { ...next, stats: re(next.stats) };
   if (kind === "zone") next = { ...next, zones: re(next.zones) };
-  if (kind === "control") next = { ...next, controls: re(next.controls) };
+  if (kind === "control") next = { ...next, controls: re(next.controls), tasks: next.tasks.map((k) => (k.control === id ? { ...k, control: to } : k)) };
   if (kind === "signal") next = { ...next, signals: { ...next.signals, in: re(next.signals.in) } };
   if (kind === "signal_out") next = { ...next, signals: { ...next.signals, out: re(next.signals.out) } };
   if (kind === "terrain")

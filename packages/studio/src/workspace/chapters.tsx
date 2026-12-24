@@ -3,7 +3,7 @@ import { t } from "@openseas/boards";
 import { GROWTHS, withPayout, type Project } from "@openseas/projects";
 import { relationProblem, whenProblem, type Document, type SettingDecl } from "@openseas/puzzle";
 import { placed } from "./placed.js";
-import { BYS, byOf, byProblem, indexable, momentAdded, momentRemoved, sizable, sizes, streakAdded, streakReadBy, streakRemoved, withGrace, withMoment, withScaleRead, withScaledBy, type By, boundAdded, cappable, freeKey, keyProblem, listSettings, placeless, relationAdded, relationAs, relationRestored, seenByOf, withBound, withControl, withRelation, withSignal, withZone, countable, eventsIn, fieldReadBy, paying, withCheck, withCounts, withCovered, withDraw, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom, wasNamed } from "./docEdit.js";
+import { BYS, byOf, byProblem, indexable, momentAdded, momentRemoved, sizable, sizes, streakAdded, streakReadBy, streakRemoved, withGrace, withMoment, withScaleRead, withScaledBy, type By, boundAdded, cappable, freeKey, keyProblem, listSettings, placeless, relationAdded, relationAs, relationRestored, seenByOf, withBound, withControl, withRelation, withSignal, withZone, countable, eventsIn, fieldReadBy, paying, withCheck, withCounts, withCovered, withDraw, withGauge, withMultiplierOn, withPaidOn, withScaled, withStreakOf, withTask, withTaskEnd, withTaskGraded, withTaskRead, taskProblem, givers, TASK_ENDS, TASK_GRADED, type TaskEnd, type TaskGraded, wholeSettings, withChange, withDescription, withEnding, withEndingSetting, withField, withGesture, withGrid, withLogLimit, withMark, withShape, withStates, withTeaching, withTempo, withTick, withVerb, wholeFrom, wasNamed } from "./docEdit.js";
 import { Adder, EditDecl, Plus, Fields, Line, Links, ListFoot, Many, Name, Pick, Reads, Remove, States, Toggles, useListEdits } from "./edits.jsx";
 import { FULL, MEASURES, staged, stageHolds, stageProblem, stageRemoved, stageRenamed, stageRestored, stageTexts, taughtAt, untaught, withAdvance, withLayerAt, withRule, withStage, type GoneStage } from "./ladder.js";
 import { Tool } from "../studio/icons.jsx";
@@ -336,6 +336,72 @@ function ScalesBy({ doc, m, write }: { doc: Document; m: Document["multipliers"]
       </Field>
       <Field label={t(by === "percent" ? "workspace.scoring.percent" : "workspace.scoring.table")}>
         <Reads doc={doc} value={setting} options={by === "percent" ? wholeSettings(doc) : listSettings(doc)} onChange={(id) => write(withScaleRead(doc, m.id, { setting: id }), `multiplier ${m.id}: reads ${id}`)} testId={`reads-${m.id}`} />
+      </Field>
+    </>
+  );
+}
+
+const END_KEY: Readonly<Record<TaskEnd, string>> = { "done": "done", "given-up": "given_up", "out-of-time": "out_of_time" };
+
+/**
+ * How a task ends and what it is graded against (ADR 0176). The three endings are switches, any number on and one at
+ * least: given up reads a control and out of time a whole setting, each a chip that picks. Graded is one of three,
+ * and a graded task reads the list setting that holds what each grade takes. A press the document cannot hold
+ * changes nothing and says what is missing.
+ */
+function TaskEnding({ doc, k, write }: { doc: Document; k: Document["tasks"][number]; write(next: Document, summary: string): void }) {
+  const [refused, setRefused] = useState<{ at: "ends" | "graded"; why: string } | null>(null);
+  const says = (at: "ends" | "graded") =>
+    refused?.at === at && (
+      <span className="ch-refused" role="alert" data-testid={`task-${at}-${k.id}-refused`}>
+        {refused.why}
+      </span>
+    );
+  return (
+    <>
+      <Field label={t("workspace.scoring.ends")}>
+        <span className="ch-fields" role="group" aria-label={t("workspace.scoring.ends")} data-testid={`task-ends-${k.id}`} data-value={k.ends.join(" ")}>
+          {TASK_ENDS.map((end) => {
+            const on = k.ends.includes(end);
+            return (
+              <button
+                key={end}
+                type="button"
+                className={`ch-chip ch-link ch-many${on ? " is-link" : ""}`}
+                aria-pressed={on}
+                onClick={() => {
+                  const why = taskProblem(doc, k.id, { end, on: !on });
+                  setRefused(why === null ? null : { at: "ends", why: t(`workspace.scoring.task.${why}`, { id: k.id }) });
+                  if (why === null) write(withTaskEnd(doc, k.id, end, !on), `task ${k.id}: ${on ? "no longer ends" : "ends"} ${end}`);
+                }}
+                data-testid={`task-ends-${k.id}-${end}`}
+              >
+                <Glyph group="tasks.ends" value={end} size={14} />
+                {t(`workspace.scoring.end.${END_KEY[end]}`)}
+              </button>
+            );
+          })}
+        </span>
+        {k.control !== undefined && <Pick value={k.control} what={t("workspace.kind.control")} label={t("workspace.scoring.given_up_with")} options={givers(doc, k.id)} onChange={(id) => id !== null && write(withTaskRead(doc, k.id, { control: id }), `task ${k.id}: given up with ${id}`)} testId={`task-control-${k.id}`} />}
+        {k.setting !== undefined && <Reads doc={doc} value={k.setting} options={wholeSettings(doc)} onChange={(id) => write(withTaskRead(doc, k.id, { setting: id }), `task ${k.id}: timed by ${id}`)} testId={`task-setting-${k.id}`} />}
+        {says("ends")}
+      </Field>
+      <Field label={t("workspace.scoring.graded")}>
+        <Choice
+          group="tasks.graded"
+          values={TASK_GRADED}
+          value={k.graded}
+          label={t("workspace.scoring.graded")}
+          onChange={(v) => {
+            const why = taskProblem(doc, k.id, { graded: v as TaskGraded });
+            setRefused(why === null ? null : { at: "graded", why: t(`workspace.scoring.task.${why}`, { id: k.id }) });
+            if (why === null) write(withTaskGraded(doc, k.id, v as TaskGraded), `task ${k.id}: graded by ${v}`);
+          }}
+          testId={`task-graded-${k.id}`}
+        />
+        <span className="ch-dim">{t(`workspace.scoring.graded.${k.graded}`)}</span>
+        {k.steps !== undefined && <Reads doc={doc} value={k.steps} options={listSettings(doc)} onChange={(id) => write(withTaskRead(doc, k.id, { steps: id }), `task ${k.id}: grades read ${id}`)} testId={`task-steps-${k.id}`} />}
+        {says("graded")}
       </Field>
     </>
   );
@@ -1203,7 +1269,7 @@ function ScoringChapter({ c }: { c: Ctx }) {
   const payouts = shown(c, doc.payouts, (p) => [p.id, p.description, t("workspace.payouts")], (p) => at.payouts[p.id] ?? []);
   const multipliers = shown(c, doc.multipliers, (m) => [m.id, m.description, t("workspace.multipliers")], (m) => at.multipliers[m.id] ?? []);
   const streak = doc.streak ? some(c, at.streak, t("workspace.streak"), t("workspace.streak_grace")) : null;
-  const tasks = shown(c, doc.tasks, (k) => [k.id, k.description, t("workspace.sec.tasks")]);
+  const tasks = shown(c, doc.tasks, (k) => [k.id, k.description, t("workspace.sec.tasks")], (k) => at.tasks[k.id] ?? []);
   const moment = doc.moment ? some(c, at.moment, t("workspace.sec.moment"), doc.moment.event) : null;
   const gauges = shown(c, doc.gauges, (g) => [g.id, g.description, t("workspace.sec.gauges")], (g) => at.gauges[g.id] ?? []);
   const stats = shown(c, doc.stats, (s) => [s.id, s.description, t("workspace.sec.stats")]);
@@ -1333,14 +1399,17 @@ function ScoringChapter({ c }: { c: Ctx }) {
       )}
       {tasks.length > 0 ? (
         <Sec key="tasks" id="tasks" title={t("workspace.sec.tasks")} count={doc.tasks.length} says={t("workspace.sec.tasks_says")}>
-          {tasks.map(({ it: k }) => (
+          {tasks.map(({ it: k, under }) => (
             <EditDecl key={k.id} L={L} kind="task" id={k.id} testId={`task-${k.id}`} says={k.description} onSays={(text) => write(withDescription(doc, "task", k.id, text), `task ${k.id}: described`)}>
               <Field label={t("workspace.scoring.open")}>
                 <Whole value={k.open} label={t("workspace.scoring.open")} unit={t("workspace.scoring.at_once")} onChange={(open) => write(withTask(doc, k.id, { open }), `task ${k.id}: ${open} open`)} testId={`open-${k.id}`} />
               </Field>
+              <TaskEnding doc={doc} k={k} write={write} />
               <Field label={t("workspace.scoring.grades")}>
                 <States states={k.grades} first={t("workspace.scoring.best_first")} onChange={(grades, summary) => write(withTask(doc, k.id, { grades }), `task ${k.id}: ${summary}`)} testId={`grades-${k.id}`} />
+                {k.graded !== "none" && <span className="ch-dim">{t(`workspace.scoring.steps.${k.graded}`, { n: String(Math.max(0, k.grades.length - (k.graded === "par" ? 2 : 1))) })}</span>}
               </Field>
+              <Under c={c} settings={under} />
             </EditDecl>
           ))}
           {c.q === "" && <ListFoot L={L} kind="task" />}

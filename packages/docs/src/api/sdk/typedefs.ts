@@ -367,6 +367,28 @@ export const TYPE_GROUPS: readonly TypeGroup[] = [
         fields: [
           P("task", "string", "The id of the task, one of the puzzle's [`tasks`](/reference/puzzle#tasks)."),
           P("holds", "{ readonly [name: string]: unknown }", "What the rules gave it when they opened it, such as the kind a bounty names. It is the rules' own, and the engine never reads it."),
+          P("par", "number", "The fewest moves that can finish it, where it is graded by par. It is shown to the player.", { optional: true, absent: "The task is not graded by par." }),
+          P("best", "number", "The most any play could score from it, where it is graded by best. It is never shown to the player.", { optional: true, absent: "The task is not graded by best." }),
+        ],
+      },
+      {
+        name: "TaskTarget",
+        definition: "",
+        description: "What a graded task is measured against, said by the rules as they open it.",
+        fields: [
+          P("par", "number", "The fewest moves that can finish it. A whole number from 0. A task graded by par takes it.", { optional: true, absent: "The task is not graded by par." }),
+          P("best", "number", "The most any play could score from it. A whole number from 1. A task graded by best takes it.", { optional: true, absent: "The task is not graded by best." }),
+        ],
+      },
+      {
+        name: "TaskEnded",
+        definition: "",
+        description: "A task that has ended: what [`onTaskEnd`](/reference/hooks#ontaskend) is told.",
+        fields: [
+          P("task", "string", "The id of the task, one of the puzzle's [`tasks`](/reference/puzzle#tasks)."),
+          P("ended", "\"done\" | \"given-up\" | \"out-of-time\"", "How it ended.", { values: [{ value: "\"done\"", description: "The rules said it was done." }, { value: "\"given-up\"", description: "Its control gave it up." }, { value: "\"out-of-time\"", description: "It was open for as many seconds as its setting holds." }] }),
+          P("grade", "string", "The grade it took, one of the task's [`grades`](/reference/puzzle#tasks). A task given up or out of time takes the last.", { optional: true, absent: "The task is not graded." }),
+          P("holds", "{ readonly [name: string]: unknown }", "What the rules gave it when they opened it."),
         ],
       },
       {

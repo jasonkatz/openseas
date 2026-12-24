@@ -576,10 +576,91 @@ export function withMoment(doc: Document, patch: { event?: string; size?: string
   return JSON.stringify(next) === JSON.stringify(m) ? doc : { ...doc, moment: next };
 }
 
-/** How many of a task are open at once, and the grades it ends with, best first. */
+type Task = Document["tasks"][number];
+export type TaskEnd = Task["ends"][number];
+export type TaskGraded = Task["graded"];
+export const TASK_ENDS: readonly TaskEnd[] = ["done", "given-up", "out-of-time"];
+export const TASK_GRADED: readonly TaskGraded[] = ["none", "par", "best"];
+
+/** The controls that may give a task up: a button, whose move gives no other task up. */
+export function givers(doc: Document, id: string): string[] {
+  const moveOf = (control: string | undefined): string | undefined => doc.controls.find((c) => c.id === control)?.move;
+  const taken = new Set(doc.tasks.filter((k) => k.id !== id && k.control !== undefined).map((k) => moveOf(k.control)));
+  return doc.controls.filter((c) => c.move !== "none" && !taken.has(c.move)).map((c) => c.id);
+}
+
+/** The task's own event, which the loop reports its ending on: declared where it is missing, with the grade where the task is graded. */
+function reported(doc: Document, k: Task): Document {
+  if (k.graded === "none" && k.ends.every((e) => e === "done")) return doc;
+  const now = doc.events.find((e) => e.id === k.id);
+  if (!now) return { ...doc, events: [...doc.events, { id: k.id, description: "", fields: k.graded === "none" ? {} : { grade: "number" } }] };
+  return k.graded === "none" || now.fields.grade === "number" ? doc : { ...doc, events: patched(doc.events, k.id, (e) => ({ ...e, fields: { ...e.fields, grade: "number" as const } })) };
+}
+
+const NO_TASK = { key: "reason.no_task", description: "Said when a task is given up and none is open.", form: "line" } as const;
+
+/**
+ * Why a task may not end a way, or stop ending it, or be graded so. Null where it may. A task ends some way; one
+ * given up needs a button free to give it up, one timed a whole setting, and one graded two grades, a list setting
+ * and an event of its own id that carries no grade of another type.
+ */
+export function taskProblem(doc: Document, id: string, patch: { end?: TaskEnd; on?: boolean; graded?: TaskGraded }): "last_end" | "no_control" | "no_whole" | "no_grades" | "no_list" | "grade_taken" | null {
+  const k = doc.tasks.find((x) => x.id === id);
+  if (!k) return null;
+  if (patch.end !== undefined && patch.on === false) return k.ends.length === 1 && k.ends[0] === patch.end ? "last_end" : null;
+  if (patch.end === "given-up" && givers(doc, id).length === 0) return "no_control";
+  if (patch.end === "out-of-time" && wholeSettings(doc).length === 0) return "no_whole";
+  if (patch.graded !== undefined && patch.graded !== "none") {
+    if (k.grades.length < 2) return "no_grades";
+    if (listSettings(doc).length === 0) return "no_list";
+    const grade = doc.events.find((e) => e.id === id)?.fields.grade;
+    if (grade !== undefined && grade !== "number") return "grade_taken";
+  }
+  return null;
+}
+
+/** A task ends a way more, or a way fewer. Given up, it takes the first button free to give it up, and timed, the first whole setting. */
+export function withTaskEnd(doc: Document, id: string, end: TaskEnd, on: boolean): Document {
+  const k = doc.tasks.find((x) => x.id === id);
+  if (!k || k.ends.includes(end) === on || taskProblem(doc, id, { end, on }) !== null) return doc;
+  const { control, setting, ...rest } = k;
+  const next: Task = {
+    ...rest,
+    ends: TASK_ENDS.filter((e) => (e === end ? on : k.ends.includes(e))),
+    ...(end === "given-up" ? (on ? { control: givers(doc, id)[0]! } : {}) : control === undefined ? {} : { control }),
+    ...(end === "out-of-time" ? (on ? { setting: wholeSettings(doc)[0]! } : {}) : setting === undefined ? {} : { setting }),
+  };
+  const texts = end === "given-up" && on && !doc.texts.some((x) => x.key === NO_TASK.key) ? [...doc.texts, NO_TASK] : doc.texts;
+  return reported({ ...doc, texts, tasks: patched(doc.tasks, id, () => next) }, next);
+}
+
+/** What a task is graded against: nothing, its par or its best. Graded, it reads the first list setting, or the one it read. */
+export function withTaskGraded(doc: Document, id: string, graded: TaskGraded): Document {
+  const k = doc.tasks.find((x) => x.id === id);
+  if (!k || k.graded === graded || taskProblem(doc, id, { graded }) !== null) return doc;
+  const { steps, ...rest } = k;
+  const next: Task = { ...rest, graded, ...(graded === "none" ? {} : { steps: steps ?? listSettings(doc)[0]! }) };
+  return reported({ ...doc, tasks: patched(doc.tasks, id, () => next) }, next);
+}
+
+/** What a task reads: the button that gives it up, the whole setting that times it, the list setting that grades it. Each only where the task has one. */
+export function withTaskRead(doc: Document, id: string, patch: { control?: string; setting?: string; steps?: string }): Document {
+  const k = doc.tasks.find((x) => x.id === id);
+  if (!k) return doc;
+  const next: Task = {
+    ...k,
+    ...(patch.control !== undefined && k.control !== undefined && givers(doc, id).includes(patch.control) ? { control: patch.control } : {}),
+    ...(patch.setting !== undefined && k.setting !== undefined && wholeSettings(doc).includes(patch.setting) ? { setting: patch.setting } : {}),
+    ...(patch.steps !== undefined && k.steps !== undefined && listSettings(doc).includes(patch.steps) ? { steps: patch.steps } : {}),
+  };
+  return JSON.stringify(next) === JSON.stringify(k) ? doc : { ...doc, tasks: patched(doc.tasks, id, () => next) };
+}
+
+/** How many of a task are open at once, and the grades it ends with, best first. A graded task keeps two grades at least. */
 export function withTask(doc: Document, id: string, patch: { open?: number; grades?: readonly string[] }): Document {
   const k = doc.tasks.find((x) => x.id === id);
   if (!k) return doc;
+  if (patch.grades && k.graded !== "none" && patch.grades.length < 2) return doc;
   const next = { ...k, ...(patch.open === undefined ? {} : { open: patch.open }), ...(patch.grades ? { grades: [...patch.grades] } : {}) };
   return JSON.stringify(next) === JSON.stringify(k) ? doc : { ...doc, tasks: patched(doc.tasks, id, () => next) };
 }

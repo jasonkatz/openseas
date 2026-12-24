@@ -58,10 +58,16 @@ export interface Event {
   /** In a ticking puzzle: the tick it happened on, counted from 1. An event of a move carries the tick the move followed. */
   readonly tick?: number;
   /** Tasks it opened, each with what the task holds, and tasks it finished. */
-  readonly tasks?: readonly ({ readonly task: string; readonly opened: Readonly<Record<string, unknown>> } | { readonly task: string; readonly done: true })[];
+  readonly tasks?: readonly ({ readonly task: string; readonly opened: Readonly<Record<string, unknown>>; readonly par?: number } | { readonly task: string; readonly done: true } | { readonly task: string; readonly ended: "done" | "given-up" | "out-of-time"; readonly grade?: string; readonly holds: Readonly<Record<string, unknown>> })[];
 }
-/** A task that is open: its id and what it holds, such as the kind a bounty names. */
-export interface OpenTask { readonly task: string; readonly holds: Readonly<Record<string, unknown>> }
+/** How a task ended. */
+export type TaskEnd = (typeof shape.TASK_ENDS)[number];
+/** A task the loop has ended and graded, on the event that reports it: how it ended, and its grade where it is graded. */
+export interface TaskEnded { readonly task: string; readonly ended: TaskEnd; readonly grade?: string; readonly holds: Readonly<Record<string, unknown>> }
+/** What a task is measured against, said by the rules as they open it: the fewest moves that can finish it, or the most any play could score from it. */
+export interface TaskTarget { readonly par?: number; readonly best?: number }
+/** A task that is open: its id and what it holds, such as the kind a bounty names. Its par is shown to the player. Its best never is, so a board is not given it. */
+export interface OpenTask { readonly task: string; readonly holds: Readonly<Record<string, unknown>>; readonly par?: number; readonly best?: number; readonly since?: { readonly moves: number; readonly paid: number; readonly ms: number } }
 export type AnyMove = { readonly move: string } & Readonly<Record<string, unknown>>;
 /** A signal in, as a host hands it on: which, and what it carries. A number or a flag is its `value`. */
 export type AnySignal = { readonly signal: string } & Readonly<Record<string, unknown>>;
@@ -166,8 +172,8 @@ export interface Changes {
   set(id: string, value: number): this;
   /** Sets a signal out the puzzle declares. The loop refuses a number outside its least and most, and hands it on when the signal says it flows. */
   signal(id: string, value: number | boolean): this;
-  /** Opens a task the puzzle declares, with what it holds. */
-  open(task: string, holds?: Record<string, unknown>): this;
+  /** Opens a task the puzzle declares, with what it holds. A task graded by par is opened with its par, and one graded by best with its best. */
+  open(task: string, holds?: Record<string, unknown>, target?: TaskTarget): this;
   /** Finishes the open task of that id: the one opened first, where several are open. */
   done(task: string): this;
 }
@@ -219,6 +225,8 @@ export interface Rules<M extends AnyMove = AnyMove, S = unknown> {
   onSignal?(ctx: Ctx<S>, signal: AnySignal): S | void;
   /** Fewer tasks are open than the puzzle declares: open one on an event, or report nothing when there is no room yet. */
   onTaskNeeded?(ctx: Ctx<S>): S | void;
+  /** The loop ended a task itself: it was given up by its control, or ran out of time. Asked after the task's event is reported, to put right what the rules keep of it. */
+  onTaskEnd?(ctx: Ctx<S>, ended: TaskEnded): S | void;
   listMoves?(view: View<S>): M[];
   hint?(view: View<S>): M | null;
   pointsFor?(event: Event, paid: number): number;

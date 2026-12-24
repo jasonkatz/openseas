@@ -376,6 +376,25 @@ const onSignal: Member = {
   ],
 };
 
+const onTaskEnd: Member = {
+  name: "onTaskEnd",
+  kind: "hook",
+  page: true,
+  signature: "onTaskEnd(ctx: Ctx<P, S>, ended: TaskEnded): S | void",
+  description: "Hears that a task has ended, with how it ended and its grade.",
+  about: ["The loop grades a task the rules say is done, and ends one itself when its control gives it up or its time runs out. Here the rules put right what they keep of the task, such as the pieces it was dealt."],
+  need: "optional",
+  absent: "The rules keep nothing of a task.",
+  given: "context",
+  stages: ["Move", "Cascade", "Move end"],
+  asked: "Once for each task that ended, after the hook that was being asked, and before the cascade runs again.",
+  before: ["The task has left the open ones, and its ending is reported on the event of its own id where it has one."],
+  after: ["The cascade runs on whatever it reported."],
+  params: [ctx, { name: "ended", type: "TaskEnded", description: "The task, how it ended and its grade. See [`TaskEnded`](/reference/sdk#taskended)." }],
+  returns: NEXT_STATE,
+  rules: [only("A puzzle that declares [`tasks`](/reference/puzzle#tasks)."), PURE],
+};
+
 const onTaskNeeded: Member = {
   name: "onTaskNeeded",
   kind: "hook",
@@ -869,7 +888,7 @@ export const HOOKS_ROOT: SdkRoot = {
     { title: "The deal", members: [onFallback] },
     { title: "After a move", members: [onCascade, onMoveEnd] },
     { title: "Time and signals", members: [onTick, onSignal] },
-    { title: "Tasks", members: [onTaskNeeded] },
+    { title: "Tasks", members: [onTaskNeeded, onTaskEnd] },
     { title: "Phases and turns", members: [phaseHook("onOpen"), phaseHook("onClose"), whoseTurn, onTurn] },
     { title: "Seats no player holds", members: [pickMove, listMoves, worth] },
     { title: "Points and endings", members: [pointsFor, onEnd, placing, score] },
